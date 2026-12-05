@@ -57,7 +57,8 @@ Sales, Marketing, Commerce and the other business departments stay in BOSS, for 
 The [initial design](plan/initial-design.md) is a draft for discussion: the application set, the shared foundations,
 accounts and sharing, and a delivery order from access and the personal cloud through Media, Maps, work around the
 home, School, Kitchen and Money. It ends with the [questions still open](plan/initial-design.md#8-questions-for-the-next-design-conversation).
-Nothing is built: the component has its `component.xml`, which depends on `mr-boss`, and the plan.
+Nothing is built: the component has its `component.xml`, which depends on `mr-boss`, and the plan, which a development
+runtime's demo data loads as the Knowledge space *Plans: mr-home*.
 
 To follow along, get it beside BOSS in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 
