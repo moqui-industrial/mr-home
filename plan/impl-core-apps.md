@@ -227,9 +227,11 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - For whom a person may reach, a suite without a provider of the hook leaves the other suites' asked, and a provider that fails refuses everybody in its
   suite. `sms-consent` asks every suite: a number's consent is one (P13).
 - `/shellData` lists the apps of both suites with their `suite`, as the client goes from one to the other without loading it again; everything else is
-  narrowed by the server (P13).
+  narrowed by the server, the recent records too, before their limit (P13).
+- What is a choice among all of a person's apps has both suites': the app to start in, and the titles of the apps in a list of notifications (P13).
 - A topic is of the suites whose apps register it, and of both when none does. The split starts with HOME's own shell, since until then the theme's tray
-  is the only place to read HOME's topics (P13).
+  is the only place to read HOME's topics. BOSS's settings of notifications list what its lists do (P13).
+- Between the suites what was opened in the tray stays as it was, windows and typed text too: only one's own shell is in sight (P13).
 - HOME's `shell-suite` is not declared yet: its screens come with Today's root (P18). `HomeSuite.spec.js` has one on a root of the test (P13).
 - The launcher's groups are Home and then Business; without HOME's group BOSS's keeps its name. Who runs the server and has no app of HOME finds Set up a household in
   Home, by their own grant of that page (P13).
@@ -502,6 +504,19 @@ P13, while it was built:
 | F104 | Two apps that register the same provider are asked once, for the first of them. With two suites the one left out could be the only one of its suite | The suite is taken before what is equal, and equal is by suite (`declared_providers`) |
 | F105 | BOSS's Mark all read marked every topic, so one of HOME's would have been read unseen | `mark#InboxRead` and `mark#NotificationsViewed` leave the other shell's topics |
 
+A review of P13 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F106 | BOSS's settings of notifications left out HOME's three topics, which its tray still listed, so their emails could not be turned off anywhere | The settings leave out only what `get#OtherSuiteTopics` says, as the lists and counts do. The rows of a notification have the title of an app of the other suite too |
+| F107 | The palette's recent records were the newest 15 of both suites and split after that in the client, so none of the page's could be left; the page's own screens, shown when there are none, were not split | `get#ShellRecentRecords` leaves the other suite's out first (`get#OtherSuiteApps`), and the clients ask again after a change |
+| F108 | BOSS's Preferences no longer offered an app of HOME to start in | `sri.getShellProviders(kind, true)` |
+| F109 | A quick-create kind with a condition was asked for no household, or the kept one, and kept for the session whatever the household | The shell data is asked for what the address says, again when the page has another value (`followsPage`), and the kept providers are by it |
+| F110 | The terminal went on showing the business's counts in a suite without counts | The counts are the new shell's when the suite changes, none too |
+| F111 | A tab opened in the suite the browser was last in did not keep it for its own reload | `loadShellData` keeps it |
+| F112 | Going to the other suite closed a tray window and dropped what was typed in it | `changeTrayShell` in `WebrootVue.qvt.js` |
+| F113 | No test held marking all as read by the framework's service, the user context after an agent's tool, and the counts sent by suite | `CORE/screen/tests/{suites,agent_tools}.rs` |
+
 `enter#Provider` answers `available` false where the app is off for the person in the household of the page; its providers then have nothing, and refuse everybody.
 
 HOME's server budget went from 7 to 8 s for `HomeSuite.spec.js` (1.0 s).
@@ -509,8 +524,11 @@ HOME's server budget went from 7 to 8 s for `HomeSuite.spec.js` (1.0 s).
 Open after P13:
 
 - P18: the `shell-suite` on Today's root (tray, quick create, mail, calls, the counts service), and with it the avatar address, which is of the page and not of the suite.
+  From then on BOSS neither lists nor sets up HOME's topics for a person of both, so HOME's page of notices comes with their settings (in app, email, digest) in the same phase.
 - P19: the header still says "Commons (Home)" as the app's title where BOSS's Commons is not listed; only the App List drops the suffix.
 - P21: HOME's Comms root for the desktop and mobile shell, which is of the suite of its Comms app. It takes the place of `test/screen/HomeCommsTest.xml`.
+- Not in a phase yet: a screen in a window of its own (a float of kind `screen`) opened in one suite asks as the page under it, so after going to the
+  other suite its lists are of that one. Whom it may reach still follows the services' own checks.
 - P22: HOME's `chat-target` and `call-target` (`check#ChatTarget`). Until then a person of both suites reaches in HOME whom BOSS lets them reach, and
   no provider holds back who has HOME alone, as before.
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- For the specs of mr-home only (test/MoquiConf.xml, HomeSuite.spec.js): a Comms root of HOME, with whom one may write to, what a page of it is told,
-    and a shell of the suite's own. -->
+    a record, and a shell of the suite's own. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Comms (Home)">
     <parameter name="householdPartyId"/>
@@ -24,7 +24,17 @@
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- the palette's Recent on a page of HOME, as /apps/recentRecords answers it -->
+    <transition name="recent" read-only="true" begin-transaction="false">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('org.moqui.ui.HomeServices.get#ShellRecentRecords')
+                .parameters({appsRoot: 'component://webroot/screen/webroot/apps.xml', limit: 5}).call()
+            ec.web.sendJsonResponse(Array.from(out.records, (one) => one.title))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
     <subscreens default-item="HouseholdChoice">
+        <subscreens-item name="Record" location="component://mr-home/test/screen/HomeRecordTest.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
     </subscreens>
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">

@@ -35,7 +35,9 @@ spec({
             })
             organization("JONES", true)
             organization("WORK", false)
-            for (const name of ["BOB", "CAROL", "SAM", "FAY"]) person(name, name === "BOB")
+            for (const name of ["BOB", "CAROL", "SAM", "FAY", "HAL"]) person(name, name === "BOB" || name === "HAL")
+            // Hal has the business's apps and HOME's Household, and no app that declares a shell of HOME
+            for (const userGroupId of ["BOSS_USERS", "HOME_HOUSEHOLD"]) make("moqui.security.UserGroupMember", {userGroupId, userId: id("HAL"), fromDate: 0})
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
@@ -92,6 +94,51 @@ feature("a notification is listed, counted and marked read in the suite whose ap
         told.unread == 2
         listed == ">work<,>news<"
         names(left) == "home"
+    }
+})
+
+feature("a topic is set up where its notifications are listed", {
+    when() {
+        const topics = name => {
+            const out = JSON.parse(page(name, "Commons/Settings/Notifications/actions/NotificationsTopics").output)
+            return out.notificationsRows.map(row => row.topic).filter(topic => ["ChatterMention", "HouseholdJoined"].includes(topic)).join()
+        }
+        return {both: topics("BOB"), noShell: topics("HAL")}
+    },
+    then({both, noShell}) {
+        both == "ChatterMention"
+        // HOME has no shell for him, so BOSS's lists them
+        noShell == "ChatterMention,HouseholdJoined"
+    }
+})
+
+feature("Preferences offer the apps of both suites to start in", {
+    when: () => page("BOB", "Commons/Settings/Preferences"),
+    then(out) {
+        out.errorMessages.length == 0
+        const options = out.output.slice(out.output.indexOf("startApp"))
+        ["Commons", "Household", "HomeComms"].filter(name => options.includes(`"${name}"`)).join() == "Commons,Household,HomeComms"
+    }
+})
+
+feature("the palette's recent records in HOME are those of its suite, and no other's is looked at", {
+    when() {
+        system(() => {
+            const note = (appName, screenPath, minutes) => make("moqui.screen.UserRecentRecord", {userId: id("BOB"), recordEntityName: "mantle.party.Party",
+                recordId: id(appName), appName, screenPath, screenParameters: JSON.stringify({partyId: id(appName)}), title: appName, viewCount: 1,
+                lastViewedDate: Number(ec.user.nowTimestamp) - minutes * 60000})
+            note("HomeComms", "Record", 60)
+            note("Commons", "Contacts", 1)
+        })
+        const kept = ec.cache.getCache("moqui.home.recent.visible")
+        kept.clear()
+        const titles = JSON.parse(page("BOB", "HomeComms/recent").output)
+        const checked = Array.from(ec.cache.getAllCachesInfo("name", "moqui.home.recent.visible")).map(row => Number(row.size)).join()
+        return {titles, checked}
+    },
+    then({titles, checked}) {
+        titles.join() == "HomeComms"
+        checked == "1"
     }
 })
 
