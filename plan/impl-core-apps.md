@@ -286,11 +286,18 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - Who made a task is read from the audit log. The next one of a repeating task has the maker of the first, or whoever finishes one could delete the next (P16).
 - A status is taken back within ten minutes (`WITHIN` of `WorkUndo.js`): Today shows Undo for ten seconds, and "Not done after all" is the way after that. A change by somebody else
   meanwhile refuses it; the user's own other changes stay. What is taken back once is not taken back again, so a second press does nothing (P16).
-- With a finished item go its resolution, its date, a percent of 100, the next one when nobody touched it, and a request that moved with it. Nothing in Mantle closes time or
+- With a finished item go its resolution, its date, the percent that came with it (back to the one before), the next one when nobody touched it, and a request that moved with it. Nothing in Mantle closes time or
   reminders when an item is finished: a reminder is due again as the item is open. Duplicates completed with it are items of their own, and notices already sent stay sent (P16).
 - Of `HP-NOTICE`'s two texts the plan's holds: quiet by the record's organization. The resolution is left out with the status. Subscribers to every notice of the topic are BOSS's
   choice, so a household's work tells only its followers with changes on, and none of being put on it. `WorkItemAssigned` needs a project, and stays for a household's (P16).
 - A reader is asked in the household's request, under the screen the change was made on, so somebody of HOME alone is told too, with HOME's link (P16).
+- The percent of an item is in the audit log from now on, for this alone: no history shows it and no notice tells it, so BOSS's are as before (P16, its review).
+- In a household's request what a person may do with other work (`askOwnAccess` of `WorkItems.js`) is asked there: a task of no project by its own rule, which needs no screen,
+  so it holds for who has HOME alone, and the rest under the first work screen they have. A change from a phone, which names no household, asks in the household of the item. A guest is
+  told of other work by name only when all of it is theirs to see (P16, its review).
+- A copy of a household's task is a task that is made: a guest's only for themself, under one that names them, with its people (P16, its review).
+- Whoever was on a person's own repeating task, as a colleague on one from work, is on the next one too, also when it is finished in HOME: that gives them nothing new. Everybody else is
+  kept off a private task there, whatever service writes the row (P16, its review).
 - A home's words of a status are chosen in Mantle by the request or by the record's organization, and `MountPolicy.js` reads them there. Chosen over words that a caller gives: a refusal of the
   framework's kind and a notice after the commit have no caller to ask (P16).
 
@@ -793,17 +800,32 @@ What later phases have to know:
 | F144 | Projects' rule of an administrator (`managesUnprojected`, `seenByUser`) counted a household's task as anybody's | Not outside the household's request |
 | F145 | Nobody was told of a household's item at all: the readers were asked in a business's request, where it is not there | Asked in the household's |
 
-Mr-mantle's specs `HouseholdTasks` and `HouseholdNotices` take 7 s, within its budget. `HomeMounts.spec.js` has the household's tasks through BOSS's services, for which HOME's
+A review of P16 found these, all fixed, each with a check in `HouseholdTasks.spec.js`:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F146 | A finished task of a household left its duplicates open, and a refusal hid the person's own open sub-item: what a person may do was asked in a business's request, and of who has a work screen | Asked in the household, a home's task by its own rule |
+| F147 | A to-do made on a phone had no owner, so its own person could not delete it in HOME | The person is its owner. One stored without is theirs in HOME by the audit log |
+| F148 | Undo emptied a percent of 100 that the change did not write, and did not bring back the one before | The percent is logged, and goes back when the change wrote it |
+| F149 | A guest who may change a household's task could copy it by the service's own rule | A copy is asked for as a new task. One a guest may make is written, which their filters refused |
+| F150 | A Mantle service could put a second person on a private task in HOME, as a task made of a chat message | The rule of the row refuses it |
+
+The builder's open checks are there too: a request that moved with the item, work with a service of its own and managed work, and a task changed, added and taken off by a phone. The sentences of the
+phase have their Spanish and Chinese (mr-l10n, `EsMantleHousehold.xml`, `ZhMantleHousehold.xml`).
+
+Mr-mantle's specs `HouseholdTasks` and `HouseholdNotices` take 11 s, within its budget. `HomeMounts.spec.js` has the household's tasks through BOSS's services, for which HOME's
 server budget went from 11.1 to 11.6 s.
 
 Open after P16:
 
 - P17, P18: Today's list has a household's task for who it is given to alone. "Anyone can do these" needs a find of those with nobody. The Undo of Today calls `undo#TaskStatus`; it
   answers `nextWorkEffortId` when the next one stays.
-- P19: `mantle.record.RecordLinkScreen` has no screen of HOME. Until it has, whoever has only HOME is told of a change made on a HOME screen, and of none made by a phone; and the scope of one's own
-  in `WorkItems.js` `askOwnAccess` is a business's, so a history or a refusal in HOME names no other item. The form of a task offers Private or Household (`ownerPartyId`), and `householdPartyId` of
+- P19: `mantle.record.RecordLinkScreen` has no screen of HOME. Until it has, whoever has only HOME is told of a change made on a HOME screen, and of none made by a phone; and
+  of the items of a household's project a history or a refusal names none to them. A refusal says the id of a task before its name, which a home does not use. The form of a task offers Private or Household (`ownerPartyId`), and `householdPartyId` of
   `get#TaskAccess` says which it is. `search#Assignees` offers accounts only.
 - P19: a copy in Commons (`WorkItemCopy.js`) is private to who makes it, unless it stays under a parent of the household's.
+- Chores and School (their own plans): `undo#TaskStatus` refuses the purposes `WepChore` and `WepLearning` (`OWN_SERVICE` of `WorkUndo.js`), which no data has yet. The app that
+  brings one checks that its item is refused there.
 - Projects (its own plan): the items of a household's project go by the rules of projects, and nothing checks there that who is put on one is of the household.
 
 ## 6. Later
