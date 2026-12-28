@@ -63,6 +63,11 @@ function getContext({householdPartyId, appKey}) {
         currencyUomId: ec.user.currencyUomId || null
     }
 }
+// enter#Provider: the household the page has already settled goes before the one its request names, as a page that settled on none
+// keeps the one it was asked for
+function enterForProvider({appName, householdPartyId}) {
+    return !getContext({householdPartyId: access.household() || householdPartyId, appKey: appName}).notice
+}
 // set#Household: what the person chooses to open from now on where a page names none
 function setHousehold({householdPartyId}) {
     const id = text(householdPartyId)
@@ -70,4 +75,4 @@ function setHousehold({householdPartyId}) {
     ec.user.setPreference(LAST, id)
 }
 
-;({getContext, setHousehold})
+;({getContext, enterForProvider, setHousehold})

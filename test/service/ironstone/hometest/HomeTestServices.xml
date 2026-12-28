@@ -16,4 +16,14 @@
         <implements service="ironstone.home.PeopleServices.define#LeavingAnswers"/>
         <actions><service-call name="create#moqui.basic.EnumerationType" in-map="{description:'Settled ' + partyId + ' ' + (answers ? answers.purse : 'by itself')}"/></actions>
     </service>
+    <service verb="get" noun="ChatTarget" allow-remote="false" read-only="true">
+        <description>A chat-target of HOME: whoever is not of the household the provider is asked in is refused.</description>
+        <implements service="org.moqui.comms.ProviderInterfaces.chat#Target"/>
+        <actions><script><![CDATA[
+            const households = ec.resource.script('component://mr-mantle/service/mantle/party/Households.js')
+            const people = households.peopleOf(households.mode()?.householdPartyId)
+            const partyOf = (userId) => ec.entity.find('moqui.security.UserAccount').condition('userId', userId).disableAuthz().one()?.partyId
+            refusedUserIdList = Array.from(userIdList).filter((userId) => !people.includes(partyOf(userId)))
+        ]]></script></actions>
+    </service>
 </services>

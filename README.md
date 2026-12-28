@@ -74,10 +74,11 @@ outside, Child Assist and the pages of a guest's sharing come later. A developme
 - `MoquiConf.xml`: the mounted apps, and the settings HOME changes
 - `data/`: the user groups, the grants of the apps' roots, and what a new organizer, member, child or guest starts with
 - `entity/HouseholdAccess.eecas.xml`: the rules that keep the user groups in step with the records
-- `service/ironstone/home/`: `ContextServices` (the household of a page), `AccessServices` (who may use and do what), `PeopleServices`
+- `service/ironstone/home/`: `ContextServices` (the household of a page, and of a provider of the shell), `AccessServices` (who may use and do what), `PeopleServices`
   (adding, inviting and leaving), `SetUpServices` (making a household), and `Apps.js`, the list of apps, with the services by which an app sets
   itself up and says what somebody who leaves has in it
 - `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first
+- `screen-extend/`: the App List's groups Home and Business (`screen/Shared/Launcher.js`)
 - `test/`: the specs and their budget. Run one with `./moq test mr-home --spec HouseholdAccess`, a browser's with
   `./moq test-client mr-home --serve --spec HouseholdPage`. `test/acceptance/` has the scenarios of the design:
   `./moq accept mr-home --spec ChildAccountWalk`
@@ -85,7 +86,7 @@ outside, Child Assist and the pages of a guest's sharing come later. A developme
 
 ## Set up a household
 
-Sign in as who runs the server and open `/qapps/Household/SetUp`. Name the household and invite its first organizer, by mail or by a link to
+Sign in as who runs the server and open Set up a household among the applications (`/qapps/Household/SetUp`). Name the household and invite its first organizer, by mail or by a link to
 hand over, or be that person with the same account. The organizer finds the household's apps in the launcher, and goes on under
 Household: what the household shares, its address, its people, and who looks after the money.
 

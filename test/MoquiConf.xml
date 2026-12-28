@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- For moqui test runs of mr-home only: the set-up service of an app that the HouseholdAccess spec turns on, and a
-    screen under the Household root whose transition HouseholdContext runs. -->
+    screen under the Household root whose transition HouseholdContext runs, and a Comms root of HOME. -->
 <moqui-conf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd">
     <service-facade>
         <service-file location="component://mr-home/test/service/ironstone/hometest/HomeTestServices.xml"/>
     </service-facade>
     <screen-facade>
+        <!-- HomeComms before HOME has it (P21), with a provider of whom one may write to, for HomeSuite -->
+        <screen location="component://webroot/screen/webroot/apps.xml">
+            <subscreens-item name="HomeComms" menu-title="Comms (Home)" menu-index="13" location="component://mr-home/test/screen/HomeCommsTest.xml"/>
+        </screen>
         <screen location="component://mr-home/screen/Household.xml">
             <subscreens-item name="HomeTest" menu-include="false" location="component://mr-home/test/screen/HomeTest.xml"/>
         </screen>

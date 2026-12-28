@@ -28,6 +28,15 @@ so the row filters find that household's records alone. A write names the househ
 (`required-on-write` of the root's parameter). A transition of an app that is off for the person there is refused, though another
 household may have given them the app's group; the data of a screen (`actions`) is held by its services alone. What the service answers of permissions and apps is for showing and hiding.
 
+## Beside a business
+
+A person may have both suites. A page of HOME asks HOME's providers alone, in the page's household (`ContextServices.enter#Provider`, as the pages choose
+it), and BOSS's pages BOSS's: [The suite of a page](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md#the-suite-of-a-page).
+Where the app is off for the person in that household its providers have nothing, and refuse everybody. HOME has no rule of its own yet of whom a person may
+write to or call: BOSS's holds for who has its Comms, and nobody else's is held back. HOME's own Comms is not mounted.
+
+The App List offers Set up a household by the person's own grant of that page.
+
 ## An invitation
 
 `/h/<token>` (`screen/JoinHousehold.xml`, mr-mantle's `party/HouseholdInvitations.js`) is the page of an invitation to a household. Its
