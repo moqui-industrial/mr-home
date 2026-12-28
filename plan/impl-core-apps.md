@@ -259,6 +259,16 @@ P9 looked for every path to a model again. All of these ask `models.rs` now, by 
 | F49 | A room that keeps transcripts starts one when a host's leg binds, past the checks of the button | `turnOn` in `CallCaptions.js` asks as well |
 | F50 | Attack-Surface-AI said that the embedding path does not check for an external user; it has since SEC-AI-07 | Corrected |
 
+A review of P9 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F51 | A forwarded voice note counted as the forwarder's: a child's was turned into text, and anybody else's could go to an outside model as one's own | The copy keeps who recorded it (`ChatAttachment.firstUploadedByUserId`, also over a second forward), and `transcribe#VoiceNote` asks by that |
+| F52 | A merge moves a person's leg to the other call, so the first call no longer knew that a child was in it, and its recording got a text and a summary | `CallGuarded.js` `heardIn` also reads the call's `CallUserLog`, which stays; a merge now also puts right the log of somebody who had missed the call they are merged into |
+| F53 | The media server's "off" came before the page asked, so nobody was told why the captions went off | The page tells it from the call's signal (`WebrootCall.js` `captionsGuarded`), once. The one who joined is not told, and a guest or a phone cannot be |
+| F54 | No spec held the voicemail's rule and the check of the recording's waiting job | `GuardedAccount` runs both; each was seen to fail with its rule taken out |
+| F55 | In a room with an outside person and a child the presenter still took requests | The child's rule wins (`rooms_without_agents`, `agents_kept_from`), so nothing of an agent goes on there |
+
 Open after P9: HOME's children's group is granted `GUARDED_ACCOUNT` (P10); the policy and its switches, links, mail, outside sites and
 people search, and what the parents read of it, with a child who is host in a room that keeps transcripts (P21); the parents see that a call or room has no AI only by the refusal's line
 until then (P21); an administrator is not told that documents wait for a local embedding model (P10, with the grant). Not covered,
