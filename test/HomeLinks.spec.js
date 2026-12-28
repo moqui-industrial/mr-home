@@ -8,7 +8,7 @@ const {id, make, change, rows, system, organization, person, joins, memberId, PA
 const Access = () => ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const WORK = "mantle.work.effort.WorkEffort"
 const MEMBER = "mantle.party.HouseholdMember"
-const NOT_THERE = "302 /qapps/Household/HouseholdChoice?why=record"
+const NOT_THERE = "302 /qapps/Today/HouseholdChoice?why=record"
 const NO_LINK = "302 /qapps/Commons/Notifications"
 const sync = (name, parameters) => ec.service.sync().name(name).parameters(parameters).call()
 
@@ -42,7 +42,7 @@ const follows = (name, path, parameters) =>
         const {status, header} = test.render("apps/" + path, parameters, "get")
         return status + " " + header("Location")
     })
-const opens = (name, recordEntityName, recordId, from = "Household") => follows(name, from + "/openRecord", {recordEntityName, id: recordId})
+const opens = (name, recordEntityName, recordId, from = "Today") => follows(name, from + "/openRecord", {recordEntityName, id: recordId})
 const switchOff = (name, home, appKey) =>
     rows("mantle.party.HouseholdMemberApp", {householdMemberId: memberId(name, home), appKey}).forEach(({householdMemberAppId}) =>
         change("mantle.party.HouseholdMemberApp", {householdMemberAppId, thruDate: ec.user.nowTimestamp})
@@ -210,7 +210,7 @@ feature("the link of a notice is one that who gets it may open, whichever suite 
     },
     then(it) {
         it.errors == ""
-        it.carol.join() == byRecord("Household", id("LUNCH"))
+        it.carol.join() == byRecord("Today", id("LUNCH"))
         it.carolOpens == "302 /qapps/Household/HomeTest?householdPartyId=" + id("JONES") + "&workEffortId=" + id("LUNCH")
         it.tara.join() == byRecord("Commons", id("MEETING"))
         it.taraOpens == "302 /qapps/Commons/Calendar/EventDetail?workEffortId=" + id("MEETING")
@@ -254,8 +254,8 @@ feature("a link keeps what it says of the page, and one that cannot be asked abo
         const start = "2027-06-14T15:00:00"
         const record = {recordEntityName: WORK, id: id("JOB"), instanceStart: start}
         return {
-            kept: ["Commons", "Household"].map(app => follows("BOB", app + "/openRecord", record)),
-            refused: ["Commons", "Household"].map(app => opens("BOB", WORK, "<b", app))
+            kept: ["Commons", "Today"].map(app => follows("BOB", app + "/openRecord", record)),
+            refused: ["Commons", "Today"].map(app => opens("BOB", WORK, "<b", app))
         }
     },
     then({kept, refused}) {

@@ -1,14 +1,14 @@
 # IronStone HOME - Home Organization-Mechanization Ensuite
 
-> **Being built, and not ready for production (before 0.1.0).** HOME has its first app, Household; the others are a
-> design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
+> **Being built, and not ready for production (before 0.1.0).** HOME has two apps, Today and Household; the others are
+> a design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
 > builds on, are in early development: their data model and stored data change without migrations, and a security
 > review is under way with its findings recorded openly in the mr-moqui repository. That review has not read HOME yet.
 > Run them only on development machines, with no real data or credentials, and not exposed to the internet. The full
 > notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
 IronStone HOME is a suite of household applications for [MR Moqui](https://github.com/moqui/mr-moqui), the
-Moqui framework in Rust. Its first app, Household, is built, and the others are planned. The suite is to help people
+Moqui framework in Rust. Today and Household are built, and the other apps are planned. The suite is to help people
 organize life at home: their shared digital space, photos, music, videos and books, maps and places, conversations,
 projects, schoolwork and homeschooling, chores, the house and vehicles, the kitchen, and money. It should be useful to one person, a family, or another household arrangement, with selected
 participation by extended family and friends.
@@ -33,8 +33,8 @@ purchasing, manufacturing, HR or bookkeeping to do these things.
 
 ## The planned apps
 
-**Today** is the landing page: a person's appointments, schoolwork and chores, the household meal plan and
-reminders, each linking to the app that owns it.
+**Today** is the landing page: a person's tasks and events and what waits for them, and later schoolwork, chores and the
+household's meals, each linking to the app that owns it.
 
 | App | For |
 |---|---|
@@ -66,7 +66,8 @@ decisions and the questions still open:
 - [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
-Of the apps, Household is there: its people, what each may use and do, invitations, settings, and help for a child to sign in. Shared
+Of the apps, two are there. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
+person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, and help for a child to sign in. Shared
 outside, Child Assist and the pages of a guest's sharing come later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
 
 ## What is here
@@ -74,7 +75,8 @@ outside, Child Assist and the pages of a guest's sharing come later. A developme
 - `MoquiConf.xml`: the mounted apps, and the settings HOME changes
 - `data/`: the user groups, the grants of the apps' roots, and what a new organizer, member, child or guest starts with
 - `entity/HouseholdAccess.eecas.xml`: the rules that keep the user groups in step with the records
-- `service/ironstone/home/`: `ContextServices` (the household of a page, and of a provider of the shell), `AccessServices` (who may use and do what), `PeopleServices`
+- `service/ironstone/home/`: `ContextServices` (the household of a page, and of a provider of the shell), `TodayServices` (the day, what is done with
+  an item of it, the counts, quick create), `HouseholdTodayServices` (what of Household waits for a person), `AccessServices` (who may use and do what), `PeopleServices`
   (adding, inviting and leaving), `SetUpServices` (making a household), and `Apps.js`, the list of apps, with the services by which an app sets
   itself up and says what somebody who leaves has in it
 - `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first

@@ -6,5 +6,6 @@
 # Dec 28, 2026: server raised by 0.6 s for what HomeLinks.spec.js holds since the review of P14; it takes 1.8 s of the 8.3 s of all.
 # Dec 28, 2026: server raised by 2.5 s for HomeMounts.spec.js (P15), which takes that.
 # Dec 28, 2026: server raised by 0.5 s for the household's tasks in HomeMounts.spec.js (P16), measured 0.4 s.
-server = 11.6
-client = 1
+# Dec 28, 2026: server raised by 4.4 s for HomeToday.spec.js and client by 1.0 s for TodayPage.spec.js (P18), which take that.
+server = 16
+client = 2

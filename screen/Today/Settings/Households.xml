@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The households one is in (plan/design-core-apps.md §4.6): what one is there, and the page to leave it, which a guest has here alone, as
+    the Household app is not on for them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Your households" default-menu-index="5" menu-image="sym_o_home" menu-image-type="icon">
+    <actions><script><![CDATA[
+        const kinds = {standard: 'Member', child: 'Child', guest: 'Guest'}
+        homeRows = Array.from(households).map((home) => ({homeId: home.householdPartyId, name: home.name, kindText: ec.l10n.localize(kinds[home.experience]),
+            isHere: home.householdPartyId === householdPartyId, mayLeave: home.experience !== 'child'}))
+    ]]></script></actions>
+    <widgets>
+        <label type="h5" text="Your households" style="q-mt-none"/>
+        <label type="p" condition="!homeRows.length" text="You are in no household. To join one, open the link of your invitation."/>
+        <section-iterate name="Homes" list="homeRows" entry="home"><widgets>
+            <container-box><box-header title="${home.name}"/><box-body>
+                <label type="p" text="${home.kindText}"/>
+                <link url="//Today/Home" text="Open its day" icon="sym_o_today" link-type="anchor-button" style="m-touch" condition="!home.isHere" parameter-map="{householdPartyId:home.homeId}"/>
+                <link url="../Leave" text="Leave this household" icon="sym_o_logout" link-type="anchor-button" style="m-touch" condition="home.mayLeave" parameter-map="{householdPartyId:home.homeId}"/>
+                <label type="p" condition="!home.mayLeave" text="An organizer ends a child's place in the household."/>
+            </box-body></container-box>
+        </widgets></section-iterate>
+    </widgets>
+</screen>

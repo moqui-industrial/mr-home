@@ -147,8 +147,8 @@ user may not open becomes null. So on an installation with BOSS, a HOME-only acc
 create, no mail button and no avatars.
 
 - **The suite (HC-SUITE):** each HOME root says `suite="home"` on its `shell-providers`, and Today's root declares the
-  suite once in a `shell-suite`: its tray, quick create, mail, messages and calls screens and its counts
-  service. HOME-only accounts and people with both suites use the same declaration. It is not a theme: a person who
+  suite once in a `shell-suite`: its tray, quick create and counts service, and with HOME's Comms its mail, messages and
+  calls screens. HOME-only accounts and people with both suites use the same declaration. It is not a theme: a person who
   picks another theme would lose the tray, the counts and the pictures with it.
 - The shell reads these for the suite of the app in the page. BOSS's roots say `suite="business"` and declare no shell of
   their own, so theirs are the theme's values. An app of neither suite, such as Maps, keeps the suite the person came from.
@@ -158,7 +158,8 @@ create, no mail button and no avatars.
   colleagues nor family. A hook called with no page (XMPP, an invite link) passes when
   either suite allows it.
 - **Pictures:** the avatar address is part of the page's config and not of the suite, so it is one address that every
-  signed-in user may open.
+  signed-in user may open: `/apps/userPhoto`. The service decides whose picture is shown to whom: one's own household's, and
+  the business's to who works there.
 - The **launcher** lists both suites in two groups, Home and Business, with titles as registered: HOME's say "Commons
   (Home)" and "Projects (Home)" only while BOSS's Commons or Projects is also listed.
 - Palette groups, quick-create kinds, Today sources and go-to keys are those of the suite of the app in the page.
@@ -805,9 +806,10 @@ shows.
 
 ### 5.4 Screens
 
-**Today** (`Today/Home`), landing. On a phone one column: the date, the person's items by group, "Anyone can do these",
-tonight's dinner, the next events, then pinned things. On a wide screen the events are beside the list. Above everything
-is a one-line add box: a title and Enter makes a task for today.
+**Today** (`Today/Home`), landing. On a phone one column: the date, what waits for an answer, the person's items by group,
+"Anyone can do these", the next events. Dinner and pinned things come with their sources, and no place is kept for them.
+On a wide screen the events are beside the list. Above everything is a one-line add box: a title and Enter makes a task
+planned for today, with no due date, so it is never late. The page, the tray's tab and the terminal's twin read the same view.
 
 - **A child's Today is the same screen**, with larger rows and their own plans first. It shows no score, streak or
   comparison with anyone, and an item from earlier is plain, not red.
@@ -825,19 +827,26 @@ is a one-line add box: a title and Enter makes a task for today.
 **TodayPanel**, **NotificationsPanel**, **Notifications:** as BOSS's, over the same services. Approvals become "Waiting
 for you", which holds only invitations, access requests and an app's request for a look.
 
-**QuickCreate** (`Today/QuickCreate?kind=...`): HOME's kinds, each at most six fields, with the household and the
-audience as a sentence under the form: "Everyone in Jones Household sees this. Change". A new task or event starts with
-the household; a note, and a line typed in Today's add box, starts private. The kinds of other apps open their own
-dialogs.
+**QuickCreate** (`Today/QuickCreate?kind=...`): HOME's kinds, each at most six fields. Who sees it is a choice of sentences
+in the form, "Everyone in Jones Household sees it" or "Only you see it", for an event with its calendar and for a file with
+its place, so changing it keeps what is typed. A new task, event or file starts with the household; a note, a contact
+and a line typed in Today's add box start private. The kinds of other apps open their own dialogs.
+
+**Settings** (`Today/Settings`): About you (photo, name, birthday, contact email and phone, each with who sees it, time
+zone, and the address for a forgotten password), Sign-in and devices, Preferences, Notifications and Your households, where
+one leaves a household, a guest too. They are a person's own in whichever household the page is.
+
+**With no household:** one's own things, and the word to open the link of an invitation. Who runs the server has Set up a
+household. An invitation is not looked up by an address, as an address of an account proves nothing.
 
 **Forms**
 
 | Form | Kind | Purpose | Highlighted fields | Services |
 | --- | --- | --- | --- | --- |
 | `TodayItems` | list | The day | title, state, time, note | `get#TodayView`, `act#TodayItem` |
-| `AddToday` | single | One line for today | title | `mantle.work.TaskServices.create#SimpleTask` |
-| `HomeTask` | dialog | A task | title, for whom, by when, who sees it | `create#SimpleTask`; one for the household or another person needs HC-TASK |
-| `HomeEvent` | dialog | An event | title, when, calendar, who comes | `mantle.work.EventServices.create#Event` |
+| `AddToday` | single | One line for today | title | `add#TodayTask` over `mantle.work.TaskServices.create#SimpleTask` |
+| `HomeTask` | dialog | A task | title, by when, notes, who sees it, for whom | `create#HomeTask` over the same |
+| `HomeEvent` | dialog | An event | title, when, calendar, who comes | `create#HomeEvent` over the service of BOSS's QuickCreate |
 | `HomeNote`, `HomeContact`, `HomeFile` | dialog | A private note, a contact, an upload | text; name and phone; file and folder | the services BOSS's QuickCreate uses |
 
 - **Notifications:** each app's topics, off or in-app by default except mentions, invitations, event reminders and

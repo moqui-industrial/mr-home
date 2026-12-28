@@ -13,7 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- Where the notices of a household lead (Mantle's topics, mr-mantle data/10-seed/Households.xml): each link names the household, as it is of that
-    one alone. With no person in it, an invitation's notice is of the page of invitations. -->
+    one alone. With no person in it, an invitation's notice is of the page of invitations. The last are of topics that both suites have: who
+    has the business's app has its link, of an earlier number, and who has HOME alone these. -->
 <entity-facade-xml type="seed">
     <moqui.security.user.NotificationTopicLink topic="HouseholdJoined" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
@@ -21,4 +22,9 @@ along with this software (see the LICENSE.md file). If not, see
             linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
     <moqui.security.user.NotificationTopicLink topic="HouseholdInvitation" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Household/${householdMemberId ? 'People/MemberDetail' : 'Invitations'}?householdPartyId=${organizationPartyId}${householdMemberId ? '&amp;householdMemberId=' + householdMemberId : ''}"/>
+    <moqui.security.user.NotificationTopicLink topic="WorkItemChanged" topicLinkId="HOME" sequenceNum="20"
+            linkTemplate="/apps/Today/openRecord?docType=MantleWorkEffort&amp;id=${workEffortId}"/>
+    <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
+    <moqui.security.user.NotificationTopicLink topic="AccountSecurity" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
+    <moqui.security.user.NotificationTopicLink topic="AccountReminder" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
 </entity-facade-xml>

@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Leave the household (plan/design-core-apps.md §4.6): what that does, and an answer for each thing of the person's own that belongs to the
+<!-- Leave the household (plan/design-core-apps.md §4.6), under Household and, for a guest too, under Today's settings: what that does, and an answer for each thing of the person's own that belongs to the
     household's books or plans, which nobody else is told of (ironstone.home.PeopleServices.find#LeavingItems). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Leave this household" default-menu-include="false">
@@ -24,13 +24,11 @@ along with this software (see the LICENSE.md file). If not, see
                 for (let i = 0; context.get('answerKey_' + i); i++) answers[context.get('answerKey_' + i)] = context.get('choice_' + i)
             ]]></script>
             <service-call name="ironstone.home.PeopleServices.leave#Household" in-map="{householdPartyId:householdPartyId, answers:answers}"/>
-            <set field="opensHousehold" from="ec.resource.script('component://mr-home/service/ironstone/home/People.js').opensHousehold()"/>
             <if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.resource.expand('You left ${name}', '', {name: householdName}), 'success')
                 if (households.length === 1) ec.message.addMessage(ec.l10n.localize('You are in no household on this server now. An organizer of one can invite you, and who runs the server can start one.'), 'info')</script></if>
         </actions>
-        <!-- the page's household is theirs no more, and with no other of theirs this app does not open either -->
-        <conditional-response url="//AppList" condition="!opensHousehold" parameter-map="{householdPartyId:null}"/>
-        <default-response url="//Household/HouseholdChoice" parameter-map="{householdPartyId:null}"/><error-response url="."/>
+        <!-- the page's household is theirs no more: Today opens for whoever was ever in one -->
+        <default-response url="//Today" parameter-map="{householdPartyId:null}"/><error-response url="."/>
     </transition>
     <actions>
         <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.PeopleServices.find#LeavingItems',
@@ -58,7 +56,7 @@ along with this software (see the LICENSE.md file). If not, see
             </form-list>
             </widgets></section>
             <link url="leave" text="Leave this household" link-type="hidden-form" btn-type="danger" style="m-touch" condition="!items.length" confirmation="Leave ${householdName}?"/>
-            <link url="../MemberDetail" text="Stay" link-type="anchor-button" style="m-touch"/>
+            <link url="${appRoot === 'Today' ? '../Households' : '../MemberDetail'}" text="Stay" link-type="anchor-button" style="m-touch"/>
         </widgets></section>
     </widgets>
 </screen>

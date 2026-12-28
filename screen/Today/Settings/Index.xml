@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The settings of a person, a card for each page. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="All settings" default-menu-include="false" server-static="qvt">
+    <widgets>
+        <label type="h5" text="Settings" style="q-mt-none q-mb-sm"/>
+        <container-row>
+            <row-col md="4" sm="6"><container-box><box-header title="About you"/><box-body>
+                <label type="p" text="Your photo, name and birthday, how to reach you, and who sees them." style="m-muted"/>
+                <link url="../You" text="About you" icon="sym_o_person"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Sign-in and devices"/><box-body>
+                <label type="p" text="Your password, a second step to sign in, and where you are signed in." style="m-muted"/>
+                <link url="../Account" text="Sign-in and devices" icon="sym_o_manage_accounts"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Preferences"/><box-body>
+                <label type="p" text="Colors, size, the app to start in, and the keyboard." style="m-muted"/>
+                <link url="../Preferences" text="Preferences" icon="sym_o_tune"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Notifications"/><box-body>
+                <label type="p" text="What you are told in the app, by email and once a day." style="m-muted"/>
+                <link url="../Notifications" text="Notification settings" icon="sym_o_notifications"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Your households"/><box-body>
+                <label type="p" text="The households you are in, and how to leave one." style="m-muted"/>
+                <link url="../Households" text="Your households" icon="sym_o_home"/>
+            </box-body></container-box></row-col>
+        </container-row>
+    </widgets>
+</screen>

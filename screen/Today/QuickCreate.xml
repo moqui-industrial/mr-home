@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's + menu (plan/design-core-apps.md §5.4): one form by kind, at most six fields. Who sees what is made is a sentence that is changed
+    in place, so nothing that was typed is lost: a task or an event starts with the household, and a note is only one's own. Each form answers messages in JSON, so
+    the dialog closes and the page under it stays. A guest, and who is in no household, makes things of their own. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Make something" default-menu-include="false">
+    <parameter name="kind"/>
+
+    <transition name="createTask" method="post">
+        <parameter name="title"/><parameter name="description"/><parameter name="dueDate"/><parameter name="audience"/><parameter name="assignToPartyId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.TodayServices.create#HomeTask').parameters({title, description, dueDate, audience, assignToPartyId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {workEffortId: out.workEffortId, messageInfos: [{type: 'success', message: ec.resource.expand('Task made: ${title}', '', {title})}]})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="createEvent" method="post">
+        <parameter name="title"/><parameter name="startDate"/><parameter name="endDate"/><parameter name="allDay"/><parameter name="calendarId"/><parameter name="attendeePartyIds"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.TodayServices.create#HomeEvent').parameters({title, startDate, endDate, allDay, calendarId, attendeePartyIds}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {workEffortId: out.workEffortId, messageInfos: [{type: 'success', message: out.message, link: out.url}]})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="createNote" method="post">
+        <parameter name="title"/><parameter name="noteText"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.commons.QuickCreateServices.create#Note').parameters({title: title || null, noteText}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {wikiPageId: out.wikiPageId, messageInfos: [{type: 'success', message: out.message, link: out.url}]})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="createContact" method="post">
+        <parameter name="contactName"/><parameter name="phone"/><parameter name="emailAddress"/>
+        <actions><script><![CDATA[
+            // in one's own book; what the household keeps of its contacts has its own page
+            const out = ec.service.sync().name('ironstone.commons.QuickCreateServices.create#Contact')
+                    .parameters({contactName, phone: phone || null, emailAddress: emailAddress || null}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {partyId: out.partyId, messageInfos: [{type: 'success', message: out.message, link: out.url}]})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="uploadFile" method="post">
+        <parameter name="place"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.TodayServices.upload#HomeFile').parameters({place, contentFile}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {messageInfos: [{type: 'success', message: out.message}]})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+
+    <actions><script><![CDATA[
+        const today = ec.resource.script('component://mr-home/service/ironstone/home/Today.js')
+        const kinds = ['HomeTask', 'HomeEvent', 'HomeNote', 'HomeContact', 'HomeFile']
+        kind = kinds.includes(kind) ? kind : 'HomeTask'
+        const L = (words) => ec.l10n.localize(words)
+        const text = (millis, pattern) => ec.l10n.format(new Date(millis), pattern)
+        const now = Number(String(ec.user.nowTimestamp))
+        const slot = Math.ceil(now / 1800000) * 1800000
+        todayText = text(now, 'yyyy-MM-dd')
+        startText = text(slot, 'yyyy-MM-dd HH:mm')
+        endText = text(slot + 3600000, 'yyyy-MM-dd HH:mm')
+        peopleList = today.peopleChoices()
+        hasHousehold = peopleList.length > 0
+        audienceList = [{key: 'household', text: ec.resource.expand('Everyone in ${householdName} sees it', '', {householdName})}, {key: 'mine', text: L('Only you see it')}]
+        comingList = peopleList.filter((row) => row.partyId !== ec.user.userAccount?.partyId)
+        calendarList = kind === 'HomeEvent' ? today.calendarChoices() : []
+        householdCalendarId = calendarList.find((row) => row.isHousehold)?.key || null
+        startCalendarId = calendarList[0]?.key || null
+        placeList = kind === 'HomeFile' ? today.driveChoices() : []
+    ]]></script></actions>
+
+    <widgets>
+        <section name="TaskKind" condition="kind === 'HomeTask'"><widgets>
+            <form-single name="HomeTask" transition="createTask" focus-field="title">
+                <field name="title"><default-field title="What is to be done" required="true"><text-line size="40"/></default-field></field>
+                <field name="dueDate" from="todayText"><default-field title="By when"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="description"><default-field title="Notes"><text-area rows="2" cols="40"/></default-field></field>
+                <field name="audience" from="hasHousehold ? 'household' : 'mine'" hide="!hasHousehold"><default-field title="Who sees it"><radio><list-options list="audienceList" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="assignToPartyId" hide="!hasHousehold"><default-field title="For"><drop-down allow-empty="true" no-current-selected-key=""><list-options list="peopleList" key="${partyId}" text="${name}"/></drop-down>
+                    <visible-when field="audience" value="household"/></default-field></field>
+                <field name="createButton"><default-field title="Make the task"><submit/></default-field></field>
+            </form-single>
+        </widgets></section>
+        <section name="EventKind" condition="kind === 'HomeEvent'"><widgets>
+            <form-single name="HomeEvent" transition="createEvent" focus-field="title">
+                <field name="title"><default-field title="What it is" required="true"><text-line size="40"/></default-field></field>
+                <field name="startDate" from="startText"><default-field title="Starts"><date-time type="date-time"/></default-field></field>
+                <field name="endDate" from="endText"><default-field title="Ends"><date-time type="date-time"/></default-field></field>
+                <field name="allDay"><default-field title=""><check><option key="Y" text="All day"/></check></default-field></field>
+                <field name="calendarId" from="startCalendarId"><default-field title="Calendar, and who sees it"><drop-down><list-options list="calendarList" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="attendeePartyIds" hide="!householdCalendarId || !comingList.length"><default-field title="Who comes"><drop-down allow-multiple="true" allow-empty="true"><list-options list="comingList" key="${partyId}" text="${name}"/></drop-down>
+                    <visible-when field="calendarId" from="householdCalendarId"/></default-field></field>
+                <field name="createButton"><default-field title="Make the event"><submit/></default-field></field>
+                <field-layout>
+                    <field-ref name="title"/>
+                    <field-row><field-ref name="startDate"/><field-ref name="endDate"/></field-row>
+                    <field-ref name="allDay"/><field-ref name="calendarId"/><field-ref name="attendeePartyIds"/><field-ref name="createButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+        <section name="NoteKind" condition="kind === 'HomeNote'"><widgets>
+            <form-single name="HomeNote" transition="createNote" focus-field="noteText">
+                <field name="title"><default-field title="Title"><text-line size="40"/></default-field></field>
+                <field name="noteText"><default-field title="Note"><text-area rows="6" cols="50" editor-type="md"/></default-field></field>
+                <field name="createButton"><default-field title="Save"><submit/></default-field></field>
+            </form-single>
+            <label type="p" style="m-muted" text="Only you see your notes."/>
+        </widgets></section>
+        <section name="ContactKind" condition="kind === 'HomeContact'"><widgets>
+            <form-single name="HomeContact" transition="createContact" focus-field="contactName">
+                <field name="contactName"><default-field title="Name" required="true"><text-line size="40"/></default-field></field>
+                <field name="phone"><default-field title="Phone"><text-line size="20" input-type="tel"/></default-field></field>
+                <field name="emailAddress"><default-field title="Email"><text-line size="30" input-type="email"/></default-field></field>
+                <field name="createButton"><default-field title="Save"><submit/></default-field></field>
+            </form-single>
+            <label type="p" style="m-muted" text="Only you see this contact."/>
+        </widgets></section>
+        <section name="FileKind" condition="kind === 'HomeFile'"><widgets>
+            <form-single name="HomeFile" transition="uploadFile">
+                <field name="contentFile"><default-field title="File"><file/></default-field></field>
+                <field name="place" from="placeList[0]?.key"><default-field title="Where it goes, and who sees it"><drop-down><list-options list="placeList" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="createButton"><default-field title="Upload"><submit/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

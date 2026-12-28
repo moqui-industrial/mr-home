@@ -69,7 +69,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P15 | HC-MOUNT: the reader of `mountPolicy` ([Parts and words of a mounted screen](../../../../../docs/ui/Qvt-Client.md#parts-and-words-of-a-mounted-screen), the framework's `ui/ScreenMount.js`); HOME's map by app (`screen/Shared/MountPolicy.js`); its checks in the screens of Commons and Comms; `app-root` on `ext-action` and `ext-panel` | done |
 | P16 | HC-TASK (Mantle's `work/HouseholdTasks.js`), `HP-UNDO` (`TaskServices.undo#TaskStatus`, `work/WorkUndo.js`), `HP-NOTICE` (`work/WorkNotices.js`), and a home's words of a status in one place (`work/StatusWords.js`) | done |
 | P17 | HC-TODAY: `get#UserTodayItems` in a household (Mantle's `work/HouseholdToday.js`), and what is on Today for the page and the badge alike (`work/WorkScope.js`) | done |
-| P18 | The Today app, without "Needs help" until `HS-HELP` | |
+| P18 | The Today app, without "Needs help" until `HS-HELP` (`screen/Today.xml`, `TodayServices.xml` over `Today.js`): the day in the page, the tray and the terminal, `act#TodayItem` with Undo, quick create, notices and their settings, a person's settings, the counts by household; `/apps/userPhoto` | done |
 
 ### Stages 4 to 6: Commons, Comms, Home Lab (slices 4 to 6)
 
@@ -316,6 +316,19 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - A home's item names a record only when the person sees it in the request, and by its name alone. A page has to be of the household's space or the person's notes, as one of a business
   may be open to all of its server (P17, its review).
 - Which calendars are off is one rule of Mantle, `CalendarRail.js`, moved from BOSS. A household's calendar is on in HOME until the person turns it off (P17).
+- The `shell-suite` of Today names the tray, quick create and the counts. Mail, messages and calls join it with HOME's Comms (P21, P22), as a screen that is not there would be a button that opens nothing. There is no
+  theme of HOME (P18).
+- One component is the page and the tray's tab (`Today/Day.qvue`), and one screen the terminal's twin (`DayTui.xml`), where Undo is a link, as nothing there runs out after ten seconds (P18).
+- `act#TodayItem` finds another app's service by its name beside the app's today-source: `act#TodayItem` in the same file, with `itemKey`, `actionKey`, `text` and `undo`. The sources come from the page's shell alone (P18).
+- The line on Today plans a private task for the day and sets no due date, so it is not late tomorrow (P18).
+- What is put off without a part in it is kept in an entity of its own, `WorkEffortSnooze`. A row of `WorkEffortParty` would put the person on the work (P18).
+- "Household" has what others have to do, by name, and late to nobody but who has it. It is a view of what is shared, not of a person (P18).
+- Who sees a new thing is a choice of sentences in the form and not a link Change, so nothing typed is lost. Contacts and notes are only one's own until P20 and P19 have the household's (P18).
+- A push names no household. For who is in several it says no number of the day (null), the shell keeps the one it has, and the page asks for its own (P18).
+- An account with no time zone takes that of the first household it opens, once, and keeps it as its own (P18).
+- A waiting invitation is not looked up by the address of an account: an address there is not proof of whose it is. Who is in no household is told to open the link (P18).
+- The avatar address is `/apps/userPhoto`, of the framework's apps root and added by BOSS, and one rule says whose photo is shown to whom (`Photos.js`). The old address under Commons is gone (P18).
+- A topic is listed and set in the suite whose app registers it; one that both suites have in the page's own. The topics of messages come with HOME's Comms (P18).
 
 ## 5. Findings
 
@@ -886,6 +899,31 @@ Open after P17:
 - P20: Commons' home page in BOSS ("events of the next 7 days") and the meetings on Comms' read the calendar themselves and still have a household's event for who is on it.
 - Chores and School (their own plans): each adds its purpose to `EngTaskOwnService` with its source, and refuses the generic completion of its items.
 - Projects (its own plan): the items for anyone of a household's project come from its source.
+
+### P18
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F161 | The count of a badge is asked under no app, so the filters of the page's app did not hold and its calendar was refused | The day is counted under Today's root, as its page is |
+| F162 | A push of the counts to who is in several households had the number of the wrong one | No number, and the page asks |
+| F163 | A private task that nobody is on reached no badge as it was made, done or put off | Its owner's |
+| F164 | Nothing could be put off that a person has no row on | `WorkEffortSnooze` |
+| F165 | A phone number that lost its country code in the form kept the old one | The old number ends and the new one is its own |
+| F166 | After leaving the only household a person came to the App List | To Today, which opens with none |
+| F167 | In the terminal's program mode (`moqui tui --agent`) `do <label>` in a menu of actions did the entry the menu stood on, not the one named | Open, of the framework |
+| F168 | The page and the panel of notices say that a sign-in code was made, but not by whom; the notice has it, and so has its mail | Open, below |
+
+`HomeToday.spec.js` takes 4.4 s and the client's `TodayPage` 1.0 s; the budgets went up by that. The checks of the page were seen to fail with the focus and the child's color taken out. Looked at in a running server as
+Bob, Carol, Sam, a guest and a person in no household, at 390 px, wide and in the terminal. `ChildAccountWalk` reads the notice on Today's page.
+
+Open after P18:
+
+- P19: Today's tasks, notes and the task of a notice open once their pages are there; until then a title is plain text. The kinds Note and Task link nothing.
+- P20: the same for events, contacts and files; a contact for the whole household in quick create.
+- P21, P22: mail, messages and calls in the `shell-suite`, and their topics in the settings; the shell asks for the active calls of everybody, also of who has no app with calls, and is refused each time.
+- Search in HOME: its route names no page, so it is no link until there is one.
+- Not of a phase: who made a sign-in code is shown beside the notice in both suites (F168), which matters to a child without an email address.
+- An app that adds a today-source gives `act#TodayItem` beside it, and says a refusal in words for a home.
 
 ## 6. Later
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A person's own settings in HOME (plan/design-core-apps.md §1.3): about them, their sign-in and devices, what they like, what they are told, and the
+    households they are in. Preferences, Notifications and the sign-in page are BOSS's screens in HOME's words (screen/Shared/MountPolicy.js).
+    Whoever has HOME has all of it, a guest and who is in no household too. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Settings" default-menu-index="9" server-static="qvt" menu-image="sym_o_settings" menu-image-type="icon">
+    <subscreens default-item="Index">
+        <subscreens-item name="Account" menu-title="Sign-in and devices" location="component://mr-boss/screen/Commons/Settings/Account.xml" menu-index="2"/>
+        <subscreens-item name="Preferences" location="component://mr-boss/screen/Commons/Settings/Preferences.xml" menu-index="3"/>
+        <subscreens-item name="Notifications" location="component://mr-boss/screen/Commons/Settings/Notifications.xml" menu-index="4"/>
+        <subscreens-item name="Leave" location="component://mr-home/screen/Household/People/Leave.xml" menu-include="false"/>
+    </subscreens>
+    <widgets><subscreens-active/></widgets>
+</screen>

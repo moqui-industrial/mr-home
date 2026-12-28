@@ -21,10 +21,10 @@ along with this software (see the LICENSE.md file). If not, see
     calls, meeting rooms) is no link in HOME: its name is plain text. -->
 <entity-facade-xml type="seed">
     <!-- a stored link, of a mail, a push or a notice, for who has no app of a business: the record alone, resolved as it is opened
-        (screen/Shared/OpenRecord.xml). It names no household, as that is the record's to say. On Household until Today has its root -->
+        (screen/Shared/OpenRecord.xml). It names no household, as that is the record's to say -->
     <moqui.maps.MapRoute mapRouteId="HOME_OPEN" routeKey="page.open" routeApp="home" componentName="mr-home" priority="10"
-            screenLocation="component://mr-home/screen/Household.xml" description="Open a record"
-            urlTemplate="/apps/Household/openRecord?recordEntityName={recordEntityName}&amp;id={id}"/>
+            screenLocation="component://mr-home/screen/Today.xml" description="Open a record"
+            urlTemplate="/apps/Today/openRecord?recordEntityName={recordEntityName}&amp;id={id}"/>
 
     <!-- the Household app -->
     <moqui.maps.MapRoute mapRouteId="HOME_HOUSEHOLD" routeKey="page.household" routeApp="home" componentName="mr-home" priority="10"
@@ -34,7 +34,7 @@ along with this software (see the LICENSE.md file). If not, see
             screenLocation="component://mr-home/screen/Household.xml" description="Person"
             urlTemplate="/qapps/Household/People/MemberDetail?householdPartyId={householdPartyId}&amp;householdMemberId={householdMemberId}"/>
 
-    <!-- Today -->
+    <!-- Today. A page of its settings is a person's own, in whichever household -->
     <moqui.maps.MapRoute mapRouteId="HOME_NOTIFICATIONS" routeKey="page.notifications" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Today.xml" description="Notifications"
             urlTemplate="/qapps/Today/Notifications?householdPartyId={householdPartyId}"/>

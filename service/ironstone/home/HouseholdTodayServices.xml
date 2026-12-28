@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The Household app's part of Today (plan/design-core-apps.md §5.3): what waits for an answer of who organizes the household. A person's own
+    invitation is not here: it is known by its link alone, so nobody is told by an address that one waits for them. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="TodayItems" allow-remote="false" read-only="true">
+        <description>The today-source of the Household app: for each child whose sign-in the household keeps the invitation of another household
+            that waits for a yes or no, and each offer of another household to hand on the help for a child to sign in. Of the household in
+            use, for its organizers. Each is answered on its own page.</description>
+        <in-parameters>
+            <parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/>
+            <parameter name="householdPartyId"/>
+        </in-parameters>
+        <out-parameters><parameter name="items" type="List"/></out-parameters>
+        <actions><script>items = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdToday.js').items()</script></actions>
+    </service>
+</services>

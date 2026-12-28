@@ -3,15 +3,19 @@
 ## Release 0.1.0 - Not Yet Released
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
-[MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has one app,
-Household, and the other apps are designs.
+[MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has two apps,
+Today and Household, and the other apps are designs.
 
 What this release includes:
 
 - User groups, app grants and starting bundles for an organizer, a member, a child and a guest of a household.
 - One person in several households, with other apps in each; a page belongs to one of them and says which.
 - A child's account is a guarded one: no AI works for it or around it. A guest's account is an outside user's.
-- Household, the first app: people and what each may use and do, adding a person in steps, invitations, apps by person, the household's
+- Today, the page HOME opens on: one's own day in the household with what anyone can do and what waits for an answer, the household's day, a line to
+  add something that only oneself sees, and Undo for ten seconds; in the tray and the terminal too. Another app adds its items by a today-source.
+- Notices with their settings for HOME's topics, quick create for a task, an event, a note, a contact and a file, and a person's own settings: photo,
+  name, birthday, contact address and phone with who sees them, time zone, and the households they are in, which a guest leaves there.
+- Household: people and what each may use and do, adding a person in steps, invitations, apps by person, the household's
   settings and address, who runs the server, and leaving.
 - Setting up a household, with a drive, a calendar, contacts, a chat room and pages that its people share.
 - Help for a child who forgot the password, by a code from an organizer; another household of the child can take it over.

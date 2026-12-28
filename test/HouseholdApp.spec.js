@@ -278,15 +278,16 @@ feature("who leaves their only household comes to a page that opens for them", {
         system(() => joins("CAROL", "JONES", "Member", "MEMBER"))
         return visit("CAROL", go => {
             const left = go("/People/Leave/leave", {}, "post")
-            const page = screenTest("apps").render("AppList.qvt", {}, "get")
+            const page = screenTest("apps").render("Today/Home/day", {}, "get")
             return {left, page}
         })
     },
     then(it) {
         it.left.errorMessages.length == 0
         memberId("CAROL", "JONES") == undefined
-        String(it.left.header("Location") || it.left.header("X-Redirect-To") || it.left.output).includes("/AppList") == true
+        String(it.left.header("Location") || it.left.header("X-Redirect-To") || it.left.output).endsWith("/apps/Today") == true
         it.page.errorMessages.length == 0
+        JSON.parse(it.page.output).notice == "none"
     }
 })
 

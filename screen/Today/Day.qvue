@@ -1,0 +1,214 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The day of a person of HOME (plan/design-core-apps.md §5.4), the component of Today's page (Home.xml) and of the tray's Today tab
+    (Panel/Today.xml), over the JSON transitions of whichever it is in. In order: a line to add something for today, what waits for an answer, the
+    items by group with a round button for Done, then the events, beside the items where the page is wide. Done, "I'll do it", "Working on it" and
+    "Not today" can be taken back for ten seconds, and the focus goes to the next item. What others see too has the mark of the household. A
+    child has larger rows, and what is late is not red for them. "Household" shows what is shared; nobody's own day is shown to another. -->
+<template><div class="home-day">
+    <div class="row items-center q-mb-sm">
+        <div class="col">
+            <div :class="isPanel ? 'text-subtitle1 text-weight-medium' : 'text-h5'">{{t('Today')}}</div>
+            <div class="text-caption m-muted">{{day ? day.dayLabel : ''}}</div>
+        </div>
+        <q-btn-toggle v-if="day && day.hasHousehold" :model-value="day.view" unelevated no-caps dense toggle-color="primary" class="home-day-view"
+                :options="[{label: t('Mine'), value: 'mine'}, {label: t('Household'), value: 'household'}]" @update:model-value="load"></q-btn-toggle>
+    </div>
+
+    <div v-if="!day" class="q-py-md">
+        <div v-if="failed" role="alert">
+            <div>{{t('Your day could not be read. It needs the server.')}}</div>
+            <q-btn flat no-caps color="primary" class="q-mt-sm" icon="sym_o_refresh" :label="t('Try again')" @click="load()"></q-btn>
+        </div>
+        <template v-else><q-skeleton v-for="line in 3" :key="line" type="rect" height="44px" class="q-mb-sm"></q-skeleton></template>
+    </div>
+    <template v-else>
+        <div v-if="day.notice === 'none'" class="q-mb-md">
+            <p>{{t('You are in no household. To join one, open the link of your invitation.')}}</p>
+            <q-btn v-if="day.canSetUp" outline no-caps color="primary" icon="sym_o_home" :label="t('Set up a household')" @click="go('Household/SetUp')"></q-btn>
+        </div>
+        <div v-else-if="day.notice" class="q-mb-md">
+            <q-btn outline no-caps color="primary" icon="sym_o_home" :label="t('Choose a household to see its day too')" @click="go('Today/HouseholdChoice')"></q-btn>
+        </div>
+
+        <form v-if="day.view === 'mine'" class="row no-wrap items-start q-mb-md" @submit.prevent="add">
+            <m-text-line ref="add" class="col" :id="fieldId" name="title" v-model="newTitle" :label="t('Add something for today')" :hint="t('Only you see it')"></m-text-line>
+            <q-btn type="submit" flat round icon="sym_o_add" color="primary" class="q-ml-xs" :disable="!newTitle.trim() || adding" :aria-label="t('Add')"></q-btn>
+        </form>
+
+        <div v-for="name in day.failedList" :key="name" class="text-warning q-mb-sm" role="status">
+            <q-icon name="sym_o_warning" class="q-mr-xs"></q-icon>{{t('${name} is not shown now. The rest is there.').replace('${name}', name)}}</div>
+
+        <div class="row q-col-gutter-lg">
+            <div :class="hasSide ? 'col-8' : 'col-12'">
+                <div v-if="isEmpty" class="m-muted q-py-md">{{day.view === 'household' ? t('Nothing of the household is planned for today') : t('Nothing planned for today')}}</div>
+                <section v-for="group in itemGroups" :key="group.key" class="q-mb-md" :aria-label="group.label">
+                    <div class="text-subtitle2 q-mb-xs">{{group.label}}</div>
+                    <q-list bordered separator class="rounded-borders">
+                        <q-item v-for="item in group.items" :key="item.id" :data-item="item.id" class="q-px-sm" :class="{'home-day-large': day.isChild}">
+                            <q-item-section side class="q-pr-sm">
+                                <q-btn v-if="actionOf(item, 'done')" flat round icon="sym_o_radio_button_unchecked" color="primary" data-first :disable="busy"
+                                        :aria-label="t('Done') + ': ' + item.title" @click="act(item, actionOf(item, 'done'))"><q-tooltip>{{t('Done')}}</q-tooltip></q-btn>
+                                <q-icon v-else class="q-ma-sm" size="24px" :name="group.key === 'waiting' ? 'sym_o_mark_email_unread' : 'sym_o_task_alt'"></q-icon>
+                            </q-item-section>
+                            <q-item-section>
+                                <q-item-label lines="3" class="home-day-title"><m-link v-if="item.url" :href="item.url" data-first>{{item.title}}</m-link><span v-else>{{item.title}}</span></q-item-label>
+                                <q-item-label v-if="item.whenText || item.caption || item.stateText" caption lines="2">
+                                    <span v-if="item.whenText" :class="item.isLate && !day.isChild ? 'text-negative' : ''">{{item.whenText}}</span>{{(item.whenText && (item.stateText || item.caption) ? ' · ' : '') + [item.stateText, item.caption].filter((part) => part).join(' · ')}}
+                                </q-item-label>
+                            </q-item-section>
+                            <q-item-section side class="q-pl-sm">
+                                <div class="row no-wrap items-center">
+                                    <q-icon v-if="item.othersSee && group.key !== 'waiting'" name="sym_o_groups" size="20px" class="q-mr-xs" role="img" :aria-label="t('Others see it too')"><q-tooltip>{{t('Others see it too')}}</q-tooltip></q-icon>
+                                    <q-btn v-if="actionOf(item, 'take')" outline dense no-caps color="primary" class="q-px-sm m-touch" data-first :disable="busy" :label="actionOf(item, 'take').label"
+                                            :aria-label="actionOf(item, 'take').label + ': ' + item.title" @click="act(item, actionOf(item, 'take'))"></q-btn>
+                                    <q-btn v-if="moreOf(item).length" flat round dense icon="sym_o_more_vert" class="m-touch" :disable="busy" :aria-label="t('More') + ': ' + item.title">
+                                        <q-menu auto-close><q-list style="min-width: 180px">
+                                            <q-item v-for="action in moreOf(item)" :key="action.key" clickable @click="act(item, action)"><q-item-section>{{action.label}}</q-item-section></q-item>
+                                        </q-list></q-menu>
+                                    </q-btn>
+                                </div>
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                </section>
+            </div>
+            <div v-if="day.events.length" :class="hasSide ? 'col-4' : 'col-12'">
+                <section :aria-label="t('Events')">
+                    <div class="text-subtitle2 q-mb-xs">{{t('Events')}}</div>
+                    <q-list bordered separator class="rounded-borders">
+                        <q-item v-for="item in day.events" :key="item.id" :data-item="item.id" class="q-px-sm" :class="{'home-day-large': day.isChild}">
+                            <q-item-section>
+                                <q-item-label caption>{{item.whenText}}</q-item-label>
+                                <q-item-label lines="3" class="home-day-title"><m-link v-if="item.url" :href="item.url" data-first>{{item.title}}</m-link><span v-else>{{item.title}}</span></q-item-label>
+                                <q-item-label v-if="item.caption" caption lines="2">{{item.caption}}</q-item-label>
+                            </q-item-section>
+                            <q-item-section side><div class="row no-wrap items-center">
+                                <q-icon v-if="item.othersSee" name="sym_o_groups" size="20px" role="img" :aria-label="t('Others see it too')"><q-tooltip>{{t('Others see it too')}}</q-tooltip></q-icon>
+                                <q-btn v-if="moreOf(item).length" flat round dense icon="sym_o_more_vert" class="m-touch" :disable="busy" :aria-label="t('More') + ': ' + item.title">
+                                    <q-menu auto-close><q-list style="min-width: 180px">
+                                        <q-item v-for="action in moreOf(item)" :key="action.key" clickable @click="act(item, action)"><q-item-section>{{action.label}}</q-item-section></q-item>
+                                    </q-list></q-menu>
+                                </q-btn>
+                            </div></q-item-section>
+                        </q-item>
+                    </q-list>
+                </section>
+            </div>
+        </div>
+        <m-link v-if="isPanel" href="/apps/Today/Home">{{t('Open Today')}}</m-link>
+    </template>
+</div></template>
+
+<script>
+const UNDO_MS = 10000;
+module.exports = {
+    inject: { mScreen: { default: null } },
+    data() { return { day: null, failed: false, busy: false, adding: false, newTitle: '', asked: 0 }; },
+    computed: {
+        path() { return this.mScreen ? this.mScreen.path : this.$root.basePath + '/Today/Home'; },
+        isPanel() { return /\/Panel\/Today$/.test(this.path); },
+        fieldId() { return this.isPanel ? 'home-day-add-tray' : 'home-day-add'; },
+        // the events beside the items, where there are both and the page has the room
+        hasSide() { return !this.isPanel && this.$q.screen.gt.sm && this.day.events.length > 0 && this.itemGroups.length > 0; },
+        itemGroups() {
+            const waiting = this.day.waiting.length ? [{ key: 'waiting', label: this.t('Waiting for you'), items: this.day.waiting }] : [];
+            return waiting.concat(this.day.groups);
+        },
+        isEmpty() { return !this.itemGroups.length && !this.day.events.length; }
+    },
+    methods: {
+        t(text) { return moqui.t(text); },
+        go(screen) { this.$root.setUrl(this.$root.linkBasePath + '/' + screen); },
+        // the day again, in place: what is there stays until the answer; only the last asked counts
+        async load(view) {
+            const asked = ++this.asked;
+            try {
+                const { json } = await moqui.request(this.path + '/day', { params: { view: view || (this.day ? this.day.view : 'mine') } });
+                if (asked !== this.asked) return;
+                if (!json || !json.groups) throw new Error('no day');
+                this.day = json;
+                this.failed = false;
+            } catch (error) {
+                if (asked !== this.asked) return;
+                this.failed = true;
+                if (this.day && view) moqui.handleAjaxError(error);
+            }
+        },
+        // the tray refreshes the tab without making it anew, so a line half typed stays
+        shellRefresh() { return this.load(); },
+        async add() {
+            const title = this.newTitle.trim();
+            if (!title || this.adding) return;
+            this.adding = true;
+            try {
+                await moqui.request(this.path + '/add', { method: 'POST', params: { title } });
+                // what was typed since is the next one
+                if (this.newTitle.trim() === title) this.newTitle = '';
+                await this.load();
+            } catch (error) { moqui.handleAjaxError(error); } finally { this.adding = false; }
+        },
+        actionOf(item, key) { return item.actions.find((action) => action.key === key) || null; },
+        // what is in the row's menu: all but Done and "I'll do it", which have buttons
+        moreOf(item) {
+            return item.actions.filter((action) => !['done', 'take'].includes(action.key))
+                .concat(item.canSnooze ? [{ key: 'snooze', label: this.t('Not today') }] : []);
+        },
+        act(item, action) {
+            if (!action.needsText) return this.send(item, action.key);
+            this.$q.dialog({ title: item.title, message: action.label, prompt: { model: '', type: 'text' }, cancel: true }).onOk((text) => this.send(item, action.key, { text }));
+        },
+        async send(item, actionKey, extra = {}) {
+            if (this.busy) return;
+            this.busy = true;
+            const order = this.itemGroups.flatMap((group) => group.items).concat(this.day.events).map((row) => row.id);
+            const params = { itemKey: item.itemKey, itemAppKey: item.appKey || '', actionKey, title: item.title, ...extra };
+            try {
+                const { json } = await moqui.request(this.path + '/act', { method: 'POST', params });
+                await this.load();
+                this.busy = false;
+                await this.$nextTick();
+                if (extra.undo) this.focusOn([item.id]);
+                else {
+                    this.focusOn(order.slice(order.indexOf(item.id) + 1));
+                    this.tell(json || {}, () => this.send(item, actionKey, { undo: 'Y' }));
+                }
+            } catch (error) { moqui.handleAjaxError(error); } finally { this.busy = false; }
+        },
+        tell({ message, canUndo }, undo) {
+            if (!message) return;
+            this.$q.notify({ type: 'positive', message, timeout: canUndo ? UNDO_MS : 4000, group: false,
+                actions: canUndo ? [{ label: this.t('Undo'), color: 'white', noCaps: true, handler: undo }] : [] });
+        },
+        // the first of the items that is still there, else the line to add one
+        focusOn(ids) {
+            const rows = Array.from(this.$el.querySelectorAll('[data-item]'));
+            const row = ids.map((id) => rows.find((el) => el.dataset.item === id)).find(Boolean);
+            const target = row ? row.querySelector('[data-first]') || row.querySelector('button, a') : document.getElementById(this.fieldId);
+            if (target) target.focus();
+        }
+    },
+    created() {
+        if (moqui.watch) moqui.watch.follow(this, this.path, () => this.load(), ['day']);
+        this.load();
+    }
+};
+</script>
+
+<style>
+.home-day-title { overflow-wrap: anywhere; }
+.home-day-large { min-height: 64px; }
+.home-day-large .home-day-title { font-size: 1.15rem; line-height: 1.4; }
+.home-day-view .q-btn { padding: 4px 12px; min-height: 36px; }
+</style>

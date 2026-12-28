@@ -10,10 +10,11 @@ is remote.
 
 | Root | Group | Grant |
 | --- | --- | --- |
+| `/qapps/Today` | `HOME_USERS` | the same, for whoever is or was in a household; it opens with no household too |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
-| `/qapps/Household/SetUp` alone | `ADMIN` | the same, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
+| `/qapps/Household/SetUp` alone | `ADMIN` | as Household, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
 
-`data/HomeSetupData01Access.xml` also has the grants of Today (`HOME_USERS`), `HomeCommons`, `HomeComms` and `HomeLab`, whose screens are
+`data/HomeSetupData01Access.xml` also has the grants of `HomeCommons`, `HomeComms` and `HomeLab`, whose screens are
 not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
 opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household.
 
@@ -41,8 +42,24 @@ A person may have both suites. A page of HOME asks HOME's providers alone, in th
 it), and BOSS's pages BOSS's: [The suite of a page](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md#the-suite-of-a-page).
 Where the app is off for the person in that household its providers have nothing, and refuse everybody. HOME has no rule of its own yet of whom a person may
 write to or call: BOSS's holds for who has its Comms, and nobody else's is held back. HOME's own Comms is not mounted.
+A person of both sees and sets the topics of a suite's apps on that suite's pages alone (`store#TopicSetting`).
 
 The App List offers Set up a household by the person's own grant of that page.
+
+## Today
+
+- **The day.** `get#TodayView` is Mantle's `get#UserTodayItems` under Today's root, in the household of the page: one's own work and the household's. The household's view leaves out
+  what is anybody's own, and a guest has none. There is no parameter for another person. The sources are those of HOME's apps that are on for the person there
+  (`Today.js` `sources`), read from the page's shell and never from the request; one that fails is named and the rest is shown.
+- **What is done there** is a call of the owner's service in the person's own name, with authorization on: Mantle's for a task or an event, and `act#TodayItem` beside its today-source
+  for another app's. The request gives a name of an action from a fixed list and the item, not a service.
+- **The counts.** `TodayServices.get#ShellCounts` counts for somebody else only when authorization is off, as the push does. The push names no household, so for a person in several
+  it gives no number for the day, and the page asks.
+- **What is made.** `create#HomeTask` and `create#HomeEvent` make things in the household of the page or for oneself alone; a calendar that is asked for has to be among
+  those the person may write to there, and a file goes where the drive's own service lets them. The line on Today makes a task that only its owner sees.
+- **Links.** `/apps/Today/openRecord` opens a record by its type and id where the person may see it, and a link by which nothing opens says no more than that.
+- **Photos** come from `/apps/userPhoto`, open to every signed-in account, which decides whose photo is shown to whom
+  ([Photos by user](https://github.com/moqui/mr-boss/blob/master/docs/security/Attack-Surface-Apps-BOSS.md)).
 
 ## An invitation
 
@@ -79,7 +96,7 @@ somebody is in it, who runs the server has no more say in it than their own plac
 
 `get#Member` gives the household's people a name and what somebody is there. The birthday (month and day), the email address and the phone number are in its
 answer only when the person lets the others see them, and Mantle's contact services answer the others no more than that in a household's request
-(`PersonPrivacy.js`). The address of the account, by which a forgotten password is replaced, is on one's own page alone; an organizer reads
+(`PersonPrivacy.js`). The address of the account, by which a forgotten password is replaced, is on one's own page alone (Today, Settings, About you); an organizer reads
 only whether a child whose sign-in the household keeps has one. Changing it asks for a recent sign-in, and one that another account has is
 refused without saying so. The apps and rights are for the person and for the organizers.
 Nothing, not the page and not the answer of a service, tells an organizer of a last sign-in, a device, a message, a file, a place or that somebody keeps something private; the

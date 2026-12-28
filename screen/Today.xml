@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- IronStone HOME's landing app (plan/design-core-apps.md §5): the person's day, what they are told, what they make from the + menu, and their
+    own settings. Opened by HOME_USERS (data/HomeSetupData01Access.xml), who are all who are or were in a household. It works for a member, a
+    child and a guest, and for who is in no household, who has their own things here. HOME's shell is declared here, as everybody of HOME may open this root. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Today" menu-image="sym_o_today" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="Today"/>
+        <!-- the tray's day goes on where a household is still to be chosen, with one's own things and the way to choose -->
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot, {withNone: true, withoutHousehold: ['Panel', 'DayTui']})</script>
+    </always-actions>
+
+    <!-- the stored links of mails, pushes and notices (page.open of data/HomeSetupData04Routes.xml) -->
+    <transition-include name="openRecord" location="component://mr-home/screen/Shared/OpenRecord.xml"/>
+
+    <subscreens default-item="Home" always-use-full-path="true">
+        <subscreens-item name="Notifications" location="component://mr-boss/screen/Commons/Notifications.xml" menu-index="2"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <!-- chat, calls and mail come with HOME's Comms: what is not named is no part of the shell -->
+        <shell-suite tray-today="Today/Panel/Today" tray-notifications="Today/Panel/Notifications" quick-create="Today/QuickCreate"
+                counts-service="ironstone.home.TodayServices.get#ShellCounts"/>
+        <quick-create kind="HomeTask" label="Task" icon="sym_o_task_alt" sequence="10"/>
+        <quick-create kind="HomeEvent" label="Event" icon="sym_o_event" sequence="20"/>
+        <quick-create kind="HomeNote" label="Note" icon="sym_o_sticky_note_2" sequence="30"/>
+        <quick-create kind="HomeContact" label="Contact" icon="sym_o_person" sequence="40"/>
+        <quick-create kind="HomeFile" label="File" icon="sym_o_upload_file" sequence="50"/>
+
+        <!-- what is told of tasks, events, files and records, and to any user of the account and the vault, in both suites; those of the household
+            are on its own root. Nobody is told that a child did, skipped or missed something: no topic says so -->
+        <notification-topic topic="ChatterMention"/>
+        <notification-topic topic="RecordFollow"/>
+        <notification-topic topic="WorkItemChanged"/>
+        <notification-topic topic="ChatterMentionHidden"/>
+        <notification-topic topic="RecordFollowHidden"/>
+        <notification-topic topic="WorkEffortReminder"/>
+        <notification-topic topic="EventInvitation"/>
+        <notification-topic topic="EventInvitationResponse"/>
+        <notification-topic topic="FileShare"/>
+        <notification-topic topic="AccountReminder"/>
+        <notification-topic topic="VaultMember"/>
+        <notification-topic topic="LocationShared"/>
+        <notification-topic topic="LocationSharedXmpp"/>
+        <notification-topic topic="LocationAudienceJoined"/>
+        <notification-topic topic="LocationOngoingReminder"/>
+
+        <account-menu-item label="About you" icon="sym_o_person" screen="Today/Settings/You" sequence="5"/>
+        <account-menu-item label="Preferences" icon="sym_o_tune" screen="Today/Settings/Preferences" sequence="10"/>
+        <account-menu-item label="Sign-in and devices" icon="sym_o_manage_accounts" screen="Today/Settings/Account" sequence="20"/>
+        <keymap><key keys="g h" label="Today" screen="Today/Home"/></keymap>
+    </shell-providers>
+
+    <widgets><subscreens-panel id="today-panel" type="popup"/></widgets>
+</screen>

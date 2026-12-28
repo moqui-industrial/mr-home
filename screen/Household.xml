@@ -23,16 +23,14 @@ along with this software (see the LICENSE.md file). If not, see
         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot, {withoutHousehold: ['SetUp']})</script>
     </always-actions>
 
-    <!-- the stored links, until Today has its root -->
-    <transition-include name="openRecord" location="component://mr-home/screen/Shared/OpenRecord.xml"/>
-
     <subscreens default-item="People" always-use-full-path="true">
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
     </subscreens>
 
-    <!-- Today's root declares the suite's own shell (shell-suite); until HOME has it a page here has the theme's -->
+    <!-- the suite's own shell is declared by Today's root (shell-suite) -->
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <today-source service="ironstone.home.HouseholdTodayServices.get#TodayItems" label="Household"/>
         <!-- where each leads: the NotificationTopicLink rows of data/HomeSetupData03Topics.xml -->
         <notification-topic topic="HouseholdJoined"/>
         <notification-topic topic="HouseholdAccessChanged"/>

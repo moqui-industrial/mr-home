@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of Today (Home.xml, Day.qvue): the same lines of the same service as lists, a row an item, with its actions beside it.
+    What was just done is taken back by the Undo above them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Today" default-menu-include="false">
+    <parameter name="view"/>
+    <!-- what was just done, for its Undo -->
+    <parameter name="doneKey"/><parameter name="doneAppKey"/><parameter name="doneActionKey"/><parameter name="doneText"/>
+
+    <transition name="act" method="post">
+        <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="title"/><parameter name="undo"/>
+        <actions>
+            <script>sources = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').sources(householdContext.apps)</script>
+            <service-call name="ironstone.home.TodayServices.act#TodayItem" out-map="acted" in-map="{itemKey:itemKey, appKey:itemAppKey, actionKey:actionKey,
+                    title:title, undo:(undo === 'Y'), sourceServiceNames:sources}"/>
+        </actions>
+        <default-response url="."><parameter name="view"/><parameter name="doneKey" from="acted.canUndo ? itemKey : null"/><parameter name="doneAppKey" from="acted.canUndo ? itemAppKey : null"/>
+            <parameter name="doneActionKey" from="acted.canUndo ? actionKey : null"/><parameter name="doneText" from="acted.message"/></default-response>
+        <error-response url="."/>
+    </transition>
+    <transition name="add" method="post">
+        <service-call name="ironstone.home.TodayServices.add#TodayTask" in-map="{title:title}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <script>sources = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').sources(householdContext.apps)</script>
+        <service-call name="ironstone.home.TodayServices.get#TodayView" out-map="day" in-map="{sourceServiceNames:sources, view:view}"/>
+        <script><![CDATA[
+            const row = (item) => {
+                const has = (key) => Array.from(item.actions || []).some((action) => action.key === key)
+                return {...item, detail: [item.whenText, item.stateText, item.caption].filter((part) => part).join(' · '), seenText: item.othersSee ? ec.l10n.localize('Others see it') : '',
+                    mayDone: has('done'), mayStart: has('start'), mayTake: has('take')}
+            }
+            groupRows = [{key: 'waiting', label: ec.l10n.localize('Waiting for you'), items: day.waiting}, ...Array.from(day.groups || []),
+                {key: 'events', label: ec.l10n.localize('Events'), items: day.events}]
+                .map((group) => ({...group, rows: Array.from(group.items || []).map(row)})).filter((group) => group.rows.length)
+            failedList = Array.from(day.failedList || [])
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="h5" text="${day.dayLabel || ''}"/>
+        <container>
+            <link url="." text="Mine" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view === 'household'" parameter-map="{view:'mine', doneKey:null, doneText:null}"/>
+            <link url="." text="Household" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view !== 'household'" parameter-map="{view:'household', doneKey:null, doneText:null}"/>
+        </container>
+        <label type="p" condition="notice === 'none'" text="You are in no household. To join one, open the link of your invitation."/>
+        <link url="//Household/SetUp" text="Set up a household" link-type="anchor" condition="notice === 'none' &amp;&amp; ec.resource.script('component://mr-mantle/service/mantle/Access.js').serverAdmin()"/>
+        <link url="//Today/HouseholdChoice" text="Choose a household to see its day too" link-type="anchor" condition="notice &amp;&amp; notice !== 'none'"/>
+        <label type="p" condition="doneText" text="${doneText}"/>
+        <link url="act" text="Undo" link-type="hidden-form-link" condition="doneKey" parameter-map="{itemKey:doneKey, itemAppKey:doneAppKey, actionKey:doneActionKey, undo:'Y'}"/>
+        <section-iterate name="FailedSources" list="failedList" entry="failedName"><widgets>
+            <label type="p" style="text-warning" text="${failedName} is not shown now. The rest is there."/>
+        </widgets></section-iterate>
+        <form-single name="AddToday" transition="add">
+            <field name="title"><default-field title="Add something for today; only you see it"><text-line size="40"/></default-field></field>
+            <field name="addButton"><default-field title="Add"><submit/></default-field></field>
+            <field-layout><field-row-big><field-ref name="title"/><field-ref name="addButton"/></field-row-big></field-layout>
+        </form-single>
+        <label type="p" condition="!groupRows.length" text="Nothing planned for today"/>
+        <section-iterate name="DayGroups" list="groupRows" entry="group"><widgets>
+            <label type="h6" text="${group.label}"/>
+            <form-list name="TodayItems" list="group.rows" skip-form="true" skip-header="true" paginate="false" row-open-field="title">
+                <field name="title"><conditional-field condition="url" title="What"><link url="${url}" url-type="plain" link-type="anchor" text="${title}"/></conditional-field>
+                    <default-field title="What"><display/></default-field></field>
+                <field name="detail"><default-field title="When"><display/></default-field></field>
+                <field name="seenText"><default-field title="Who sees it"><display/></default-field></field>
+                <field name="actions"><default-field title="">
+                    <link url="act" text="Done" link-type="hidden-form-link" condition="mayDone" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'done', title:title}"/>
+                    <link url="act" text="Working on it" link-type="hidden-form-link" condition="mayStart" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'start', title:title}"/>
+                    <link url="act" text="I'll do it" link-type="hidden-form-link" condition="mayTake" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'take', title:title}"/>
+                    <link url="act" text="Not today" link-type="hidden-form-link" condition="canSnooze" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'snooze', title:title}"/>
+                </default-field></field>
+            </form-list>
+        </widgets></section-iterate>
+    </widgets>
+</screen>

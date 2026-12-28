@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Today (plan/design-core-apps.md §5.4): one's day in the household in use, and with "Household" what the household shares. The component is
+    Day.qvue, which the tray's Today tab has too (Panel/Today.xml); the terminal's twin is DayTui.xml. There is no view of another person's
+    day. Every read and change goes through the JSON transitions here and is the owning service's to give. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Today" default-menu-index="1" render-modes="vue,qvue,tui" server-static="vue,qvue" menu-image="sym_o_today" menu-image-type="icon">
+
+    <transition name="day" method="get" read-only="true">
+        <parameter name="view"/>
+        <actions><script><![CDATA[
+            const today = ec.resource.script('component://mr-home/service/ironstone/home/Today.js')
+            const out = ec.service.sync().name('ironstone.home.TodayServices.get#TodayView')
+                .parameters({sourceServiceNames: today.sources(householdContext.apps), view}).call()
+            // where there is no household yet: what one can do
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {...out, notice, householdName,
+                canSetUp: notice === 'none' && ec.resource.script('component://mr-mantle/service/mantle/Access.js').serverAdmin()})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="act" method="post">
+        <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="text"/><parameter name="title"/><parameter name="undo"/>
+        <actions><script><![CDATA[
+            const today = ec.resource.script('component://mr-home/service/ironstone/home/Today.js')
+            const out = ec.service.sync().name('ironstone.home.TodayServices.act#TodayItem').parameters({itemKey, appKey: itemAppKey, actionKey, text, title,
+                undo: undo === 'Y', sourceServiceNames: today.sources(householdContext.apps)}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {message: out.message, canUndo: out.canUndo})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="add" method="post">
+        <parameter name="title"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.TodayServices.add#TodayTask').parameters({title}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {itemKey: out.itemKey})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+
+    <widgets>
+        <render-mode><text type="qvue" location="component://mr-home/screen/Today/Day.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "DayTui", url: sri.buildUrl("//Today/DayTui").getUrlWithParams()}])}]]></text></render-mode>
+    </widgets>
+</screen>

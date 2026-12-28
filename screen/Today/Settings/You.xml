@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What a person says of themself (plan/design-core-apps.md §4.2, §4.4): photo, name and birthday, how to reach them, language and time, and the
+    address for a forgotten password. Who sees each is said beside it, and is changed here for the household in use
+    (mantle.party.HouseholdServices.store#MemberSharing). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="About you" default-menu-index="1" menu-image="sym_o_person" menu-image-type="icon">
+    <transition name="uploadPhoto" method="post">
+        <service-call name="ironstone.commons.CommonsServices.upload#MyPhoto" in-map="{contentFile:contentFile}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Photo saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="removePhoto" method="post">
+        <service-call name="ironstone.commons.CommonsServices.remove#MyPhoto" out-map="removed"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Photo removed</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition-include name="myPhoto" location="component://mr-boss/screen/Commons/Settings/Account.xml"/>
+    <transition name="saveName" method="post">
+        <service-call name="ironstone.home.PeopleServices.store#OwnPerson" in-map="{firstName:firstName, lastName:lastName, birthDate:(birthDate || '')}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveContact" method="post">
+        <service-call name="ironstone.home.PeopleServices.store#OwnContact" in-map="{emailAddress:emailAddress, phoneNumber:phoneNumber}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveRegion" method="post">
+        <service-call name="ironstone.home.PeopleServices.store#OwnPerson" in-map="{locale:(locale || ''), timeZone:timeZone}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition-include name="saveSharing" location="component://mr-home/screen/Household/People/MemberDetail.xml"/>
+    <transition-include name="saveOwnEmail" location="component://mr-home/screen/Household/People/MemberDetail.xml"/>
+    <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+
+    <actions>
+        <service-call name="ironstone.home.PeopleServices.get#OwnPerson" out-map="you"/>
+        <service-call name="ironstone.commons.CommonsServices.get#MyPhoto" out-map="photo"/>
+        <script><![CDATA[
+            hasPhoto = !!photo?.contentLocation
+            const enc = (text) => WebUtilities.encodeHtml(text)
+            avatarHtml = `<m-avatar name="${enc(you.name)}"${hasPhoto ? ` image="${enc(sri.buildUrl('myPhoto').path + '?v=' + encodeURIComponent(photo.partyContentId))}"` : ''} size="72px"></m-avatar>`
+            // who sees each, by household
+            const names = (key) => Array.from(you.sharingList).filter((row) => row[key]).map((row) => row.householdName).join(', ')
+            const [birthdayIn, contactIn] = [names('showsBirthday'), names('showsContact')]
+            birthdayText = birthdayIn ? ec.resource.expand('Seen without the year by the people of ${names}.', '', {names: birthdayIn}) : ec.l10n.localize('No household sees your birthday.')
+            contactText = contactIn ? ec.resource.expand('Seen by the people of ${names}.', '', {names: contactIn}) : ec.l10n.localize('No household sees these.')
+            const here = Array.from(you.sharingList).find((row) => row.householdPartyId === householdPartyId)
+            sharing = here ? {showsBirthday: here.showsBirthday ? 'Y' : 'N', showsContact: here.showsContact ? 'Y' : 'N'} : null
+            localeList = Array.from(ec.l10n.getAvailableLocales()).map((row) => ({locale: row.locale, name: row.name})).sort((a, b) => a.name.localeCompare(b.name))
+        ]]></script>
+    </actions>
+    <widgets>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+        <label type="h5" text="About you" style="q-mt-none q-mb-sm"/>
+        <container-row>
+            <row-col md="6">
+                <container-box><box-header title="Photo"/><box-body>
+                    <container style="row items-center no-wrap q-col-gutter-md">
+                        <render-mode><text type="qvt"><![CDATA[<div class="col-auto">${avatarHtml}</div>]]></text><text type="tui" template="false"><![CDATA[[]]]></text></render-mode>
+                        <container style="col">
+                            <label type="p" text="The people of your households see it beside your name, and so does who works on this server with you." style="q-mb-xs"/>
+                            <form-single name="PhotoUpload" transition="uploadPhoto">
+                                <field name="contentFile"><default-field title="${hasPhoto ? 'Change photo' : 'Add a photo'}"><file accept="image/png,image/jpeg,image/gif,image/webp"/></default-field></field>
+                                <field name="submitButton"><default-field title="Upload"><submit/></default-field></field>
+                            </form-single>
+                            <link url="removePhoto" link-type="hidden-form-link" text="Remove photo" btn-type="danger" condition="hasPhoto" confirmation="Remove your photo?"/>
+                        </container>
+                    </container>
+                </box-body></container-box>
+                <container-box><box-header title="Your name and birthday"/><box-body>
+                    <form-single name="OwnName" transition="saveName" map="you">
+                        <field name="firstName"><default-field title="First name"><text-line size="20"/></default-field></field>
+                        <field name="lastName"><default-field title="Last name"><text-line size="20"/></default-field></field>
+                        <field name="birthDate"><default-field title="Birthday"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                        <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                        <field-layout><field-row><field-ref name="firstName"/><field-ref name="lastName"/></field-row><field-ref name="birthDate"/><field-ref name="submitButton"/></field-layout>
+                    </form-single>
+                    <label type="p" style="m-muted q-mb-none" text="${birthdayText}"/>
+                </box-body></container-box>
+                <container-box><box-header title="How to reach you"/><box-body>
+                    <form-single name="OwnContact" transition="saveContact" map="you">
+                        <field name="emailAddress"><default-field title="Email"><text-line size="30" input-type="email"/></default-field></field>
+                        <field name="phoneNumber"><default-field title="Phone"><text-line size="20" input-type="tel"/></default-field></field>
+                        <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-single>
+                    <label type="p" style="m-muted q-mb-none" text="${contactText}"/>
+                </box-body></container-box>
+            </row-col>
+            <row-col md="6">
+                <section name="Sharing" condition="sharing"><widgets>
+                    <container-box><box-header title="What ${householdName} sees"/><box-body>
+                        <label type="p" text="The others see your name and what you are here. What you keep to yourself, and that there is something, nobody is shown."/>
+                        <form-single name="OwnSharing" transition="saveSharing" map="sharing">
+                            <field name="showsBirthday"><default-field title=""><check><option key="Y" text="My birthday, without the year"/></check></default-field></field>
+                            <field name="showsContact"><default-field title=""><check><option key="Y" text="My email address and phone number"/></check></default-field></field>
+                            <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                        </form-single>
+                    </box-body></container-box>
+                </widgets></section>
+                <container-box><box-header title="Language and time"/><box-body>
+                    <form-single name="OwnRegion" transition="saveRegion" map="you">
+                        <field name="locale"><default-field title="Language and region"><drop-down allow-empty="true"><list-options list="localeList" key="${locale}" text="${name}"/></drop-down></default-field></field>
+                        <field name="timeZone"><default-field title="Time zone"><drop-down><list-options list="ec.l10n.getAvailableTimeZones()"/></drop-down></default-field></field>
+                        <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-single>
+                    <label type="p" style="m-muted q-mb-none" text="Your day and your reminders go by this time zone, wherever your household is."/>
+                </box-body></container-box>
+                <container-box><box-header title="If you forget your password"/><box-body>
+                    <label type="p" condition="you.accountEmailAddress" text="You get a new one by email. Your household does not see this address."/>
+                    <label type="p" condition="!you.accountEmailAddress &amp;&amp; experience !== 'child'" text="Without an email address, only who runs this server can help you when you forget the password."/>
+                    <label type="p" condition="!you.accountEmailAddress &amp;&amp; experience === 'child'" text="Somebody who organizes your household can help you. With an email address of your own you can do it yourself."/>
+                    <form-single name="OwnEmail" transition="saveOwnEmail" map="{emailAddress:you.accountEmailAddress}" recent-auth="true">
+                        <field name="emailAddress"><default-field title="Your email address"><text-line size="40" input-type="email"/></default-field></field>
+                        <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-single>
+                </box-body></container-box>
+            </row-col>
+        </container-row>
+    </widgets>
+</screen>

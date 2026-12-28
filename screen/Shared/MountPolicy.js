@@ -19,8 +19,19 @@ const EVERYWHERE = {
 // By the route of the root (service/ironstone/home/Apps.js)
 const APPS = {
     Today: {
+        hide: [
+            // Account: who one is has a page of HOME's own (Today/Settings/You), and git is no part of a home
+            "accountPerson",
+            "accountGit",
+            "mailPreferences", // Preferences: mail's, which come with HOME's Comms
+            "topicsOfNoApp" // Notifications: the topics that no app of HOME registers
+        ],
         words: {
+            accountTitle: "Sign-in and devices",
             approvalsWaiting: "Waiting for you",
+            notificationsPage: "All notifications",
+            notificationsHelp:
+                "What waits for you, mentions and reminders come to Notifications, which the header counts; news comes to Updates. A daily digest sends what you have not read in one email, at the hour you choose, in your time zone.",
             organizationZone: "My household's time zone",
             organizationZoneHelp:
                 "A second hour column in the day and week views; your household's zone shows only when it is not yours"

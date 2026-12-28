@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- For the specs of mr-home only (test/MoquiConf.xml, HomeSuite.spec.js): a Comms root of HOME, with whom one may write to, what a page of it is told,
-    a record, and a shell of the suite's own. -->
+    and a record. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Comms (Home)">
     <parameter name="householdPartyId"/>
@@ -40,8 +40,6 @@
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
     </subscreens>
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
-        <!-- as Today's root is to declare it (P18) -->
-        <shell-suite tray-chat="HomeComms" counts-service="mantle.party.PartyServices.get#ShellCounts"/>
         <chat-target name="hometest.people" service="ironstone.hometest.HomeTestServices.get#ChatTarget"/>
     </shell-providers>
     <widgets><subscreens-active/></widgets>

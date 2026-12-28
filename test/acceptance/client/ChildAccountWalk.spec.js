@@ -124,7 +124,9 @@ feature("the old password works no more, the new one does, and the child is told
         sam.waitFor(() => !location.pathname.startsWith("/Login"))
         sam.goto("/qapps/Household/People/List" + HOME)
         shows(sam, "Jones Household")
-        // a page of the tests, until HOME has one of a person's notices (P18 of the plan)
+        // told on Today's page of notices, and by whom in the notice itself, which the page does not say
+        sam.goto("/qapps/Today/Notifications" + HOME)
+        shows(sam, "The password of your account was set with a sign-in code")
         sam.goto("/qapps/Household/HomeTest" + HOME)
         shows(sam, "Notices:")
         return {old, notices: sam.text()}

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Today, HOME's landing page (plan/design-core-apps.md §5); the bodies are Today.js. Not remote: the screens under Today call them. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="TodayView" allow-remote="false">
+        <description>The signed-in person's day in the household in use, or their own things alone with none, as the pages show it
+            (mantle.work.WorkEffortServices.get#UserTodayItems). Every line has its title, its link where the person has a page for it, a
+            few words of when, who and where, whether it is late, whether others see it, and what the person may do with it now.</description>
+        <in-parameters>
+            <parameter name="sourceServiceNames" type="List"><description>The today-sources of the page's shell with the app of each (Today.js
+                sources): [{service, label, appKey}]</description></parameter>
+            <parameter name="view" default-value="mine"><description>mine, or household for what the household shares: with it what others
+                have, and nobody's own. A guest and who is in no household have mine alone.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="view"/>
+            <parameter name="hasHousehold" type="Boolean"><description>Whether there is a view of the household</description></parameter>
+            <parameter name="isChild" type="Boolean"/>
+            <parameter name="dayLabel"/>
+            <parameter name="waiting" type="List"><description>What waits for the person's answer</description></parameter>
+            <parameter name="groups" type="List"><description>[{key, label, items}], those with items: earlier, today, later, anyone</description></parameter>
+            <parameter name="events" type="List"/>
+            <parameter name="failedList" type="List"><description>The names of the sources that failed; the rest is there</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').todayView(context))</script></actions>
+    </service>
+    <service verb="act" noun="TodayItem" allow-remote="false">
+        <description>Do with an item of the day what one of its actions says, by the service of the app that has it, as the signed-in person: for
+            tasks Mantle's, for another app the act#TodayItem beside its today-source, with itemKey, actionKey, text, undo and
+            householdPartyId, which answers message and canUndo. No rule is here; the owner refuses. snooze puts any
+            task or event off until tomorrow, for this person alone. undo takes back what was just done.</description>
+        <in-parameters>
+            <parameter name="itemKey" required="true"/>
+            <parameter name="appKey"/>
+            <parameter name="actionKey" required="true"/>
+            <parameter name="text"/>
+            <parameter name="title"><description>As the page shows it, for the answer</description></parameter>
+            <parameter name="undo" type="Boolean" default="false"/>
+            <parameter name="sourceServiceNames" type="List"><description>As get#TodayView's, from the page's shell and never from a
+                request</description></parameter>
+        </in-parameters>
+        <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').act(context))</script></actions>
+    </service>
+    <service verb="add" noun="TodayTask" allow-remote="false">
+        <description>A task for today that only the person sees</description>
+        <in-parameters><parameter name="title"/></in-parameters>
+        <out-parameters><parameter name="itemKey"/><parameter name="workEffortId"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').addTask(context))</script></actions>
+    </service>
+    <service verb="get" noun="ShellCounts" allow-remote="false">
+        <description>The counts of HOME's shell (its shell-suite's counts-service): Mantle's, with today and overdue of the household the page is
+            in. Those two are null where that is not known: in a push to who is in several households, and where they chose none.</description>
+        <in-parameters><parameter name="userId"/></in-parameters>
+        <out-parameters><parameter name="counts" type="Map"/></out-parameters>
+        <actions><script>counts = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').shellCounts(context)</script></actions>
+    </service>
+
+    <!-- What the + menu makes. A note and a contact are BOSS's create#Note and create#Contact, which are the person's own -->
+    <service verb="create" noun="HomeTask" allow-remote="false">
+        <description>A task of the household in use, which all its people see, or the person's own. Whom it is given to is one of the household, and
+            a task of one's own is given to nobody else.</description>
+        <in-parameters>
+            <parameter name="title" required="true"/>
+            <parameter name="description" allow-html="any"/>
+            <parameter name="dueDate"/>
+            <parameter name="audience"><description>household, or anything else for the person's own</description></parameter>
+            <parameter name="assignToPartyId"/>
+        </in-parameters>
+        <out-parameters><parameter name="workEffortId"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').createTask(context))</script></actions>
+    </service>
+    <service verb="create" noun="HomeEvent" allow-remote="false">
+        <description>An event in the household's calendar, where all its people have it and who comes may be named, or in one of the person's
+            own.</description>
+        <in-parameters>
+            <parameter name="title" required="true"/>
+            <parameter name="startDate" type="Timestamp" required="true"/>
+            <parameter name="endDate" type="Timestamp"/>
+            <parameter name="allDay"/>
+            <parameter name="calendarId" required="true"/>
+            <parameter name="attendeePartyIds" type="Object"/>
+        </in-parameters>
+        <out-parameters><parameter name="workEffortId"/><parameter name="url"/><parameter name="message"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').createEvent(context))</script></actions>
+    </service>
+    <service verb="upload" noun="HomeFile" allow-remote="false">
+        <description>A file into the household's drive or the person's own. One of the same name that is there stays, and the new one gets
+            another name.</description>
+        <in-parameters>
+            <parameter name="place"><description>The drive, a bar and the folder in it, as the choices have it</description></parameter>
+            <parameter name="contentFile" type="Object"/>
+        </in-parameters>
+        <out-parameters><parameter name="message"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').uploadFile(context))</script></actions>
+    </service>
+</services>

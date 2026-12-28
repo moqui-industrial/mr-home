@@ -15,14 +15,20 @@ const current = (entity, conditions) => Array.from(find(entity, conditions).useC
 const appsOf = ({householdMemberId}) => current("mantle.party.HouseholdMemberApp", {householdMemberId}).map(row => row.appKey)
 const mine = () => households.membershipsOf(ec.user.userAccount?.partyId)
 
+// The one of the person's places in households that a page is of: the household asked for, else the one they last chose, else their only one, else
+// null. One asked for that is not theirs gives null.
+function placeFor(asked, found = mine()) {
+    const choose = id => found.find(row => row.organizationPartyId === id)
+    return (asked ? choose(asked) : choose(text(ec.user.getPreference(LAST))) || (found.length === 1 ? found[0] : null)) || null
+}
+
 // get#HouseholdContext. notice says why a page has no more to show than a choice or a plain line: "none" (in no household), "choose"
 // (in several, none chosen), "unavailable" (the one asked for is not theirs), "appOff" (appKey is off for them there); null when
 // the page goes on.
 function getContext({householdPartyId, appKey}) {
     const asked = text(householdPartyId)
     const found = mine()
-    const choose = id => found.find(row => row.organizationPartyId === id)
-    let member = asked ? choose(asked) : choose(text(ec.user.getPreference(LAST))) || (found.length === 1 ? found[0] : null)
+    let member = placeFor(asked, found)
     // read again as it is entered, past the cache: who left meanwhile is in none
     if (!member || !access.enterHousehold(member.organizationPartyId)) {
         member = null
@@ -68,6 +74,13 @@ function getContext({householdPartyId, appKey}) {
 function enterForProvider({appName, householdPartyId}) {
     return !getContext({householdPartyId: access.household() || householdPartyId, appKey: appName}).notice
 }
+// An account that nobody has set a time zone on takes that of the household in use, once, and keeps it as its own: days, reminders and the
+// calendar are then the home's and not the server's. The person changes it on the page about them.
+function takeTimeZone() {
+    if (ec.user.userAccount?.timeZone) return
+    const {timeZone} = one("mantle.party.HouseholdProfile", {organizationPartyId: access.household()}) || {}
+    if (timeZone) ec.user.setTimeZone(timeZone)
+}
 // set#Household: what the person chooses to open from now on where a page names none
 function setHousehold({householdPartyId}) {
     const id = text(householdPartyId)
@@ -75,4 +88,4 @@ function setHousehold({householdPartyId}) {
     ec.user.setPreference(LAST, id)
 }
 
-;({getContext, enterForProvider, setHousehold})
+;({getContext, placeFor, enterForProvider, takeTimeZone, setHousehold})

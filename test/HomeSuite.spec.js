@@ -8,11 +8,11 @@ const REFUSED = "org.moqui.chat.ChatServices.get#RefusedUsers"
 const names = userIds => Array.from(userIds || [], userId => String(userId).replace("HSU_", "")).sort().join()
 const asked = () => ["CAROL", "FAY", "SAM"].map(id)
 
-// the person's request to a path under /apps
-function page(name, path, parameters, method = "get") {
+// the person's request to a path under /apps, or under another root for the shell's own
+function page(name, path, parameters, method = "get", root = null) {
     login(id(name), PASSWORD)
     try {
-        return screenTest("apps").render(path, parameters || {}, method)
+        return (root ? ec.screen.makeTest().rootScreen(root) : screenTest("apps")).render(path, parameters || {}, method)
     } finally {
         ec.message.clearErrors()
         // the next page is a request of its own
@@ -46,8 +46,8 @@ spec({
                 })
                 make("moqui.security.UserGroupMember", {userGroupId: "BOSS_USERS", userId: id(name), fromDate: 0})
             }
-            // a topic of BOSS's Commons, one of HOME's Household and one that no app registers
-            for (const [topic, titleText] of [["ChatterMention", "work"], ["HouseholdJoined", "home"], ["HsuNews", "news"]]) {
+            // a topic of BOSS's Commons alone, one of HOME's Household and one that no app registers
+            for (const [topic, titleText] of [["DuplicateScan", "work"], ["HouseholdJoined", "home"], ["HsuNews", "news"]]) {
                 const notificationMessageId = id(titleText)
                 make("moqui.security.user.NotificationMessage", {notificationMessageId, topic, titleText, sentDate: ec.user.nowTimestamp})
                 make("moqui.security.user.NotificationMessageUser", {notificationMessageId, userId: id("BOB")})
@@ -73,6 +73,18 @@ feature("a colleague is reached at work and the family at home, and with no page
     }
 })
 
+feature("HOME's shell is Today's, with what HOME has and nothing of BOSS's", {
+    when: () => JSON.parse(page("BOB", "shellData", {}, "get", "component://webroot/screen/webroot.xml").output),
+    then({apps, suites}) {
+        const {shell, counts} = suites.home
+        shell.trayToday.endsWith("/Today/Panel/Today") == true
+        shell.quickCreate.endsWith("/Today/QuickCreate") == true
+        (shell.trayChat || shell.mailScreen || shell.trayDialer || null) == null
+        Object.keys(counts).includes("today") == true
+        apps.find(one => one.name === "Today").providers.quickCreate.map(kind => kind.label).join() == "Task,Event,Note,Contact,File"
+    }
+})
+
 feature("a notification is listed, counted and marked read in the suite whose app it is of", {
     when() {
         const counts = system(() => ec.service.sync().name("org.moqui.ui.ShellServices.get#ShellCounts").parameters({userId: id("BOB")}).call())
@@ -94,16 +106,23 @@ feature("a notification is listed, counted and marked read in the suite whose ap
 
 feature("a topic is set up where its notifications are listed", {
     when() {
-        const topics = name => {
-            const out = JSON.parse(page(name, "Commons/Settings/Notifications/actions/NotificationsTopics").output)
-            return out.notificationsRows.map(row => row.topic).filter(topic => ["ChatterMention", "HouseholdJoined"].includes(topic)).join()
+        const topics = (name, app = "Commons") => {
+            const out = JSON.parse(page(name, app + "/Settings/Notifications/actions/NotificationsTopics").output)
+            const listed = out.notificationsRows.map(row => row.topic)
+            return ["ChatterMention", "DuplicateScan", "HouseholdJoined"].filter(topic => listed.includes(topic)).join()
         }
-        return {both: topics("BOB"), noShell: topics("HAL")}
+        const store = app => page("BOB", app + "/Settings/Notifications/storeTopic", {topic: "HouseholdJoined", emailNotifications: "Y", householdPartyId: id("JONES")}, "post")
+        const stored = () => rows("moqui.security.user.NotificationTopicUser", {userId: id("BOB"), topic: "HouseholdJoined"}).length
+        const work = topics("BOB")
+        return {work, home: topics("BOB", "Today"), noShell: topics("HAL"), stored: [(store("Commons"), stored()), (store("Today"), stored())].join()}
     },
-    then({both, noShell}) {
-        both == "ChatterMention"
+    then({work, home, noShell, stored}) {
+        work == "ChatterMention,DuplicateScan"
+        // of HOME's apps alone
+        home == "ChatterMention,HouseholdJoined"
         // HOME has no shell for him, so BOSS's lists them
-        noShell == "ChatterMention,HouseholdJoined"
+        noShell == "ChatterMention,DuplicateScan,HouseholdJoined"
+        stored == "0,1"
     }
 })
 
@@ -112,7 +131,7 @@ feature("Preferences offer the apps of both suites to start in", {
     then(out) {
         out.errorMessages.length == 0
         const options = out.output.slice(out.output.indexOf("startApp"))
-        ["Commons", "Household", "HomeComms"].filter(name => options.includes(`"${name}"`)).join() == "Commons,Household,HomeComms"
+        ["Commons", "Today", "Household"].filter(name => options.includes(`"${name}"`)).join() == "Commons,Today,Household"
     }
 })
 

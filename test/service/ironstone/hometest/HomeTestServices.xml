@@ -16,6 +16,17 @@
         <implements service="ironstone.home.PeopleServices.define#LeavingAnswers"/>
         <actions><service-call name="create#moqui.basic.EnumerationType" in-map="{description:'Settled ' + partyId + ' ' + (answers ? answers.purse : 'by itself')}"/></actions>
     </service>
+    <!-- the today-source of an app and what does its items' actions, as an app of HOME has them side by side -->
+    <service verb="get" noun="TodayItems" allow-remote="false" read-only="true">
+        <in-parameters><parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/><parameter name="householdPartyId"/></in-parameters>
+        <out-parameters><parameter name="items" type="List"/></out-parameters>
+        <actions><script>items = [{itemKey: 'moqui.test.Chore:1', title: 'Feed the fish', kind: 'chore', actions: [{key: 'skip', label: 'Skip', needsText: true}]}]</script></actions>
+    </service>
+    <service verb="act" noun="TodayItem" allow-remote="false">
+        <in-parameters><parameter name="itemKey"/><parameter name="actionKey"/><parameter name="text"/><parameter name="undo" type="Boolean"/><parameter name="householdPartyId"/></in-parameters>
+        <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/></out-parameters>
+        <actions><script>message = [itemKey, actionKey, text, undo, householdPartyId, ec.user.userId].join(' '); canUndo = true</script></actions>
+    </service>
     <service verb="get" noun="ChatTarget" allow-remote="false" read-only="true">
         <description>A chat-target of HOME: whoever is not of the household the provider is asked in is refused.</description>
         <implements service="org.moqui.comms.ProviderInterfaces.chat#Target"/>
