@@ -147,14 +147,15 @@ user may not open becomes null. So on an installation with BOSS, a HOME-only acc
 create, no mail button and no avatars.
 
 - **The suite (HC-SUITE):** each HOME root says `suite="home"` on its `shell-providers`, and Today's root declares the
-  suite once in a `shell-suite` (both proposed): its tray, quick create, mail, messages and calls screens and its counts
+  suite once in a `shell-suite`: its tray, quick create, mail, messages and calls screens and its counts
   service. HOME-only accounts and people with both suites use the same declaration. It is not a theme: a person who
   picks another theme would lose the tray, the counts and the pictures with it.
-- The shell reads these for the suite of the app in the page. A root that names none has the theme's values, as BOSS's
-  do. An app of neither suite, such as Maps, keeps the suite the person came from.
-- **The server filters by suite**, not each screen: BOSS's Today, Notifications and settings read the providers of every
-  app the person may open, and a hook such as `chat-target` adds up the refusals of all of them, so a person with both
-  suites could write to neither colleagues nor family. A hook called with no page (XMPP, an invite link) passes when
+- The shell reads these for the suite of the app in the page. BOSS's roots say `suite="business"` and declare no shell of
+  their own, so theirs are the theme's values. An app of neither suite, such as Maps, keeps the suite the person came from.
+  How it works: [Suites](../../../../../docs/ui/Qvt-Client.md#suites).
+- **The server filters by suite**, not each screen: BOSS's Today, Notifications and settings read the providers of the
+  page's suite, and a hook such as `chat-target` asks those alone, or a person with both suites could write to neither
+  colleagues nor family. A hook called with no page (XMPP, an invite link) passes when
   either suite allows it.
 - **Pictures:** the avatar address is part of the page's config and not of the suite, so it is one address that every
   signed-in user may open.
@@ -185,8 +186,8 @@ Declared as `shell-providers` of the root named. The other files list their own 
 
 The framework runs a provider as its app root, with that root's grant and entity filters, but does not run the root's
 `always-actions` (`run_in_app` in `crates/moqui-core/src/screen/shell.rs`). The organization the filters use is
-therefore whatever the page that asked has set, and what a provider sets stays for its caller. Need HC-PROVIDER closes
-both. A Today source is not run this way at all: Mantle calls it under the page that asked, so the suite filter keeps
+therefore set by the root's `context-service` (HC-PROVIDER; HOME's is `ContextServices.enter#Provider`), and ends with the
+provider. A Today source is not run this way at all: Mantle calls it under the page that asked, so the suite filter keeps
 the two apart.
 
 ### 1.6 Words, and parts a mounted screen leaves out

@@ -63,7 +63,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| P13 | HC-PROVIDER and HC-SUITE, hooks and counts included; the launcher group | |
+| P13 | HC-PROVIDER and HC-SUITE, hooks and counts included ([Suites](../../../../../docs/ui/Qvt-Client.md#suites), `CORE/screen/suites.rs`); `ContextServices.enter#Provider`; the launcher's groups (`screen/Shared/Launcher.js`) | done |
 | P14 | HC-CONTEXT | |
 | P15 | HC-MOUNT: the reader of `mountPolicy`; `app-root` on `ext-action` and `ext-panel` | |
 | P16 | HC-TASK, `HP-UNDO`, `HP-NOTICE` | |
@@ -219,6 +219,21 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - Mr-three's `MeetingMembers.js`, which keeps the people of a meeting's room by itself, is left as it is beside `keep#RoomMember` (P12).
 - `Shared/LocalMap.xml` came with this phase, for the household's address. HOME's own map profile comes with Maps: until then the dialog says that it
   shows the framework's outline (P12).
+- The suite of a request is that of the app root in its path. Elsewhere it is what the header `X-Moqui-Suite` says, which only chooses among the suites the
+  person has an app of; what a false one gains is in
+  [Attack-Surface-Web](../../../../../docs/security/Attack-Surface-Web.md#the-suite-of-a-page). A rule that must hold for one household belongs in the service (P13).
+- BOSS's roots, Marble and the village say `suite="business"`. Tools, Maps, System and the other roots of the framework say none (P13).
+- A business has no `shell-suite`: the theme's values are its shell, so a server without HOME answers as before (P13).
+- For whom a person may reach, a suite without a provider of the hook leaves the other suites' asked, and a provider that fails refuses everybody in its
+  suite. `sms-consent` asks every suite: a number's consent is one (P13).
+- `/shellData` lists the apps of both suites with their `suite`, as the client goes from one to the other without loading it again; everything else is
+  narrowed by the server (P13).
+- A topic is of the suites whose apps register it, and of both when none does. The split starts with HOME's own shell, since until then the theme's tray
+  is the only place to read HOME's topics (P13).
+- HOME's `shell-suite` is not declared yet: its screens come with Today's root (P18). `HomeSuite.spec.js` has one on a root of the test (P13).
+- The launcher's groups are Home and then Business; without HOME's group BOSS's keeps its name. Who runs the server and has no app of HOME finds Set up a household in
+  Home, by their own grant of that page (P13).
+- The palette's apps and recent records are those of the suite too; the drawer and the launcher list all (P13).
 
 ## 5. Findings
 
@@ -233,8 +248,8 @@ Found in the source on December 27, 2026, before the build. The design has the c
 | F5 | `queuedActiveOrgId` also means "all of this person's organizations" | `MM/service/mantle/work/WorkAccess.js`, `WorkCommits.js`, `MB/service/ironstone/admin/Lifecycle.js` |
 | F6 | A stored scope is compared for equality when queued work runs | `CORE/service/queued_authz.rs` |
 | F7 | A root with any declared parameter is left out of the shell | `CORE/screen/shell.rs`, `AppList.xml` |
-| F8 | A nested render and a provider leave the caller's context changed | `CORE/screen/render.rs`, `CORE/screen/shell.rs` |
-| F9 | `call#Providers` asks every app the person may open, and refusals add up | `CORE/service/shell.rs`, `FW/service/org/moqui/chat/ChatServices.xml` |
+| F8 | A nested render and a provider leave the caller's context changed | Fixed in P13: `ExecutionContext::keep_user_context` around both, and around a screen run as an agent's tool |
+| F9 | `call#Providers` asks every app the person may open, and refusals add up | Fixed in P13: `CORE/screen/suites.rs`, `Refusals` in `CORE/service/shell.rs` |
 | F10 | A task's organization is fixed when it is made | `MM/service/mantle/OrganizationScope.js` |
 | F11 | `RecordLinkScreen` decides who is told of a change | `MM/service/mantle/record/RecordReaders.js` |
 | F12 | A work item page opens only for an app listed in its table | `MB/service/ironstone/projects/WorkItemContexts.js` |
@@ -251,7 +266,7 @@ Found while building:
 | F18 | "No limit" was also read as every organization in the area checks (`covers`, `owns`) and some 20 lists of BOSS | `sales/SalesAccess.js`, `work/MaintenanceAccess.js`, `product/StoreAdmin.js`, `marketing/MarketingAccess.js` |
 | F19 | A refused password named every internal organization, households too | `party/PartyServices.xml` `find#PasswordRefuseWords` |
 | F20 | The rule for a guest's own work needs the household in use though its records are closed to them | `party/Households.js` `here` |
-| F21 | A provider or a nested render does not restore the user context (F8), so until P13 a HOME provider enters a household by `inHousehold` | `CORE/screen/shell.rs`, `CORE/screen/render.rs` |
+| F21 | A provider or a nested render does not restore the user context (F8), so until P13 a HOME provider enters a household by `inHousehold` | Fixed in P13: the root's `context-service` enters it |
 
 A fresh review of P3 to P6 found these, all fixed:
 
@@ -268,7 +283,7 @@ A fresh review of P3 to P6 found these, all fixed:
 The new specs take 5 s of the regression suites, which are within their budgets, so no budget was raised.
 
 Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19); an event with no organization
-in a household's calendar is still on a business's Today for who is on it (P17); the notification counts are not split by suite (P13);
+in a household's calendar is still on a business's Today for who is on it (P17);
 the pickers that list user groups offer a household's group to an administrator (P20); services that read projects past the filters
 when `allProjects` is true (P19, before HOME stores projects); a relationship from a household or between its people is held only by
 where it leads (before family relations are stored); a guest does not read the comments of a task they are on (P19).
@@ -292,7 +307,7 @@ A review of P7 found these, all fixed:
 | F36 | A form's own field named as the page parameter can only hold the page's value in the web client | Said in Qvt-Client: the choice of another household on a form takes a name of its own, such as `toHouseholdPartyId` |
 | F37 | The App List's rule and Doors' had no test | `PageParametersPage` and `Village` have one |
 
-Open after P7: the shell's providers and the tray do not follow the page's household (P13); links from notifications and records to
+Open after P7: links from notifications and records to
 name one (P14, P18); downloads and images of a HOME `.qvue` screen take `moqui.withPageParameters(url)` (P20); the desktop app's
 sends other than Chat's, and what it keeps for offline, know no household (P22, HC-OFFLINE); an agent that writes under a HOME root has to
 give the parameter itself (P21).
@@ -409,7 +424,7 @@ person whose kind is changed meanwhile starts with the new bundle alone; what an
 
 Open after P10: the invitation's join passes through the same rules, so P11 writes no group. For P12: the notices of joining and
 leaving, a link in `HouseholdAccessChanged` to MemberDetail, the household's picture in `get#HouseholdContext`, and `SetUp` named in
-`settle`'s `withoutHousehold`, so who is in no household can open it. For P13: the launcher's group for HOME and which suite a topic is of. P18, P19, P22 and P23 mount their roots with
+`settle`'s `withoutHousehold`, so who is in no household can open it. P18, P19, P22 and P23 mount their roots with
 the few lines at the top of `HouseholdRoot.js`. A guest's job that ends on a known date is marked from that date. An organization that becomes a business of the server later does not
 move its people by itself (`update#RootGroups` does).
 
@@ -471,7 +486,6 @@ room (P22).
 
 Open after P12:
 
-- P13: a way to SetUp for who runs the server and is in no household, beside the address in the README.
 - P18: a guest leaving by themself from a page of their own, as the Household app is off for guests; the page of notices, which the three topics are read on; a photo of a person;
   one's own name, birthday, and the contact email and phone that others may be let see, which no page of HOME takes yet (an invitation gives the address to the account alone).
 - P19: the tasks under Needs someone open the task, and are given on there; the name of a person without an account is changed on their page.
@@ -479,6 +493,26 @@ Open after P12:
 - P21: the switches of a guarded account on MemberDetail.
 - Slice 7: SharedOutside, and what a guest reaches on MemberDetail. Slice 10: Child Assist. After stage 6: the export, and closing a household, also one
   made by mistake that nobody came into.
+
+P13, while it was built:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F103 | The App List runs `arrange` under a grant that reaches every screen, so `isPermitted` said yes to anybody for SetUp | `isPermittedOwn` (`Launcher.js`) |
+| F104 | Two apps that register the same provider are asked once, for the first of them. With two suites the one left out could be the only one of its suite | The suite is taken before what is equal, and equal is by suite (`declared_providers`) |
+| F105 | BOSS's Mark all read marked every topic, so one of HOME's would have been read unseen | `mark#InboxRead` and `mark#NotificationsViewed` leave the other shell's topics |
+
+`enter#Provider` answers `available` false where the app is off for the person in the household of the page; its providers then have nothing, and refuse everybody.
+
+HOME's server budget went from 7 to 8 s for `HomeSuite.spec.js` (1.0 s).
+
+Open after P13:
+
+- P18: the `shell-suite` on Today's root (tray, quick create, mail, calls, the counts service), and with it the avatar address, which is of the page and not of the suite.
+- P19: the header still says "Commons (Home)" as the app's title where BOSS's Commons is not listed; only the App List drops the suffix.
+- P21: HOME's Comms root for the desktop and mobile shell, which is of the suite of its Comms app. It takes the place of `test/screen/HomeCommsTest.xml`.
+- P22: HOME's `chat-target` and `call-target` (`check#ChatTarget`). Until then a person of both suites reaches in HOME whom BOSS lets them reach, and
+  no provider holds back who has HOME alone, as before.
 
 ## 6. Later
 
