@@ -247,6 +247,9 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   one of them is about no record (P14).
 - BOSS's requests, its Knowledge and Vault pages, Consent, Moderation and Projects are not mounted by HOME, so their own links are as they were. Comms
   settings' link to Preferences is HOME's own page where HOME shows it (P14).
+- A notice of a record is sent with two links, the business's and HOME's `openRecord` (`noticeLinks`), and the framework gives each recipient the first they may
+  open, as it does with the links of a topic. A person of both suites gets BOSS's, which leads a household's record to HOME. A business's record keeps its page's
+  address, so BOSS's notices are as they were (P14).
 - In a household's request a copied link to a file or a note names the household of the page (P14).
 
 ## 5. Findings
@@ -553,7 +556,16 @@ P14, while it was built:
 | F116 | A script file whose top level only declares is kept for the whole outer run, with a `Map` it fills, so an app turned off in it was still a link | The answers are in a `let`, which is of one caller |
 | F117 | The notice of one moved occurrence of a series rewrote `workEffortId` in its link, and a link by record has `id` | Both, in `update#EventOccurrence` |
 
-HOME's server budget stays at 8 s: all its server specs took 7.7 s, `HomeLinks.spec.js` 1.2 s of them.
+A review of P14 found these, all fixed but for the one that did not hold:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F118 | The link stored in a notice was of the sender's suite. A household's event changed in BOSS sent an address of Commons to who has HOME alone, and an answer given in HOME sent an address of HOME to a colleague who has BOSS alone | `stored` is by the record's household and always the business's link, HOME's goes with it, and each recipient gets the first they may open: `noticeLinks` (`RecordRoutes.js`), `link` with an array (`CORE/notify`) |
+| F119 | A stored link to a drive or room of no household led nowhere in BOSS, as `get#RecordLink` knows neither, and what a link says of the page (an instance, a review, a file) was lost for every business's record. Commons' `openRecord` did not take it | `businessPage` in `AppPaths.js`; the transition has the same parameters as HOME's |
+| F120 | An error of the question where a record opens ended `openRecord` in an error response | `open` logs it, leaves no error and answers none, so the link ends as one to nothing |
+| F121 | `//Commons/Notifications` under "Open all approvals" was thought to lead out of HOME. It does not: the link shows only where another app of BOSS mounts the page for its own topics (`topicFilter`), and leads from there to all approvals | As it was. Another did: saving the appearance in Preferences went to Commons' page; it is the app's own now. `AppPaths.spec.js` holds the pages of Commons to relative links, with those named that have a reason |
+
+HOME's server budget went from 8 to 8.6 s: all its server specs took 7.7 s before the review, and `HomeLinks.spec.js` 0.6 s more after it, 1.8 s.
 
 Open after P14:
 
@@ -562,8 +574,10 @@ Open after P14:
   notices.
 - P19: `VaultContacts.qvue` under Contacts names Commons' Vault, which HOME has not: hide it there, or give the vault a page (slice 9). The tabs Requests and Consent of
   a contact, and the project of a task's path, are BOSS's: HC-MOUNT hides them (P15). The titles in Tasks' own list are links by the row of its page.
-- P22: the texts of the Comms settings card say Commons Preferences.
-- Slice 9: Knowledge and Vault name Commons in their own links.
+- P20: a file of a household's drive has no link until HOME has Files, as its row says.
+- P22: the texts of the Comms settings card say Commons Preferences. A chat's own notices (`ChatServices`, `ChatInvites.js`) have one link, by the page the message was
+  written on or `comms@app-root`: give them HOME's Chat as a second.
+- Slice 9: Knowledge and Vault name Commons in their own links, and the request for a page's review has the one link that Knowledge gives it.
 - Home & Auto: `get#TaskAccess` names a Maintenance page in its refusal for managed work (design-home-auto.md, `HA-CHORE-LOOK`).
 
 ## 6. Later

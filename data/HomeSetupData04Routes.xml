@@ -20,8 +20,8 @@ along with this software (see the LICENSE.md file). If not, see
     adds a screen has its links with it, and a screen by another path changes its row. A page with no row (requests, knowledge,
     calls, meeting rooms) is no link in HOME: its name is plain text. -->
 <entity-facade-xml type="seed">
-    <!-- a stored link, of a mail, a push or a notice: the record alone, resolved as it is opened (screen/Shared/OpenRecord.xml). It names no
-        household, as that is the record's to say. On Household until Today has its root -->
+    <!-- a stored link, of a mail, a push or a notice, for who has no app of a business: the record alone, resolved as it is opened
+        (screen/Shared/OpenRecord.xml). It names no household, as that is the record's to say. On Household until Today has its root -->
     <moqui.maps.MapRoute mapRouteId="HOME_OPEN" routeKey="page.open" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Household.xml" description="Open a record"
             urlTemplate="/apps/Household/openRecord?recordEntityName={recordEntityName}&amp;id={id}"/>

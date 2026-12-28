@@ -862,11 +862,12 @@ one type. HC-CONTEXT:
   decides.
 - Chatter and RecordFiles ask no app root who may see a record. They ask the visibility service that the record's type
   names in `mantle.record.RecordLinkType`, so each app's file registers one for its own types.
-- A link in a mail, a push or a notice stores the record, not a finished URL, and is resolved when opened by `openRecord`
+- A link in a mail, a push or a notice of a household's record stores the record, not a finished URL, and is resolved when opened by `openRecord`
   (`screen/Shared/OpenRecord.xml`; on the Household root until Today has its own; BOSS Commons has the same transition). The
   household of the record is entered first, so an old message from another household opens rightly. A business's record opens
   in BOSS from HOME and a household's in HOME from BOSS, for a person of both. Without a right to it, as for a record that
-  is not there, the person reads one line.
+  is not there, the person reads one line. Which app's link a person gets is by what they may open and never by the suite of
+  the sender: a notice has the business's link and HOME's, and each recipient the first they may open.
 
 ### 6.2 Calendar and EventDetail
 
