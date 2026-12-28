@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The transition of HOME that opens a record by its entity and id, for the root that has it (transition-include): the links of mails, pushes and
+    stored notices (page.open of data/HomeSetupData04Routes.xml). BOSS's shared/AppPaths.js says where: a household's record in HOME, its
+    household entered first, for who is in it and sees it, and a record of the person's work in the business's apps. Anybody else has one
+    page and one line, the same as for a record that is not there. The other parameters are what a link says of the page: the
+    instance of a series, the file or folder of a drive, a review. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <transition name="openRecord" method="get" read-only="true">
+        <parameter name="recordEntityName"/>
+        <parameter name="docType"/>
+        <parameter name="id"/>
+        <parameter name="instanceStart"/>
+        <parameter name="path"/>
+        <parameter name="file"/>
+        <parameter name="view"/>
+        <parameter name="review"/>
+        <actions>
+            <script>recordUrl = !id ? null : ec.resource.script('component://mr-boss/service/ironstone/shared/AppPaths.js')
+                .open({recordEntityName, docType, id, parameters: {instanceStart, path, file, view, review}}).url</script>
+        </actions>
+        <default-response url="${recordUrl || '/qapps/' + appRoot + '/HouseholdChoice?why=record'}" url-type="plain"/>
+    </transition>
+    <widgets/>
+</screen>

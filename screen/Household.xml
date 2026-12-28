@@ -23,6 +23,9 @@ along with this software (see the LICENSE.md file). If not, see
         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot, {withoutHousehold: ['SetUp']})</script>
     </always-actions>
 
+    <!-- the stored links, until Today has its root -->
+    <transition-include name="openRecord" location="component://mr-home/screen/Shared/OpenRecord.xml"/>
+
     <subscreens default-item="People" always-use-full-path="true">
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>

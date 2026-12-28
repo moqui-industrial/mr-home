@@ -44,9 +44,11 @@ function settle(appKey, {withoutHousehold = []} = {}) {
     const root = path.indexOf(appKey)
     if (root < 0 || ["HouseholdChoice", ...withoutHousehold].includes(path[root + 1])) return
     if (fullPathNameList.length > path.length) {
+        const asked = fullPathNameList[fullPathNameList.length - 1]
         // an error of the always-actions refuses the transition: neither its service nor its actions run. Not the framework's
-        // "actions", which the shell asks for a screen's data before it asks for the screen, and so is sent on
-        if (found.notice === "appOff" && fullPathNameList[fullPathNameList.length - 1] !== "actions")
+        // "actions", which the shell asks for a screen's data before it asks for the screen, and so is sent on, nor openRecord, whose
+        // record may be of another household than the one in use
+        if (found.notice === "appOff" && !["actions", "openRecord"].includes(asked))
             ec.message.addError(offText(appKey, found.householdName))
         return
     }

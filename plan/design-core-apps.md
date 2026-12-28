@@ -849,19 +849,24 @@ one type. HC-CONTEXT:
 
 - HOME seeds `MapRoute` rows with `routeApp` `home` and keys of their own, apart from those of the maps, with
   `{householdPartyId}` in the template.
-- `mantle.record.RecordRouteServices.get#RecordRoute` (proposed; entity, id, optional `routeApp`) answers the URL, icon
+- `mantle.record.RecordRouteServices.get#RecordRoute` (entity, id, optional `routeApp`) answers the URL, icon
   and title of the first screen of that app the person may open. In household mode the app is `home`. A record with no
-  HOME screen has **no link**: its title is plain text.
+  HOME screen has **no link**: its title is plain text. The title is the page's name, never the record's, and a record
+  the person may not see has the same answer as none.
+- A row is a link only once its screen is there, the person's own grant opens the root, and the app is on for them in
+  the household. So all rows are seeded at once.
 - `get#RecordLink` asks it first in household mode and keeps its own code otherwise, so BOSS is unchanged. The services
-  HOME mounts replace their written-in paths by one BOSS script that answers today's path for a business and HOME's
+  HOME mounts take their paths from one BOSS script (`shared/AppPaths.js`) that answers today's path for a business and HOME's
   route in household mode: Drive, Knowledge, Calendar, Event, Schedule, Chatter, RecordFiles, Contact, Task,
   QuickCreate, Commons, Inbox, Compose, Chat and Comms home. A service does not see the page's `appRoot`, so the mode
   decides.
 - Chatter and RecordFiles ask no app root who may see a record. They ask the visibility service that the record's type
   names in `mantle.record.RecordLinkType`, so each app's file registers one for its own types.
-- A notification stores the record, not a finished URL, and is resolved when opened by `Today/openRecord` (proposed;
-  BOSS Commons has the same transition). The household of the record is entered first, so an old message from another
-  household opens rightly.
+- A link in a mail, a push or a notice stores the record, not a finished URL, and is resolved when opened by `openRecord`
+  (`screen/Shared/OpenRecord.xml`; on the Household root until Today has its own; BOSS Commons has the same transition). The
+  household of the record is entered first, so an old message from another household opens rightly. A business's record opens
+  in BOSS from HOME and a household's in HOME from BOSS, for a person of both. Without a right to it, as for a record that
+  is not there, the person reads one line.
 
 ### 6.2 Calendar and EventDetail
 

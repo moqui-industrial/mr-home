@@ -64,7 +64,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | Phase | Scope | Status |
 | --- | --- | --- |
 | P13 | HC-PROVIDER and HC-SUITE, hooks and counts included ([Suites](../../../../../docs/ui/Qvt-Client.md#suites), `CORE/screen/suites.rs`); `ContextServices.enter#Provider`; the launcher's groups (`screen/Shared/Launcher.js`) | done |
-| P14 | HC-CONTEXT | |
+| P14 | HC-CONTEXT: `RecordRouteServices` over `MapRoute` (Mantle's `record/RecordRoutes.js`), the rows of `data/HomeSetupData04Routes.xml`, `screen/Shared/OpenRecord.xml`, and `shared/AppPaths.js` in BOSS's services and screens | done |
 | P15 | HC-MOUNT: the reader of `mountPolicy`; `app-root` on `ext-action` and `ext-panel` | |
 | P16 | HC-TASK, `HP-UNDO`, `HP-NOTICE` | |
 | P17 | HC-TODAY | |
@@ -236,6 +236,18 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - The launcher's groups are Home and then Business; without HOME's group BOSS's keeps its name. Who runs the server and has no app of HOME finds Set up a household in
   Home, by their own grant of that page (P13).
 - The palette's apps and recent records are those of the suite too; the drawer and the launcher list all (P13).
+- The rows of all screens to come (P18 to P23) are seeded now. A row whose screen is not there gives no link, so each phase has its links with its
+  screens, and changes the row where it gives a screen another path (P14).
+- The title of a route is the page's name. A route says nothing of a record: one the person may not see has the answer of one that is not there, and
+  only a record they see without a page has the icon of its kind (P14).
+- `openRecord` is on the Household root, for who has that app, until Today has its own; the row `page.open` is all that P18 changes (P14).
+- A stored link says no household. Its record does, and the person is asked about in that household first. A record of the person's work opens in
+  BOSS only where their own grant opens that app (P14).
+- The three topics of HOME keep the links to their own pages: the notice names its household, whose root says why where the person cannot go on, and
+  one of them is about no record (P14).
+- BOSS's requests, its Knowledge and Vault pages, Consent, Moderation and Projects are not mounted by HOME, so their own links are as they were. Comms
+  settings' link to Preferences is HOME's own page where HOME shows it (P14).
+- In a household's request a copied link to a file or a note names the household of the page (P14).
 
 ## 5. Findings
 
@@ -531,6 +543,28 @@ Open after P13:
   other suite its lists are of that one. Whom it may reach still follows the services' own checks.
 - P22: HOME's `chat-target` and `call-target` (`check#ChatTarget`). Until then a person of both suites reaches in HOME whom BOSS lets them reach, and
   no provider holds back who has HOME alone, as before.
+
+P14, while it was built:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F114 | HOME's groups hold the grants of roots that are not built, so `isPermittedOwn` alone would have linked to pages that are not there | A route also needs `ec.screen.pathTarget` |
+| F115 | With authorization turned off by a caller, `get#RecordLinkInfo` answers yes for any record that is there | `RecordRoutes.js` `sees` turns it on for the question, and what fails is not seen |
+| F116 | A script file whose top level only declares is kept for the whole outer run, with a `Map` it fills, so an app turned off in it was still a link | The answers are in a `let`, which is of one caller |
+| F117 | The notice of one moved occurrence of a series rewrote `workEffortId` in its link, and a link by record has `id` | Both, in `update#EventOccurrence` |
+
+HOME's server budget stays at 8 s: all its server specs took 7.7 s, `HomeLinks.spec.js` 1.2 s of them.
+
+Open after P14:
+
+- P18: `openRecord` on Today's root, with the row `page.open`; until then a link in a mail opens for who has the Household app. The links of the topics that both suites use
+  (`WorkItemChanged`, reminders, mentions, the account's own) still lead to BOSS's pages by `NotificationTopicLink`, so HOME's rows for them come with its page of
+  notices.
+- P19: `VaultContacts.qvue` under Contacts names Commons' Vault, which HOME has not: hide it there, or give the vault a page (slice 9). The tabs Requests and Consent of
+  a contact, and the project of a task's path, are BOSS's: HC-MOUNT hides them (P15). The titles in Tasks' own list are links by the row of its page.
+- P22: the texts of the Comms settings card say Commons Preferences.
+- Slice 9: Knowledge and Vault name Commons in their own links.
+- Home & Auto: `get#TaskAccess` names a Maintenance page in its refusal for managed work (design-home-auto.md, `HA-CHORE-LOOK`).
 
 ## 6. Later
 

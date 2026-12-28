@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where a record or a page opens in HOME (plan/design-core-apps.md §6.1; Mantle's record/RecordRoutes.js, which reads them, and BOSS's
+    shared/AppPaths.js, whose names of pages these keys have after "page."). Each names {householdPartyId}, so a link stays in the
+    household it was made in, and screenLocation is the app's root, whose own grant is asked. What a page takes further goes after the template.
+
+    The rows of the screens that are still to be built are here already: a route is no link until its page is there, so a phase that
+    adds a screen has its links with it, and a screen by another path changes its row. A page with no row (requests, knowledge,
+    calls, meeting rooms) is no link in HOME: its name is plain text. -->
+<entity-facade-xml type="seed">
+    <!-- a stored link, of a mail, a push or a notice: the record alone, resolved as it is opened (screen/Shared/OpenRecord.xml). It names no
+        household, as that is the record's to say. On Household until Today has its root -->
+    <moqui.maps.MapRoute mapRouteId="HOME_OPEN" routeKey="page.open" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Household.xml" description="Open a record"
+            urlTemplate="/apps/Household/openRecord?recordEntityName={recordEntityName}&amp;id={id}"/>
+
+    <!-- the Household app -->
+    <moqui.maps.MapRoute mapRouteId="HOME_HOUSEHOLD" routeKey="page.household" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Household.xml" description="Household"
+            urlTemplate="/qapps/Household/People?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEMBER" routeKey="page.member" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Household.xml" description="Person"
+            urlTemplate="/qapps/Household/People/MemberDetail?householdPartyId={householdPartyId}&amp;householdMemberId={householdMemberId}"/>
+
+    <!-- Today -->
+    <moqui.maps.MapRoute mapRouteId="HOME_NOTIFICATIONS" routeKey="page.notifications" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Notifications"
+            urlTemplate="/qapps/Today/Notifications?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_QUICK_CREATE" routeKey="page.quickCreate" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Quick create"
+            urlTemplate="/qapps/Today/QuickCreate?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_SEARCH" routeKey="page.search" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Search"
+            urlTemplate="/qapps/Today/Search?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_PREFERENCES" routeKey="page.preferences" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Preferences"
+            urlTemplate="/qapps/Today/Settings/Preferences?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_NOTIFY_SETTINGS" routeKey="page.notificationSettings" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Notification settings"
+            urlTemplate="/qapps/Today/Settings/Notifications?householdPartyId={householdPartyId}"/>
+
+    <!-- Commons -->
+    <moqui.maps.MapRoute mapRouteId="HOME_TASK" routeKey="page.task" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Task"
+            urlTemplate="/qapps/HomeCommons/Tasks/TaskDetail?householdPartyId={householdPartyId}&amp;workEffortId={workEffortId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_TASKS" routeKey="page.tasks" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Tasks"
+            urlTemplate="/qapps/HomeCommons/Tasks?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_NOTE" routeKey="page.note" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Note"
+            urlTemplate="/qapps/HomeCommons/Notes?householdPartyId={householdPartyId}&amp;wikiPageId={wikiPageId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_CONTACT" routeKey="page.contact" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Contact"
+            urlTemplate="/qapps/HomeCommons/Contacts/ContactDetail?householdPartyId={householdPartyId}&amp;partyId={partyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_CONTACTS" routeKey="page.contacts" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Contacts"
+            urlTemplate="/qapps/HomeCommons/Contacts?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_CONTACT_IMPORT" routeKey="page.contactImport" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Import contacts"
+            urlTemplate="/qapps/HomeCommons/Contacts/Import?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_EVENT" routeKey="page.event" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Event"
+            urlTemplate="/qapps/HomeCommons/Calendar/EventDetail?householdPartyId={householdPartyId}&amp;workEffortId={workEffortId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_CALENDAR" routeKey="page.calendar" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Calendar"
+            urlTemplate="/qapps/HomeCommons/Calendar?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_CALENDARS" routeKey="page.calendars" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Calendars"
+            urlTemplate="/qapps/HomeCommons/Settings/Calendars?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_FILES" routeKey="page.files" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Files"
+            urlTemplate="/qapps/HomeCommons/Files?householdPartyId={householdPartyId}"/>
+
+    <!-- Comms -->
+    <moqui.maps.MapRoute mapRouteId="HOME_CHAT" routeKey="page.chat" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeComms.xml" description="Chat"
+            urlTemplate="/qapps/HomeComms/Chat?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_INBOX" routeKey="page.inbox" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeComms.xml" description="Inbox"
+            urlTemplate="/qapps/HomeComms/Inbox?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MESSAGE" routeKey="page.message" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeComms.xml" description="Message"
+            urlTemplate="/qapps/HomeComms/Inbox/MessageDetail?householdPartyId={householdPartyId}&amp;communicationEventId={communicationEventId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_COMPOSE" routeKey="page.compose" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeComms.xml" description="Compose"
+            urlTemplate="/qapps/HomeComms/Inbox/Compose?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MAIL_ACCOUNTS" routeKey="page.mailAccounts" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeComms.xml" description="Mail accounts"
+            urlTemplate="/qapps/HomeComms/Settings/MailAccounts?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MAIL_ACCOUNT" routeKey="page.mailAccount" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeComms.xml" description="Mail account"
+            urlTemplate="/qapps/HomeComms/Settings/MailAccounts/Account?householdPartyId={householdPartyId}&amp;emailAccountId={emailAccountId}"/>
+
+    <!-- Home Lab -->
+    <moqui.maps.MapRoute mapRouteId="HOME_DEVICES" routeKey="page.devices" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeLab.xml" description="Devices"
+            urlTemplate="/qapps/HomeLab/Devices?householdPartyId={householdPartyId}"/>
+</entity-facade-xml>
