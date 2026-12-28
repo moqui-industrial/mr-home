@@ -4,7 +4,7 @@ December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh revi
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
 follow without a stop. P7 to P10 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
 (meetings in 3D, calls in several tabs, page reviews, the expected close of a deal as a day) were merged into them without a conflict
-in git; what the two needed to work together is F69 to F74.
+in git; what the two needed to work together is F69 to F78.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -171,7 +171,8 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   3D as into its call, by the chat room they are in, and learns nothing of the village by it (the merge of December 28).
 - A permission's row in a household keeps whose account it was (`OrganizationPermission.partyId`), and whether it ended only as the
   account became another's (`endedWithAccount`). What a person has there is read by the person, so it comes back with
-  an account of theirs, and nobody has it by an account that was somebody else's (the merge of December 28).
+  an account of theirs, and nobody has it by an account that was somebody else's (the merge of December 28). While they have no
+  account, `get#Member` shows what waits as theirs, an organizer takes it, and who organizes is ended by an organizer alone (F75).
 
 ## 5. Findings
 
@@ -343,8 +344,22 @@ The merge of December 28 with the commits fetched meanwhile, all fixed:
 | F73 | `WorldRoom`, where a chat room meets, had no organization rule and no reason for having none | The reason, in `OrganizationRuleReasons.js`: who may join the room's call is asked |
 | F74 | An account moved to another person by mistake and back had no permission in the household again; where it was the only organizer's, nobody there could give it. One that had been somebody else's in the same household got nothing either | `Household.js` `followPerson` goes by the person's rows and not the account's |
 
+A review of the merge found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F75 | While a person's only account was away nothing could be taken from them, and nobody was told so: it came back with their next account. An organizer without an account could be ended by whoever manages the members | `Household.js` `grantsOf` answers what waits for the next account, and `endGrant` takes it |
+| F76 | A permission's row made before `OrganizationPermission.partyId` has none, so a person's next account got what had been taken from them | A statement in Upgrading fills it, before accounts are moved |
+| F77 | The fetched commits brought an entity lint error (50 for P10's 49): the venue's grant for a call's requests was one pattern of 496 characters, and the name holds 255 on MySQL, where nobody could have joined a call from a meeting in 3D | Four rows in `ThreeSetupData.xml` of mr-three; the 49 are from before this work |
+| F78 | The design's table of `OrganizationPermission` lacked the two new fields | §12.2 |
+
 Two changes of the fetched commits need something of a database made before them: a column that changes by hand, and a seed load
-([Upgrading](../../mr-mantle/docs/Upgrading.md#the-day-a-deal-is-expected-to-close-december-2026)).
+([Upgrading](../../mr-mantle/docs/Upgrading.md#the-day-a-deal-is-expected-to-close-december-2026)). One that has a household already
+needs the statement of F76
+([Upgrading](../../mr-mantle/docs/Upgrading.md#the-end-of-somebodys-work-leaves-what-their-household-gives-december-2026)).
+
+Open after the merge, for P12: MemberDetail says of a person without an account (`hasAccount`) that what is on waits for their sign-in. A
+person whose kind is changed meanwhile starts with the new bundle alone; what an organizer had given beside the old one is given again.
 
 Open after P10: the invitation's join passes through the same rules, so P11 writes no group. For P12: the notices of joining and
 leaving, a link in `HouseholdAccessChanged` to MemberDetail, the household's picture in `get#HouseholdContext`, and `SetUp` named in

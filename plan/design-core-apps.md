@@ -461,7 +461,8 @@ current one. The rules below hold in the service, not only on the screen:
 - What a person may do in a household is each of their accounts'. One made for a person who is there already has what their others
   have, a closed one's too, and where there was none what their bundle gives, whoever makes it.
   An account that goes to another person takes nothing of this one along. When it comes back, or they get another, that one has what the
-  person had, but not what was taken from them meanwhile.
+  person had, but not what was taken from them meanwhile. While they have no account at all, that is shown as theirs, and an organizer
+  takes it as any other.
 - A merge of two records of one person keeps their places, apps, permissions and marks. Two with a place in the same household are not
   merged: an organizer ends one of them first.
 - The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's
@@ -1254,7 +1255,7 @@ which holds writes as it holds finds ([rules](../../../../../plans/Security-Revi
 | `mantle.party.HouseholdProfile` | `organizationPartyId` (key); `audienceUserGroupId`, `timeZone`, `locale`, `unitSystemEnumId`, `pictureLocation`, `driveId`, `calendarId`, `contactBookId`, `wikiSpaceId`, `chatRoomId`, `setUpDate`, `closedDate` | its organization |
 | `mantle.party.HouseholdMember` | `householdMemberId`; `organizationPartyId`, `partyId`, `memberKindEnumId` (`HmkMember`, `HmkChild`, `HmkGuest`), `householdBundleId`, `partyRelationshipId`, `managesSignIn`, `fromDate`, `thruDate`, `endReason`, `endedByUserId` | its organization; also the person's own rows |
 | `mantle.party.HouseholdMemberApp` | `householdMemberAppId`; `householdMemberId`, `appKey`, `fromDate`, `thruDate`, `isAdjustment` | through the member |
-| `mantle.party.OrganizationPermission` | `organizationPermissionId`; `organizationPartyId`, `userId`, `userPermissionId`, `fromDate`, `thruDate`, `householdBundleId` (empty for an adjustment), `grantedByUserId`, `endedByUserId` | its organization; also the user's own rows |
+| `mantle.party.OrganizationPermission` | `organizationPermissionId`; `organizationPartyId`, `userId`, `partyId` (whose account it was as it was given; every writer fills it, as what a person has is read by it), `userPermissionId`, `fromDate`, `thruDate`, `householdBundleId` (empty for an adjustment), `grantedByUserId`, `endedByUserId`, `endedWithAccount` (Y where it ended only as the account became another's) | its organization; also the user's own rows |
 | `mantle.party.HouseholdBundle` | `householdBundleId`; `memberKindEnumId`, `description`, `isExtra` (Money manager), `sequenceNum`. HOME seeds the rows; Mantle names none | none: shared setup data, no household's |
 | `mantle.party.HouseholdBundlePermission`, `HouseholdBundleApp` | the bundle and a permission; the bundle and an app key, with `on` or `can` | none |
 | `mantle.party.HouseholdInvitation` | `householdInvitationId`; `organizationPartyId`, `partyId`, `firstName`, `lastName`, `memberKindEnumId`, `householdBundleId`, `emailAddress` (optional), `tokenHash`, `expireDate`, `statusId`, `inviterUserId`, `linkShownDate`, `confirmingOrganizationId`, `confirmedByUserId`, `acceptedUserId`, `operationKey` | its organization; the confirming household reads it through the service |
