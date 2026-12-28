@@ -61,11 +61,12 @@ Money. Each app has a draft design with its screens, records, access, needs and 
 decisions and the questions still open:
 
 - [Core apps](plan/design-core-apps.md): the shell and Today, accounts and access, Commons, Comms, Maps, Home Lab,
-  Household and Child Assist; the other files build on it
+  Household and Child Assist; the other files build on it. [Its implementation plan](plan/impl-core-apps.md) has the
+  phases, and what is built
 - [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
-Nothing is built: the component has its `component.xml`, which depends on `mr-boss`, and the plan, which a development
+No screen is built: the component has its `component.xml`, which depends on `mr-boss`, and the plan, which a development
 runtime's demo data loads as the Knowledge space *Plans: mr-home*.
 
 To follow along, get it beside BOSS in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:

@@ -1,6 +1,7 @@
 # IronStone HOME — Core apps design
 
-December 27, 2026 — draft
+December 27, 2026 — corrected against the source before the build, and its open questions answered; the phases and the
+findings are in [impl-core-apps.md](impl-core-apps.md)
 
 This file is for whoever builds the parts of HOME that every household uses first: signing in, the household and its
 people, Today, Commons, Comms, Maps and Home Lab. Media, a core app too, has [its own file](design-media.md). This
@@ -70,6 +71,9 @@ Rules for every root:
   `MANTLE_PRIVATE_CONTACT`, as BOSS binds `BOSS_COMMONS`. It must **never** bind `MANTLE_ACTIVE_ORG` alone: Mantle reads
   such a grant on an app root as administration of that area for every organization (`areaAdmin` in
   [Access.js](../../mr-mantle/service/mantle/Access.js), rows from the framework's `GrantGuard.js`).
+- It is never `AUTHZT_ALWAYS`: such a grant would pass over the denies BOSS has on some mounted screens. What an allow
+  leaves open: an always-allow grant of the user's own with no filter set, on a nested service, replaces the page's
+  filters, so there only the service's own check protects. A Mantle spec lists those grants, each with its reason.
 - HOME seeds no `ADMIN` grant on its roots. The server's administrator opens HOME as a member of a household or not at
   all.
 - Each artifact group has its own `authorizationArea` (`HOME_COMMONS`, `HOME_COMMS` and so on), never a BOSS area.
@@ -140,14 +144,18 @@ writes its own on `DEFAULT_QUASAR` in
 user may not open becomes null. So on an installation with BOSS, a HOME-only account would have no tray, no quick
 create, no mail button and no avatars.
 
-- **HOME-only accounts, with no framework change:** HOME ships a theme `HOME_QUASAR` (proposed; parent `DEFAULT_QUASAR`)
-  with its own `STRT_TRAY_*`, `STRT_QUICK_CREATE`, `STRT_MAIL_SCREEN`, `STRT_MESSAGES_SCREEN`, `STRT_CALLS_SCREEN`,
-  `STRT_SHELL_COUNTS_SERVICE` and `STRT_AVATAR_URL`, given to `HOME_USERS` by a `UserGroupScreenTheme` row. A theme is
-  the user's for the whole shell, so this alone puts HOME's tray under BOSS for a person who uses both.
-- **Both suites (HC-SUITE):** an app root names its suite (`suite="home"` on its `shell-providers`, proposed), and the
-  shell reads tray, quick create, counts, mail screen, record panels and avatar for the suite of the app in the page. A
-  root that names none keeps the theme's values, so BOSS needs no change. Switching from a HOME app to a BOSS app
-  switches them with it.
+- **The suite (HC-SUITE):** each HOME root says `suite="home"` on its `shell-providers`, and Today's root declares the
+  suite once in a `shell-suite` (both proposed): its tray, quick create, mail, messages and calls screens and its counts
+  service. HOME-only accounts and people with both suites use the same declaration. It is not a theme: a person who
+  picks another theme would lose the tray, the counts and the pictures with it.
+- The shell reads these for the suite of the app in the page. A root that names none has the theme's values, as BOSS's
+  do. An app of neither suite, such as Maps, keeps the suite the person came from.
+- **The server filters by suite**, not each screen: BOSS's Today, Notifications and settings read the providers of every
+  app the person may open, and a hook such as `chat-target` adds up the refusals of all of them, so a person with both
+  suites could write to neither colleagues nor family. A hook called with no page (XMPP, an invite link) passes when
+  either suite allows it.
+- **Pictures:** the avatar address is part of the page's config and not of the suite, so it is one address that every
+  signed-in user may open.
 - The **launcher** lists both suites in two groups, Home and Business, with titles as registered: HOME's say "Commons
   (Home)" and "Projects (Home)" only while BOSS's Commons or Projects is also listed.
 - Palette groups, quick-create kinds, Today sources and go-to keys are those of the suite of the app in the page.
@@ -175,9 +183,9 @@ Declared as `shell-providers` of the root named. The other files list their own 
 
 The framework runs a provider as its app root, with that root's grant and entity filters, but does not run the root's
 `always-actions` (`run_in_app` in `crates/moqui-core/src/screen/shell.rs`). The organization the filters use is
-therefore whatever the page that asked has set. A HOME provider called from a BOSS page would read with the business in
-use, and the reverse. Need HC-PROVIDER closes this; until it is built every HOME provider service enters the household
-itself (§3.4).
+therefore whatever the page that asked has set, and what a provider sets stays for its caller. Need HC-PROVIDER closes
+both. A Today source is not run this way at all: Mantle calls it under the page that asked, so the suite filter keeps
+the two apart.
 
 ### 1.6 Words, and parts a mounted screen leaves out
 
@@ -203,7 +211,9 @@ Delivery, Message templates, Sending profiles and Suppressions.
 
 Scope: `first` is the app's first usable release, `next` follows it, `later` is not scheduled. Impl and archetypes are
 the [style guide's](../../mr-boss/plan/style-guide.md#3-screen-archetypes). An `xml` screen has its `tui` rendering from
-its forms; a `qvue` screen has a `.tui.json` or a `*Tui.xml` twin, which a mount brings along.
+its forms; a `qvue` screen has a `.tui.json`, or a `*Tui.xml` twin that is a screen beside it, so HOME mounts the twin
+too, hidden. A mounted screen keeps BOSS's name in its address, so that the relative links in it work; only its title
+differs.
 
 | Screen | Path | Archetype | Impl | Purpose | Main record | Reused | Roles | Scope | Context |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -222,7 +232,7 @@ its forms; a `qvue` screen has a `.tui.json` or a `*Tui.xml` twin, which a mount
 | Files | `HomeCommons/Files` | split | qvue | Files and folders, mine and shared | `ResourceDrive` | BOSS `Commons/Files` | Commons | first | household |
 | Shares | `HomeCommons/Files/Shares` | list | xml | What I share and what is shared with me | `ResourceShare` | BOSS `Commons/Files/Shares` | Commons | first | own |
 | Notes | `HomeCommons/Notes` | editor | qvue | Private notes | `WikiPage` | BOSS `Commons/Notes` | Commons | first | own |
-| Pages | `HomeCommons/Pages` | editor | qvue | Household pages: how-tos, lists, traditions | `WikiPage` | BOSS `Commons/Knowledge` | members | next | household |
+| Pages | `HomeCommons/Knowledge` | editor | qvue | Household pages: how-tos, lists, traditions | `WikiPage` | BOSS `Commons/Knowledge` | members | next | household |
 | Tasks | `HomeCommons/Tasks` | list | xml | Personal and household tasks of no project | `WorkEffort` (`WetTask`) | BOSS `Commons/Tasks` | Commons | first | household |
 | Vault | `HomeCommons/Vault` | split | qvue | Passwords and codes, private or shared | vault items | BOSS `Commons/Vault` | members | next | own |
 | CommonsSettings | `HomeCommons/Settings` | settings | xml | Calendars and Contact books | `Calendar`, `ContactBook` | BOSS `Commons/Settings/Calendars`, `ContactBooks` | Commons | first | own |
@@ -269,7 +279,7 @@ gap:
 | [PartyServices](../../mr-mantle/service/mantle/party/PartyServices.xml) `get#PartyInternalOrgIds` counts a `PrtMember` of an `OrgInternal` organization as working in it, and `get#PartyOrganizationInfo` puts all of a person's organizations in the filters when none is active | A household member who also has BOSS's accounting permission would find the household in BOSS Accounting, private accounts included |
 | The organization in use is one preference, `ACTIVE_ORGANIZATION`, for all tabs and both suites | Choosing the business in BOSS changes what HOME shows and where it writes |
 | [WorkScope.js](../../mr-mantle/service/mantle/work/WorkScope.js) finds the work a person owns or is on, whatever its organization. Calendars, contact books, drives and rooms are found by their shares and members | Leaving an organization out of the filters hides neither a person's household tasks from BOSS nor their consulting tasks from HOME |
-| `isEvery` in Access.js and `others` in [OrganizationScope.js](../../mr-mantle/service/mantle/OrganizationScope.js) look at every `OrgInternal` organization | Adding a household to a one-company server would stop that company's administrator changing shared lists |
+| `isEvery` in Access.js and its copies look at every `OrgInternal` organization | Adding a household to a one-company server would stop that company's administrator changing shared lists |
 | Group memberships and permissions (`UserGroupMember`, `UserGroupPermission`) have no organization; the invitation, membership and account services need `ADMIN_IDENTITY_MANAGE`, and granting needs the sealed `ADMIN_ACCESS_MANAGE` | An organizer cannot use them, and giving an organizer those rights would reach every account on the server |
 
 So H0 has four parts that only work together: grants for one household and the explicit check for new services (§3.2), a
@@ -290,7 +300,9 @@ ended grant counts at once.
 | `systemAdmin()`, `areaAdmin(area)`, `managesMoney()` | unchanged | No |
 | `organizations()`, `scope(area)` | Households are left out. For an administrator with no organization active `ids` stays null, so HC-ADMINVIEW names what is left out | The household alone; `all` is false, and `ids` is never null |
 | `heldBy(userIds, any, all)` | unchanged | Those who hold it in the household |
-| `isEvery(ids)`, and `others(ids)` of OrganizationScope.js | Households are not counted | Households are not counted; never "every" |
+| `isEvery(ids)`, and its copies in `Identity.js`, `Organizations.js`, `StoreSubscriptions.js`, `AccountingPolicy.js`, `Currencies.js` and `ProductionCostClose.js` | Households are not counted | Households are not counted; never "every" |
+| `others(ids)` of OrganizationScope.js | unchanged, households included: it lists whose records to **hide** (cards, bank accounts, pay rates) | unchanged |
+| `holds(permission)` (proposed) | `ec.user.hasPermission`, as those callers ask today | as `has` |
 | `hasIn(permission, organizationPartyId)` (proposed) | A household: the scoped grant. Any other: `has` and within `scope` | the same |
 | `heldIn(userIds, permission, organizationPartyId)` (proposed) | as `hasIn`, for other people | the same |
 | `household()` (proposed) | null | The household in use |
@@ -299,8 +311,9 @@ ended grant counts at once.
   `hasIn(permission, record's organization)`. Their answer never depends on the page that called them.
 - **Existing services** need no edit where they ask `Access.has`: the mode answers for them. Those that call
   `ec.user.hasPermission` directly still see a global grant in household mode, so a Mantle or BOSS service file is used
-  from a HOME screen only once its checks go through Access.js. The checks for `PROJECT_CLIENT` and `EXTERNAL_USER` stay
-  direct, since they describe the account. `get#RecordLinkInfo`, which Chatter and files ask, also takes an entity grant
+  from a HOME screen only once its checks ask `Access.holds`, which changes no answer for a business. The checks for
+  `EXTERNAL_USER` stay direct, since they describe the account. `PROJECT_CLIENT` says what a person is to a business, so
+  it does not count in household mode. `get#RecordLinkInfo`, which Chatter and files ask, also takes an entity grant
   of the user's own as leave to see every record of a type; in a household request it counts for nothing.
 - A scoped grant is never written for a sealed permission or for an organization without the role `OrgHousehold`. A
   business keeps its global grants, so a HOME grant never reaches it.
@@ -321,18 +334,25 @@ BOSS's own services behind the mounted screens have some fifty more, in `service
 
 ### 3.3 Household mode (HC-HOUSEHOLD)
 
-A request is either in business mode, the default, or in the mode of exactly one household.
+A request is in business mode, the default, in the mode of exactly one household, or in HOME with **no household**.
 
 - **Entering.** `mantle.party.HouseholdServices.enter#Household` (proposed; `organizationPartyId`, `appKey`) checks that
   the signed-in person has a current `HouseholdMember` row there and that the organization has the role `OrgHousehold`,
   then sets the mode for the rest of the request. It never touches the `ACTIVE_ORGANIZATION` preference. Every HOME root
   calls it through `get#HouseholdContext` in its `always-actions`, which run before each screen and transition.
+- **No household** is what a HOME page has for a person in none: who sets the first one up, an operator from outside, a
+  person who left their last household. No permission is held, the organization filters are empty, and only the person's
+  own rows and server operation work. A screen that needs no household (SetUp, Account, Server) says so.
+- **The mode is kept in the user context**, under one key with the user it was entered for. Nested calls and those in a
+  transaction of their own share it; an async call, a job and a sign-in as another person do not. A nested render and a
+  provider put it back as it was.
 - **The mode is answered by `get#PartyOrganizationInfo`**, not only written to the user context: Access.js asks that
   service again at every check and overwrites the context with its answer. In household mode `userOrgIds`,
   `filterOrgIds` and `activeOrgId` are the household alone, also for a person who works for a business too. Asked about
   another person, it answers the household when they are a member of it and nothing otherwise.
 - **Business mode leaves households out.** The same service drops organizations with the role `OrgHousehold` from
-  `userOrgIds` and `filterOrgIds`, and does not accept one as the active organization, from an administrator either.
+  `userOrgIds` and `filterOrgIds`, and does not accept one as the active organization, from an administrator either. In
+  household mode it answers before the step that clears a choice the person may not have, or HOME would erase BOSS's.
   `get#PartyInternalOrgIds` keeps answering all of a person's organizations, because account protection depends on it:
   BOSS's identity operator needs `ADMIN_IDENTITY_GLOBAL` to disable an account that is also in another organization, and
   a household must count there.
@@ -350,8 +370,11 @@ A request is either in business mode, the default, or in the mode of exactly one
   from `HouseholdMember`, enters each in turn, and answers only rows that are the person's own (School) or that the
   household shares (Maps). Each row carries its `householdPartyId` and name, and opening or changing it uses that one.
   No service does this for another person, and an app's file must name the lists that do.
-- **Work queued from HOME** keeps its household: `setup#QueuedContext` restores the pinned selection after checking
-  membership again, and derives the mode from the organization's role.
+- **The household's people are found by membership.** A member's party may be owned by a business or by another
+  household (§12.1), and the party filters know owners only. In household mode they admit the current members too, or
+  nobody could give such a person a task.
+- **Work queued from HOME** keeps its household: `setup#QueuedContext` puts it in the stored scope and checks membership
+  again. A scope with no household has no such key, so calls queued before the change still run.
 - **A guest** enters with `userOrgIds` and `filterOrgIds` empty and an `activeOrgId` that is no party's id, since the
   administrators' filter sets apply only while one is set. They read what was shared with them, through the services
   that check the share. What an app lets a guest do (a chore that names them, one course) is decided by that app's
@@ -382,12 +405,14 @@ from the request (rule I52 of the [threat model](../../../../../docs/security/Th
 `householdPartyId` when given; else the person's last choice, kept in their own preference `home.household` (proposed);
 else their only one; else the page asks. A child or guest is asked the same way.
 
-**Forms that write (HC-CARRY).** Every form, link and dynamic load under a HOME root carries `householdPartyId`. HOME's
-own screens could add a hidden field, but the mounted BOSS screens have none, so the framework carries it: a root names
-a context parameter, and the renderer adds its value wherever it builds a link or posts a form below that root. A post
-without it is refused with "Open this page again"; it never falls back to the last choice. The service then checks the
-record's own organization against it. So two tabs on two households, or on HOME and BOSS, each write where they were
-opened.
+**Forms that write (HC-CARRY).** Every form, link and dynamic load under a HOME root carries `householdPartyId`. Each
+root declares it as a screen parameter, which the framework already adds to the links it builds; what is missing is that
+such a root stays in the launcher, and that single and header forms send it. A `.qvue` screen builds its requests in the
+page, so the page also sends the value as a request header, which the native clients pass on. A write never has it in
+its address, since a transition with actions refuses parameters there. A post from a person who has a household is
+refused with "Open this page again" when it names none, or two that differ; it never falls back to the last choice. The
+service then checks the record's own organization against it. Switching household opens the page anew. So two tabs on
+two households, or on HOME and BOSS, each write where they were opened.
 
 ### 3.5 Membership, bundles and roots
 
@@ -418,6 +443,9 @@ current one. The rules below hold in the service, not only on the screen:
 - An organizer gives only capabilities they hold, or that their own starting bundle lists, and Money's as in §1.2.
 - An organizer changes their own access only by giving something up. Another organizer, or the bundle, is the way up.
 - Every change names who made it, is in the audit log, and is told to the person it is about.
+- An organizer confirms who they are with a recent sign-in to invite someone, show a link, make a sign-in code, or give
+  organizer or money rights. An app switch or an ordinary capability does not ask: the root groups it writes only open
+  navigation, and count as given by a rule ([Recent sign-in](../../../../../docs/security/Recent-Auth.md)).
 
 ### 3.6 Audiences (HC-AUDIENCE)
 
@@ -430,9 +458,9 @@ One vocabulary and one implementation, so every app says the same words and appl
 | Household | `HhaHousehold` | Every current member, children included | "Everyone in Jones Household (4 people)", with the names on tap |
 
 - **Fields.** A record that has an audience has `ownerPartyId`, `audienceEnumId` and its organization. Chosen people are
-  rows of `mantle.party.RecordAudienceParty` (proposed), unless the record already has its own members (a drive, a
-  calendar, a project, a room). A record that only an account can have uses `ownerUserId` in place of `ownerPartyId`, as
-  drives and contact books do; the rule reads either.
+  rows of `mantle.party.RecordAudienceParty` (proposed), which carry the record's organization too, unless the record
+  already has its own members (a drive, a calendar, a project, a room). A record that only an account can have uses
+  `ownerUserId` in place of `ownerPartyId`, as drives and contact books do; the rule reads either.
 - **Three apps say who is meant in their own way**, with the same words for private: Media keeps `MediaShare` rows,
   since a share there also allows adding or downloading ([Media §8](design-media.md#8-privacy-and-access)). School's
   chosen people are a learner's helpers ([School](design-school.md)). In Money the household means its members who
@@ -451,6 +479,7 @@ One vocabulary and one implementation, so every app says the same words and appl
   (`ContactBookShare.userGroupId`), a calendar (`CalendarShare`, by group or by the household's party) and a location
   share (`LsaUserGroup`). A wiki space has only `WikiSpaceUser` rows, so §3.5 also keeps one per member for the
   household's pages.
+- **A guest's chosen rows** are read by the service, past the organization filter, which is empty for a guest.
 - **Changing the audience** is an act of the owner. Making something private again says what the others may have kept.
 - An existing `RecordAudience` enumeration (`RecInternal`, `RecExternal`, `RecPublic`) says which side of a business
   record a note is for. It is a different question, and HOME does not use its values for this.
@@ -465,9 +494,9 @@ most do no harm, because a household has no customers, cases, stores or payroll.
 | [AccountingApprovers.js](../../mr-mantle/service/mantle/account/AccountingApprovers.js), `approval/Approvals.js` | The organization's people may be asked to approve, if they hold the permission globally | Household money has no approvals. `usersOf` and `mayDecide` use `heldIn` for a household |
 | [MapPlaces.js](../../mr-mantle/service/mantle/other/MapPlaces.js) | A colleague sees a person's work address only; an organization's home address is left out | Right for home addresses of people outside the household. The household's own address is kept as `PostalPrimary`, never `PostalHome`, or no member would see it on a map |
 | [SupportCases.js](../../mr-mantle/service/mantle/request/SupportCases.js), `Knowledge.js`, `Sla.js`, `CaseFeedback.js` | Staff of the desk | Not used; household requests do not exist |
-| [PartyReach.js](../../mr-mantle/service/mantle/party/PartyReach.js) | Colleagues are findable to each other | Right within a household. In business mode the household relation is left out, so a business colleague does not reach a person through their household |
+| [PartyReach.js](../../mr-mantle/service/mantle/party/PartyReach.js) | Colleagues are findable to each other | Right within a household. In business mode a household relation counts as an employer that is never reached. It is not left out: a person with no employer is reached by everybody, so a child would be found by the whole business |
 | `party/Identity.js`, `Invitations.js`, `Lifecycle.js`, `SharedDevices.js` | The person is staff of the organization | Account protection keeps counting the household; HOME uses its own services for everything else |
-| `ledger/AccountingPolicy.js`, `Currencies.js`, `ProductionCostClose.js`, `account/PaymentTerms.js` | List every `OrgInternal` party themselves, past the filters | They leave households out; Money's file specifies it (`HF-06`) |
+| `ledger/AccountingPolicy.js`, `Currencies.js`, `ProductionCostClose.js`, `account/PaymentTerms.js` | List every `OrgInternal` party themselves, past the filters | They leave households out from the first slice, or a business with one set of books loses its default once a household exists; the rest is Money's (`HF-06`) |
 | `humanres/*`, `work/TimesheetServices.xml`, `ProjectPeople.js`, `MaintenanceDispatch.js` | Leave, time, dispatch, line reports | Not reached by HOME's screens. Projects' file decides who may be assigned |
 | BOSS [ShareGroups.js](../../mr-boss/service/ironstone/commons/ShareGroups.js) | A group may be shared with when all its members work for the sharer's organizations | Accepts the household's audience group, as wanted |
 
@@ -478,12 +507,14 @@ A guest has no `PrtMember` row and is reached by none of these.
 HOME says plainly who can see household data beside its members, on Household › Settings under "Who runs this server":
 
 - In HOME, a member of `ADMIN` has only what their own membership gives (§3.2).
-- **Closed by HC-ADMINVIEW**, in slice 1: BOSS's views of every organization, which `ADMIN` and a holder of a BOSS app's
-  administration group have while no organization is active, and `ADMIN`'s Mantle REST API. A filter set on those grants
-  leaves out rows whose organization is a household, for every entity a HOME app stores household rows in, and the
-  services that read a null `scope(area).ids` as every organization add the same condition. Rows with no organization
-  stay, so the condition is "not a household", never a list of the businesses. Mantle's `MANTLE_NO_PAYROLL` is such a
-  set.
+- **Closed by HC-ADMINVIEW**, for each kind of record before HOME first stores one (slice 1: people and their relations,
+  tasks, events, contact books, tags; each later app its own): BOSS's views of every organization, which `ADMIN` and a
+  holder of a BOSS app's administration group have while no organization is active, and `ADMIN`'s Mantle REST API. The
+  rows go in `MANTLE_PRIVATE_CONTACT`, which nearly all of those grants have already; ordinary business grants have it
+  too, so the row for parties admits one's own. They leave out rows whose organization is a household, for every entity
+  a HOME app stores household rows in, and the services that read a null `scope(area).ids` as every organization add the
+  same condition. Rows with no organization stay, so the condition is "not a household", never a list of the businesses.
+  Mantle's `MANTLE_NO_PAYROLL` is such a set.
 - **Not closed**, since it is what running a server means: `ADMIN` reads household rows in the framework's System and
   Tools apps, in the database and its backups, and by signing in as a person (`ADMIN_LOGIN_AS`).
 - The card names the accounts that hold these rights and says that a vault's contents are the exception, since the
@@ -554,8 +585,9 @@ before anything is accepted. Then: sign in with an existing account, or make one
 address that is optional for a child). A child sees it in shorter words, with "Only you know this password. If you
 forget it, an organizer of this household can help you make a new one."
 
-**A child who already has an account in another household.** An organizer of the household that keeps the child's
-sign-in confirms the invitation too. It then adds a membership and changes nothing in the first household. The second
+**A child who already has an account in another household.** The child signs in at the link first, since only then does
+the server know, and saying it earlier would tell the inviter that an account exists. An organizer of the household that
+keeps the child's sign-in then confirms. It adds a membership and changes nothing in the first household. The second
 household's name is shown to the first household's organizers only for that decision; afterwards they see "Also in
 another household".
 
@@ -570,10 +602,13 @@ without one, so a child without email has no way back today.
 - The household that made the account keeps the child's sign-in (`HouseholdMember.managesSignIn`), one household at a
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
   household that kept it.
+- It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
+  no code for an account that also has access outside HOME: the code opens the whole account.
 - **Help with sign-in** on MemberDetail makes a one-time code for an organizer with a recent sign-in: shown once, good
   for 15 minutes. The child enters username and code and chooses a new password. The organizer never sees or sets a
   password, and cannot sign in as the child with the code unnoticed: using it ends the account's other sessions and the
-  child is told by name who made it and when.
+  child is told by name who made it and when, in the application only. It is a reset password that is shown and not
+  mailed, so the password form redeems it, and it does not count against the child's own mailed resets.
 - With an email address of their own, a child uses the ordinary reset, and the code stays as the second way while they
   are a child.
 - An organizer cannot do this for an adult member. An adult uses their email or a recovery code, else the server's
@@ -618,13 +653,14 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   outside mail, outside calls, and agents and captions around the child.
 - **HouseholdSettings:** name, picture, address and its map location, language, time zone, units; "Who runs this server"
   (§3.8); the household's export (§15). Currency is Money's to set once books exist.
-- **SetUp**, by the server's administrator: 1 name the household, 2 the first organizer (yourself or someone else, by
-  an invitation), 3 address, zone, units, 4 which apps the household uses, 5 who looks after the money. It makes: the
-  organization with the roles `OrgInternal` and `OrgHousehold`, its profile and audience group, a household drive, a
-  household calendar, a household contact book, a room called Household, and a space for household pages. A step that
-  fails is named and can be run again; the rest stays. The time zone is written to Mantle's organization setting
-  `OrganizationTimeZone` as well, which its services and Money's book day read. It never makes a `PrtOrgRollup`
-  between a household and a business.
+- **SetUp**, by the server's administrator: 1 name the household, 2 the first organizer (yourself or someone else, by an
+  invitation), 3 address, zone, units, 4 which apps the household uses, 5 who looks after the money. It makes the
+  organization with the roles `OrgInternal` and `OrgHousehold`, its profile and audience group. The household drive,
+  calendar, contact book, a room called Household and a space for household pages are made as the **first organizer**
+  comes in, at once when that is the administrator: whoever makes them owns them or is in them. The address is kept as
+  `PostalPrimary`. A step that fails is named and can be run again; the rest stays. The time zone is written to Mantle's
+  organization setting `OrganizationTimeZone` as well, which its services and Money's book day read. It never makes a
+  `PrtOrgRollup` between a household and a business.
 - **Needs:** HC-MEMBER, HC-AUDIENCE, HC-BUNDLE.
 
 ## 5. Today
@@ -643,7 +679,9 @@ sources of HOME's roots. HC-TODAY adds a scope to the Mantle service: work of th
 that belongs to no organization. In BOSS the same person sees the business's work and, again, their own. Personal tasks
 show in both, as they are the person's. For an event the calendar decides, since most events carry no organization: one
 in a household calendar is the household's. Today shows it to every member who has that calendar on, though the service
-finds only events the person is on, and BOSS's Today leaves it out.
+finds only events the person is on and does not expand recurring ones, so these come from `get#FullCalendarData`. BOSS's
+Today leaves them out. The badge counts with authorization off, so the scope is a condition of the service itself and
+not only of the filters. Tasks for anyone are found by nothing today and need a find of their own.
 
 ### 5.2 The item
 
@@ -699,7 +737,8 @@ is a one-line add box: a title and Enter makes a task for today.
   another person's day, for organizers either.
 - **Finishing** shows Undo for ten seconds and moves focus to the next item. Undo is the owning app's service; for tasks
   and project items it is Mantle's `undo#TaskStatus` (proposed, `HP-UNDO`), because the usual status flow leads from
-  Done back only to Working on it. "Needs help" asks for a sentence and whom to ask, one person or anyone (`HS-HELP`).
+  Done back only to Working on it. "Needs help", with the first app that builds `HS-HELP`, asks for a sentence and whom
+  to ask, one person or anyone (`HS-HELP`).
 - **Privacy in the page:** an item that others see too has a small household mark; no mark means only the viewer sees
   it.
 - **States:** "Nothing planned for today" with the add box. Offline: the clients keep chat and mail today and no other
@@ -741,18 +780,21 @@ BOSS resolves a record's link in `ironstone.commons.PaletteServices.get#RecordLi
 and `/qapps/Commons` or `/qapps/Comms` is written in some forty files of its services and screens. `AppAccess.js` knows
 only `component://mr-boss/screen/` roots. A HOME user following such a link would get a refusal at best.
 
-Two registries exist to build on: `mantle.record.RecordLinkScreen` (the screens that open a record type, in order) and
-the framework's `moqui.maps.MapRoute` (a route key, an app and a URL template, where another app's rows are never used).
-HC-CONTEXT:
+The framework's `moqui.maps.MapRoute` is the registry to build on: a route key, an app and a URL template, where another
+app's rows are never used and the person's own grants are asked. `mantle.record.RecordLinkScreen` is not: it decides who
+is **told** of a record's changes, and has one row for a record type and app, though a task, an event and a project are
+one type. HC-CONTEXT:
 
-- `RecordLinkScreen` gets `routeApp` (`boss`, `home`) and `urlTemplate`. HOME seeds rows for its screens; BOSS's
-  existing rows become `boss`.
+- HOME seeds `MapRoute` rows with `routeApp` `home` and keys of their own, apart from those of the maps, with
+  `{householdPartyId}` in the template.
 - `mantle.record.RecordRouteServices.get#RecordRoute` (proposed; entity, id, optional `routeApp`) answers the URL, icon
   and title of the first screen of that app the person may open. In household mode the app is `home`. A record with no
   HOME screen has **no link**: its title is plain text.
 - `get#RecordLink` asks it first in household mode and keeps its own code otherwise, so BOSS is unchanged. The services
-  HOME mounts replace their written-in paths by a call to it: Drive, Knowledge, Calendar, Schedule, Chatter, Contact,
-  Commons, Inbox and Comms home.
+  HOME mounts replace their written-in paths by one BOSS script that answers today's path for a business and HOME's
+  route in household mode: Drive, Knowledge, Calendar, Event, Schedule, Chatter, RecordFiles, Contact, Task,
+  QuickCreate, Commons, Inbox, Compose, Chat and Comms home. A service does not see the page's `appRoot`, so the mode
+  decides.
 - Chatter and RecordFiles ask no app root who may see a record. They ask the visibility service that the record's type
   names in `mantle.record.RecordLinkType`, so each app's file registers one for its own types.
 - A notification stores the record, not a finished URL, and is resolved when opened by `Today/openRecord` (proposed;
@@ -802,8 +844,7 @@ HC-CONTEXT:
   has this link".
 - Office documents are kept, versioned and shared, and open in the device's own program. Editing them in the browser is
   `later` (H5): BOSS plans an outside editor over WOPI, and none of it is built.
-- `/s/<token>` shows BOSS's `PublicShare` page, whose wording must not name IronStone BOSS on a household's link
-  (HC-PAGES).
+- `/s/<token>` shows BOSS's `PublicShare` page, which names no product (HC-PAGES keeps it so).
 - **RecordFiles** and **Chatter** are the hidden mounts of every HOME root. The host record's service decides who reads
   and who adds. In HOME, Chatter has no outside mail from a record, no Internal and External switch, and followers are
   household members.
@@ -821,7 +862,10 @@ HC-CONTEXT:
   person's assigned tasks.
 - **A household task (HC-TASK).** A task has two audiences: Private, with the person as its owner, or Household, with
   the household as its owner, which gives it the household's organization. Any member may make one, for themselves,
-  someone else or nobody, and take, change and finish it. Mantle refuses this today: a task of no project is made only
+  someone else or nobody, and take, change and finish it. The audience is chosen as the task is made and does not change
+  afterwards: a task's organization is fixed then, so a household task given to one person would read Private while
+  everyone still saw it. Whoever made it, or an organizer, may delete it. Mantle does not check whom a task is given to,
+  so that is new. Mantle refuses the rest today: a task of no project is made only
   by its owner, its assignee or someone who manages projects, and changed only by its owner and assignees
   ([WorkAccess.js](../../mr-mantle/service/mantle/work/WorkAccess.js), `get#TaskAccess`). Naming a person on it sends
   them no notice; it is in their Today.
@@ -855,6 +899,8 @@ writes messages before mail.
   (HC-GUARDED); the child sees that it is so.
 - **Calls:** between people who may message each other. Phone numbers, voicemail and SMS appear only when the server has
   them.
+- **Left out of Chat, Call and Voicemail:** BOSS's Report a problem and Log call. BOSS hides them by a deny for its own
+  users, which a HOME-only account is not, so the mount has to.
 - **Privacy:** an organizer sees no message, room list, call or contact of anyone else. A room says who is in it.
 
 **Links in notifications and mail.** `comms@app-root` is one value for the installation, and BOSS sets it to
@@ -866,7 +912,7 @@ the person who opens it, with the setting as the fallback.
 
 | Route | Page | For HOME |
 | --- | --- | --- |
-| `s` | BOSS `PublicShare.xml` | Used, with neutral wording (HC-PAGES) |
+| `s` | BOSS `PublicShare.xml` | Used; it names no product (HC-PAGES) |
 | `cal` | BOSS `PublishedCalendar.xml` | Used, the same |
 | `u` | BOSS `Unsubscribe.xml` | Used only for list mail, which HOME does not send |
 | `i` | BOSS `AcceptInvitation.xml` | Not used: staff invitations. HOME has `h` |
@@ -931,8 +977,8 @@ own checks then have to catch.
 - **Postal areas:** an address without a point shows its postal area, labeled approximate, and is never saved as the
   exact place.
 - **A child** uses the same map, with their own places private. HOME turns on no outside address search for anyone. The
-  operator can, and then it is on for every Maps user, because `MAPS_APP_SERVICES` holds the search with the rest.
-  Splitting it is HC-GEOCODER.
+  operator can, and then it is on for every Maps user. HC-GEOCODER gives it a permission of its own; the server's own
+  address index, which sends nothing outside, stays for everyone.
 - **What nobody gets:** a household map of where people are, a history of a person, a child's searches or last view. The
   live layer shows only what someone shared with the viewer.
 
@@ -994,8 +1040,9 @@ Landing on a phone; the first card depends on the device that opens it.
 
 ### 10.3 Is it working? (`HomeLab/Status`) and Storage
 
-One line per service in the household's words, each "Working", "Not working since 9:10", "Not set up" or "Not known",
-with what to do in the meantime: "Phones keep your calendar; changes wait until it works again".
+One line per service in the household's words, each "Working", "Not working", "Not set up" or "Not known", with the time
+it was checked, since nothing records when a service broke, and with what to do in the meantime: "Phones keep your
+calendar; changes wait until it works again".
 
 | Line | From the framework's readiness checks and coverage |
 | --- | --- |
@@ -1008,8 +1055,10 @@ with what to do in the meantime: "Phones keep your calendar; changes wait until 
 | Backups | The state from `org.moqui.admin.BackupServices.get#Coverage` |
 
 `org.moqui.admin.ReadinessServices.get#Readiness` answers only the checks its caller may read, and a member may read
-none of these. HC-LAB is a second, deliberately small answer: for providers marked for it, the state, a sentence for
-ordinary readers and the time. No reason, host, path, count or name.
+none of these, whatever a mark on the provider said, since each provider's own service asks again. HC-LAB is a second,
+deliberately small answer: a closed list of services, each with one of the four states and the time it was checked, and
+for backups the last success. No reason, host, path, count or name. Mail that has a server set is "Set up", not
+"Working".
 
 **Storage** shows the person's own use by app against their quota (`get#DriveUsage` exists for a drive), then the
 household drive, then shared libraries. "Nearly full" is a sentence with the largest folders of one's own.
@@ -1056,6 +1105,10 @@ the framework's ordinary one, for those the server's administrator gave `AgentUs
 | A child's words in a shared room | the other person's | the rule that keeps every agent out of a room with an outside person (`outside_rooms` in `chat.rs`, `find#AgentHiddenRooms`) |
 | A child's words in a call: captions, a transcript, its summary | the other person's | nothing: an outside person may not start captions, and is captioned when someone else does |
 
+Three more ways a child's words reach a model under someone else's name: speech to text of a child's voice note or of a
+recorded call; a voice agent's own hearing in a call; and the background jobs that embed stored records for semantic
+search, which run as nobody.
+
 So the framework already has one place in each path that asks "is this an outside user" (`is_external_user`, in some ten
 places of `crates/moqui-llm`), and that is the seam. A drawer user is also offered **every** enabled drawer agent: an
 agent's role group bounds what it may touch, not who may talk to it. Giving a child `AgentUse` with one suitable agent
@@ -1067,27 +1120,34 @@ A framework permission `GUARDED_ACCOUNT` (proposed), held through `HOME_CHILDREN
 framework:
 
 - refuses each AI path above, in the same places as for an outside user, and withholds the same agent permissions;
-- keeps its words out of other people's requests at the start: agents stay out of a room with a guarded account in it,
-  by the rule that keeps them out of one with an outside person, and a call with one has no captions or transcript. An
+- keeps its words out of other people's requests at the start: agents are silent in a room with a guarded account in it,
+  by the rule that silences them in one with an outside person, and none is added to it. A call with one has no
+  captions, transcript or voice agent, and its recording and the child's voice notes are not turned into text. An
   organizer can turn this off for a child (below). A text an adult copies into a request themselves cannot be stopped,
-  and the page says so;
+  and the page says so. An adult's own agent may read what the child shared with the household, and the page says that
+  too;
+- has its records embedded only by a model on this server, else found by word search. A stored document does not say
+  reliably who wrote it, so while any child has an account the server embeds **nothing** with an outside model, a
+  business's records included. Outside models are off for this as shipped;
 - makes no link that works without an account, unless the account's policy allows it;
 - opens a link to an outside site from a HOME page only after a page that shows the full address and says that it leaves
   HOME; with the policy's `allowOutsideSites` off, the address is shown as text. This covers HOME's own links. HOME does
   not control the child's browser, and the setting says so;
-- adds no outside mail account and places no call to an outside number, unless the policy allows it;
+- adds no outside mail account, unless the policy allows it. Calls to outside numbers are off for every account until an
+  administrator allows them, so they need no rule here; an emergency number is never refused;
 - is not listed in the people search for anyone who shares no household or room with it, and accepts no first message
   from them.
 
 It differs from `EXTERNAL_USER`, which would also hide presence, record rooms and record folders from a child in their
-own home. The policy is a row an organizer sets (§12.2), read by the framework through a hook named in the conf, so the
-framework knows no household. A policy that cannot be read refuses.
+own home. The policy is a row of the framework's that an organizer sets through HOME (§12.2), so the framework reads it
+itself and knows no household. A policy that cannot be read refuses.
 
 **Agents and captions around a child** (the policy's `allowAgentsAround`, off at the start). An organizer decides it for
 each child, and the child is told by whom and what it means.
 
 - An agent may be in a room, and captions and a transcript in a call, only when **every** child in it has the switch on.
-  When a child without it joins, or the switch is turned off, agents leave the room and captions stop at once.
+  When a child without it joins, or the switch is turned off, agents fall silent in the room, with a line that says why,
+  and captions stop at once.
 - It gives the child no AI of their own. An agent does not answer a child's message, and a child cannot start captions.
 - The agent is listed among the people of the room, and a call says that captions are on, as for everyone.
 - Before the switch goes on, the page says where the words go (this server or a named company), that the child also
@@ -1134,7 +1194,7 @@ is not its author; the specs of §16.3; and a decision by the household that is 
 
 | Record | Use here |
 | --- | --- |
-| `mantle.party.Party`, `Person`, `Organization`, `PartyRole` | People and households. A household has the roles `OrgInternal` and `OrgHousehold`; both exist, and no code reads `OrgHousehold` yet. A person that a household adds has it as `ownerPartyId`: with the default `_NA_`, every business on the server would find a child by name. Someone whose party has another owner already keeps it, and members read their name through `find#Members` |
+| `mantle.party.Party`, `Person`, `Organization`, `PartyRole` | People and households. A household has the roles `OrgInternal` and `OrgHousehold`; both exist, and no code reads `OrgHousehold` yet. A person that a household adds has it as `ownerPartyId`: with the default `_NA_`, every business on the server would find a child by name. Someone whose party has another owner already keeps it, and is found in household mode by their membership (§3.3) |
 | `mantle.party.PartyRelationship` | `PrtMember` from the person to the household, dated. Family relations between people are labels |
 | `moqui.security.UserAccount`, `UserGroupMember`, `UserGroupScreenTheme` | Accounts (email is optional at this level), root groups, the theme of HOME-only accounts |
 | `mantle.work.effort.WorkEffort`, `WorkEffortParty` | Tasks and events. A household task has the household as owner and organization; a private one has no organization; an event is the household's by its calendar |
@@ -1163,7 +1223,7 @@ which holds writes as it holds finds ([rules](../../../../../plans/Security-Revi
 | `mantle.party.HouseholdBundlePermission`, `HouseholdBundleApp` | the bundle and a permission; the bundle and an app key, with `on` or `can` | none |
 | `mantle.party.HouseholdInvitation` | `householdInvitationId`; `organizationPartyId`, `partyId`, `firstName`, `lastName`, `memberKindEnumId`, `householdBundleId`, `emailAddress` (optional), `tokenHash`, `expireDate`, `statusId`, `inviterUserId`, `linkShownDate`, `confirmingOrganizationId`, `confirmedByUserId`, `acceptedUserId`, `operationKey` | its organization; the confirming household reads it through the service |
 | `mantle.party.HouseholdInvitationShare` | an invitation and one thing a guest is invited to (`recordEntityName`, `recordId`, permission) | through the invitation |
-| `mantle.party.RecordAudienceParty` | `recordAudiencePartyId`; `recordEntityName`, `recordId`, `partyId`, `permissionEnumId`, `fromDate`, `thruDate`; index on entity and record, and on party | the organization of the record it names, through the owner's rule; also the person's own rows |
+| `mantle.party.RecordAudienceParty` | `recordAudiencePartyId`; `recordEntityName`, `recordId`, `partyId`, `organizationPartyId`, `permissionEnumId`, `fromDate`, `thruDate`; index on entity and record, and on party | its organization, which the service copies from the record; also the person's own rows |
 | `moqui.agent.AgentUserPolicy` (framework) | `userId`; `disabled`, `allowLinks`, `allowOutsideSites` (on at the start), `allowOutsideMail`, `allowOutsideCalls`, `allowAgentsAround`, `setByUserId`, `setDate`; later the activities of §11.3 | none in the framework; HOME's service scopes it to the household that keeps the child's sign-in |
 
 `HouseholdMember` beside `PartyRelationship`: the relationship is what Mantle's filters, calendars and reach read and
@@ -1193,14 +1253,15 @@ that does not exist.
 | --- | --- |
 | Household | Setting up, In use, Closed. A closed household is read only. An organizer can export it, or delete it after a waiting time in which each person exports their own things. Each app answers what is deleted and what each person is told; [Money §4.5](design-money.md#45-changing-who-sees-an-account) has the hardest case |
 | Member | Invited, Here, Left. Derived from the invitation and the dates, never stored twice |
-| Invitation | Waiting, Accepted, Ended; Waiting past its date reads as Ended. With a second household: Waiting for the other household first |
+| Invitation | Waiting, Accepted, Ended; Waiting past its date reads as Ended. With a second household: Waiting for the other household after the person has signed in and accepted |
 | Task, for all apps | To do (`WeInPlanning`, `WeApproved`), Working on it (`WeInProgress`), Done (`WeComplete`), Skipped (`WeCancelled`), Needs help (a request beside the task, not a status) |
 
 ### 12.5 Existing rules on the path
 
 | Rule | Effect here |
 | --- | --- |
-| Framework `UserGroupMemberPrivileged`, `UserGroupPermissionSealed` (`entity/Security.eecas.xml`) | Run on each root-group write. HOME's groups are neither, so they pass; the guard still stops a mistaken list |
+| Framework `UserGroupMemberPrivileged`, `UserGroupMemberGrantGuard`, `UserGroupMemberSealed` (`entity/Security.eecas.xml`) | Run on each root-group write. HOME's root groups pass. A root grant with `MANTLE_ACTIVE_ORG` alone would make every app switch fail, and `GUARDED_ACCOUNT` must not be sealed, or no organizer could add a child |
+| Framework `RecentAuthGrantUserGroupMember` | Asks for a recent sign-in on each write that gives a membership. HOME's root groups count as given by a rule (§3.5) |
 | Mantle `ForumTrackingGroupChange` | Runs on every `UserGroupMember` write; no effect without a forum |
 | Mantle `entity/OrganizationScope.eecas.xml` | A record's organization is fixed once stored, so a household task cannot be moved to the business |
 | Mantle `entity/PeopleMembership.eecas.xml` | Ends team memberships when a `PrtAgent` row ends. `PrtMember` rows are not touched |
@@ -1312,7 +1373,7 @@ Slice 1 is H0 and gates every HOME app. Slices 4 to 6 are H1a and 8 is H1c of th
 
 ### 16.2 Rules for the tests
 
-Two organizations as fixtures, Jones Household and David E Jones Consulting, with fictitious people. Focused specs in
+Two organizations as fixtures, Jones Household and Bob Jones Consulting, with fictitious people. Focused specs in
 the regression suite for each rule of §3; the walks below in the acceptance suite, each run alone when it is added or
 changed. Mantle's `OrganizationRules` spec already refuses an entity without a filter rule.
 
@@ -1341,27 +1402,27 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | ID | Need | Kind | Belongs in | Used by | Specification |
 | --- | --- | --- | --- | --- | --- |
 | HC-SCOPE | A capability for one person in one organization, and the check | entity, service rule | Mantle | every HOME app | `OrganizationPermission`; `hasIn`, `heldIn`, `household` in Access.js; direct permission checks of the files HOME uses go through Access.js (§3.2) |
-| HC-HOUSEHOLD | Household mode for a request | service rule | Mantle | every HOME app | `enter#Household`; `get#PartyOrganizationInfo` answers the mode, for the caller and for another person; households left out of it, of `isEvery` and `others`, and of `PartyReach.js` in a business request; approvers by `heldIn`; the queue restores the mode (§3.3, §3.7) |
-| HC-CARRY | A root's context parameter carried by links, forms and loads | renderer | framework | every HOME root | A root names `householdPartyId`; the renderer adds it below that root in every mode, terminal and native clients included; a post without it fails (§3.4) |
+| HC-HOUSEHOLD | Household mode for a request | service rule | Mantle | every HOME app | `enter#Household`; `get#PartyOrganizationInfo` answers the mode, for the caller and for another person; households left out of it and of `isEvery` in a business request, kept in `others`, and never reached in `PartyReach.js`; members found by membership; approvers by `heldIn`; the queue restores the mode; a state for no household (§3.3, §3.7) |
+| HC-CARRY | A root's context parameter carried by links, forms and loads | renderer, client | framework | every HOME root | A root with an optional parameter stays in the launcher; single and header forms send it; the page sends it as a header, which the native clients pass on; a post without it fails (§3.4). Before the first HOME screen |
 | HC-MEMBER | Household, member and leaving | entities, services | Mantle | Household, all apps | §3.5, §4, §12.2 |
 | HC-BUNDLE | Starting bundles, adjustments, app switches, root groups, and an app's set-up service for a household | seed data, services | Mantle; rows and root groups in HOME | Household | §1.1, §1.2, §3.5. Each app's file adds its rows |
 | HC-INVITE | Invitation without an email address, for an existing account, and confirmed by a second household | entity, services, page, token route `h` | Mantle, HOME | JoinHousehold | §4.3; same token rules as staff invitations |
-| HC-RECOVER | A one-time sign-in code from the household that keeps a child's sign-in | service, sign-in page | framework, with a hook Mantle answers | Sign-in help | §4.4; a row in Sign-In-Pathways, a limit on tries, an account notice |
+| HC-RECOVER | A one-time sign-in code from the household that keeps a child's sign-in | service, sign-in page | framework; Mantle's service checks the household | Sign-in help | §4.4; a shown reset password with its own end; a row in Sign-In-Pathways, an account notice |
 | HC-GUARDED | An account kind with safe limits | permission, checks | framework; policy row set by HOME | child accounts, Comms, Commons | §11.2. The AI refusal is first and small: the same places that refuse `EXTERNAL_USER`, and the one rule that keeps agents out of rooms with an outside person. For calls the check is new. Both read the policy's `allowAgentsAround` |
 | HC-AUDIENCE | Private, chosen people, household | enumeration, entity, script, group | Mantle | every record with an audience | §3.6; a filter map, so lists, totals, search and exports agree |
-| HC-SUITE | Shell values, providers and counts by suite | shell | framework | Shell | §1.4; `suite` on `shell-providers`; without it, as today |
+| HC-SUITE | Shell values, providers, hooks and counts by suite | shell | framework | Shell | §1.4; `suite` on `shell-providers` and one `shell-suite`; without it, as today |
 | HC-PROVIDER | A provider runs with its own app's context | shell | framework | Today, palette, Comms hooks | A root names a context service that the framework calls before a provider and restores after (§1.5) |
-| HC-CONTEXT | Record links by app, with no path written into a shared service | registry, service | Mantle; rows in BOSS and HOME; changes in BOSS's shared services | Commons, Comms, Today, Chatter, RecordFiles | §6.1 |
+| HC-CONTEXT | Record links by app, with no path written into a shared service | registry, service | Mantle over the framework's `MapRoute`; changes in BOSS's shared services | Commons, Comms, Today, Chatter, RecordFiles | §6.1 |
 | HC-MOUNT | Mounted screens hide parts and change words by the mount's policy | screens | BOSS, basic-comms | Commons, Comms, Home Lab | §1.6; data set by the root, never by a request |
 | HC-APPROOT | Links to Comms for the person who opens them | service | framework (basic-comms) | Comms | §7; replaces direct reads of `comms@app-root`, which stays the fallback |
-| HC-PAGES | Public pages without a product name of the other suite | screens | BOSS | Shares, calendars | Title, logo and words of `/s` and `/cal` come from the record's organization |
+| HC-PAGES | Public pages without a product name of the other suite | check | BOSS | Shares, calendars | `/s` and `/cal` name none; a spec keeps it so. Showing the household's name to whoever has the link is not wanted |
 | HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | `get#UserTodayItems` takes the organizations to include and whether to add the person's own unowned work, follows the context rule of `HP-FIND`, takes a household calendar's events by the calendar (§5.1), and leaves out purposes that have a source; fields of §5.2 |
 | HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them |
 | HC-OFFLINE | Today's last answer kept on a device | store of the clients | framework (moqui-client) | Today, `next` | `get#TodayView`'s answer kept with its time, read only, as the chat and mail answers are; uses the kept answers of `HK-APPOFFLINE`; an act waits in the outbox only if its owner's service takes a client reference |
-| HC-LAB | A small service status that any member may read | service | framework | Home Lab | Providers are marked for it; state, sentence and time only (§10.3) |
+| HC-LAB | A small service status that any member may read | service | framework | Home Lab | A closed list of services; state and time only (§10.3) |
 | HC-MAPS | Household addresses, routes and layers | service rule, seed data | Mantle, HOME | Maps | The adapter takes `HOUSEHOLD_SETTINGS_MANAGE` for a household's own address; `MapRoute` rows; HOME's profile |
-| HC-GEOCODER | Outside address search apart from the rest of Maps | artifact group | framework | Maps, `next` | Split from `MAPS_APP_SERVICES`, so it can be off for some |
-| HC-ADMINVIEW | Household rows out of a business administrator's view of every organization | filter set, service rule | Mantle; grants in BOSS | every HOME app | §3.8. A set bound to each grant that has only `MANTLE_ACTIVE_ORG` and to Mantle's REST grant for `ADMIN`, which leaves out the rows of households; a function of Access.js that gives services the same condition where `ids` is null. Before the first household record is stored |
+| HC-GEOCODER | Outside address search apart from the rest of Maps | permission | framework | Maps | `MAPS_OUTSIDE_SEARCH`, asked where an outside provider is chosen; an artifact split has no effect below an inherited grant |
+| HC-ADMINVIEW | Household rows out of a business administrator's view of every organization | filters, service rule | Mantle; bindings in mr-marble and mr-three | every HOME app | §3.8. Rows of `MANTLE_PRIVATE_CONTACT`, and the same condition for services where `ids` is null. Before the first household record of each kind is stored; a spec names each kind |
 | HC-ASSIST | The Child Assist policy and its enforcement | entity, run rules, safety check | framework; choices in HOME | Child Assist, `later` | §11.3 |
 
 Media's needs (`HM-`) are in [Media §12](design-media.md#12-needs).
@@ -1385,7 +1446,7 @@ uses it. The other files refer to it.
 | --- | --- |
 | One household ledger; both budget methods; school records of the first design; Chores as its own launcher entry over Home & Auto's records | The user's, December 27, 2026. This file only gives them roots, bundles and audiences |
 | Today is the landing page, not an app to switch on | The initial design's |
-| Household is an app with its own launcher entry | This draft's; the initial design left it open (§19) |
+| Household is an app with its own launcher entry | This draft's; the initial design left it open |
 | A request is for the business or for one household, answered in Mantle's access code; a new explicit check is added for new services | The user's, December 27, 2026, over a check for new services only and over separate servers. §3.1 has the reasons |
 | In HOME a server administrator has no more than their membership gives | This draft's; §3.8 says what they can reach elsewhere |
 | Business requests never see a household's records; HOME requests see one household. What a person's own share opens shows to them in both | This draft's; §3.3 |
@@ -1397,26 +1458,29 @@ uses it. The other files refer to it.
 | A child account is marked in the framework, apart from outside users | This draft's; the outside user's mark would hide a child's own family from them |
 | Organizers help a child sign in with a one-time code, and never set or see a password | This draft's |
 | One household keeps a child's sign-in | This draft's, for shared custody |
-| No time limits or schedules on a child's use | This draft's, from the autonomy guideline (§19) |
+| No time limits or schedules on a child's use | This draft's, from the autonomy guideline |
 | Household location shares use the audience group, not an invite-only room | This draft's (§12.6) |
 | Maps needs no context organization parameter in Mantle's adapters | This draft's; household mode replaces it |
 | The household's own address needs `HOUSEHOLD_SETTINGS_MANAGE`, not a scoped `ADMIN_SETTINGS_MANAGE` | This draft's; the initial design's decision with a narrower name |
 | Child Assist stays off until its controls are built and verified | The initial design's; the refusal for every AI path moves into H0 |
 | Agents and captions stay away from a child at the start, and an organizer can allow them for each child, who is told | The user's, December 27, 2026 (§11.2). While one child in the household room has the switch off, adults have no agent there either |
+| Is Household an app or an area of settings? An app. Every member uses it to see who is here and what they may do, and an organizer uses it often | The user's, December 27, 2026, as this draft recommended |
+| Is Home Lab in everyone's launcher? Yes: it is where a person sets up a phone. The operator's part shows only to operators | The user's, December 27, 2026, as this draft recommended |
+| Should a member of `ADMIN` who is not in the household have any HOME access? No. Support is given on the operator's side, by backup and checks | The user's, December 27, 2026, as this draft recommended |
+| May an organizer end another organizer's rights? Yes, told to both and in the history. No owner stands above the others | The user's, December 27, 2026, as this draft recommended |
+| Does a child in two households have one Assist and link policy? Yes, set by the household that keeps the sign-in; the other sees it | The user's, December 27, 2026, as this draft recommended |
+| Should there be hours or limits for a child's use? Not in HOME's core. Agree on it at home; a device's own controls exist | The user's, December 27, 2026, as this draft recommended |
+| Can a household be made without the server's administrator? No at first: SetUp is theirs. Later a member may start one for another family on the same server | The user's, December 27, 2026, as this draft recommended |
+| Which guest scenario comes first? A relative in one project with its room and folder | The user's, December 27, 2026, as this draft recommended |
+| May a child open outside sites from a HOME page, such as a school link? Yes, after a page that shows where the link leads; an organizer can turn it off for a child | The user's, December 27, 2026, as this draft recommended |
+| Is outside mail off for a child at the start? Yes, with one switch | The user's, December 27, 2026, as this draft recommended |
+| Should children have outside address search in Maps? Same as others until HC-GEOCODER; it is off for everyone unless the operator turns it on | The user's, December 27, 2026, as this draft recommended |
+| Should the scoped check live in the framework's `hasPermission` instead of Mantle's Access.js? No. The framework's own permissions (agents, backups, vaults) describe the account and must not change by household | The user's, December 27, 2026, as this draft recommended |
+| An organizer's recent sign-in is asked for invitations, links, codes and organizer or money rights, not for app switches | The user's, December 27, 2026 (§3.5) |
+| A child's records are embedded only on this server; an adult's agent may read what a child shared | The user's, December 27, 2026 (§11.2) |
+| The administrator view is closed for each kind of record before HOME stores the first | The user's, December 27, 2026 (§3.8) |
+| Examples, fixtures and demo data use made-up people | The user's, December 27, 2026: Bob, Carol and Sam Jones |
 
 ## 19. Open
 
-| Question | Recommended answer | What changes if it is different |
-| --- | --- | --- |
-| Is Household an app or an area of settings? | An app. Every member uses it to see who is here and what they may do, and an organizer uses it often | Its screens move under `Today/Settings`; the root and its group go away |
-| Is Home Lab in everyone's launcher? | Yes: it is where a person sets up a phone. The operator's part shows only to operators | My devices moves to `Today/Settings`, and Home Lab is for operators alone |
-| Should a member of `ADMIN` who is not in the household have any HOME access? | No. Support is given on the operator's side, by backup and checks | An audited "help this household" act with an end time, told to its organizers |
-| May an organizer end another organizer's rights? | Yes, told to both and in the history. No owner stands above the others | A rule of two organizers, or a founder who cannot be removed |
-| Does a child in two households have one Assist and link policy? | Yes, set by the household that keeps the sign-in; the other sees it | A policy per household, and the stricter one wins, in every AI path |
-| Should there be hours or limits for a child's use? | Not in HOME's core. Agree on it at home; a device's own controls exist | A schedule on the member row, checked at sign-in and by the shell; Jellyfin's is the pattern |
-| Can a household be made without the server's administrator? | No at first: SetUp is theirs. Later a member may start one for another family on the same server | A permission to create a household, and limits on how many |
-| Which guest scenario comes first? | A relative in one project with its room and folder | Slice 7 starts with a photo album or with a sitter's chores instead |
-| May a child open outside sites from a HOME page, such as a school link? | Yes, after a page that shows where the link leads; an organizer can turn it off for a child | Off at the start, and School's resources are only addresses until an organizer turns it on |
-| Is outside mail off for a child at the start? | Yes, with one switch | The child bundle includes it, and HC-GUARDED drops that rule |
-| Should children have outside address search in Maps? | Same as others until HC-GEOCODER; it is off for everyone unless the operator turns it on | HC-GEOCODER moves into slice 8 |
-| Should the scoped check live in the framework's `hasPermission` instead of Mantle's Access.js? | No. The framework's own permissions (agents, backups, vaults) describe the account and must not change by household | A scope hook in the framework; no direct checks to move in Mantle, but a list of permissions that stay global |
+Nothing is open for slices 1 to 6. What the build finds is in [impl-core-apps.md](impl-core-apps.md).

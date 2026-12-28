@@ -15,5 +15,6 @@ What is here is recorded in these files:
   [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md) and
   [Money](plan/design-money.md)
+- [plan/impl-core-apps.md](plan/impl-core-apps.md): the core apps' implementation plan and its state
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License

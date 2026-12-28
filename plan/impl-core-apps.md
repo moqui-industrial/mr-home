@@ -1,0 +1,124 @@
+# IronStone HOME — Core apps implementation
+
+December 27, 2026 — P0 done: the design corrected against the source, this plan. Next: P1. The user reviews after
+stage 1.
+
+How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
+scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
+status and what each phase built, decisions, findings against the code, and what is deferred.
+
+**Inputs:** [initial design](initial-design.md) · BOSS [impl-people](../../mr-boss/plan/impl-people.md) (the pattern) ·
+[Practices-App-Dev](../../../../../docs/dev/Practices-App-Dev.md) · [Build-Test](../../../../../docs/Build-Test.md)
+
+Paths: `MM` is `runtime/components/addon/mr-mantle` of mr-moqui, `MB` mr-boss, `MH` this repository, `FW`
+`runtime/components/base/framework`, `CORE` `crates/moqui-core/src`.
+
+Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-order) · [4 decisions](#4-decisions) ·
+[5 findings](#5-findings) · [6 later](#6-later) · [7 verification](#7-verification)
+
+## 1. Ground rules
+
+- One worker for a phase and a fresh reviewer; at most two workers at once. One build at a time through
+  `./moq one-build` with `CARGO_BUILD_JOBS=4`. No worker starts helpers of its own.
+- Focused specs for a phase. One full run at the end of stage 1 and one at the end of stage 6. An acceptance walk runs
+  alone when it is written.
+- Commits on master in each repository a phase changed, not pushed.
+- With no household on the server BOSS answers as before.
+- Seed data that existing databases need goes in `10-seed`. It loads before `15-seed-initial`, so a set or a grant that
+  it names is defined there too.
+- Tests of access show the correct behavior, never a fault.
+- Examples and fixtures use made-up people: Bob Jones (both suites) with Bob Jones Consulting, Carol Jones (HOME only)
+  and Sam Jones (a child), in Jones Household.
+- Test budgets rise by the measured share at the end of a stage (the user's agreement, December 27, 2026).
+
+## 2. Phases
+
+### Stage 1: scoped access (slice 1), then the user's review
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| P0 | The design corrected, this file | done |
+| P1 | Records: the entities of design §12.2 but the invitation's and the policy's, their filter rules in `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG`, `Households.js`, the mesh lists | |
+| P2 | HC-SCOPE and HC-HOUSEHOLD: the mode with its three states, `Access.js`, `get#PartyOrganizationInfo`, members found by membership, the queue, reach, `isEvery` and its copies, direct checks through `holds`, caches; a spec that lists grants with no filter set | |
+| P3 | HC-MEMBER: `HouseholdServices` for household, members and scoped grants | |
+| P4 | HC-ADMINVIEW for people and relations, tasks, events, contact books, tags; Mantle's REST; services that read no limit as everyone | |
+| P5 | HC-AUDIENCE: `Audience.js`, the audience group | |
+| P6 | `HP-FIND`: a person's own work by context, as a filter and as a condition; the badge | |
+
+### Stage 2: Household (slice 2)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| P7 | HC-CARRY | |
+| P8 | HC-RECOVER | |
+| P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding | |
+| P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget | |
+| P11 | HC-INVITE and JoinHousehold | |
+| P12 | The Household app: SetUp in two parts, People, MemberDetail, AddPerson, Invitations, Access, Settings, leaving, handing on sign-in help, the three topics, the household's own address | |
+
+### Stage 3: shell and Today (slice 3)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| P13 | HC-PROVIDER and HC-SUITE, hooks and counts included; the launcher group | |
+| P14 | HC-CONTEXT | |
+| P15 | HC-MOUNT: the reader of `mountPolicy`; `app-root` on `ext-action` and `ext-panel` | |
+| P16 | HC-TASK, `HP-UNDO`, `HP-NOTICE` | |
+| P17 | HC-TODAY | |
+| P18 | The Today app, without "Needs help" until `HS-HELP` | |
+
+### Stages 4 to 6: Commons, Comms, Home Lab (slices 4 to 6)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| P19 | Tasks, Notes, Contacts | |
+| P20 | Calendar, Files, Shares, Commons settings | |
+| P21 | HC-APPROOT; HC-GUARDED, the rest, with its switches on MemberDetail | |
+| P22 | The Comms app | |
+| P23 | HC-LAB and the Home Lab app | |
+
+## 3. Order
+
+P1, P2, P3, then P4 to P6, then the review. P7 to P9 in any order, P10, P11, P12. P13, then P14 and P15, then P16, P17,
+P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before P9, and none chats before P21.
+
+## 4. Decisions
+
+- `MoquiConf.xml` and `test/` come with P10, which has the first content for them.
+- The rest of what was decided is in the design's [§18](design-core-apps.md#18-decided).
+
+## 5. Findings
+
+Found in the source on December 27, 2026, before the build. The design has the corrected text; the reasons are here.
+
+| # | Finding | Where |
+| --- | --- | --- |
+| F1 | `others()` lists whose records to hide, so households stay in it | `MM/service/mantle/OrganizationScope.js`, `humanres/RateAccess.js`, the PaymentMethod filters |
+| F2 | "Every business" is worked out in seven places, not one | `Access.js`, `party/Identity.js`, `party/Organizations.js`, `product/StoreSubscriptions.js`, `ledger/AccountingPolicy.js`, `Currencies.js`, `ProductionCostClose.js` |
+| F3 | A person with no internal employer is reached by everybody | `MM/service/mantle/party/PartyReach.js` |
+| F4 | `MANTLE_PRIVATE_CONTACT` is on ordinary business grants too, and all sets are joined with "and" | `MB/data/BossSetupData01GroupsAndLaunchers.xml` |
+| F5 | `queuedActiveOrgId` also means "all of this person's organizations" | `MM/service/mantle/work/WorkAccess.js`, `WorkCommits.js`, `MB/service/ironstone/admin/Lifecycle.js` |
+| F6 | A stored scope is compared for equality when queued work runs | `CORE/service/queued_authz.rs` |
+| F7 | A root with any declared parameter is left out of the shell | `CORE/screen/shell.rs`, `AppList.xml` |
+| F8 | A nested render and a provider leave the caller's context changed | `CORE/screen/render.rs`, `CORE/screen/shell.rs` |
+| F9 | `call#Providers` asks every app the person may open, and refusals add up | `CORE/service/shell.rs`, `FW/service/org/moqui/chat/ChatServices.xml` |
+| F10 | A task's organization is fixed when it is made | `MM/service/mantle/OrganizationScope.js` |
+| F11 | `RecordLinkScreen` decides who is told of a change | `MM/service/mantle/record/RecordReaders.js` |
+| F12 | A work item page opens only for an app listed in its table | `MB/service/ironstone/projects/WorkItemContexts.js` |
+| F13 | BOSS hides Report a problem and Log call by denies for `BOSS_USERS` | `MB/data/BossSetupMaintenanceData.xml`, `BossSetupSalesData.xml` |
+| F14 | A search document does not say reliably who wrote it, and embedding runs as nobody | `CORE/search/mod.rs` |
+| F15 | Whoever makes a drive, calendar, contact book, room or space owns it or is in it | the framework's and Mantle's create services |
+
+## 6. Later
+
+- Slice 7: guests, SharedOutside (`HP-GUEST`). Slice 8: Maps (HC-MAPS, HC-GEOCODER); "Open in Maps" passes the point and
+  not the record, since Browse is outside every HOME root. Slice 9: the `next` screens, HC-OFFLINE. Slice 10: Child
+  Assist (HC-ASSIST).
+- MediaStorage with Media. The exports of design §15 and closing a household: a phase of their own after stage 6, before
+  real use. `HK-CALENDAR` with the first app that has a layer.
+
+## 7. Verification
+
+`./moq test <component> --nobuild --spec <Name>` and `./moq one-build cargo test -p <crate> <filter>`. The scenarios are
+the design's [§16.3](design-core-apps.md#163-named-scenarios); `TodayOneItemWalk` starts with tasks, and chores and school
+items join with their apps.

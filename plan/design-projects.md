@@ -515,7 +515,7 @@ zone on the event (`HP-ZONE`). Until then the dialog has a line under the time w
   Money's own words on what it counts. A person without Money, a guest and a child without Money see no box at all.
 - **What it may cost** is text, or a goal in Money for something being saved up for. HOME does not use Mantle's
   `totalClientCostAllowed` or `totalTimeAllowed`: they are caps on billed work.
-- **For a business.** A project of David's consulting is a BOSS project. A household project is not billed. If a
+- **For a business.** A project of Bob's consulting is a BOSS project. A household project is not billed. If a
   household pays for something of the business, Money's rule applies.
 
 **Shopping.** "Add to shopping list" on a thing to do opens Kitchen's `AddToShoppingList` dialog with the name and the
@@ -567,7 +567,7 @@ sum. It has no weeks, approval, rate or comparison of people.
 
 It cannot simply be turned on. Mantle puts every time entry with a person on that person's **one** timesheet of the week
 ([TimesheetServices](../../mr-mantle/service/mantle/work/TimesheetServices.xml) `get#PartyTimesheet`), whoever the work
-is for. An evening on the garden shed would land in David's consulting week, be submitted with it, and be refused once
+is for. An evening on the garden shed would land in Bob's consulting week, be submitted with it, and be refused once
 that week is approved. `HP-TIME` keeps household and personal time off timesheets.
 
 Learning hours are School's own record and do not come from here.
@@ -672,7 +672,7 @@ guest". An adult decides about adding guests by having `HOUSEHOLD_GUEST_INVITE`;
 | --- | --- |
 | ItemDetail or ProjectDetail of a project the person does not see | "Not available", the same as for one that does not exist |
 | A BOSS Projects address, by an account with HOME only | Refused by the root's grant |
-| A business project's address under HomeProjects, by its own team member | "This is a project of David E Jones Consulting. Open it in BOSS", for a person who has BOSS; else not available |
+| A business project's address under HomeProjects, by its own team member | "This is a project of Bob Jones Consulting. Open it in BOSS", for a person who has BOSS; else not available |
 | A household project under BOSS Projects | Not available there (`HP-FIND`) |
 | `git clone` of a project's repository | Decided by the git server with the project's roles |
 | A file of the project over WebDAV or SFTP | Decided by the record, as in RecordFiles |
@@ -736,7 +736,7 @@ Stage H2a of the initial design, after H0. Each slice is useful alone.
   accept an invitation and take part. They see the project, its days, conversation and chosen files. Requests for
   another project, the household's people, costs, a linked repair and a project file not chosen are refused. After the
   last day so is everything else.
-- `TwoSuitesWalk`: David has household and business projects, with both suites open in two tabs. Neither suite lists or
+- `TwoSuitesWalk`: Bob has household and business projects, with both suites open in two tabs. Neither suite lists or
   changes the other's project. Every link stays in its suite. A thing done in HOME is in no timesheet, report or
   approval of the business.
 - `RenovationWalk`: stages, things with days, a repair in Home & Auto, an item on the shopping list, two purchases in

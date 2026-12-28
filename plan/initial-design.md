@@ -33,8 +33,8 @@ plan starts with what to eat this week; cleaning starts with what needs doing; p
 coming in and going out. People should not have to learn purchasing, manufacturing, HR or bookkeeping to do these
 things. Commons and Projects can retain much of their breadth, and Maintenance has particularly close parallels.
 
-The same installation can serve **Jones Household** and **David E Jones Consulting** as separate internal
-organizations. David can use both HOME and BOSS with one account and appropriate grants. Another household member
+The same installation can serve **Jones Household** and **Bob Jones Consulting** as separate internal
+organizations. Bob can use both HOME and BOSS with one account and appropriate grants. Another household member
 can use only HOME. Installing the BOSS dependency must not make its applications visible or accessible to that person.
 
 The experience should be warmer and less formal than BOSS, with readable, approachable screens for children who
@@ -644,7 +644,7 @@ learning resource can be a saved view, a places file or an overlay shared to its
 `postalAddress` or `facility` adapter, or a plain point, until it carries a location of its own.
 
 **Mantle's dialogs need the HOME context.** Mantle's `facility`, `asset` and `party` adapters read through
-`FacilityScope`, `StockScope` and the party filter, all of which use `filterOrgIds`. So while David has his consulting
+`FacilityScope`, `StockScope` and the party filter, all of which use `filterOrgIds`. So while Bob has the consulting
 organization active in BOSS, a household record's dialog in HOME is refused. This is §4.1's point that the shared
 active-organization preference is not enough. The Mantle change: an adapter takes a context organization from the
 mount (HOME passes the household it shows), accepts it only when it is among the caller's `userOrgIds`, and scopes
@@ -653,7 +653,7 @@ whatever another tab has made active.
 
 **Access in the organization model** (§4.1, §4.2):
 
-- HOME's layers and search read only the household organizations the viewer belongs to: never David's consulting
+- HOME's layers and search read only the household organizations the viewer belongs to: never Bob's consulting
   organization, and never an organization under one by `PrtOrgRollup`. A person's own point and home address follow
   Mantle's home-address rule ([MapAdapters](../../mr-mantle/docs/MapAdapters.md#who-reads-and-who-writes)).
 - Choosing a location needs Mantle's permission for the record (`PARTY_LOCATION_EDIT`, `FACILITY_EDIT`,
@@ -693,18 +693,18 @@ visible to the people it shows and revocable.
 ### 4.1 Two independent organizations, one person's account
 
 Use a Mantle organization party with the internal-organization role for **Jones Household**, and another for
-**David E Jones Consulting**. Members have person parties and individual user accounts. Existing
+**Bob Jones Consulting**. Members have person parties and individual user accounts. Existing
 [organization lookup](../../mr-mantle/service/mantle/party/PartyServices.xml) recognizes `PrtMember` as well as agent
 and employee relationships to an `OrgInternal` party, so household membership need not masquerade as employment.
 
-Do not make the business a child organization of the household merely because David owns it: current organization
+Do not make the business a child organization of the household merely because Bob owns it: current organization
 lookup includes direct child organizations through `PrtOrgRollup`. Use independent memberships and explicit
-relationships instead. David's HOME grants concern household activities; his BOSS grants concern consulting.
+relationships instead. Bob's HOME grants concern household activities; Bob's BOSS grants concern consulting.
 
 | Example context | Expected behavior |
 | --- | --- |
-| David in Jones Household | Household projects, vehicles, groceries and personal finances; HOME navigation. |
-| David in David E Jones Consulting | Business customers, projects, invoices, accounts and reporting; BOSS navigation with the business organization selected. |
+| Bob in Jones Household | Household projects, vehicles, groceries and personal finances; HOME navigation. |
+| Bob in Bob Jones Consulting | Business customers, projects, invoices, accounts and reporting; BOSS navigation with the business organization selected. |
 | Household member using only HOME | Only their authorized HOME apps and household/personal records; no BOSS launcher entries or access through direct BOSS URLs. |
 | Relative invited to plan a reunion | The shared project, calendar, conversation and chosen files; no access to household finances or the general household directory. |
 
@@ -902,7 +902,7 @@ design and identify which shared dependencies are built, need extension or remai
 
 | Stage | Deliverable | Completion example |
 | --- | --- | --- |
-| **H0: access and shared foundation** | HOME roots and context, Jones Household and consulting fixtures, scoped membership/capability model, explicit Commons/Comms root access, HOME-aware shared links; child autonomy/privacy defaults and Assist policy contract | A HOME-only user cannot discover or open BOSS apps; David can use both organizations without records or form writes crossing contexts; a child account has no route to unrestricted Assist. |
+| **H0: access and shared foundation** | HOME roots and context, Jones Household and consulting fixtures, scoped membership/capability model, explicit Commons/Comms root access, HOME-aware shared links; child autonomy/privacy defaults and Assist policy contract | A HOME-only user cannot discover or open BOSS apps; Bob can use both organizations without records or form writes crossing contexts; a child account has no route to unrestricted Assist. |
 | **H1a: household personal cloud** | Today, essential Household setup, Commons/Comms mounts, basic sharing and Home Lab sync/setup information; the first curated Child Assist option when its controls are ready | Household members share a calendar, folder and conversation; a relative sees only shared items; a child's personal note and AI conversation are not automatically exposed to an organizer. |
 | **H1b: Media** | Photo/music/video/ebook/audiobook libraries and viewers/readers/players; personal/shared collections and per-user book progress; ResourceFacade media APIs, source setup and indexing on all four backends | People read/listen to the same shared book with independent progress, browse photos and play music/video; equivalent facade-backed reading/seek behavior works on Postgres git, filesystem git, DbResource and plain local files. |
 | **H1c: Maps** | HOME over the built framework Maps (§3.9): the LocalMap mount under the Commons root with HOME's `MapRoute` rows, HOME's map profile, Maps through `MAPS_USERS`, and Mantle's context organization for HOME's dialogs; the framework's places, overlays, archives, postal lookup and settings unchanged. Home & Auto's mount and layers follow with H2a, the photo layer with H1b | A HOME-only user opens a contact's local map, recognizes a postal-area estimate, chooses a permitted location, and browses a local archive with external requests disabled; consulting and private household records remain separate (`MapsHomeOnlyWalk`, `MapsDualSuiteWalk`). |
@@ -988,8 +988,8 @@ transitions and services, over the fictitious household and consulting fixtures:
   none of a member's or the child's places, overlays or last view, and the child's Locate me stores nothing. The
   invited relative opens no household mount or layer and sees only the overlay shared with them, until the share is
   revoked.
-- **`MapsDualSuiteWalk`**: David in both organizations, a business-only staff user and a HOME-only member. In HOME,
-  David's layers and search show household places and never consulting ones, and the links lead to HOME screens; in
+- **`MapsDualSuiteWalk`**: Bob in both organizations, a business-only staff user and a HOME-only member. In HOME,
+  Bob's layers and search show household places and never consulting ones, and the links lead to HOME screens; in
   BOSS, the dialogs show consulting records with BOSS links. A layer shown or hidden in one suite leaves the other's
   map as it was. It is written against Mantle's context-organization change, whose requirement it checks: with the
   consulting organization active in BOSS (another tab), a household record's dialog in HOME reads, and a location
