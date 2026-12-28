@@ -24,11 +24,13 @@ const offText = (appKey, householdName) =>
 // of what a form or link sent by that name (timeZone of an account's form, the householdMemberId of whom a page is about).
 const NAMES = ["householdPartyId", "householdName", "households", "experience", "capabilities", "notice"]
 
-// settle(appKey, {withoutHousehold}): the answer of get#HouseholdContext in the context. A screen of the root is sent to its
+// settle(appKey, {withoutHousehold}): the answer of get#HouseholdContext in the context, beside the app's mountPolicy (MountPolicy.js). A screen of the root is sent to its
 // HouseholdChoice where get#HouseholdContext has a notice, but for the screens directly under it that withoutHousehold names,
 // which need no household and work for a person in none. A transition of any other is refused where the app is off here, in the words
 // the page has: the person may hold the root's group by another household.
 function settle(appKey, {withoutHousehold = []} = {}) {
+    // what the root's mounted screens leave out, and HOME's words for them; also where the household is not theirs
+    ec.context.put("mountPolicy", ec.resource.script("component://mr-home/screen/Shared/MountPolicy.js").policyOf(appKey))
     const found = ec.service
         .sync()
         .name("ironstone.home.ContextServices.get#HouseholdContext")

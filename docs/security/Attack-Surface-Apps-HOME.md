@@ -28,6 +28,13 @@ so the row filters find that household's records alone. A write names the househ
 (`required-on-write` of the root's parameter). A transition of an app that is off for the person there is refused, though another
 household may have given them the app's group; the data of a screen (`actions`) is held by its services alone. What the service answers of permissions and apps is for showing and hiding.
 
+## What a mounted screen leaves out
+
+HOME's roots leave parts of the screens of BOSS and Comms out and rename others (`screen/Shared/MountPolicy.js`,
+[Parts and words of a mounted screen](https://github.com/moqui/mr-moqui/blob/master/docs/ui/Qvt-Client.md#parts-and-words-of-a-mounted-screen)).
+That is for showing and hiding alone: the map comes from the root and never from a request, and it neither gives nor refuses anything. What a person may
+not have is refused by the service.
+
 ## Beside a business
 
 A person may have both suites. A page of HOME asks HOME's providers alone, in the page's household (`ContextServices.enter#Provider`, as the pages choose

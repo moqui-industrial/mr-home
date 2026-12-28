@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus a Grant of Patent License.
+    The screens of IronStone BOSS under a root that leaves out what an app of HOME does (screen/Shared/MountPolicy.js), as john.doe
+    on BOSS's demo data and with no household, for HomeMounts.spec.js. mountedApp is the app's route. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Mounts (Home)">
+    <parameter name="mountedApp"/>
+    <always-actions>
+        <!-- BOSS's own name of the root: the screens' links and a task's parts are those of its Commons until HOME has its pages (P19) -->
+        <set field="appRoot" value="Commons"/>
+        <script>mountPolicy = ec.resource.script('component://mr-home/screen/Shared/MountPolicy.js').policyOf(mountedApp || 'HomeCommons')</script>
+        <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" out-map="context"/>
+    </always-actions>
+    <subscreens default-item="Tasks">
+        <subscreens-item name="Tasks" location="component://mr-boss/screen/Commons/Tasks.xml"/>
+        <subscreens-item name="Contacts" location="component://mr-boss/screen/Commons/Contacts.xml"/>
+        <subscreens-item name="Files" location="component://mr-boss/screen/Commons/Files.xml"/>
+        <subscreens-item name="Knowledge" location="component://mr-boss/screen/Commons/Knowledge.xml"/>
+        <subscreens-item name="Calendar" location="component://mr-boss/screen/Commons/Calendar.xml"/>
+        <subscreens-item name="Settings" location="component://mr-boss/screen/Commons/Settings.xml"/>
+        <subscreens-item name="Notifications" location="component://mr-boss/screen/Commons/Notifications.xml"/>
+        <subscreens-item name="Panel" location="component://mr-boss/screen/Commons/Panel.xml"/>
+        <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml"/>
+        <subscreens-item name="CommsSettings" location="component://basic-comms/screen/BasicComms/Settings.xml"/>
+    </subscreens>
+    <widgets><subscreens-active/></widgets>
+</screen>

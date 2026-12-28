@@ -65,7 +65,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | --- | --- | --- |
 | P13 | HC-PROVIDER and HC-SUITE, hooks and counts included ([Suites](../../../../../docs/ui/Qvt-Client.md#suites), `CORE/screen/suites.rs`); `ContextServices.enter#Provider`; the launcher's groups (`screen/Shared/Launcher.js`) | done |
 | P14 | HC-CONTEXT: `RecordRouteServices` over `MapRoute` (Mantle's `record/RecordRoutes.js`), the rows of `data/HomeSetupData04Routes.xml`, `screen/Shared/OpenRecord.xml`, and `shared/AppPaths.js` in BOSS's services and screens | done |
-| P15 | HC-MOUNT: the reader of `mountPolicy`; `app-root` on `ext-action` and `ext-panel` | |
+| P15 | HC-MOUNT: the reader of `mountPolicy` ([Parts and words of a mounted screen](../../../../../docs/ui/Qvt-Client.md#parts-and-words-of-a-mounted-screen), the framework's `ui/ScreenMount.js`); HOME's map by app (`screen/Shared/MountPolicy.js`); its checks in the screens of Commons and Comms; `app-root` on `ext-action` and `ext-panel` | done |
 | P16 | HC-TASK, `HP-UNDO`, `HP-NOTICE` | |
 | P17 | HC-TODAY | |
 | P18 | The Today app, without "Needs help" until `HS-HELP` | |
@@ -251,6 +251,25 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   open, as it does with the links of a topic. A person of both suites gets BOSS's, which leads a household's record to HOME. A business's record keeps its page's
   address, so BOSS's notices are as they were (P14).
 - In a household's request a copied link to a file or a note names the household of the page (P14).
+- The reader is the framework's `ScreenMount.js`, not one of BOSS: basic-comms reads it too, and may not depend on BOSS. A part has the name of what it
+  hides, given by the screen that has it, and HOME's map names it. `HomeMounts.spec.js` fails for a name in the map that no screen asks for (P15).
+- HOME's map is one file by app, with what all apps share, put into the context by `HouseholdRoot.js` `settle` before anything else. So a root of P18 to P23 has
+  its policy by calling `settle`, and nothing of it is written in a root (P15).
+- BOSS's sixteen roots and BasicComms set the map to null. A root that sets none is one that mounts no screen that reads it (P15).
+- A policy hides and renames. Where a screen's data comes from a service that answers more, the screen leaves it out (the drive Records), and the service is as it was (P15).
+- The words of the statuses are by `statusId`: To do for WeInPlanning and WeApproved, Working on it, Waiting for WeOnHold, Done for WeComplete and WeClosed, and Skipped for
+  WeCancelled. The table of design §1.6 has no word for WeOnHold. Needs help is no status: it comes with `HS-HELP`. In the list of tasks the statuses of
+  one word are one option of the find and one column of the board (P15).
+- A project of BOSS is hidden in Tasks and on a task, its place in the path too. HOME's own projects come with Projects, which takes the part out of the map or shows
+  its own (P15).
+- Files keep the choice of storage under More options, as the design says; mirrors have no place there, since only who runs the server's git may add one (P15).
+- The kinds of a contact's roles, the employee's card, the tabs Requests and Consent, Find duplicates and the contacts of Commons' vaults are left out. The last was the
+  open line of P14 for P19 (P15).
+- In Comms also what BOSS puts beside a message (Create a case, Report a problem), public rooms, and the reply for people inside the organization (P15).
+- `app-root` names the roots an addition is for (`Comms,BasicComms`), and without it an addition shows under every mount. A name the screen would refuse is an error of
+  `moqui lint --screens` (P15).
+- What an app adds for a business's own work names BOSS's roots. Create a task and Create an event do not: the hook `create-from` of the page's suite
+  answers them, and HOME gives its own provider in P22. Mr-three's Join in the world has none either: it shows in a meeting's room, and the world is no part of BOSS (P15).
 
 ## 5. Findings
 
@@ -270,7 +289,7 @@ Found in the source on December 27, 2026, before the build. The design has the c
 | F10 | A task's organization is fixed when it is made | `MM/service/mantle/OrganizationScope.js` |
 | F11 | `RecordLinkScreen` decides who is told of a change | `MM/service/mantle/record/RecordReaders.js` |
 | F12 | A work item page opens only for an app listed in its table | `MB/service/ironstone/projects/WorkItemContexts.js` |
-| F13 | BOSS hides Report a problem and Log call by denies for `BOSS_USERS` | `MB/data/BossSetupMaintenanceData.xml`, `BossSetupSalesData.xml` |
+| F13 | BOSS hides Report a problem and Log call by denies for `BOSS_USERS`, which who has HOME alone is not in. Fixed in P15: the additions name BOSS's roots in `app-root` | `MB/data/BossSetupMaintenanceData.xml`, `BossSetupSalesData.xml` |
 | F14 | A search document does not say reliably who wrote it, and embedding runs as nobody | `CORE/search/mod.rs` |
 | F15 | Whoever makes a drive, calendar, contact book, room or space owns it or is in it | the framework's and Mantle's create services |
 
@@ -579,6 +598,49 @@ Open after P14:
   written on or `comms@app-root`: give them HOME's Chat as a second.
 - Slice 9: Knowledge and Vault name Commons in their own links, and the request for a page's review has the one link that Knowledge gives it.
 - Home & Auto: `get#TaskAccess` names a Maintenance page in its refusal for managed work (design-home-auto.md, `HA-CHORE-LOOK`).
+
+P15, while it was built:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F122 | The terminal said the title of a field that its `hide` hides in the header of a column it shares with others (Project / Est / rem) | Left out, as its cell was (`ScreenTui.js`) |
+| F123 | An `ext-action` that the load leaves out was only a line of the server's log | An error of `moqui lint --screens` |
+| F124 | The page of Knowledge had Commons' address of the notes in the browser's file, so P14 did not see it | `Knowledge/setup` answers `notesUrl` by `AppPaths.js`; without a page the row is not shown |
+
+Every `ext-action` there is. There is no `ext-panel`, and none of either in mr-mantle, mr-marble and basic-comms. "In HOME" is what a HOME root that mounts the
+screen shows.
+
+| Component, screen of Comms | Addition | What held it back before | In HOME |
+| --- | --- | --- | --- |
+| mr-boss, Chat | `boss.createTask`, `boss.createEvent` | the hook `create-from` | with HOME's provider (P22) |
+| mr-boss, Chat | `boss.createRequest` | the hook alone | no: `app-root` |
+| mr-boss, Chat | `boss.createCase`, `boss.addToClaim`, `boss.createApplication`, `sales.createLead`, `sales.createRfq` | the hook and a permission of BOSS | no: `app-root` |
+| mr-boss, Chat and Calls/Voicemail | `maintenance.reportProblem` | a deny for `BOSS_USERS` (F13) | no: `app-root` |
+| mr-boss, Calls/Call and Calls/Voicemail | `sales.logCall` | a deny for `BOSS_USERS` (F13) | no: `app-root` |
+| mr-boss, Calls/Voicemail and Inbox/Mail | `boss.createCase`, `sales.createLead`, and in Mail `sales.createRfq` | a permission of BOSS | no: `app-root` |
+| mr-three, Calls/Call | `three.joinMeeting` | the room of the call | yes, for who may open the world |
+
+HOME's server budget went from 8.6 to 11.1 s, by the 2.5 s of `HomeMounts.spec.js`, whose time is eight renders of BOSS's screens under HOME's policy. What the `.qvue` pages show was seen
+in a browser, under HOME's policy and under BOSS's own root, and has no client spec: a page of the shell costs more than the client budget.
+
+Open after P15. Hiding is no refusal: each line that names a service is one that still answers when it is called by hand, by who has the root's grant.
+
+- P18: Preferences has its words for a household (`organizationZone`), and `Approvals waiting` is Waiting for you in the page and the panel of notices. The help and texts of
+  the tray beyond that title are not looked through.
+- P19: `find#ContactRows` and `get#ContactRecord` still give the parties with a role (scope `directory` and `all`) that the page's row filters let through, and the scope `all`
+  shows them; `search#Assignees` finds whoever `PartyReach.js` lets the person reach, by accounts, and so nobody of the household who has none. `convert#TaskToRequest`, `clockIn#Task` and the
+  transitions of a contact's consent answer for a task or contact the person may see. Contacts brings the pages Duplicates, Compare and Import with it, and Tasks a task's page: mount the
+  screens one by one, or refuse there. `WorkItemContexts.js` needs a row for `HomeCommons`.
+- P19, P20: `publish#Version` and the request for a page's review answer who may change the page. The pages Review and Spaces are beneath Knowledge by address.
+- P20: `get#FilesData`, `get#UserDrives` and the pages of a drive give the drive Records; `create#SharedDrive` makes a drive with git (`gitDb`, `gitLocal`) for anybody, by design, and a mirror only
+  for `GIT_REPOSITORY_ADMIN`. `get#CalendarSetup` lists the bookable rooms its row filters let through, `book#EventResource` and Find a time take one, and Calendar/Schedules is a page by address.
+  ContactBooks still offers a share with "a user group", which a household has no use for.
+- P22: `create#Room` and a room's settings take `CrvUsers`, by which every account of the server reads the room: a household's room must be refused that, or made so that
+  only its people are meant. `find#ChatRooms` with `joinableOnly` lists the public rooms of the business. `report#MaintenanceProblem` and the case from a message ask for a
+  permission of BOSS, which nobody has by HOME; BOSS's screens for both are beneath the mounted message by address. The texts of calls that name the organization ("outside this organization's
+  own servers") and of the Comms settings card (Commons Preferences) are as they were.
+- P23: an app password of scope `ssh` is made for who asks, and SFTP takes it: Sync hides it only.
+- Slice 9 and later: a root of HOME that mounts Boards, Meetings or another screen not named here goes through its organization words first.
 
 ## 6. Later
 

@@ -1,0 +1,87 @@
+// What HOME leaves out of the screens it mounts from IronStone BOSS and from the framework's Comms, and its words for what they show
+// (plan/design-core-apps.md §1.6): the mountPolicy of each root, which HouseholdRoot.js puts in the root's context and the
+// framework's ScreenMount.js reads for the screens (docs/ui/Qvt-Client.md of mr-moqui). It hides and renames, and decides nothing:
+// whoever asks a hidden part's service by hand has the service's own answer. CC0 plus patent grant.
+//
+// A part or word is asked for by the screen that has it, by the name it has here: grep the name to find it. HomeMounts.spec.js
+// fails for one that no screen asks for.
+
+// Everywhere: the panels of a record are under every root, and a task has the same words in every app. Needs help is no status, but a
+// request beside the task (design-projects.md §7.1).
+const EVERYWHERE = {
+    hide: [
+        "recordMail", // Chatter: mail to somebody outside, from a record
+        "fileRecords" // Files and RecordFiles: the drive of the records' files
+    ],
+    words: {
+        WeInPlanning: "To do",
+        WeApproved: "To do",
+        WeInProgress: "Working on it",
+        WeOnHold: "Waiting",
+        WeComplete: "Done",
+        WeClosed: "Done",
+        WeCancelled: "Skipped",
+        organization: "Household"
+    }
+}
+// By the route of the root (service/ironstone/home/Apps.js)
+const APPS = {
+    Today: {
+        words: {
+            approvalsWaiting: "Waiting for you",
+            organizationZone: "My household's time zone",
+            organizationZoneHelp:
+                "A second hour column in the day and week views; your household's zone shows only when it is not yours"
+        }
+    },
+    HomeCommons: {
+        hide: [
+            // Contacts: the directory and what joins it, the roles of customers and suppliers, an employee's card, the tabs of
+            // requests and of consent, the search for duplicates, and the contacts of Commons' vaults
+            "contactDirectory",
+            "contactRoles",
+            "contactEmployee",
+            "contactRequests",
+            "contactConsent",
+            "contactDuplicates",
+            "contactVault",
+            // Tasks and a task's page: requests, projects and time
+            "taskRequests",
+            "taskProjects",
+            "taskTime",
+            // Files: mirrors, and the choice of a drive's storage but under More options
+            "fileMirrors",
+            "fileStorages",
+            // Pages: the choice of a space, and drafts, reviews and publishing
+            "pageSpaces",
+            "pageReview",
+            // Calendar: rooms and equipment
+            "calendarRooms",
+            // Settings: the choice of an organization, as the household in use is the only one
+            "organizationChoice",
+            // a drive's addresses for SFTP and git
+            "syncShell"
+        ]
+    },
+    HomeComms: {
+        hide: [
+            "messageWork", // Create a case and Report a problem, beside a message
+            "publicRooms", // rooms that everybody on this server may read, a business's people too
+            "mailInside" // an automatic reply of its own for the people of an organization
+        ],
+        words: {
+            chatStart: "Message somebody, or make a room for some of you.",
+            chatPanelStart: "Message somebody: one person, or several for a group."
+        }
+    },
+    HomeLab: {
+        hide: ["syncShell"] // Sync: SFTP; the steps for a phone come first
+    }
+}
+
+const policyOf = appKey => ({
+    hide: [...EVERYWHERE.hide, ...(APPS[appKey]?.hide || [])],
+    words: {...EVERYWHERE.words, ...APPS[appKey]?.words}
+})
+
+;({apps: Object.keys(APPS), policyOf})

@@ -192,8 +192,8 @@ the two apart.
 
 ### 1.6 Words, and parts a mounted screen leaves out
 
-A mounted BOSS or Comms screen keeps its layout and behavior. HOME's root sets a map `mountPolicy` (proposed) in its
-`always-actions`, and the screen reads it, as the framework's report screens read `reportPolicy` from the app that
+A mounted BOSS or Comms screen keeps its layout and behavior. HOME's root sets a map `mountPolicy` in its
+`always-actions` (`screen/Shared/MountPolicy.js` by `HouseholdRoot.js`), and the screen reads it, as the framework's report screens read `reportPolicy` from the app that
 mounts them. It hides parts and changes words; it never grants.
 
 | Where | BOSS shows | HOME shows |
@@ -204,7 +204,7 @@ mounts them. It hides parts and changes words; it never grants.
 | Knowledge | Knowledge, spaces, review and publish | Household pages: one space at first, no review |
 | Tasks | Requests, projects, timesheets, assignee from the directory | Tasks, projects of HOME, household members |
 | Calendar | Rooms and equipment | Left out at first; Home & Auto adds bookable belongings later |
-| Task states | The status flow's names | To do, Working on it, Done, Skipped, Needs help |
+| Task states | The status flow's names | To do, Working on it, Waiting, Done, Skipped; Needs help is a request beside the task |
 | Tray | Approvals waiting | Waiting for you |
 
 Not mounted at all: Commons' Requests, People self-service, Report a problem and Duplicates; Comms' Consent, Moderation,

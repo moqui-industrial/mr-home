@@ -78,6 +78,7 @@ outside, Child Assist and the pages of a guest's sharing come later. A developme
   (adding, inviting and leaving), `SetUpServices` (making a household), and `Apps.js`, the list of apps, with the services by which an app sets
   itself up and says what somebody who leaves has in it
 - `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first
+  (`Shared/MountPolicy.js` is what the screens it mounts from BOSS and Comms leave out, and HOME's words in them)
 - `screen-extend/`: the App List's groups Home and Business (`screen/Shared/Launcher.js`)
 - `test/`: the specs and their budget. Run one with `./moq test mr-home --spec HouseholdAccess`, a browser's with
   `./moq test-client mr-home --serve --spec HouseholdPage`. `test/acceptance/` has the scenarios of the design:
