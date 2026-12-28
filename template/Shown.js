@@ -19,8 +19,8 @@ function qrOf(url) {
 }
 // code: {username, signInCode, expireDate}, for the page of the person it is for
 const keepCode = (householdMemberId, code) => once.keep(CODES, householdMemberId, {...code, expireDate: Number(code.expireDate)})
-const takeCodes = () =>
-    once.take(CODES).map(code => ({
+const takeCodes = householdMemberId =>
+    once.take(CODES, householdMemberId).map(code => ({
         ...code,
         endsText: ec.l10n.format(new Date(code.expireDate), "HH:mm")
     }))

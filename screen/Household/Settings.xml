@@ -29,8 +29,8 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="saveAddress" method="post">
-        <service-call name="mantle.party.HouseholdServices.update#Household" in-map="{organizationPartyId:householdPartyId, address1:address1, unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId}"/>
-        <actions><if condition="!ec.message.hasError()"><message type="success">Address saved</message></if></actions>
+        <service-call name="mantle.party.HouseholdServices.update#Household" in-map="{organizationPartyId:householdPartyId, address1:(address1 || ''), unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId}"/>
+        <actions><if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.l10n.localize(address1 || city ? 'Address saved' : 'The address is removed'), 'success')</script></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="savePicture" method="post">

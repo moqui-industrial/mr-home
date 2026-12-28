@@ -62,7 +62,10 @@ somebody is in it, who runs the server has no more say in it than their own plac
 ## What is shown of a person
 
 `get#Member` gives the household's people a name and what somebody is there. The birthday (month and day), the email address and the phone number are in its
-answer only when the person lets the others see them. The apps and rights are for the person and for the organizers.
+answer only when the person lets the others see them, and Mantle's contact services answer the others no more than that in a household's request
+(`PersonPrivacy.js`). The address of the account, by which a forgotten password is replaced, is on one's own page alone; an organizer reads
+only whether a child whose sign-in the household keeps has one. Changing it asks for a recent sign-in, and one that another account has is
+refused without saying so. The apps and rights are for the person and for the organizers.
 Nothing, not the page and not the answer of a service, tells an organizer of a last sign-in, a device, a message, a file, a place or that somebody keeps something private; the
 pages say in general words that people may. Before somebody leaves, an app names to them alone what of theirs it holds there
 (`define#LeavingItems`); an organizer who ends their place is not told that there was any.

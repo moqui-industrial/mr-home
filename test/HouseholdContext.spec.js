@@ -34,7 +34,7 @@ spec({
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("CAROL", "SMITH", "Guest", "GUEST")
-            change("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES"), timeZone: "America/Denver"})
+            change("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES"), timeZone: "America/Denver", pictureLocation: "dbresource://household/jones.png"})
             // the launcher's group without a household, as an administrator would give it
             make("moqui.security.UserGroupMember", {userId: id("FAY"), userGroupId: "HOME_HOUSEHOLD", fromDate: 0})
         })
@@ -48,6 +48,7 @@ feature("a page is of the only household of a person, and says what they have th
     then(it) {
         brief(it) == "JONES ok"
         it.householdName == "JONES HHC"
+        it.hasPicture == true
         it.experience == "standard"
         it.householdMemberId == memberId("BOB", "JONES")
         it.appOn == true

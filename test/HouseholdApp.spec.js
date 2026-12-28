@@ -3,7 +3,7 @@
 // Run: ./moq test mr-home --spec HouseholdApp
 const P = "ironstone.home.PeopleServices."
 const U = "ironstone.home.SetUpServices."
-const {id, make, rows, system, organization, person, joins, memberId, doing, as, PASSWORD} = ec.resource
+const {id, make, change, rows, system, organization, person, joins, memberId, doing, as, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HHP", call, login, signedInAgo})
 const People = () => ec.resource.script("component://mr-home/service/ironstone/home/People.js")
@@ -40,6 +40,9 @@ spec({
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
             joins("DAN", "JONES", "Guest", "GUEST")
+            // Carol looks after the money, and Bob helps Sam sign in
+            make("mantle.party.OrganizationPermission", {organizationPartyId: id("JONES"), userId: id("CAROL"), partyId: id("CAROL"), userPermissionId: "PERSONAL_FINANCE_MANAGE", fromDate: 0})
+            change("mantle.party.HouseholdMember", {householdMemberId: memberId("SAM", "JONES"), managesSignIn: "Y"})
             make("moqui.security.UserGroupMember", {userId: id("PAT"), userGroupId: "ADMIN", fromDate: 0})
             // the launcher's group without a household, as an administrator would give it
             make("moqui.security.UserGroupMember", {userId: id("ERIN"), userGroupId: "HOME_HOUSEHOLD", fromDate: 0})
@@ -72,10 +75,14 @@ feature("a person's page has what an organizer may change, for another member on
 feature("a change of what somebody is says first what changes", {
     when() {
         const options = list(personOf("BOB", "SAM").changeList)
+        const carol = personOf("BOB", "CAROL")
+        const asks = found => list(found).filter(row => row.asksWho).map(row => row.userPermissionId || row.householdBundleId).sort().join()
         return {
+            // an ordinary right is given, and a kind changed, without a recent sign-in; an organizer's right and the money's are not
+            asks: [asks(carol.permissionList), asks(as("BOB", P + "get#Person", JONES).permissionList), asks(carol.changeList), asks(options)],
             bundles: options.map(option => option.householdBundleId).join(),
             member: list(options[0].lines),
-            guest: list(personOf("BOB", "CAROL").changeList).find(option => option.memberKindEnumId === "HmkGuest").lines.join(" ")
+            guest: list(carol.changeList).find(option => option.memberKindEnumId === "HmkGuest").lines.join(" ")
         }
     },
     then(it) {
@@ -84,7 +91,11 @@ feature("a change of what somebody is says first what changes", {
         it.member[0] == "SAM Jones will be a member of the household."
         it.member.some(line => line.startsWith("They can also: invite guests")) == true
         it.member.includes("What they keep to themselves stays theirs alone.") == true
+        it.member.some(line => line.startsWith("Their account has no email address.")) == true
         it.guest.includes("They can no longer:") == true
+        // what was added beside the start ends too where a guest may not have it
+        it.guest.includes("look after the household's money") == true
+        it.asks.join() == ",PERSONAL_FINANCE_MANAGE,HOME_ORGANIZER,HOME_ORGANIZER"
         it.guest.includes("Turned off: Maps; Home Lab; Household.") == true
     }
 })
@@ -141,6 +152,74 @@ feature("somebody without a sign-in is there from the start, and gets one later;
     }
 })
 
+feature("where a person changed, or their invitation ran out, they are invited anew from their page", {
+    when() {
+        const place = () => rows("mantle.party.HouseholdMember", {organizationPartyId: id("JONES")}).find(row => row.thruDate == null && rows("mantle.party.Person", {partyId: row.partyId})[0].firstName === "Max")
+        const page = () => as("BOB", P + "get#Person", {...JONES, householdMemberId: place().householdMemberId})
+        const invite = () => as("BOB", P + "add#Person", {...JONES, householdMemberId: place().householdMemberId, how: "link"})
+        const waiting = () => rows("mantle.party.HouseholdInvitation", {partyId: place().partyId, statusId: "HinvWaiting"})
+        const told = list(page().changeList)[0].lines.join(" ")
+        as("BOB", "mantle.party.HouseholdServices.change#MemberKind", {organizationPartyId: id("JONES"), householdMemberId: place().householdMemberId, memberKindEnumId: "HmkMember", householdBundleId: "HOME_ORGANIZER"})
+        const changed = page().person
+        const again = invite()
+        system(() => change("mantle.party.HouseholdInvitation", {householdInvitationId: waiting()[0].householdInvitationId, expireDate: 1000}))
+        const late = page().person
+        return {told, changed, again, late, last: invite(), open: waiting().length}
+    },
+    then(it) {
+        it.told.includes("The invitation that waits for them ends with this.") == true
+        it.changed.canGiveSignIn == true
+        it.changed.invitationText == null
+        !!it.again.link.invitationUrl == true
+        it.late.canGiveSignIn == true
+        it.late.invitationText == "The invitation for them ran out. Give them a new one."
+        !!it.last.link.invitationUrl == true
+        it.open == 1
+    }
+})
+
+feature("a child's sign-in code is shown on that child's page alone, once", {
+    when() {
+        const other = as("BOB", P + "add#Person", {...JONES, firstName: "Mia", householdBundleId: "HOME_CHILD", how: "none"}).householdMemberId
+        const householdMemberId = memberId("SAM", "JONES")
+        return visit("BOB", go => {
+            const made = go("/People/MemberDetail/makeCode", {householdMemberId}, "post").errorMessages.join()
+            const shows = of => String(go("/People/MemberDetail.tui", {householdMemberId: of}).output).includes("Sign-in code for")
+            return {made, other: shows(other), own: shows(householdMemberId), again: shows(householdMemberId)}
+        })
+    },
+    then(it) {
+        it.made == ""
+        it.other == false
+        it.own == true
+        it.again == false
+    }
+})
+
+feature("a person gives their own account an address to make a new password by, which the others are not told", {
+    when() {
+        const save = (name, emailAddress) => as(name, P + "store#OwnEmail", {emailAddress}).error || ""
+        const own = name => as(name, P + "get#Person", JONES).about.accountEmailAddress
+        return {
+            none: save("CAROL", " "),
+            saved: save("CAROL", "carol.hhp@example.com"),
+            taken: save("SAM", "Carol.HHP@example.com"),
+            carol: own("CAROL"),
+            sam: own("SAM"),
+            told: Object.keys(personOf("BOB", "CAROL").about).join()
+        }
+    },
+    then(it) {
+        it.none.includes("ADDRESS_REQUIRED") == true
+        it.saved == ""
+        it.taken.includes("ADDRESS_UNAVAILABLE") == true
+        it.taken.includes(id("CAROL")) == false
+        it.carol == "carol.hhp@example.com"
+        it.sam == null
+        it.told == ""
+    }
+})
+
 feature("what a page or a form is about is what it says, and not what the root knows of the person", {
     when() {
         const householdMemberId = memberId("SAM", "JONES")
@@ -191,6 +270,23 @@ feature("who leaves says first what becomes of each thing of theirs that belongs
         memberId("CAROL", "JONES") == undefined
         settled("CAROL").map(row => row.description).join() == "Settled " + id("CAROL") + " hand"
         it.none == 0
+    }
+})
+
+feature("who leaves their only household comes to a page that opens for them", {
+    when() {
+        system(() => joins("CAROL", "JONES", "Member", "MEMBER"))
+        return visit("CAROL", go => {
+            const left = go("/People/Leave/leave", {}, "post")
+            const page = screenTest("apps").render("AppList.qvt", {}, "get")
+            return {left, page}
+        })
+    },
+    then(it) {
+        it.left.errorMessages.length == 0
+        memberId("CAROL", "JONES") == undefined
+        String(it.left.header("Location") || it.left.header("X-Redirect-To") || it.left.output).includes("/AppList") == true
+        it.page.errorMessages.length == 0
     }
 })
 

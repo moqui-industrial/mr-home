@@ -24,9 +24,12 @@ along with this software (see the LICENSE.md file). If not, see
                 for (let i = 0; context.get('answerKey_' + i); i++) answers[context.get('answerKey_' + i)] = context.get('choice_' + i)
             ]]></script>
             <service-call name="ironstone.home.PeopleServices.leave#Household" in-map="{householdPartyId:householdPartyId, answers:answers}"/>
-            <if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.resource.expand('You left ${name}', '', {name: householdName}), 'success')</script></if>
+            <set field="opensHousehold" from="ec.resource.script('component://mr-home/service/ironstone/home/People.js').opensHousehold()"/>
+            <if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.resource.expand('You left ${name}', '', {name: householdName}), 'success')
+                if (households.length === 1) ec.message.addMessage(ec.l10n.localize('You are in no household on this server now. An organizer of one can invite you, and who runs the server can start one.'), 'info')</script></if>
         </actions>
-        <!-- the page's household is theirs no more -->
+        <!-- the page's household is theirs no more, and with no other of theirs this app does not open either -->
+        <conditional-response url="//AppList" condition="!opensHousehold" parameter-map="{householdPartyId:null}"/>
         <default-response url="//Household/HouseholdChoice" parameter-map="{householdPartyId:null}"/><error-response url="."/>
     </transition>
     <actions>

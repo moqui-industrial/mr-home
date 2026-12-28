@@ -68,7 +68,8 @@ along with this software (see the LICENSE.md file). If not, see
         <description>One person of the household as their page shows them, the caller with no householdMemberId
             (mantle.party.HouseholdServices.get#Member, which says what of it the caller reads). person has what they are (kind) and what
             the caller may do; each of appList and permissionList has title, stateText, note and canSwitch; changeList is what an
-            organizer may make of them, each with the lines that say what it changes.</description>
+            organizer may make of them, each with the lines that say what it changes. asksWho: that change, or switch, asks for a recent
+            sign-in. about has the address of the account (accountEmailAddress) for the caller's own page alone.</description>
         <in-parameters>
             <parameter name="householdPartyId" required="true"/>
             <parameter name="householdMemberId"/>
@@ -82,6 +83,13 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="changeList" type="List"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').getPerson(context))</script></actions>
+    </service>
+    <service verb="store" noun="OwnEmail" allow-remote="false">
+        <description>The email address of the caller's own account, by which they make a new password when they forgot it
+            (org.moqui.impl.UserServices.update#UserAccount, which asks for a recent sign-in). One that another account has cannot be used
+            (ADDRESS_UNAVAILABLE).</description>
+        <in-parameters><parameter name="emailAddress"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/People.js').storeOwnEmail(context)</script></actions>
     </service>
 
     <!-- What an app answers when somebody leaves (Apps.js leaving). HOME's own apps alone are asked, by the list in Apps.js. -->

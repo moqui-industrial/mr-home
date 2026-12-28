@@ -8,6 +8,7 @@ const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/Enti
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const household = ec.resource.script("component://mr-mantle/service/mantle/party/Household.js")
+const invitations = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdInvitations.js")
 const {text, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {rows, active, denied, call} = lib
 const HOUSEHOLDS = "mantle.party.HouseholdServices."
@@ -106,25 +107,28 @@ const roleWords = {
 }
 // Each of them with what it changes, a line for each thing
 function changeOptions(member, held, signInHelp, hasInvitation) {
+    const {householdBundleId, memberKindEnumId, hasAccount} = member
     const {name} = member
     const on = (list, field) => list.filter(row => row.on).map(row => row[field])
     const has = {apps: on(held.apps, "appKey"), permissions: on(held.permissions, "userPermissionId")}
     return startingBundles()
-        .filter(row => row.householdBundleId !== member.householdBundleId && becomes[member.memberKindEnumId].includes(row.memberKindEnumId))
+        .filter(row => row.householdBundleId !== householdBundleId && becomes[memberKindEnumId].includes(row.memberKindEnumId))
         .map(optionOf)
         .filter(option => household.mayPlace(member.organizationPartyId, option.memberKindEnumId, permissionsOf(option.start)))
         .map(({start, ...option}) => {
             const next = {apps: start.apps.map(app => app.appKey), permissions: permissionsOf(start)}
             const without = (all, others) => all.filter(id => !others.includes(id))
-            // what an organizer added stays where the new start allows it: only what came with the old one is said to end
-            const started = (list, field) => list.filter(row => row.on && row.fromBundle).map(row => row[field])
+            // what an organizer added, as the care of the money, stays where the new start allows it; what came with the old one ends
+            const allows = household.allows(option.householdBundleId)
+            const ending = (list, field, allowed, starts) =>
+                without(list.filter(row => row.on && (row.fromBundle || !allowed(row[field]))).map(row => row[field]), starts)
             const lines = [says(option.isOrganizer ? "${name} will be an organizer of the household." : roleWords[option.memberKindEnumId], {name})]
             const say = (words, list) => list.length && lines.push(says(words, {list: list.join("; ")}))
             say("They can also: ${list}.", inOrder(without(next.permissions, has.permissions), id => id).map(permissionText))
-            say("They can no longer: ${list}.", inOrder(without(started(held.permissions, "userPermissionId"), next.permissions), id => id).map(permissionText))
+            say("They can no longer: ${list}.", inOrder(ending(held.permissions, "userPermissionId", allows.permission, next.permissions), id => id).map(permissionText))
             say("Turned on: ${list}.", appTitles(without(next.apps, has.apps)))
-            say("Turned off: ${list}.", appTitles(without(started(held.apps, "appKey"), next.apps)))
-            if (member.memberKindEnumId === "HmkChild") {
+            say("Turned off: ${list}.", appTitles(ending(held.apps, "appKey", allows.app, next.apps)))
+            if (memberKindEnumId === "HmkChild") {
                 lines.push(ec.l10n.localize("What they keep to themselves stays theirs alone."))
                 if (signInHelp?.isKept) lines.push(ec.l10n.localize("This household helps them sign in no more."))
                 if (signInHelp?.hasEmail === false)
@@ -133,13 +137,27 @@ function changeOptions(member, held, signInHelp, hasInvitation) {
                             "Their account has no email address. Ask them to add one on their own page first: without one, only who runs this server can help when they forget the password."
                         )
                     )
+                // another household helps them: whether there is an address is not this one's to know
+                else if (hasAccount && !signInHelp?.isKept)
+                    lines.push(
+                        ec.l10n.localize(
+                            "Ask them first whether their own page has an email address: without one, only who runs this server can help when they forget the password."
+                        )
+                    )
             }
             if (hasInvitation) lines.push(ec.l10n.localize("The invitation that waits for them ends with this. Invite them again after it."))
-            return {...option, lines}
+            const asksWho = without(next.permissions, has.permissions).some(id => household.asksWho(option.householdBundleId, id))
+            return {...option, lines, asksWho}
         })
 }
 
 // ===== one person's page =====
+const invitationWords = {
+    waiting: "An invitation waits for them.",
+    confirming: "An invitation waits for them.",
+    stale: "The invitation for them needs a new link.",
+    expired: "The invitation for them ran out. Give them a new one."
+}
 // get#Person: what the page of a person shows to the caller. Mantle says what of it they may read.
 function getPerson({householdPartyId, householdMemberId}) {
     const {member, about, appList, permissionList, signInHelp} = call(HOUSEHOLDS + "get#Member", {
@@ -167,12 +185,12 @@ function getPerson({householdPartyId, householdMemberId}) {
         stateText: stateText(row),
         note: extras.includes(row.userPermissionId) ? "" : startNote(row),
         // one's own is given up, or put back to how one started; the rest is another organizer's to give
-        canSwitch: member.hasAccount && (isSelf ? row.on || row.fromBundle : organizes)
+        canSwitch: member.hasAccount && (isSelf ? row.on || row.fromBundle : organizes),
+        // who they are, before an organizer's right or the money's is given
+        asksWho: !row.on && household.asksWho(member.householdBundleId, row.userPermissionId)
     }))
-    const waiting = rows("mantle.party.HouseholdInvitation", {organizationPartyId: householdPartyId, partyId: member.partyId}).filter(row =>
-        ["HinvWaiting", "HinvConfirming"].includes(row.statusId)
-    )
-    const hasInvitation = waiting.length > 0
+    const invitation = member.hasAccount ? null : invitations.openFor(householdPartyId, member.partyId)
+    const hasInvitation = !!invitation && invitation.state !== "expired"
     const adds = member.memberKindEnumId === "HmkGuest" ? [MEMBERS, INVITE] : [MEMBERS]
     const manages = adds.some(id => access.hasIn(id, householdPartyId))
     return {
@@ -181,18 +199,41 @@ function getPerson({householdPartyId, householdMemberId}) {
             kind,
             // for who may read it alone
             hasInvitation: manages && hasInvitation,
+            invitationText:
+                manages && invitation
+                    ? ec.l10n.localize(invitationWords[hasInvitation && !invitation.works ? "stale" : invitation.state])
+                    : null,
             canGiveSignIn: manages && !member.hasAccount && !hasInvitation,
             canEnd: !isSelf && access.hasIn(member.isOrganizer ? ACCESS : MEMBERS, householdPartyId),
             canLeave: isSelf && member.memberKindEnumId !== "HmkChild",
             organizes
         },
-        about,
+        about: isSelf ? {...about, accountEmailAddress: ownAccount()?.emailAddress || null} : about,
         appList: apps,
         permissionList: permissions,
         signInHelp,
         changeList: organizes ? changeOptions(member, {apps, permissions}, signInHelp, hasInvitation) : []
     }
 }
+
+// store#OwnEmail: the address of one's own account, by which one makes a new password. That another account has it is not told.
+const ownAccount = () => lib.one("moqui.security.UserAccount", {userId: ec.user.userId})
+function storeOwnEmail(p) {
+    const {userId} = ownAccount()
+    const emailAddress = text(p.emailAddress)
+    if (!emailAddress) denied("ADDRESS_REQUIRED", "Give your email address")
+    const having = lib
+        .find("moqui.security.UserAccount")
+        .condition(ec.entity.conditionFactory.makeCondition("emailAddress", "equals", emailAddress).ignoreCase())
+        .list()
+    if (Array.from(having).some(row => row.userId !== userId)) denied("ADDRESS_UNAVAILABLE", "That address cannot be used here")
+    call("org.moqui.impl.UserServices.update#UserAccount", {userId, emailAddress})
+}
+// Whether the Household app is on for the caller in any household now, and so opens: not once they left their last one, or are a guest there
+const opensHousehold = () =>
+    households
+        .membershipsOf(ec.user.userAccount?.partyId)
+        .some(({householdMemberId}) => household.current("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Household"}).length > 0)
 
 // ===== leaving =====
 // The apps that may keep something of a person's own in a household, by what the list of HOME's apps says
@@ -251,4 +292,4 @@ function serverPeople({householdPartyId}) {
     }
 }
 
-;({startOptions, addPerson, renewInvitation, getPerson, leavingItems, leave, end, serverPeople})
+;({startOptions, addPerson, renewInvitation, getPerson, storeOwnEmail, opensHousehold, leavingItems, leave, end, serverPeople})

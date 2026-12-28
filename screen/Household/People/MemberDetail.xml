@@ -33,7 +33,10 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="changeKind" method="post">
         <service-call name="mantle.party.HouseholdServices.change#MemberKind" out-map="changed" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId,
                 memberKindEnumId:memberKindEnumId, householdBundleId:householdBundleId}"/>
-        <actions><if condition="!ec.message.hasError()"><set field="householdMemberId" from="changed.householdMemberId"/><message type="success">Changed</message></if></actions>
+        <actions><if condition="!ec.message.hasError()"><set field="householdMemberId" from="changed.householdMemberId"/><message type="success">Changed</message></if>
+            <set field="opensHousehold" from="ec.resource.script('component://mr-home/service/ironstone/home/People.js').opensHousehold()"/></actions>
+        <!-- who made themself a guest has this app no more -->
+        <conditional-response url="//AppList" condition="!opensHousehold" parameter-map="{householdPartyId:null}"/>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="endPlace" method="post">
@@ -75,6 +78,11 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="saveOwnEmail" method="post">
+        <service-call name="ironstone.home.PeopleServices.store#OwnEmail" in-map="{emailAddress:emailAddress}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
     <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
 
@@ -83,15 +91,16 @@ along with this software (see the LICENSE.md file). If not, see
                 {householdPartyId:householdPartyId, householdMemberId:householdMemberId}, ec.l10n.localize('This person is not available.'))"/>
         <set field="failure" from="called.failure"/>
         <script><![CDATA[
-            const {person: found, about: known, signInHelp: helpFound} = called.out || {}
+            const {person: found, about, signInHelp: helpFound} = called.out || {}
+            known = about || {}
             person = found || null
             help = helpFound || null
-            codesShown = person && help ? ec.resource.script('component://mr-home/template/Shown.js').takeCodes() : []
+            codesShown = person && help ? ec.resource.script('component://mr-home/template/Shown.js').takeCodes(person.householdMemberId) : []
             appList = Array.from(called.out?.appList || [])
             permissionList = Array.from(called.out?.permissionList || [])
             changeList = Array.from(called.out?.changeList || [])
-            sharing = {showsBirthday: known?.showsBirthday ? 'Y' : 'N', showsContact: known?.showsContact ? 'Y' : 'N'}
-            aboutRows = [['Birthday', known?.birthday], ['Email', known?.emailAddress], ['Phone', known?.phoneNumber]].filter(([, value]) => value)
+            sharing = {showsBirthday: known.showsBirthday ? 'Y' : 'N', showsContact: known.showsContact ? 'Y' : 'N'}
+            aboutRows = [['Birthday', known.birthday], ['Email', known.emailAddress], ['Phone', known.phoneNumber]].filter(([, value]) => value)
                 .map(([label, value]) => ({label: ec.l10n.localize(label), value}))
             canMail = !!person?.canGiveSignIn && ec.resource.script('component://mr-mantle/service/mantle/party/InvitationTokens.js').canSendMail('MANTLE_HOME_INVITATION')
             isChild = person?.memberKindEnumId === 'HmkChild'
@@ -135,7 +144,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <section-iterate name="ChangeLines" list="Array.from(change.lines)" entry="line"><widgets>
                                     <label type="p" style="q-mb-xs" text="${line}"/>
                                 </widgets></section-iterate>
-                                <link url="changeKind" link-type="hidden-form" btn-type="primary" recent-auth="true" style="q-mb-md m-touch" text="Change to ${change.text}"
+                                <link url="changeKind" link-type="hidden-form" btn-type="primary" recent-auth="${change.asksWho}" style="q-mb-md m-touch" text="Change to ${change.text}"
                                         parameter-map="{householdMemberId:person.householdMemberId, memberKindEnumId:change.memberKindEnumId, householdBundleId:change.householdBundleId}"/>
                             </widgets></section-iterate>
                         </container-dialog>
@@ -151,7 +160,10 @@ along with this software (see the LICENSE.md file). If not, see
                     </container>
                 </container>
             </container>
-            <label type="p" condition="person.hasInvitation" text="An invitation waits for them."/>
+            <section name="PersonInvited" condition="person.invitationText"><widgets>
+                <label type="p" style="q-mb-xs" text="${person.invitationText}"/>
+                <link url="//Household/Invitations" text="Invitations" icon="sym_o_forward_to_inbox" link-type="anchor-button" condition="person.hasInvitation"/>
+            </widgets></section>
 
             <section name="CodesShown" condition="codesShown.length"><widgets>
                 <section-iterate name="CodeShown" list="codesShown" entry="shown"><widgets>
@@ -183,6 +195,17 @@ along with this software (see the LICENSE.md file). If not, see
                             <form-single name="MySharing" transition="saveSharing" map="sharing">
                                 <field name="showsBirthday"><default-field title=""><check><option key="Y" text="My birthday, without the year"/></check></default-field></field>
                                 <field name="showsContact"><default-field title=""><check><option key="Y" text="My email address and phone number"/></check></default-field></field>
+                                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                            </form-single>
+                        </box-body></container-box>
+                    </widgets></section>
+                    <section name="OwnSignIn" condition="person.isSelf"><widgets>
+                        <container-box><box-header title="If you forget your password"/><box-body>
+                            <label type="p" condition="known.accountEmailAddress" text="You get a new one by email. The household does not see this address here."/>
+                            <label type="p" condition="!known.accountEmailAddress &amp;&amp; !isChild" text="Without an email address, only who runs this server can help you when you forget the password."/>
+                            <label type="p" condition="!known.accountEmailAddress &amp;&amp; isChild" text="Somebody who organizes your household can help you. With an email address of your own you can do it yourself."/>
+                            <form-single name="OwnEmail" transition="saveOwnEmail" map="{emailAddress:known.accountEmailAddress}" recent-auth="true">
+                                <field name="emailAddress"><default-field title="Your email address"><text-line size="40" input-type="email"/></default-field></field>
                                 <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
                             </form-single>
                         </box-body></container-box>
@@ -232,7 +255,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
                                 <field name="on"><default-field title="On##Switch">
                                     <link url="switchCapability" link-type="hidden-form-link" text="${stateText}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch" condition="canSwitch"
-                                            recent-auth="true" confirmation="${person.isSelf &amp;&amp; on ? 'Give this up? Another organizer may have to give it back.' : ''}"
+                                            recent-auth="${asksWho}" confirmation="${person.isSelf &amp;&amp; on ? 'Give this up? Another organizer may have to give it back.' : ''}"
                                             parameter-map="{householdMemberId:person.householdMemberId, userPermissionId:userPermissionId, on:(on ? 'N' : 'Y')}"/>
                                     <label text="${stateText}" condition="!canSwitch"/>
                                 </default-field></field>

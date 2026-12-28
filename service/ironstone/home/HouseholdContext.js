@@ -44,6 +44,7 @@ function getContext({householdPartyId, appKey}) {
     return {
         householdPartyId: id,
         householdName: list.find(row => row.householdPartyId === id)?.name || null,
+        hasPicture: !!profile?.pictureLocation,
         households: list,
         householdMemberId: member?.householdMemberId || null,
         experience: member ? EXPERIENCES[member.memberKindEnumId] : null,
