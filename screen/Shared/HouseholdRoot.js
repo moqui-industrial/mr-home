@@ -20,6 +20,10 @@ const offText = (appKey, householdName) =>
         householdName
     })
 
+// What a page reads by a name of its own; the rest of the answer is in the map householdContext. A name put beside the page's parameters takes the place
+// of what a form or link sent by that name (timeZone of an account's form, the householdMemberId of whom a page is about).
+const NAMES = ["householdPartyId", "householdName", "households", "experience", "capabilities", "notice"]
+
 // settle(appKey, {withoutHousehold}): the answer of get#HouseholdContext in the context. A screen of the root is sent to its
 // HouseholdChoice where get#HouseholdContext has a notice, but for the screens directly under it that withoutHousehold names,
 // which need no household and work for a person in none. A transition of any other is refused where the app is off here, in the words
@@ -31,8 +35,8 @@ function settle(appKey, {withoutHousehold = []} = {}) {
         .parameters({householdPartyId: ec.context.get("householdPartyId"), appKey})
         .call()
     // each name, a null one too: the page's own value may not stay where the household is not theirs
-    ec.context.putAll(found)
-    ec.context.put("householdPartyId", found.householdPartyId || null)
+    ec.context.putAll(Object.fromEntries(NAMES.map(name => [name, found[name] ?? null])))
+    ec.context.put("householdContext", found)
     if (!found.notice) return
     // the screen asked for beneath this root; none for a request that is not of this root's path (menu data)
     const {fullPathNameList, preTransitionPathNameList} = sri.getScreenUrlInfo()
