@@ -740,6 +740,34 @@ Open after the third merge:
 - P22: `three.joinMeeting` shows in a call of HOME's Comms for whoever has a room that meets in 3D. An administrator of the village can bind a household's room that they are in to a door of the
   business's town (`MeetingAdmin.js` `rooms`): leave those out, or say that it is one.
 
+### After the fourth merge
+
+What was fetched on December 28 at 13:07 was merged before P16: 36 commits of mr-moqui (`80d709ff0`). They have [client telemetry](../../../../../docs/tools/Monitoring.md#client-events) (which events a page
+or an app may send, at a level the server sets and a person may lower), the regressions of clients and the datasets of what people meet, [object stores](../../../../../docs/security/Attack-Surface-Files.md#object-stores)
+(a directory or an S3 bucket), a [service over the model gateway](../../../../../docs/ai/Gateway.md#from-a-services-script), sealed files in chunks (`moqui-vault` `stream.rs`), sign-in asked for by a page of
+the mobile app, protected paths of a branch, and `moqui journey` and `moqui surface` with their locked files. No text was in conflict, and no file of the batch was changed on our side since `c1e28d791`; where both
+changed one since December 27 (the conf, `QvtConfig.js`, `render.rs`, `forms.rs`, the lists of services) both changes are there.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F137 | The gateway's service called a model for whoever was signed in, a guarded account too: the gateway knows only the key's user | `call#Model` asks first and answers `MODEL_REFUSED` (`ModelGateway.js`, `GuardedAccount.spec.js`) |
+| F138 | The client level alone, without browser telemetry, had each page send what the server then refused, with an error in the log each time | The server takes errors, declared events and attempts at that level, and no other span and no replay (`browser.rs` `takes`) |
+| F139 | A link outside the apps was named in telemetry by the last step of its path, which for a link such as `/h/<token>` is the token | Only a link to a screen of an app has a name (`WebrootRum.js` `controlOf`) |
+| F140 | The menu of the desktop's sign-in page had Report an issue, which did nothing where the app has no such thing, and the bundled screens were not made again | The menu is there only with something to report to; `bundled-screens.js` has the page |
+
+What later phases have to know:
+
+- **Models (P21, Child Assist).** A script of HOME uses `ec.llm`, which counts for the person and asks `user/models.rs`. `call#Model` counts for the key's user, and an answer it keeps goes to whoever asks with the same
+  `idempotencyKey`: such a key has the household and the person in it.
+- **Telemetry (P21, P23).** Off by default, and then a page of Commons or Household loads no script for it and sends nothing (looked at in a browser). Turned on, it knows no household and no guarded account: a child's pages are
+  measured as anyone's, with the names of forms, fields and screens, never a value, and each record has the user's id. The datasets leave out groups of fewer than five *records*, not people, so on a
+  home's server one person can be such a group. P21 decides whether a guarded account is `off` whatever the server says; until then a home's server leaves the level `off`. Home Lab (P23) shows none of it.
+- **The dataset of cases.** It names the first user group of who changed a status. No entity of a household is to be declared in `telemetry/cases`.
+- **Object stores (P20, Media).** Their services ask nothing of whose an object is: a service of HOME that uses one checks the household first and makes the key itself.
+- **Tests.** `test/journeys` with its budget, `test/surface` and `ci.xml` change only with the user's approval, file by file. HOME has none of them. A golden path is a journey from now on, so P18's and P22's
+  "usable when" may ask for one: propose it, and it is recorded once the user agrees. HOME's own `test/budget` still goes up by the measured seconds of a phase's new specs, with a dated line; no other
+  component's does. A generated file is made again by its command and its diff read.
+
 ## 6. Later
 
 - A world of HOME's own, apart from the village, with children in it (the owner's decision, December 28, 2026, in mr-three's
