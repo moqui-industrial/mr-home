@@ -2,7 +2,7 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop. P7 to P10 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
+follow without a stop. P7 to P12 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
 (meetings in 3D, calls in several tabs, page reviews, the expected close of a deal as a day) were merged into them without a conflict
 in git; what the two needed to work together is F69 to F78.
 
@@ -57,7 +57,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding ([Guarded accounts](../../../../../docs/ai/Guarded-Accounts.md), `CORE/user/models.rs`) | done |
 | P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget. Household is mounted with a first People list; the other roots come with their screens | done |
 | P11 | HC-INVITE and JoinHousehold: `HouseholdInvitationServices` (`party/HouseholdInvitations.js`), the page at `/h/<token>` | done |
-| P12 | The Household app: SetUp in two parts, People, MemberDetail, AddPerson, Invitations, Access, Settings, leaving, handing on sign-in help, the three topics, the household's own address | |
+| P12 | The Household app: SetUp in two parts, People, MemberDetail, AddPerson, Invitations, Access, Settings, leaving, handing on sign-in help, the three topics, the household's own address (`PeopleServices`, `SetUpServices`; Mantle's `party/HouseholdThings.js`, `HouseholdSettings.js`, `HouseholdLeaving.js`); `ChildAccountWalk` | done |
 
 ### Stage 3: shell and Today (slice 3)
 
@@ -199,6 +199,26 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - An account of a shared device and one with no person cannot accept (P11).
 - `HouseholdInvitationShare` is there and nothing writes or reads it: a guest's invitation gives the place, and what they were invited to
   comes with slice 7 (P11).
+- What a household shares is made as system work, with the first organizer as the one who made it, once their coming in is committed: a drive,
+  calendar or room that fails does not undo a join. `make#SharedThings` makes what is missing, each in its own transaction (P12).
+- One seam keeps the drive, calendar, contacts, room and pages in step with the household's people: `HouseholdThings.js` `follow`, in the
+  transaction of a join, a change of kind and an end. The room is joined after the commit. Who left the room by themselves stays out (P12).
+- Members change the drive, the calendar and the pages and read the contacts, which `HOUSEHOLD_CONTACTS_EDIT` changes; organizers manage them. A guest has none.
+  When the person who owns the drive leaves, another organizer owns it (P12).
+- SetUp stays one page at `Household/SetUp`, with a grant of its own for `ADMIN`. It is in no launcher; the README has its address. Which apps
+  are used and who looks after the money are the first organizer's to choose, as who runs the server has no say in a household once somebody is in it (P12).
+- A household that waits for its first organizer under the same name is not made twice (`HOUSEHOLD_WAITS`) (P12).
+- Who organizes keeps the Household app (`APP_NEEDED`) (P12).
+- A switch is a link button with a toggle icon that says On or Off, in the browser and in the terminal; XML screens have no switch widget. `.m-touch` makes it 48 px on a
+  phone (P12).
+- The answers of AddPerson are kept in the session between its steps, not in addresses, which a browser keeps (P12).
+- Who leaves by themself gets no notice of it. Who is ended is told the reason. That the help for a child to sign in passed on as they left is not told; the
+  child's page in the household that has it now shows it (P12).
+- An app's own answer to a leaving (`Apps.js` `leaving`) is asked before the end of who leaves by themself, and applied by its default after an organizer's
+  end has committed. No app has one yet (P12).
+- Mr-three's `MeetingMembers.js`, which keeps the people of a meeting's room by itself, is left as it is beside `keep#RoomMember` (P12).
+- `Shared/LocalMap.xml` came with this phase, for the household's address. HOME's own map profile comes with Maps: until then the dialog says that it
+  shows the framework's outline (P12).
 
 ## 5. Findings
 
@@ -416,6 +436,33 @@ again (`find#Invitations` leaves it out but with `includeEnded`). The pages Invi
 household's three topics: nobody is told yet that somebody joined, or that a confirmation waits. For slice 7: the rows of `HouseholdInvitationShare`, made with the
 invitation and given at the accept. For P18: the page's last button opens `/qapps`, and may open Today. For P21: the line about AI for a child
 says that all of it is off.
+
+P12, while it was built:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F87 | The root put every name of `get#HouseholdContext` in the page's context, also `householdMemberId`, `timeZone` and `locale`, which took the place of what a form or link had sent: a person's page showed the reader, and the settings saved what was there before | `HouseholdRoot.js` puts six names, and the whole answer in the map `householdContext` |
+| F88 | A root's always-actions run for a page beneath it too, so a grant for that page alone does not open it | `HOME_SET_UP` has the page and the service of the context |
+| F89 | The framework had no way for an application to keep the people of a chat room by a record of its own: `add#Member` and `remove#Member` are a member's acts, with their messages and rules | `ChatServices.make#KeptRoom`, `keep#RoomMember` |
+| F90 | A live location that somebody shared with a group went on after they left the group | `LocationServices.end#GroupShares`, called as a place ends |
+| F91 | `People` is a container now and is the same for everybody, so the browser gets it without the root's check; the page in it has the check | `HouseholdContext.spec.js` asks for `People/List` |
+| F92 | "On" is translated as the preposition | The switches say `On##Switch` |
+
+HOME's server budget went from 5 to 7 s for `HouseholdApp.spec.js` (1.8 s; all of HOME's specs took 5.3 to 6.1 s).
+
+`ChildAccountWalk` has what slice 2 can carry: adding, joining by the link, the password forgotten and set again with a code, and who helped. The last is
+read on a page of the tests until HOME has one for notices (P18). To add: the organizer cannot open the child's note (P19), location (P20 and Maps) and
+room (P22).
+
+Open after P12:
+
+- P13: a way to SetUp for who runs the server and is in no household, beside the address in the README.
+- P18: a guest leaving by themself from a page of their own, as the Household app is off for guests; the page of notices, which the three topics are read on; a photo of a person.
+- P19: the tasks under Needs someone open the task, and are given on there; the name of a person without an account is changed on their page.
+- P20: a copy of shared files in the household's drive for who leaves, by the hook in `Apps.js`.
+- P21: the switches of a guarded account on MemberDetail.
+- Slice 7: SharedOutside, and what a guest reaches on MemberDetail. Slice 10: Child Assist. After stage 6: the export, and closing a household, also one
+  made by mistake that nobody came into.
 
 ## 6. Later
 

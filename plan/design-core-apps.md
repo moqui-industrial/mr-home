@@ -245,12 +245,12 @@ differs.
 | CommsSettings | `HomeComms/Settings` | settings | xml | Mail, chat and call settings | several | framework `BasicComms/Settings` | Comms | first | own |
 | People | `Household/People` | list | xml | Who is in the household | `HouseholdMember` (proposed) | own | members | first | household |
 | MemberDetail | `Household/People/MemberDetail` | detail | xml | One person: apps, access, sign-in help | `HouseholdMember` | own | self; organizer | first | member |
-| AddPerson | `Household/People/AddPerson` | wizard | xml | Add, invite, or both | `HouseholdInvitation` (proposed) | own | organizer | first | household |
+| AddPerson | `Household/People/AddPerson` | wizard | xml | Add, invite, or both | `HouseholdInvitation` | own | organizer | first | household |
 | Invitations | `Household/Invitations` | list | xml | Waiting, accepted and ended invitations | `HouseholdInvitation` | own | organizer | first | household |
-| Access | `Household/Access` | list | xml | People by app, one switch each | `HouseholdMemberApp` (proposed) | own | organizer | first | household |
+| Access | `Household/Access` | list | xml | People by app, one switch each | `HouseholdMemberApp` | own | organizer | first | household |
 | SharedOutside | `Household/SharedOutside` | list | xml | What reaches people outside the household | shares of several kinds | own | own; organizer for the household's | next | household |
-| HouseholdSettings | `Household/Settings` | settings | xml | Name, address, language, zone, units | `HouseholdProfile` (proposed) | own | organizer | first | household |
-| SetUp | `Household/SetUp` | wizard | xml | Make a household on a new server | several | own | server's administrator | first | none |
+| HouseholdSettings | `Household/Settings` | settings | xml | Name, address, language, zone, units | `HouseholdProfile` | own | organizer | first | household |
+| SetUp | `Household/SetUp` | wizard | xml | Make a household on a new server | several | own | server's administrator, then the first organizer | first | none, then household |
 | ChildAssist | `Household/ChildAssist` | settings | xml | The Child Assist policy, off | `AgentUserPolicy` (proposed) | own | organizer | later | child |
 | JoinHousehold | top-level `screen/JoinHousehold.xml` at `/h/<token>` | wizard | xml | Accept an invitation | `HouseholdInvitation` | own; BOSS `AcceptInvitation.xml` is the precedent | by token | first | none |
 | LocalMap | `<App>/LocalMap` | dialog | xml | Where a record is | adapter's | framework `Maps/LocalMap` | the host's | next | adapter key |
@@ -578,11 +578,13 @@ The Household app is for organizers most of the time, and for everyone when they
 
 | Form | Kind | Purpose | Highlighted fields | Services |
 | --- | --- | --- | --- | --- |
-| `PeopleList` | list | Who is here | name, kind, organizer | `HouseholdServices.find#Members` (proposed) |
-| `MemberApps` | list, switches | Turn an app on or off | app, on, "from the Child bundle" | `ironstone.home.AccessServices.store#MemberApp` (proposed) |
-| `MemberCapabilities` | list, switches | Adjust one capability | what it lets them do, on, bundle or changed | `ironstone.home.AccessServices.store#MemberCapability` (proposed) |
-| `ChangeKind` | dialog | Child to member, member to organizer | new kind, from, what changes in a sentence | `HouseholdServices.change#MemberKind` (proposed) |
+| `PeopleList` | list | Who is here | name, kind, organizer | `HouseholdServices.find#Members` |
+| `MemberApps` | list, switches | Turn an app on or off | app, on, "from the Child bundle" | `ironstone.home.AccessServices.store#MemberApp` |
+| `MemberCapabilities` | list, switches | Adjust one capability | what it lets them do, on, bundle or changed | `ironstone.home.AccessServices.store#MemberCapability` |
+| `ChangeKind` | dialog | Child to member, member to organizer | new kind, from, what changes in a sentence | `HouseholdServices.change#MemberKind` |
 
+- **Photos** come with Account (slice 3), where a person sets theirs; until then the cards have the name alone.
+- An organizer keeps the Household app while they organize: without it nobody could turn it on again.
 - **States:** one member shows "It is just you so far" with Add a person.
 - **Devices:** phone and wide; switches are 48 px on a phone.
 - **Needs:** HC-MEMBER, HC-BUNDLE, HC-SCOPE.
@@ -632,7 +634,8 @@ without one, so a child without email has no way back today.
 
 - The household that made the account keeps the child's sign-in (`HouseholdMember.managesSignIn`), one household at a
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
-  household that kept it.
+  household that kept it. The household that has it offers it to the others, the organizers there are told, and one of them agrees within
+  seven days (`HouseholdServices.hand#SignInHelp`, `accept#SignInHelp`), each with a recent sign-in.
 - It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
   other than a household's audience group and the groups of `mantle@household-account-groups` (none as Mantle ships; HOME's
@@ -674,13 +677,19 @@ Self, or ended by an organizer with a reason that the person is shown.
 
 | What | Happens |
 | --- | --- |
-| Membership, apps, capabilities, audience group, wiki rows | End now, dated, never deleted |
+| Membership, apps, capabilities, audience group, wiki rows | End now, dated, never deleted (a row of the space for pages, which has no dates, is deleted) |
 | Root groups | End when no other household of the person has the app on |
 | Things they own and shared with the household | The share ends unless they choose to leave a copy: files go to the household drive, a calendar event stays, a recipe or household page is the household's already |
 | Open tasks and chores of the household | Unassigned, and listed for the organizers as "Needs someone" |
 | Their private records that belong to the household's books or plans (a private account, a private goal) | Each app answers what it has through one hook and what the choices are; Money's file decides for accounts. Leaving waits until each is answered, or an organizer ends the membership with the default each app names. The organizer is not told whether there were any |
 | Their account, private notes, files, mail, chats | Stay theirs. With no household left they keep Today, their settings and an export |
 | What they did | Stays in the history with their name |
+
+The hook is in the row of an app in `Apps.js` (`leaving`): one service answers what the person has (`define#LeavingItems`) and one
+settles it with the answers. When an organizer ends the place, the default of each app is applied once the end is committed, so an app that
+fails does not keep somebody in. Files to the household drive come with Commons Files, as the first such answer.
+
+A person who leaves by themself is told nothing afterwards, since they did it; one whose place was ended reads the reason in the notice.
 
 Mantle's own hook for this, `define#LeaverResources` with the setting `mantle@leaver-resources-service`, takes one
 service for the whole installation and BOSS sets it, so HOME asks its own apps directly.
@@ -696,11 +705,14 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   outside mail, outside calls, and agents and captions around the child.
 - **HouseholdSettings:** name, picture, address and its map location, language, time zone, units; "Who runs this server"
   (§3.8); the household's export (§15). Currency is Money's to set once books exist.
-- **SetUp**, by the server's administrator: 1 name the household, 2 the first organizer (yourself or someone else, by an
-  invitation), 3 address, zone, units, 4 which apps the household uses, 5 who looks after the money. It makes the
+- **SetUp** has two parts at one address. The server's administrator: 1 name the household, 2 the first organizer (yourself or someone
+  else, by an invitation), 3 address, zone, units. The first organizer, once in: what the household shares, the address, the people and their
+  apps, and who looks after the money, since the administrator has no say in a household that somebody is in. `ADMIN` has a grant for
+  this page alone, and nobody else opens it without a household. The first part makes the
   organization with the roles `OrgInternal` and `OrgHousehold`, its profile and audience group. The household drive,
   calendar, contact book, a room called Household and a space for household pages are made as the **first organizer**
-  comes in, at once when that is the administrator: whoever makes them owns them or is in them. The address is kept as
+  comes in, at once when that is the administrator: whoever makes them owns them or is in them. A drive, calendar and pages are everybody's to change, the contacts are
+  read by all and changed with `HOUSEHOLD_CONTACTS_EDIT`; a guest has none of them. The address is kept as
   `PostalPrimary`. A step that fails is named and can be run again; the rest stays. The time zone is written to Mantle's
   organization setting `OrganizationTimeZone` as well, which its services and Money's book day read. It never makes a
   `PrtOrgRollup` between a household and a business.
