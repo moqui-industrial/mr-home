@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The people of a household as HOME's pages show them, and leaving it (plan/design-core-apps.md §4.2, §4.3, §4.5, §4.6); the bodies are
+    People.js, over Mantle's mantle.party.HouseholdServices, whose rules hold. None is remote. A refusal is an error "CODE: message". -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="StartOptions" allow-remote="false" read-only="true">
+        <description>What the caller may give a new person of the household as they start, or who runs the server the first of a new
+            one: [{householdBundleId, memberKindEnumId, text, isOrganizer, appText, permissions}]; none for who may add nobody. canMail: whether
+            this server mails an invitation.</description>
+        <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
+        <out-parameters>
+            <parameter name="optionList" type="List"/>
+            <parameter name="canMail" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').startOptions(context))</script></actions>
+    </service>
+    <service verb="define" noun="InvitationLink" type="interface">
+        <in-parameters><parameter name="baseUrl"><description>The site of the link.</description></parameter></in-parameters>
+        <out-parameters>
+            <parameter name="householdInvitationId"/>
+            <parameter name="mailSent" type="Boolean"/>
+            <parameter name="link" type="Map"><description>{name, invitationUrl, expireDate}, where no mail takes it: to be shown this once.</description></parameter>
+        </out-parameters>
+    </service>
+    <service verb="add" noun="Person" allow-remote="false">
+        <description>Add a person to the household as they will sign in (how): none, with no sign-in for now (add#Member); email, by a link that is
+            mailed; or link, one the caller hands over (invite#Person). With householdMemberId, a sign-in for somebody who is there
+            without one. The bundle says whether they are a member, a child or a guest.</description>
+        <implements service="ironstone.home.PeopleServices.define#InvitationLink"/>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId"/>
+            <parameter name="firstName"/>
+            <parameter name="lastName"/>
+            <parameter name="householdBundleId"/>
+            <parameter name="how" required="true"/>
+            <parameter name="emailAddress"/>
+            <parameter name="message"/>
+            <parameter name="operationKey"/>
+        </in-parameters>
+        <out-parameters><parameter name="householdMemberId"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').addPerson(context))</script></actions>
+    </service>
+    <service verb="renew" noun="Invitation" allow-remote="false">
+        <description>A new link of an invitation in place of the one before: mailed again (resend#Invitation), or with showLink one the caller
+            hands over (reveal#Link).</description>
+        <implements service="ironstone.home.PeopleServices.define#InvitationLink"/>
+        <in-parameters>
+            <parameter name="householdInvitationId" required="true"/>
+            <parameter name="name"><description>Whose it is, as the page shows it.</description></parameter>
+            <parameter name="showLink" type="Boolean" default="false"/>
+        </in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').renewInvitation(context))</script></actions>
+    </service>
+    <service verb="get" noun="Person" allow-remote="false" read-only="true">
+        <description>One person of the household as their page shows them, the caller with no householdMemberId
+            (mantle.party.HouseholdServices.get#Member, which says what of it the caller reads). person has what they are (kind) and what
+            the caller may do; each of appList and permissionList has title, stateText, note and canSwitch; changeList is what an
+            organizer may make of them, each with the lines that say what it changes.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="person" type="Map"/>
+            <parameter name="about" type="Map"/>
+            <parameter name="appList" type="List"/>
+            <parameter name="permissionList" type="List"/>
+            <parameter name="signInHelp" type="Map"/>
+            <parameter name="changeList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').getPerson(context))</script></actions>
+    </service>
+
+    <!-- What an app answers when somebody leaves (Apps.js leaving). HOME's own apps alone are asked, by the list in Apps.js. -->
+    <service verb="define" noun="LeavingPlace" type="interface">
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId" required="true"/>
+            <parameter name="partyId" required="true"/>
+        </in-parameters>
+    </service>
+    <service verb="define" noun="LeavingItems" type="interface">
+        <description>What of the person's own the app keeps that belongs to the household's books or plans.</description>
+        <implements service="ironstone.home.PeopleServices.define#LeavingPlace"/>
+        <out-parameters><parameter name="itemList" type="List"><description>[{itemKey, title, text, choices: [{key, text}]}]</description></parameter></out-parameters>
+    </service>
+    <service verb="define" noun="LeavingAnswers" type="interface">
+        <description>Do with each thing as the person chose, by itemKey, in the transaction in which they leave and before their place
+            ends. Or with no answers as the app does by itself, once an organizer has ended their place.</description>
+        <implements service="ironstone.home.PeopleServices.define#LeavingPlace"/>
+        <in-parameters><parameter name="answers" type="Map"/></in-parameters>
+    </service>
+    <service verb="find" noun="LeavingItems" allow-remote="false" read-only="true">
+        <description>What HOME's apps have of the caller's own that belongs to the household, to be answered before they leave:
+            [{answerKey, appKey, title, text, choices}]. Nobody else reads whether there is any.</description>
+        <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
+        <out-parameters><parameter name="itemList" type="List"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').leavingItems(context))</script></actions>
+    </service>
+    <service verb="leave" noun="Household" allow-remote="false">
+        <description>The caller leaves the household, with an answer by answerKey for each thing of find#LeavingItems
+            (ANSWERS_REQUIRED). The last organizer names another first, and a child's place is an organizer's to end.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="answers" type="Map"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/People.js').leave(context)</script></actions>
+    </service>
+    <service verb="end" noun="Person" allow-remote="false">
+        <description>End another person's place in the household, with a reason they are shown (end#Member). Each app does with what it has of
+            theirs as it does by itself; the caller is not told whether there was any.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId" required="true"/>
+            <parameter name="endReason"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/People.js').end(context)</script></actions>
+    </service>
+    <service verb="find" noun="ServerPeople" allow-remote="false" read-only="true">
+        <description>The names of who may read the household's records because they run the server: its administrators, and who may sign in as
+            another person. For the people of the household.</description>
+        <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
+        <out-parameters><parameter name="nameList" type="List"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').serverPeople(context))</script></actions>
+    </service>
+</services>

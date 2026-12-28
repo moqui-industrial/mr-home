@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Who uses which app (plan/design-core-apps.md §4.7): people by app on a wide screen, one app at a time on a phone and in a terminal. What a
+    person may do is on their page. Turning an app off keeps what is in it. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Apps and access" default-menu-index="3" menu-image="sym_o_apps" menu-image-type="icon">
+    <parameter name="appKey"/>
+
+    <transition name="switchApp" method="post">
+        <service-call name="ironstone.home.AccessServices.store#MemberApp" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, appKey:switchKey, on:(on === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.AccessServices.get#AccessGrid',
+                {householdPartyId:householdPartyId}, ec.l10n.localize('An organizer of the household decides that.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script><![CDATA[
+            const {kindText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            // one that is on for everyone has nothing to switch
+            apps = Array.from(called.out?.appList || []).filter(app => app.switched)
+            app = apps.find(each => each.appKey === appKey) || apps[0] || null
+            const cell = (member, each) => {
+                const state = member.apps[each.appKey]
+                return {householdMemberId: member.householdMemberId, personName: member.name, kindText: kindText(member), appKey: each.appKey, title: each.title, can: !!state, fixed: !!state?.on && !!state?.needed, on: !!state?.on,
+                    note: state?.differs ? ec.l10n.localize('Changed from how they started') : ''}
+            }
+            const members = Array.from(called.out?.memberList || [])
+            people = members.map(member => ({householdMemberId: member.householdMemberId, personName: member.name, kindText: kindText(member), cells: apps.map(each => cell(member, each))}))
+            ofApp = app ? members.map(member => cell(member, app)) : []
+            isTerminal = sri.getRenderMode() === 'tui'
+        ]]></script>
+    </actions>
+    <widgets>
+        <label text="Apps and access" type="h5"/>
+        <label type="p" style="text-caption m-muted" text="What somebody keeps private stays private, whatever is switched here. An app that is off keeps what is in it."/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section name="AccessGrid" condition="!failure &amp;&amp; !isTerminal"><widgets>
+            <container style="gt-sm"><container-box><box-header title="People by app"/><box-body-nopad>
+                <container style="row items-center no-wrap q-pa-sm text-weight-medium">
+                    <container style="col-3"><label type="span" text="Name"/></container>
+                    <section-iterate name="AccessHeads" list="apps" entry="head"><widgets><container style="col text-center"><label type="span" text="${head.title}"/></container></widgets></section-iterate>
+                </container>
+                <section-iterate name="AccessRows" list="people" entry="person"><widgets>
+                    <container style="row items-center no-wrap q-px-sm">
+                        <container style="col-3">
+                            <link url="//Household/People/MemberDetail" text="${person.personName}" link-type="anchor" parameter-map="{householdMemberId:person.householdMemberId}"/>
+                            <label type="p" style="text-caption m-muted q-mb-none" text="${person.kindText}"/>
+                        </container>
+                        <section-iterate name="AccessCells" list="Array.from(person.cells)" entry="cell"><widgets>
+                            <container style="col text-center">
+                                <link url="switchApp" link-type="hidden-form-link" condition="cell.can &amp;&amp; !cell.fixed" text="${cell.on ? 'On##Switch' : 'Off'}" icon="${cell.on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}"
+                                        parameter-map="{householdMemberId:cell.householdMemberId, switchKey:cell.appKey, on:(cell.on ? 'N' : 'Y')}"/>
+                                <label type="span" condition="cell.fixed" text="On##Switch"/>
+                                <label type="span" style="m-muted" condition="!cell.can" text="-"/>
+                            </container>
+                        </widgets></section-iterate>
+                    </container>
+                </widgets></section-iterate>
+            </box-body-nopad></container-box></container>
+        </widgets></section>
+        <section name="AccessByApp" condition="!failure &amp;&amp; app"><widgets>
+            <container style="lt-md">
+                <container style="row q-gutter-sm q-mb-sm">
+                    <section-iterate name="AccessApps" list="apps" entry="each"><widgets>
+                        <link url="." text="${each.title}" link-type="anchor-button" btn-type="${each.appKey === app.appKey ? 'primary' : ''}" style="m-touch" parameter-map="{appKey:each.appKey}"/>
+                    </widgets></section-iterate>
+                </container>
+                <container-box><box-header title="${app.title}"/><box-body-nopad>
+                    <form-list name="AccessOfApp" list="ofApp" skip-form="true" paginate="false">
+                        <field name="personName"><default-field title="Name"><display/></default-field></field>
+                        <field name="kindText"><default-field title="In this household"><display/></default-field></field>
+                        <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                        <field name="on"><default-field title="On##Switch">
+                            <link url="switchApp" link-type="hidden-form-link" condition="can &amp;&amp; !fixed" text="${on ? 'On##Switch' : 'Off'}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch"
+                                    parameter-map="{householdMemberId:householdMemberId, switchKey:appKey, appKey:appKey, on:(on ? 'N' : 'Y')}"/>
+                            <label text="On##Switch" condition="fixed"/>
+                            <label text="Not for a guest" style="m-muted" condition="!can"/>
+                        </default-field></field>
+                        <columns type="mobile"><column><field-ref name="personName"/><field-ref name="kindText"/><field-ref name="note"/></column><column><field-ref name="on"/></column></columns>
+                    </form-list>
+                </box-body-nopad></container-box>
+            </container>
+        </widgets></section>
+    </widgets>
+</screen>

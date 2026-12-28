@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Leave the household (plan/design-core-apps.md §4.6): what that does, and an answer for each thing of the person's own that belongs to the
+    household's books or plans, which nobody else is told of (ironstone.home.PeopleServices.find#LeavingItems). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Leave this household" default-menu-include="false">
+    <transition name="leave" method="post">
+        <actions>
+            <!-- a row of the list for each thing: its key and the choice -->
+            <script><![CDATA[
+                answers = {}
+                for (let i = 0; context.get('answerKey_' + i); i++) answers[context.get('answerKey_' + i)] = context.get('choice_' + i)
+            ]]></script>
+            <service-call name="ironstone.home.PeopleServices.leave#Household" in-map="{householdPartyId:householdPartyId, answers:answers}"/>
+            <if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.resource.expand('You left ${name}', '', {name: householdName}), 'success')</script></if>
+        </actions>
+        <!-- the page's household is theirs no more -->
+        <default-response url="//Household/HouseholdChoice" parameter-map="{householdPartyId:null}"/><error-response url="."/>
+    </transition>
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.PeopleServices.find#LeavingItems',
+                {householdPartyId:householdPartyId}, ec.l10n.localize('This is not available.'))"/>
+        <set field="failure" from="called.failure"/>
+        <set field="items" from="Array.from(called.out?.itemList || [])"/>
+        <set field="isGrownUp" from="experience !== 'child'"/>
+    </actions>
+    <widgets>
+        <label type="h5" text="Leave ${householdName}"/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <label type="p" condition="!isGrownUp" text="An organizer ends a child's place in the household."/>
+        <section name="LeaveHousehold" condition="isGrownUp &amp;&amp; !failure"><widgets>
+            <label type="p" text="Your account, private notes, files, mail and chats stay yours. The household's drive, calendar, contacts, room and pages close for you."/>
+            <label type="p" text="What you shared with the household is shared no more. Your open tasks there need someone else. What you did stays in the history with your name."/>
+            <section name="LeavingAnswers" condition="items.length"><widgets>
+            <form-list name="LeavingItems" list="items" transition="leave" multi="true" paginate="false">
+                <field name="answerKey"><default-field><hidden/></default-field></field>
+                <field name="title"><default-field title="Of yours"><display/></default-field></field>
+                <field name="text"><default-field title=""><display/></default-field></field>
+                <field name="choice"><default-field title="What becomes of it"><drop-down allow-empty="true"><list-options list="choices" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="submitButton"><default-field title="Leave this household"><submit type="danger" confirmation="Leave ${householdName}?"/></default-field></field>
+                <form-list-column><field-ref name="title"/><field-ref name="text"/></form-list-column>
+                <form-list-column><field-ref name="choice"/></form-list-column>
+            </form-list>
+            </widgets></section>
+            <link url="leave" text="Leave this household" link-type="hidden-form" btn-type="danger" style="m-touch" condition="!items.length" confirmation="Leave ${householdName}?"/>
+            <link url="../MemberDetail" text="Stay" link-type="anchor-button" style="m-touch"/>
+        </widgets></section>
+    </widgets>
+</screen>

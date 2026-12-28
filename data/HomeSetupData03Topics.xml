@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where the notices of a household lead (Mantle's topics, mr-mantle data/10-seed/Households.xml): each link names the household, as it is of that
+    one alone. With no person in it, an invitation's notice is of the page of invitations. -->
+<entity-facade-xml type="seed">
+    <moqui.security.user.NotificationTopicLink topic="HouseholdJoined" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
+    <moqui.security.user.NotificationTopicLink topic="HouseholdAccessChanged" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
+    <moqui.security.user.NotificationTopicLink topic="HouseholdInvitation" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Household/${householdMemberId ? 'People/MemberDetail' : 'Invitations'}?householdPartyId=${organizationPartyId}${householdMemberId ? '&amp;householdMemberId=' + householdMemberId : ''}"/>
+</entity-facade-xml>

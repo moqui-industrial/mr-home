@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The household's settings (plan/design-core-apps.md §4.7, §3.8): name, picture, address with its place on the map, time zone, language and units, for who may
+    change them (HOUSEHOLD_SETTINGS_MANAGE) and to read for the others; the things the household shares, for who organizes it; and who runs this
+    server, by name. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Settings" default-menu-index="4" menu-image="sym_o_settings" menu-image-type="icon">
+    <transition name="getCountryStates" method="get" read-only="true">
+        <service-call name="org.moqui.impl.BasicServices.get#GeoRegionsForDropDown" in-map="{geoId:countryGeoId, term:term}"
+                web-send-json-response="resultList"/>
+        <default-response type="none"/>
+    </transition>
+    <transition name="saveHousehold" method="post">
+        <service-call name="mantle.party.HouseholdServices.update#Household" in-map="{organizationPartyId:householdPartyId, householdName:(newName || ''), timeZone:timeZone, locale:(locale || ''),
+                unitSystemEnumId:unitSystemEnumId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveAddress" method="post">
+        <service-call name="mantle.party.HouseholdServices.update#Household" in-map="{organizationPartyId:householdPartyId, address1:address1, unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Address saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="savePicture" method="post">
+        <service-call name="mantle.party.HouseholdServices.store#HouseholdPicture" in-map="{organizationPartyId:householdPartyId, contentFile:contentFile}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Picture saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="removePicture" method="post">
+        <service-call name="mantle.party.HouseholdServices.store#HouseholdPicture" in-map="{organizationPartyId:householdPartyId, remove:true}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- for who sees the household alone, whom get#Household answers -->
+    <transition name="picture" method="get" read-only="true">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('mantle.party.HouseholdServices.get#Household').parameters({organizationPartyId: householdPartyId}).call()
+            const profile = out?.household?.hasPicture ? ec.entity.find('mantle.party.HouseholdProfile').condition('organizationPartyId', householdPartyId).useCache(false).disableAuthz().one() : null
+            if (profile?.pictureLocation) ec.web.sendResourceResponse(profile.pictureLocation, true)
+            else ec.web.sendJsonError(404, ec.l10n.localize('No picture'))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('mantle.party.HouseholdServices.get#Household',
+                {organizationPartyId:householdPartyId}, ec.l10n.localize('The settings of this household are not shown to you.'))"/>
+        <set field="failure" from="called.failure"/>
+        <set field="home" from="called.out?.household || null"/>
+        <set field="canChange" from="!!home?.canChange"/>
+        <set field="things" from="Array.from(called.out?.thingList || []).map(thing =&gt; ({label:thing.label, stateText:ec.l10n.localize(thing.ready ? 'Ready' : 'Missing')}))"/>
+        <set field="missingThings" from="Array.from(called.out?.thingList || []).some(thing =&gt; !thing.ready)"/>
+        <if condition="home"><service-call name="ironstone.home.PeopleServices.find#ServerPeople" in-map="{householdPartyId:householdPartyId}" out-map="server"/></if>
+        <if condition="canChange"><set field="localeList" from="Array.from(ec.l10n.getAvailableLocales()).map(row =&gt; ({locale:row.locale, name:row.name})).sort((a, b) =&gt; a.name.localeCompare(b.name))"/>
+        <set field="zoneList" from="ec.l10n.getAvailableTimeZones()"/></if>
+        <script><![CDATA[
+            const geo = geoId => geoId ? ec.entity.find('moqui.basic.Geo').condition({geoId}).useCache(true).disableAuthz().one()?.geoName || geoId : ''
+            const unit = home?.unitSystemEnumId || 'HusMetric'
+            const address = home?.address
+            values = home ? {newName: home.householdName, timeZone: home.timeZone || '', locale: home.locale, unitSystemEnumId: unit} : {}
+            addressText = address ? [[address.address1, address.unitNumber].filter(Boolean).join(' '), [address.city, geo(address.stateProvinceGeoId), address.postalCode].filter(Boolean).join(' '),
+                geo(address.countryGeoId)].filter(Boolean).join(', ') : ''
+            localeName = home?.locale ? Array.from(ec.l10n.getAvailableLocales()).find(row => row.locale === home.locale)?.name || home.locale : ec.l10n.localize('Not chosen')
+            homeRows = home ? [['Name', home.householdName], ['Time zone', home.timeZone || ec.l10n.localize('Not chosen')], ['Language', localeName],
+                ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
+            pictureUrl = home?.hasPicture ? sri.buildUrl('picture').getUrlWithParams() : null
+            serverNames = Array.from(server?.nameList || []).join(', ')
+        ]]></script>
+    </actions>
+    <widgets>
+        <label text="Settings of ${householdName}" type="h5"/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section name="HomeSettings" condition="home"><widgets><container-row>
+            <row-col lg="6">
+                <container-box><box-header title="The household"/><box-body>
+                    <section name="HomeEdit" condition="canChange"><widgets>
+                        <form-single name="HouseholdValues" transition="saveHousehold" map="values">
+                        <field name="newName"><default-field title="Name"><text-line size="40"/></default-field></field>
+                        <field name="timeZone"><default-field title="Time zone"><drop-down allow-empty="true"><list-options list="zoneList"/></drop-down></default-field></field>
+                        <field name="locale"><default-field title="Language"><drop-down allow-empty="true"><list-options list="localeList" key="${locale}" text="${name}"/></drop-down></default-field></field>
+                        <field name="unitSystemEnumId"><default-field title="Units"><drop-down><entity-options key="${enumId}" text="${description}">
+                            <entity-find entity-name="moqui.basic.Enumeration" cache="true"><econdition field-name="enumTypeId" value="HouseholdUnitSystem"/><order-by field-name="sequenceNum"/></entity-find></entity-options></drop-down></default-field></field>
+                        <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                        <field-layout><field-ref name="newName"/>
+                            <field-ref name="timeZone"/>
+                            <field-row><field-ref name="locale"/><field-ref name="unitSystemEnumId"/></field-row>
+                            <field-ref name="submitButton"/></field-layout>
+                        </form-single>
+                    </widgets><fail-widgets>
+                        <form-list name="HouseholdShown" list="homeRows" skip-form="true" paginate="false">
+                            <field name="label"><default-field title="Setting"><display/></default-field></field>
+                            <field name="value"><default-field title="Value"><display/></default-field></field>
+                        </form-list>
+                    </fail-widgets></section>
+                </box-body></container-box>
+                <container-box condition="canChange || pictureUrl"><box-header title="Picture"/><box-body>
+                    <section name="PictureShown" condition="pictureUrl"><widgets><render-mode>
+                        <text type="qvt"><![CDATA[<img src="${WebUtilities.encodeHtml(pictureUrl)}" alt="${WebUtilities.encodeHtml(householdName)}" style="max-width:100%;max-height:200px;border-radius:8px">]]></text>
+                        <text type="html"><![CDATA[<img src="${WebUtilities.encodeHtml(pictureUrl)}" alt="${WebUtilities.encodeHtml(householdName)}" style="max-width:100%;max-height:200px">]]></text>
+                        <text type="tui"><![CDATA[${JSON.stringify({t: 'text', text: ec.l10n.localize('There is a picture.')})}]]></text>
+                    </render-mode></widgets></section>
+                    <section name="PictureEdit" condition="canChange"><widgets>
+                        <form-single name="HouseholdPicture" transition="savePicture">
+                            <field name="contentFile"><default-field title="Image file"><file accept="image/png,image/jpeg,image/gif,image/webp"/></default-field></field>
+                            <field name="submitButton"><default-field title="Save picture"><submit/></default-field></field>
+                        </form-single>
+                        <link url="removePicture" text="Remove the picture" link-type="hidden-form-link" condition="pictureUrl" confirmation="Remove the picture?"/>
+                    </widgets></section>
+                </box-body></container-box>
+            </row-col>
+            <row-col lg="6">
+                <container-box><box-header title="Address"/>
+                    <box-toolbar>
+                        <dynamic-dialog id="LocalMapDialog" button-text="View map" icon="sym_o_map" title="${householdName}" width="760" condition="addressText"
+                                transition="//Household/LocalMap" parameter-map="{adapterKey:'party', recordKey:JSON.stringify({partyId:householdPartyId}), addressPurpose:'PostalPrimary'}"/>
+                        <container-dialog id="AddressDialog" button-text="Change" icon="sym_o_edit" title="Address of ${householdName}" width="560" condition="canChange">
+                            <form-single name="HouseholdAddress" transition="saveAddress" map="home.address || {}">
+                        <field name="address1"><default-field title="Address"><text-line size="40"/></default-field></field>
+                        <field name="unitNumber"><default-field title="Unit"><text-line size="10"/></default-field></field>
+                        <field name="city"><default-field title="City"><text-line size="25"/></default-field></field>
+                        <field name="countryGeoId"><default-field title="Country">
+                            <drop-down allow-empty="true"><entity-options key="${geoId}" text="${geoName}"><entity-find entity-name="moqui.basic.Geo" cache="true">
+                                <econdition field-name="geoTypeEnumId" value="GEOT_COUNTRY"/><order-by field-name="geoName"/></entity-find></entity-options></drop-down></default-field></field>
+                        <field name="stateProvinceGeoId"><default-field title="State or province">
+                            <drop-down allow-empty="true"><dynamic-options transition="getCountryStates" value-field="geoId" label-field="label" server-search="false">
+                                <depends-on field="countryGeoId"/></dynamic-options></drop-down></default-field></field>
+                        <field name="postalCode"><default-field title="Postal code"><text-line size="10"/></default-field></field>
+                        <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                        <field-layout><field-row><field-ref name="address1"/><field-ref name="unitNumber"/></field-row>
+                            <field-row><field-ref name="city"/><field-ref name="postalCode"/></field-row>
+                            <field-row><field-ref name="countryGeoId"/><field-ref name="stateProvinceGeoId"/></field-row>
+                            <field-ref name="submitButton"/></field-layout>
+                            </form-single>
+                        </container-dialog>
+                    </box-toolbar>
+                    <box-body><label type="p" style="q-mb-none" text="${addressText || ec.l10n.localize('No address yet')}"/></box-body>
+                </container-box>
+                <section name="SharedThings" condition="things.length"><widgets>
+                    <container-box><box-header title="What the household shares"/><box-body-nopad>
+                        <form-list name="SharedThingsList" list="things" skip-form="true" paginate="false">
+                            <field name="label"><default-field title="Shared by all"><display/></default-field></field>
+                            <field name="stateText"><default-field title="State"><display/></default-field></field>
+                        </form-list>
+                        <container style="q-pa-sm"><link url="../SetUp" text="Set up what is missing" icon="sym_o_checklist" link-type="anchor-button" condition="missingThings"/></container>
+                    </box-body-nopad></container-box>
+                </widgets></section>
+                <container-box><box-header title="Who runs this server"/><box-body>
+                    <label type="p" condition="serverNames" text="${serverNames}"/>
+                    <label type="p" text="Running a server means they can read what is on it: the household's records, in the database, in its backups, or by signing in as one of you."/>
+                    <label type="p" text="What is in a vault is the exception: the server has it only sealed."/>
+                    <label type="p" style="q-mb-none" text="In HOME they see no more than their own place in a household lets them."/>
+                </box-body></container-box>
+            </row-col>
+        </container-row></widgets></section>
+    </widgets>
+</screen>

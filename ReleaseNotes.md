@@ -10,9 +10,12 @@ What there is so far:
 - User groups, app grants and starting bundles for an organizer, a member, a child and a guest of a household.
 - One person in several households, with other apps in each; a page belongs to one of them and says which.
 - A child's account is a guarded one: no AI works for it or around it. A guest's account is an outside user's.
-- Household, the first app, with its list of people.
+- Household, the first app: people and what each may use and do, adding a person in steps, invitations, apps by person, the household's
+  settings and address, who runs the server, and leaving.
+- Setting up a household, with a drive, a calendar, contacts, a chat room and pages that its people share.
+- Help for a child who forgot the password, by a code from an organizer; another household of the child can take it over.
 - Invitations to a household, by mail or by a link and QR code that is handed over, also for a child without an email address, and
-  the page where they are accepted. The pages that send them come next.
+  the page where they are accepted.
 
 What is here is recorded in these files:
 

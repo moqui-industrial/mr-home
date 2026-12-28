@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Who is in the household (plan/design-core-apps.md §4.2): its people by name, then its guests with who invited them. For who adds
+    people also the tasks that nobody has since somebody left. Never when or where somebody signed in, nor what they keep to
+    themselves. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="People" default-menu-include="false">
+    <actions>
+        <!-- a refusal is shown as its reason -->
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('mantle.party.HouseholdServices.find#Members',
+                {organizationPartyId:householdPartyId}, ec.l10n.localize('The people of this household are not shown to you.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script><![CDATA[
+            const {kindText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            const holds = Array.from(capabilities || [])
+            isOrganizer = holds.includes('HOUSEHOLD_ACCESS_MANAGE')
+            canAdd = ['HOUSEHOLD_MEMBER_MANAGE', 'HOUSEHOLD_GUEST_INVITE'].some(id => holds.includes(id))
+            const all = Array.from(called.out?.memberList || []).map(member => ({
+                householdMemberId: member.householdMemberId,
+                name: member.name,
+                personName: member.isSelf ? ec.resource.expand('${name} (you)', '', {name: member.name}) : member.name,
+                kindText: kindText(member),
+                signInText: member.hasAccount ? '' : ec.l10n.localize('No sign-in'),
+                invitedText: member.invitedByName ? ec.resource.expand('Invited by ${name}', '', {name: member.invitedByName}) : '',
+                guest: member.memberKindEnumId === 'HmkGuest'
+            }))
+            people = all.filter(member => !member.guest)
+            guests = all.filter(member => member.guest)
+            tasks = []
+            unmade = []
+            if (holds.includes('HOUSEHOLD_MEMBER_MANAGE')) tasks = Array.from(ec.service.sync().name('mantle.party.HouseholdServices.find#UnassignedTasks')
+                .parameters({organizationPartyId: householdPartyId}).call()?.taskList || [])
+            if (isOrganizer) unmade = Array.from(ec.service.sync().name('mantle.party.HouseholdServices.get#Household')
+                .parameters({organizationPartyId: householdPartyId}).call()?.thingList || []).filter(thing => !thing.ready)
+        ]]></script>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col">
+                <label text="${householdName}" type="h5"/>
+                <label type="p" style="text-caption m-muted q-mb-none" condition="people.length === 1 &amp;&amp; !guests.length" text="It is just you so far."/>
+            </container>
+            <container style="col-auto">
+                <link url="../AddPerson" text="Add a person" icon="sym_o_person_add" btn-type="primary" link-type="anchor-button" condition="canAdd"/>
+            </container>
+        </container>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section name="SetUpWaits" condition="unmade.length"><widgets>
+            <container-box type="warning"><box-header title="Set-up"/><box-body>
+                <label type="p" text="The household is not all set up yet."/>
+                <link url="//Household/SetUp" text="Go on with it" icon="sym_o_checklist" link-type="anchor-button"/>
+            </box-body></container-box>
+        </widgets></section>
+        <container-box><box-header title="People"/><box-body-nopad>
+            <form-list name="PeopleList" list="people" skip-form="true" paginate="false">
+                <field name="personName"><default-field title="Name">
+                    <render-mode><text type="qvt"><![CDATA[<m-avatar name="${WebUtilities.encodeHtml(name)}" size="28px" class="q-mr-sm"></m-avatar>]]></text></render-mode>
+                    <link url="../MemberDetail" text="${personName}" link-type="anchor" style="m-touch" parameter-map="{householdMemberId:householdMemberId}"/>
+                </default-field></field>
+                <field name="kindText"><default-field title="In this household"><display/></default-field></field>
+                <field name="signInText"><default-field title="Sign-in"><display/></default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="personName"/></column>
+                    <column><field-ref name="kindText"/><field-ref name="signInText"/></column>
+                </columns>
+            </form-list>
+        </box-body-nopad></container-box>
+        <section name="Guests" condition="guests.length"><widgets>
+            <container-box><box-header title="Guests"/><box-body-nopad>
+                <form-list name="GuestList" list="guests" skip-form="true" paginate="false">
+                    <field name="personName"><default-field title="Name">
+                        <render-mode><text type="qvt"><![CDATA[<m-avatar name="${WebUtilities.encodeHtml(name)}" size="28px" class="q-mr-sm"></m-avatar>]]></text></render-mode>
+                        <link url="../MemberDetail" text="${personName}" link-type="anchor" style="m-touch" parameter-map="{householdMemberId:householdMemberId}"/>
+                    </default-field></field>
+                    <field name="invitedText"><default-field title="By"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="personName"/></column><column><field-ref name="invitedText"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+        <section name="NeedsSomeone" condition="tasks.length"><widgets>
+            <container-box><box-header title="Needs someone"/><box-body-nopad>
+                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="Tasks of somebody who is here no more."/>
+                <form-list name="NeedsSomeoneList" list="tasks" skip-form="true" paginate="false">
+                    <field name="workEffortName"><default-field title="Task"><display/></default-field></field>
+                    <field name="formerName"><default-field title="Was for"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="workEffortName"/></column><column><field-ref name="formerName"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

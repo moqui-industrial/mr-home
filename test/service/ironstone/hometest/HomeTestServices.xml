@@ -6,4 +6,14 @@
         <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
         <actions><service-call name="create#moqui.basic.EnumerationType" in-map="{description:'Set up ' + householdPartyId}"/></actions>
     </service>
+    <service verb="find" noun="LeavingItems" allow-remote="false" read-only="true">
+        <description>What an app has of who leaves (Apps.js leaving): one account, to be kept or handed over.</description>
+        <implements service="ironstone.home.PeopleServices.define#LeavingItems"/>
+        <actions><set field="itemList" from="[{itemKey:'purse', title:'Purse', text:'An account of yours', choices:[{key:'keep', text:'Keep it'}, {key:'hand', text:'Hand it over'}]}]"/></actions>
+    </service>
+    <service verb="settle" noun="LeavingItems" allow-remote="false">
+        <description>Keeps a row that says whose, and what was chosen or that nobody was asked.</description>
+        <implements service="ironstone.home.PeopleServices.define#LeavingAnswers"/>
+        <actions><service-call name="create#moqui.basic.EnumerationType" in-map="{description:'Settled ' + partyId + ' ' + (answers ? answers.purse : 'by itself')}"/></actions>
+    </service>
 </services>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Parts of HOME's Household pages, by section-include: InvitationLinks, the links just made, shown this once (Shown.js: the page's actions
+    set linksShown from takeLinks()). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <widgets>
+        <section-iterate name="InvitationLinks" list="linksShown" entry="shown"><widgets>
+            <container-box type="warning"><box-header title="The link for ${shown.name}"/><box-body>
+                <label type="p" text="Hand this link or its picture to ${shown.name} yourself. It works once, until ${shown.endsText}, and is shown only now."/>
+                <section name="InvitationLinkText" ai-opt-out="true"><widgets><render-mode>
+                    <text type="qvt"><![CDATA[<q-input readonly outlined dense model-value="${WebUtilities.encodeHtml(shown.invitationUrl)}" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('Invitation link'))}"><template v-slot:append><q-btn flat round dense icon="sym_o_content_copy" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('Copy the link'))}" @click="$event.currentTarget.ownerDocument.defaultView.navigator.clipboard.writeText('${WebUtilities.encodeHtmlJsSafe(shown.invitationUrl)}').then(() => $q.notify({message: $t('Copied'), type: 'positive', timeout: 1200}))"></q-btn></template></q-input>${shown.qrSvg ? '<div class="bg-white q-pa-xs q-mt-sm" style="display:inline-block">' + shown.qrSvg + '</div>' : ''}]]></text>
+                    <text type="html"><![CDATA[<p>${WebUtilities.encodeHtml(shown.invitationUrl)}</p>${shown.qrSvg || ''}]]></text>
+                    <text type="tui">${JSON.stringify({t: 'text', text: shown.invitationUrl})}</text>
+                </render-mode></widgets></section>
+            </box-body></container-box>
+        </widgets></section-iterate>
+    </widgets>
+</screen>

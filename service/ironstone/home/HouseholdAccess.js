@@ -9,7 +9,7 @@
 // membership that HOME did not write (byHousehold, of Mantle's UserGroupMember) is neither ended nor doubled, and one that is given while
 // HOME's is open takes its place (makeRoom). HOME's own, ended or changed by anybody else, is put back as the records say.
 // CC0 plus patent grant.
-const {APPS, GUESTS, CHILDREN, STAFF_GROUPS, GROUPS, appOf, titleOf} = ec.resource.script(
+const {APPS, GUESTS, CHILDREN, STAFF_GROUPS, GROUPS, appOf, titleOf, neededBy} = ec.resource.script(
     "component://mr-home/service/ironstone/home/Apps.js"
 )
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
@@ -212,6 +212,10 @@ function storeApp(p) {
     const app = appOf(text(p.appKey))
     if (!app) denied("APP_UNAVAILABLE", "That app is not for a person of this kind")
     if (app.everyone && !truthy(p.on)) denied("APP_FOR_EVERYONE", app.title + " is on for everyone")
+    if (app.organizing && !truthy(p.on)) {
+        const {member} = call(HOUSEHOLDS + "get#Member", {organizationPartyId: p.householdPartyId, householdMemberId: p.householdMemberId})
+        if (neededBy(member, app)) denied("APP_NEEDED", "Who organizes the household needs this app")
+    }
     call(HOUSEHOLDS + "store#MemberApps", {...inHousehold(p), appList: [{appKey: app.key, on: truthy(p.on)}]})
 }
 // store#MemberCapability: Mantle's store#MemberPermissions for one (Household.js storePermissions)
@@ -236,6 +240,7 @@ function accessGrid(p) {
         })
         const apps = byKey(appList, "appKey")
         const capabilities = member.hasAccount ? byKey(permissionList, "userPermissionId") : {}
+        for (const app of APPS) if (apps[app.key]) apps[app.key].needed = neededBy(member, app)
         const differCount = [apps, capabilities].flatMap(map => Object.values(map)).filter(state => state.differs).length
         return {...member, bundleName: one("mantle.party.HouseholdBundle", {householdBundleId: member.householdBundleId})?.description, apps, capabilities, differCount}
     })

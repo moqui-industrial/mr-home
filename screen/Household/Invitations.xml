@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The household's invitations (plan/design-core-apps.md §4.3): those that wait or ran out, with a new link by mail or to hand over and their end;
+    the ones that are over with "Show all"; and for who keeps a child's sign-in, the household that invited that child, to agree or not. A link just
+    made is shown once (template/Shown.js). The list never has one. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Invitations" default-menu-index="2" menu-image="sym_o_forward_to_inbox" menu-image-type="icon">
+    <parameter name="showAll"/>
+
+    <transition name="renew" method="post">
+        <actions>
+            <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
+            <service-call name="ironstone.home.PeopleServices.renew#Invitation" out-map="renewed"
+                    in-map="{householdInvitationId:householdInvitationId, name:personName, showLink:(showLink === 'Y'), baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script>
+                ec.resource.script('component://mr-home/template/Shown.js').keepLink(renewed.householdInvitationId, renewed.link)
+                if (renewed.mailSent) ec.message.addMessage(ec.l10n.localize('The mail goes out again. The link before works no more.'), 'success')
+            </script></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endInvitation" method="post">
+        <service-call name="mantle.party.HouseholdInvitationServices.revoke#Invitation" in-map="{householdInvitationId:householdInvitationId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The invitation has ended. Its link works no more.</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="answer" method="post">
+        <service-call name="mantle.party.HouseholdInvitationServices.confirm#Invitation" in-map="{organizationPartyId:householdPartyId, householdInvitationId:householdInvitationId, agree:(agree === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+
+    <actions>
+        <set field="linksShown" from="ec.resource.script('component://mr-home/template/Shown.js').takeLinks()"/>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('mantle.party.HouseholdInvitationServices.find#Invitations',
+                {organizationPartyId:householdPartyId, includeEnded:(showAll === 'Y')}, ec.l10n.localize('The invitations are not shown to you.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script><![CDATA[
+            const {at} = ec.resource.script('component://mr-home/template/Shown.js')
+            const kinds = Object.fromEntries(ec.entity.find('mantle.party.HouseholdBundle').useCache(true).disableAuthz().list().map(row => [row.householdBundleId, ec.l10n.localize(row.description)]))
+            const states = {waiting: 'Waiting', expired: 'Ran out', confirming: 'Waits for their other household', accepted: 'Accepted', ended: 'Ended'}
+            const holds = Array.from(capabilities || [])
+            canInvite = ['HOUSEHOLD_MEMBER_MANAGE', 'HOUSEHOLD_GUEST_INVITE'].some(id => holds.includes(id))
+            invitations = Array.from(called.out?.invitationList || []).map(row => ({
+                householdInvitationId: row.householdInvitationId,
+                personName: row.name,
+                kindText: kinds[row.householdBundleId] || '',
+                stateText: ec.l10n.localize(row.state === 'waiting' && !row.works ? 'Needs a new link' : states[row.state]),
+                byText: row.inviterName,
+                addressText: row.mailSent ? row.emailAddress : ec.l10n.localize('Link handed over'),
+                untilText: ['waiting', 'confirming'].includes(row.state) ? at(row.expireDate) : row.state === 'accepted' ? at(row.acceptedDate) : '',
+                canMail: !!row.emailAddress && ['waiting', 'expired'].includes(row.state),
+                canSendAgain: !row.emailAddress && row.state === 'expired',
+                canShow: row.state === 'waiting',
+                canEnd: ['waiting', 'expired', 'confirming'].includes(row.state)
+            }))
+            questions = Array.from(called.out?.confirmationList || []).map(row => ({...row, untilText: at(row.expireDate)}))
+        ]]></script>
+    </actions>
+    <widgets>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col">
+                <label text="Invitations" type="h5"/>
+                <label type="p" style="text-caption m-muted q-mb-none" text="A link works once. A new one takes the place of the one before."/>
+            </container>
+            <container style="col-auto">
+                <link url="//Household/People/AddPerson" text="Invite somebody" icon="sym_o_person_add" btn-type="primary" link-type="anchor-button" condition="canInvite"/>
+            </container>
+        </container>
+        <section-include name="InvitationLinks" location="component://mr-home/template/HouseholdParts.xml"/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section-iterate name="Questions" list="questions" entry="question"><widgets>
+            <container-box type="warning"><box-header title="${question.name} is invited elsewhere"/><box-body>
+                <label type="p" text="${question.inviterName} invites ${question.name} to ${question.householdName}. This household helps ${question.name} sign in, so it is asked first. Nothing changes here."/>
+                <label type="p" style="m-muted" text="Answer until ${question.untilText}."/>
+                <link url="answer" text="Agree" link-type="hidden-form" btn-type="primary" style="m-touch" parameter-map="{householdInvitationId:question.householdInvitationId, agree:'Y'}"/>
+                <link url="answer" text="Do not agree" link-type="hidden-form" style="m-touch" parameter-map="{householdInvitationId:question.householdInvitationId, agree:'N'}"/>
+            </box-body></container-box>
+        </widgets></section-iterate>
+        <container-box><box-header title="${showAll === 'Y' ? 'All invitations' : 'Waiting'}"/><box-body-nopad>
+            <form-list name="HouseholdInvitations" list="invitations" skip-form="true" paginate="false">
+                <field name="personName"><default-field title="Name"><display/></default-field></field>
+                <field name="kindText"><default-field title="As"><display/></default-field></field>
+                <field name="stateText"><default-field title="State"><display/></default-field></field>
+                <field name="untilText"><default-field title="Date"><display/></default-field></field>
+                <field name="addressText"><default-field title="Sent"><display/></default-field></field>
+                <field name="byText"><default-field title="By"><display/></default-field></field>
+                <field name="actions"><default-field title="">
+                    <link url="renew" text="Mail it again" link-type="hidden-form-link" recent-auth="true" style="m-touch" condition="canMail"
+                            parameter-map="{householdInvitationId:householdInvitationId, personName:personName, showAll:showAll}"/>
+                    <link url="renew" text="Make a new link" link-type="hidden-form-link" recent-auth="true" style="m-touch" condition="canSendAgain"
+                            parameter-map="{householdInvitationId:householdInvitationId, personName:personName, showAll:showAll}"/>
+                    <link url="renew" text="Show a link" link-type="hidden-form-link" recent-auth="true" style="m-touch" condition="canShow"
+                            confirmation="Make a new link for ${personName}? The one before works no more."
+                            parameter-map="{householdInvitationId:householdInvitationId, personName:personName, showLink:'Y', showAll:showAll}"/>
+                    <link url="endInvitation" text="End" link-type="hidden-form-link" btn-type="danger" style="m-touch" condition="canEnd"
+                            confirmation="End the invitation of ${personName}?" parameter-map="{householdInvitationId:householdInvitationId, showAll:showAll}"/>
+                </default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="personName"/><field-ref name="kindText"/><field-ref name="actions"/></column>
+                    <column><field-ref name="stateText"/><field-ref name="untilText"/></column>
+                </columns>
+            </form-list>
+            <label type="p" style="m-muted q-pa-md q-mb-none" condition="!invitations.length &amp;&amp; !failure" text="No invitation waits."/>
+        </box-body-nopad></container-box>
+        <link url="." text="${showAll === 'Y' ? 'Show those that wait' : 'Show all'}" link-type="anchor-button" parameter-map="{showAll:(showAll === 'Y' ? '' : 'Y')}"/>
+    </widgets>
+</screen>

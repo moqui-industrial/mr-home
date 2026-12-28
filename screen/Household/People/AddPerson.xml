@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add a person to the household in steps (plan/design-core-apps.md §4.3): who they are and what they will be, how they will sign in, and one
+    summary before anything is made. The steps are in AddPerson/, the answers in the session (template/AddPersonDraft.js). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Add a person" default-menu-include="false">
+    <subscreens default-item="Who"/>
+    <!-- also for a step that the browser loads by itself -->
+    <always-actions>
+        <service-call name="ironstone.home.PeopleServices.get#StartOptions" in-map="{householdPartyId:householdPartyId}" out-map="start"/>
+        <script><![CDATA[
+            options = Array.from(start?.optionList || [])
+            draft = ec.resource.script('component://mr-home/template/AddPersonDraft.js').read(householdPartyId)
+            chosen = options.find(option => option.householdBundleId === draft.householdBundleId) || null
+            canMail = !!start?.canMail
+        ]]></script>
+    </always-actions>
+    <widgets>
+        <label type="h5" text="Add a person to ${householdName}"/>
+        <section name="MayAdd" condition="options.length"><widgets>
+            <subscreens-panel id="AddPersonWizard" type="wizard" finish-text="Add them"/>
+        </widgets><fail-widgets>
+            <label type="p" text="An organizer of the household adds people, or gives you leave to."/>
+            <link url="../List" text="People" icon="sym_o_group" link-type="anchor-button"/>
+        </fail-widgets></section>
+    </widgets>
+</screen>

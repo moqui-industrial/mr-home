@@ -1,8 +1,8 @@
 # IronStone HOME - Home Organization-Mechanization Ensuite
 
-> **In design, and not ready for production (before 0.1.0).** HOME is a design so far: this repository has the plan
-> and no screens to run yet. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it will
-> build on, are in early development: their data model and stored data change without migrations, and a security
+> **Being built, and not ready for production (before 0.1.0).** HOME has its first app, Household; the others are a
+> design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
+> builds on, are in early development: their data model and stored data change without migrations, and a security
 > review is under way with its findings recorded openly in the mr-moqui repository. Run them only on development
 > machines, with no real data or credentials, and not exposed to the internet. The full notice is at the top of the
 > [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
@@ -66,21 +66,28 @@ decisions and the questions still open:
 - [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
-Of the apps, Household is there with its first page, the list of people. What the others stand on is built: households with
-members, children and guests, what each may use and do in one, the household a page is of, and an invitation with the page where it is accepted. No household is made from a page
-yet. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
+Of the apps, Household is there: its people, what each may use and do, invitations, settings, and help for a child to sign in. Shared
+outside, Child Assist and the pages of a guest's sharing come later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
 
 ## What is here
 
 - `MoquiConf.xml`: the mounted apps, and the settings HOME changes
 - `data/`: the user groups, the grants of the apps' roots, and what a new organizer, member, child or guest starts with
 - `entity/HouseholdAccess.eecas.xml`: the rules that keep the user groups in step with the records
-- `service/ironstone/home/`: `ContextServices` (the household of a page), `AccessServices` (who may use and do what), and `Apps.js`, the
-  list of apps
-- `screen/`: the app roots; `screen/Shared/HouseholdRoot.js` is what each does first
+- `service/ironstone/home/`: `ContextServices` (the household of a page), `AccessServices` (who may use and do what), `PeopleServices`
+  (adding, inviting and leaving), `SetUpServices` (making a household), and `Apps.js`, the list of apps, with the services by which an app sets
+  itself up and says what somebody who leaves has in it
+- `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first
 - `test/`: the specs and their budget. Run one with `./moq test mr-home --spec HouseholdAccess`, a browser's with
-  `./moq test-client mr-home --serve --spec HouseholdPage`
+  `./moq test-client mr-home --serve --spec HouseholdPage`. `test/acceptance/` has the scenarios of the design:
+  `./moq accept mr-home --spec ChildAccountWalk`
 - [docs/security/Attack-Surface-Apps-HOME.md](docs/security/Attack-Surface-Apps-HOME.md): what opens the apps, and what checks a request
+
+## Set up a household
+
+Sign in as who runs the server and open `/qapps/Household/SetUp`. Name the household and invite its first organizer, by mail or by a link to
+hand over, or be that person with the same account. The organizer finds the household's apps in the launcher, and goes on under
+Household: what the household shares, its address, its people, and who looks after the money.
 
 The records of a household and their services are mr-mantle's (`mantle.party.HouseholdServices`).
 

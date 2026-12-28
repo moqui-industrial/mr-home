@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Set up a household (plan/design-core-apps.md §4.7), in two parts. Who runs the server names it, says where it is, and is its first
+    organizer or invites them (ironstone.home.SetUpServices.create#Household); until somebody is in they may invite again. Then its organizers see what
+    is there, have made what is missing, and go on with the people, the apps and who looks after the money. The page needs no household
+    (Household.xml, withoutHousehold) and has a grant of its own for ADMIN: a form of the first part names its household in
+    toHouseholdPartyId, and has another of the person's in householdPartyId where they are in several and chose none. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Set up a household" default-menu-include="false">
+    <transition name="getCountryStates" method="get" read-only="true">
+        <service-call name="org.moqui.impl.BasicServices.get#GeoRegionsForDropDown" in-map="{geoId:countryGeoId, term:term}"
+                web-send-json-response="resultList"/>
+        <default-response type="none"/>
+    </transition>
+    <transition name="create" method="post">
+        <actions>
+            <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
+            <service-call name="ironstone.home.SetUpServices.create#Household" out-map="made" in-map="{householdName:newName, organizer:organizer, firstName:firstName, lastName:lastName, how:how,
+                    emailAddress:emailAddress, timeZone:timeZone, locale:locale, unitSystemEnumId:unitSystemEnumId, address1:address1, unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId, baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                for (const failure of Array.from(made.failures || [])) made.organizationPartyId ? ec.message.addMessage(failure, 'warning') : ec.message.addError(failure)
+                if (made.organizationPartyId) ec.message.addMessage(ec.resource.expand('${name} is made', '', {name: newName}), 'success')
+                ec.resource.script('component://mr-home/template/Shown.js').keepLink(made.link?.householdInvitationId || made.organizationPartyId, made.link)
+                mine = made.organizationPartyId && organizer !== 'other' ? made.organizationPartyId : householdPartyId
+            ]]></script></if>
+        </actions>
+        <default-response url="."><parameter name="householdPartyId" from="mine"/></default-response><error-response url="."/>
+    </transition>
+    <transition name="invite" method="post">
+        <actions>
+            <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
+            <service-call name="ironstone.home.SetUpServices.invite#FirstOrganizer" out-map="invited" in-map="{toHouseholdPartyId:toHouseholdPartyId, firstName:firstName, lastName:lastName,
+                    how:how, emailAddress:emailAddress, baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script>ec.resource.script('component://mr-home/template/Shown.js').keepLink(invited.householdInvitationId, invited.link)</script></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="newLink" method="post">
+        <actions>
+            <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
+            <service-call name="ironstone.home.PeopleServices.renew#Invitation" out-map="renewed" in-map="{householdInvitationId:householdInvitationId, name:personName, showLink:(showLink === 'Y'), baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script>ec.resource.script('component://mr-home/template/Shown.js').keepLink(renewed.householdInvitationId, renewed.link)</script></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endInvitation" method="post">
+        <service-call name="mantle.party.HouseholdInvitationServices.revoke#Invitation" in-map="{householdInvitationId:householdInvitationId}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- what is there stays: this can be asked again -->
+    <transition name="makeMissing" method="post">
+        <service-call name="mantle.party.HouseholdServices.make#SharedThings" out-map="made" in-map="{organizationPartyId:householdPartyId}"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            const failed = Array.from(made.thingList || []).filter(thing => !thing.ready).map(thing => thing.label)
+            if (failed.length) ec.message.addMessage(ec.resource.expand('Not made: ${list}. Try it again.', '', {list: failed.join(', ')}), 'warning')
+            else ec.message.addMessage(ec.l10n.localize('All of it is there'), 'success')
+        ]]></script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="nameMoney" method="post">
+        <service-call name="ironstone.home.AccessServices.store#MemberCapability" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, userPermissionId:'PERSONAL_FINANCE_MANAGE', on:true}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+
+    <actions>
+        <set field="linksShown" from="ec.resource.script('component://mr-home/template/Shown.js').takeLinks()"/>
+        <service-call name="ironstone.home.SetUpServices.get#SetUp" in-map="{householdPartyId:householdPartyId}" out-map="setUp"/>
+        <if condition="setUp.canCreate"><set field="localeList" from="Array.from(ec.l10n.getAvailableLocales()).map(row =&gt; ({locale:row.locale, name:row.name})).sort((a, b) =&gt; a.name.localeCompare(b.name))"/>
+        <set field="zoneList" from="ec.l10n.getAvailableTimeZones()"/></if>
+        <script><![CDATA[
+            const {at} = ec.resource.script('component://mr-home/template/Shown.js')
+            canCreate = !!setUp.canCreate
+            isOrganizer = !!setUp.isOrganizer
+            canMail = canCreate && ec.resource.script('component://mr-mantle/service/mantle/party/InvitationTokens.js').canSendMail('MANTLE_HOME_INVITATION')
+            howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over. It works for a week.')}].concat(canMail ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
+            // a form of a person in several households with none chosen names one of theirs, as every write of the page does
+            anyHousehold = householdPartyId || households[0]?.householdPartyId || ''
+            waiting = Array.from(setUp.waitingList || []).map(home => {
+                const row = home.invitation
+                return {...home, householdInvitationId: row?.householdInvitationId, personName: row?.name || '', isOpen: row?.state === 'waiting', stateText: !row ? ec.l10n.localize('Nobody is invited yet')
+                    : ec.resource.expand(row.state === 'waiting' ? '${name} is invited, until ${date}' : 'The invitation of ${name} ran out', '', {name: row.name, date: at(row.expireDate)})}
+            })
+            things = Array.from(setUp.thingList || []).map(thing => ({label: thing.label, stateText: ec.l10n.localize(thing.ready ? 'Ready' : 'Missing')}))
+            missingThings = Array.from(setUp.thingList || []).some(thing => !thing.ready)
+            adults = Array.from(setUp.adultList || [])
+            moneyText = Array.from(setUp.moneyNames || []).join(', ')
+            values = {timeZone: ec.user.userAccount?.timeZone || '', unitSystemEnumId: 'HusMetric', organizer: 'self', how: 'link', householdPartyId: anyHousehold}
+        ]]></script>
+    </actions>
+    <widgets>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+        <section-include name="InvitationLinks" location="component://mr-home/template/HouseholdParts.xml"/>
+        <section name="MineSetUp" condition="isOrganizer"><widgets>
+            <label type="h5" text="Set up ${householdName}"/>
+            <container-row>
+                <row-col lg="6">
+                    <container-box><box-header title="1. What the household shares"/><box-body-nopad>
+                        <form-list name="SetUpThings" list="things" skip-form="true" paginate="false">
+                            <field name="label"><default-field title="Shared by all"><display/></default-field></field>
+                            <field name="stateText"><default-field title="State"><display/></default-field></field>
+                        </form-list>
+                        <container style="q-pa-sm"><link url="makeMissing" text="Make what is missing" link-type="hidden-form" btn-type="primary" style="m-touch" condition="missingThings"/></container>
+                    </box-body-nopad></container-box>
+                    <container-box><box-header title="2. Address, time zone and units"/><box-body>
+                        <label type="p" text="${setUp.address ? 'The address is there.' : 'There is no address yet.'}"/>
+                        <link url="../Settings" text="Settings" icon="sym_o_settings" link-type="anchor-button"/>
+                    </box-body></container-box>
+                </row-col>
+                <row-col lg="6">
+                    <container-box><box-header title="3. The people and their apps"/><box-body>
+                        <label type="p" text="${setUp.peopleCount === 1 ? 'It is just you so far.' : 'People here: ' + setUp.peopleCount}"/>
+                        <link url="../People/AddPerson" text="Add a person" icon="sym_o_person_add" link-type="anchor-button"/>
+                        <link url="../Access" text="Apps and access" icon="sym_o_apps" link-type="anchor-button"/>
+                    </box-body></container-box>
+                    <container-box><box-header title="4. Who looks after the money"/><box-body>
+                        <label type="p" condition="moneyText" text="${moneyText}. Only they can give that to somebody else."/>
+                        <section name="NameMoney" condition="!moneyText"><widgets>
+                            <label type="p" text="They see and keep the household's accounts, once there is an app for them. After this only they can give it on."/>
+                            <form-single name="MoneyManager" transition="nameMoney" recent-auth="true">
+                                <field name="householdMemberId" from="adults.length === 1 ? adults[0].householdMemberId : ''"><default-field title="Who"><drop-down><list-options list="adults" key="${householdMemberId}" text="${name}"/></drop-down></default-field></field>
+                                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                            </form-single>
+                        </widgets></section>
+                    </box-body></container-box>
+                </row-col>
+            </container-row>
+            <label type="p" style="m-muted" condition="canCreate" text="You also run this server. Use another account for that: this one is signed in at home all day."/>
+        </widgets></section>
+
+        <section name="WaitingHouseholds" condition="waiting.length"><widgets>
+            <section-iterate name="WaitingHousehold" list="waiting" entry="home"><widgets>
+                <container-box><box-header title="${home.name}"/><box-body>
+                    <label type="p" text="${home.stateText}. The household is theirs to set up once they are in."/>
+                    <link url="newLink" text="Show a link" link-type="hidden-form" recent-auth="true" style="m-touch" condition="home.isOpen" confirmation="Make a new link for ${home.personName}? The one before works no more."
+                            parameter-map="{householdInvitationId:home.householdInvitationId, personName:home.personName, showLink:'Y', householdPartyId:anyHousehold}"/>
+                    <link url="newLink" text="Invite them again" link-type="hidden-form" recent-auth="true" style="m-touch" condition="home.householdInvitationId &amp;&amp; !home.isOpen"
+                            parameter-map="{householdInvitationId:home.householdInvitationId, personName:home.personName, householdPartyId:anyHousehold}"/>
+                    <link url="endInvitation" text="End the invitation" link-type="hidden-form-link" btn-type="danger" style="m-touch" condition="home.householdInvitationId" confirmation="End the invitation of ${home.personName}?"
+                            parameter-map="{householdInvitationId:home.householdInvitationId, householdPartyId:anyHousehold}"/>
+                    <section name="InviteFirst" condition="!home.householdInvitationId"><widgets>
+                        <form-single name="FirstOrganizer_${home.toHouseholdPartyId}" transition="invite" map="{how:'link', householdPartyId:anyHousehold, toHouseholdPartyId:home.toHouseholdPartyId}" recent-auth="true">
+                        <field name="householdPartyId"><default-field><hidden/></default-field></field>
+                        <field name="toHouseholdPartyId"><default-field><hidden/></default-field></field>
+                        <field name="firstName"><default-field title="First name"><text-line size="25"/></default-field></field>
+                        <field name="lastName"><default-field title="Last name"><text-line size="25"/></default-field></field>
+                        <field name="how"><default-field title="How do they get the link?"><radio><list-options list="howOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                        <field name="emailAddress"><conditional-field condition="canMail" title="Email address, for the mail"><text-line size="40" input-type="email"/></conditional-field><default-field><ignored/></default-field></field>
+                        <field name="submitButton"><default-field title="Invite them"><submit/></default-field></field>
+                        <field-layout><field-row><field-ref name="firstName"/><field-ref name="lastName"/></field-row>
+                            <field-ref name="how"/><field-ref name="emailAddress"/>
+                            <field-ref name="submitButton"/></field-layout>
+                        </form-single>
+                    </widgets></section>
+                </box-body></container-box>
+            </widgets></section-iterate>
+        </widgets></section>
+
+        <section name="NewHousehold" condition="canCreate"><widgets>
+            <label type="h5" text="Set up a household"/>
+            <label type="p" style="text-caption m-muted" text="You run this server, so you make the household. After that it is its organizers' own: you have a say in it only as one of its people."/>
+            <container-box><box-header title="A new household"/><box-body>
+                <form-single name="NewHousehold" transition="create" map="values" recent-auth="true">
+                        <field name="householdPartyId"><default-field><hidden/></default-field></field>
+                        <field name="newName"><default-field title="1. The name of the household"><text-line size="40"/></default-field></field>
+                        <field name="organizer"><default-field title="2. Who organizes it first?"><radio><option key="self" text="I do, with this account"/><option key="other" text="Somebody else"/></radio></default-field></field>
+                        <field name="firstName"><default-field title="First name"><text-line size="25"/></default-field></field>
+                        <field name="lastName"><default-field title="Last name"><text-line size="25"/></default-field></field>
+                        <field name="how"><default-field title="How do they get the link?"><radio><list-options list="howOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                        <field name="emailAddress"><conditional-field condition="canMail" title="Email address, for the mail"><text-line size="40" input-type="email"/></conditional-field><default-field><ignored/></default-field></field>
+                        <field name="timeZone"><default-field title="Time zone"><drop-down allow-empty="true"><list-options list="zoneList"/></drop-down></default-field></field>
+                        <field name="locale"><default-field title="Language"><drop-down allow-empty="true"><list-options list="localeList" key="${locale}" text="${name}"/></drop-down></default-field></field>
+                        <field name="unitSystemEnumId"><default-field title="Units"><drop-down><entity-options key="${enumId}" text="${description}">
+                            <entity-find entity-name="moqui.basic.Enumeration" cache="true"><econdition field-name="enumTypeId" value="HouseholdUnitSystem"/><order-by field-name="sequenceNum"/></entity-find></entity-options></drop-down></default-field></field>
+                        <field name="address1"><default-field title="Address"><text-line size="40"/></default-field></field>
+                        <field name="unitNumber"><default-field title="Unit"><text-line size="10"/></default-field></field>
+                        <field name="city"><default-field title="City"><text-line size="25"/></default-field></field>
+                        <field name="countryGeoId"><default-field title="Country">
+                            <drop-down allow-empty="true"><entity-options key="${geoId}" text="${geoName}"><entity-find entity-name="moqui.basic.Geo" cache="true">
+                                <econdition field-name="geoTypeEnumId" value="GEOT_COUNTRY"/><order-by field-name="geoName"/></entity-find></entity-options></drop-down></default-field></field>
+                        <field name="stateProvinceGeoId"><default-field title="State or province">
+                            <drop-down allow-empty="true"><dynamic-options transition="getCountryStates" value-field="geoId" label-field="label" server-search="false">
+                                <depends-on field="countryGeoId"/></dynamic-options></drop-down></default-field></field>
+                        <field name="postalCode"><default-field title="Postal code"><text-line size="10"/></default-field></field>
+                        <field name="submitButton"><default-field title="Make the household"><submit/></default-field></field>
+                        <field-layout><field-ref name="newName"/><field-ref name="organizer"/>
+                            <field-group title="If somebody else does"><field-row><field-ref name="firstName"/><field-ref name="lastName"/></field-row>
+                            <field-ref name="how"/><field-ref name="emailAddress"/></field-group>
+                            <field-group title="3. Where it is"><field-ref name="timeZone"/>
+                            <field-row><field-ref name="locale"/><field-ref name="unitSystemEnumId"/></field-row>
+                            <field-row><field-ref name="address1"/><field-ref name="unitNumber"/></field-row>
+                            <field-row><field-ref name="city"/><field-ref name="postalCode"/></field-row>
+                            <field-row><field-ref name="countryGeoId"/><field-ref name="stateProvinceGeoId"/></field-row></field-group>
+                            <field-ref name="submitButton"/></field-layout>
+                </form-single>
+                <label type="p" style="text-caption m-muted" text="The first organizer's coming in makes the household's drive, calendar, contacts, room and pages. They decide on the apps and who looks after the money."/>
+                <label type="p" style="text-caption m-muted q-mb-none" text="For your own household too it is safer to run the server with one account and live in HOME with another: invite yourself as somebody else."/>
+            </box-body></container-box>
+        </widgets></section>
+        <label type="p" condition="!canCreate &amp;&amp; !isOrganizer" text="Who runs this server makes a household, and an organizer of one goes on with it here."/>
+    </widgets>
+</screen>

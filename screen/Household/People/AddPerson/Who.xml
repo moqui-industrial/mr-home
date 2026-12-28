@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add a person, step 1: who they are, and what they will be in the household. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Who" default-menu-index="1" menu-image="sym_o_person" menu-image-type="icon">
+    <transition name="who" method="post">
+        <actions>
+            <if condition="!String(firstName || '').trim()"><return error="true" message="Give their name"/></if>
+            <if condition="!options.some(option =&gt; option.householdBundleId === householdBundleId)"><return error="true" message="Say what they will be"/></if>
+            <script>ec.resource.script('component://mr-home/template/AddPersonDraft.js').write(householdPartyId, {firstName, lastName, householdBundleId})</script>
+        </actions>
+        <default-response url="../SignIn"/><error-response url="."/>
+    </transition>
+    <actions><set field="values" from="Object.assign({householdBundleId: options.length === 1 ? options[0].householdBundleId : ''}, draft)"/></actions>
+    <widgets>
+        <container-box><box-header title="Who is it?"/><box-body>
+            <form-single name="PersonWho" transition="who" map="values" focus-field="firstName">
+                <field name="firstName"><default-field title="First name"><text-line size="25"/></default-field></field>
+                <field name="lastName"><default-field title="Last name"><text-line size="25"/></default-field></field>
+                <field name="householdBundleId"><default-field title="What will they be?"><radio><list-options list="options" key="${householdBundleId}" text="${text}"/></radio></default-field></field>
+                <field-layout><field-row><field-ref name="firstName"/><field-ref name="lastName"/></field-row><field-ref name="householdBundleId"/></field-layout>
+            </form-single>
+            <label type="p" style="text-caption m-muted" text="An organizer decides what others use and do. A child makes their own password, and no AI works for them. A guest sees only what they are invited to."/>
+        </box-body></container-box>
+    </widgets>
+</screen>

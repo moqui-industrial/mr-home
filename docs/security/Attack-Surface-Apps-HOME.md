@@ -11,9 +11,10 @@ is remote.
 | Root | Group | Grant |
 | --- | --- | --- |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
+| `/qapps/Household/SetUp` alone | `ADMIN` | the same, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
 
 `data/HomeSetupData01Access.xml` also has the grants of Today (`HOME_USERS`), `HomeCommons`, `HomeComms` and `HomeLab`, whose screens are
-not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has no grant here, no group of BOSS
+not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
 opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household.
 
 What a person may do in a household is a permission of theirs in that household (`mantle.party.OrganizationPermission`), which each
@@ -51,6 +52,27 @@ for one use and seven days, a child's one day.
 - **A child of two households.** The household that made a child's account keeps the sign-in. When the child accepts another
   household's invitation, an organizer of the first agrees before anything is given (seven days).
 
+## Setting up a household
+
+`/qapps/Household/SetUp` makes a household for who runs the server (`Access.js` `serverAdmin`), after a recent sign-in, with themself or
+somebody they invite as its first organizer. While it waits for that person they may invite again or end the invitation. Once
+somebody is in it, who runs the server has no more say in it than their own place gives. The first organizer goes on there: what the household shares
+(its drive, calendar, contact book, chat room and pages) is made as them, for the household's people alone.
+
+## What is shown of a person
+
+`get#Member` gives the household's people a name and what somebody is there. The birthday (month and day), the email address and the phone number are in its
+answer only when the person lets the others see them. The apps and rights are for the person and for the organizers.
+Nothing, not the page and not the answer of a service, tells an organizer of a last sign-in, a device, a message, a file, a place or that somebody keeps something private; the
+pages say in general words that people may. Before somebody leaves, an app names to them alone what of theirs it holds there
+(`define#LeavingItems`); an organizer who ends their place is not told that there was any.
+
+## Leaving, and what ends with a place
+
+`end#Member` ends in one transaction the row, the apps and permissions, and the person's part in the household's drive, calendar, contact
+book, room, pages and audience, and what they shared with the household. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
+an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of these things without a place.
+
 ## The user groups
 
 | Group | Who is in it | Holds |
@@ -79,7 +101,7 @@ their household, or to a group of your own.
 
 `AccessServices` calls Mantle's `HouseholdServices`, whose rules hold for every caller: `HOUSEHOLD_ACCESS_MANAGE` in that household; only what
 the caller may give and the person's kind may have; one's own access only down; always one organizer who can sign in; a recent sign-in
-to make an organizer or name who looks after the money
+to make an organizer or name who looks after the money, to hand on or take over the help for a child to sign in, and to invite
 ([Recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household)). Changes are in the audit log and told
 to the person.
 

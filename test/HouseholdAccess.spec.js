@@ -126,6 +126,8 @@ feature("only an organizer does, only an app of the person's kind, and never the
         switchApp("BOB", "DAN", "JONES", "HomeLab", true).includes("APP_UNAVAILABLE") == true
         switchApp("BOB", "CAROL", "JONES", "NoSuchApp", true).includes("APP_UNAVAILABLE") == true
         switchApp("BOB", "CAROL", "JONES", "Today", false).includes("APP_FOR_EVERYONE") == true
+        // who organizes it does not shut themself out
+        switchApp("BOB", "BOB", "JONES", "Household", false).includes("APP_NEEDED") == true
         groups("DAN") == "COMMONS,COMMS,GUESTS,USERS"
     }
 })

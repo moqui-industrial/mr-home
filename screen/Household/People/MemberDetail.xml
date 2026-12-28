@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One person of the household, or with no householdMemberId oneself (plan/design-core-apps.md §4.2, §4.4, §4.5): About, the apps, what they can do, and
+    for an organizer the help for a child to sign in, a change of what they are, and the end of their place. A person has their own page in
+    the same form, with what the others see of them and the way to leave. People.js getPerson says what is shown and may be done; each
+    service checks for itself. A sign-in code is shown once, to who made it. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Person" default-menu-include="false">
+    <parameter name="householdMemberId"/>
+
+    <transition name="switchApp" method="post">
+        <service-call name="ironstone.home.AccessServices.store#MemberApp" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, appKey:appKey, on:(on === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="switchCapability" method="post">
+        <service-call name="ironstone.home.AccessServices.store#MemberCapability"
+                in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, userPermissionId:userPermissionId, on:(on === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- a new kind is a new place: the page goes on with that one -->
+    <transition name="changeKind" method="post">
+        <service-call name="mantle.party.HouseholdServices.change#MemberKind" out-map="changed" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId,
+                memberKindEnumId:memberKindEnumId, householdBundleId:householdBundleId}"/>
+        <actions><if condition="!ec.message.hasError()"><set field="householdMemberId" from="changed.householdMemberId"/><message type="success">Changed</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endPlace" method="post">
+        <service-call name="ironstone.home.PeopleServices.end#Person" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, endReason:endReason}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Their place in the household has ended</message></if></actions>
+        <default-response url="../List" parameter-map="{householdMemberId:null}"/><error-response url="."/>
+    </transition>
+    <transition name="giveSignIn" method="post">
+        <actions>
+            <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
+            <service-call name="ironstone.home.PeopleServices.add#Person" out-map="added" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId,
+                    how:how, emailAddress:emailAddress, baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script>ec.resource.script('component://mr-home/template/Shown.js').keepLink(added.householdInvitationId, added.link)</script></if>
+        </actions>
+        <default-response url="//Household/Invitations"/><error-response url="."/>
+    </transition>
+    <transition name="makeCode" method="post">
+        <service-call name="mantle.party.HouseholdServices.issue#SignInCode" out-map="code" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId}"/>
+        <actions><if condition="!ec.message.hasError()"><script>ec.resource.script('component://mr-home/template/Shown.js').keepCode(householdMemberId, code)</script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endCode" method="post">
+        <service-call name="mantle.party.HouseholdServices.end#SignInCode" out-map="code" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId}"/>
+        <actions><if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.l10n.localize(code.ended ? 'The code works no more' : 'No code was open'), 'success')</script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="handHelp" method="post">
+        <service-call name="mantle.party.HouseholdServices.hand#SignInHelp" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId, offer:(offer === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="acceptHelp" method="post">
+        <service-call name="mantle.party.HouseholdServices.accept#SignInHelp" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">This household helps them sign in from now on</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveSharing" method="post">
+        <service-call name="mantle.party.HouseholdServices.store#MemberSharing" in-map="{organizationPartyId:householdPartyId, showsBirthday:(showsBirthday === 'Y' ? 'Y' : 'N'),
+                showsContact:(showsContact === 'Y' ? 'Y' : 'N')}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.PeopleServices.get#Person',
+                {householdPartyId:householdPartyId, householdMemberId:householdMemberId}, ec.l10n.localize('This person is not available.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script><![CDATA[
+            const {person: found, about: known, signInHelp: helpFound} = called.out || {}
+            person = found || null
+            help = helpFound || null
+            codesShown = person && help ? ec.resource.script('component://mr-home/template/Shown.js').takeCodes() : []
+            appList = Array.from(called.out?.appList || [])
+            permissionList = Array.from(called.out?.permissionList || [])
+            changeList = Array.from(called.out?.changeList || [])
+            sharing = {showsBirthday: known?.showsBirthday ? 'Y' : 'N', showsContact: known?.showsContact ? 'Y' : 'N'}
+            aboutRows = [['Birthday', known?.birthday], ['Email', known?.emailAddress], ['Phone', known?.phoneNumber]].filter(([, value]) => value)
+                .map(([label, value]) => ({label: ec.l10n.localize(label), value}))
+            canMail = !!person?.canGiveSignIn && ec.resource.script('component://mr-mantle/service/mantle/party/InvitationTokens.js').canSendMail('MANTLE_HOME_INVITATION')
+            isChild = person?.memberKindEnumId === 'HmkChild'
+            howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
+            showsAccess = !!person && (person.isSelf || person.organizes)
+        ]]></script>
+    </actions>
+    <widgets>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+        <section name="PersonMissing" condition="!person"><widgets>
+            <label type="p" style="text-negative" text="${failure}"/>
+            <link url="../List" text="People" icon="sym_o_group" link-type="anchor-button"/>
+        </widgets></section>
+        <section name="PersonFound" condition="person"><widgets>
+            <container style="m-record-header">
+                <container style="row items-center q-col-gutter-sm">
+                    <container style="col-12 col-md">
+                        <render-mode>
+                            <text type="qvt"><![CDATA[<div class="row items-center no-wrap"><m-avatar name="${WebUtilities.encodeHtml(person.name)}" size="40px" class="q-mr-sm"></m-avatar><h5>${WebUtilities.encodeHtml(person.name)}</h5></div>]]></text>
+                            <text type="html"><![CDATA[<h5>${WebUtilities.encodeHtml(person.name)}</h5>]]></text>
+                            <text type="tui"><![CDATA[${JSON.stringify({t: 'text', style: 'h5', text: person.name})}]]></text>
+                        </render-mode>
+                        <label type="p" style="text-caption m-muted q-mb-none" text="${person.kind}${person.hasAccount ? '' : ' · ' + ec.l10n.localize('No sign-in')}"/>
+                    </container>
+                    <container style="col-12 col-md-auto">
+                        <link url="../List" text="People" icon="sym_o_group" link-type="anchor-button"/>
+                        <container-dialog id="SignInDialog" button-text="Give them a sign-in" icon="sym_o_key" title="A sign-in for ${person.name}" width="480" condition="person.canGiveSignIn">
+                            <label type="p" text="They get a link that works once and make their own account with it."/>
+                            <form-single name="GiveSignIn" transition="giveSignIn" recent-auth="true">
+                                <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
+                                <field name="how" from="canMail &amp;&amp; !isChild ? 'email' : 'link'"><default-field title="How">
+                                    <radio><list-options list="howOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                                <field name="emailAddress"><conditional-field condition="canMail &amp;&amp; !isChild" title="Email address, for the mail"><text-line size="40" input-type="email"/></conditional-field>
+                                    <default-field><ignored/></default-field></field>
+                                <field name="submitButton"><default-field title="Make the link"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <container-dialog id="ChangeKindDialog" button-text="${person.isSelf ? 'Change what you are' : 'Change what they are'}" icon="sym_o_switch_account" title="Change what ${person.name} is" width="560" condition="changeList.length">
+                            <section-iterate name="ChangeOptions" list="changeList" entry="change"><widgets>
+                                <label type="h6" text="${change.text}"/>
+                                <section-iterate name="ChangeLines" list="Array.from(change.lines)" entry="line"><widgets>
+                                    <label type="p" style="q-mb-xs" text="${line}"/>
+                                </widgets></section-iterate>
+                                <link url="changeKind" link-type="hidden-form" btn-type="primary" recent-auth="true" style="q-mb-md m-touch" text="Change to ${change.text}"
+                                        parameter-map="{householdMemberId:person.householdMemberId, memberKindEnumId:change.memberKindEnumId, householdBundleId:change.householdBundleId}"/>
+                            </widgets></section-iterate>
+                        </container-dialog>
+                        <container-dialog id="EndPlaceDialog" button-text="End their place" icon="sym_o_person_remove" title="End ${person.name}'s place in ${householdName}" width="480" condition="person.canEnd">
+                            <label type="p" text="Everything of the household closes for them now. Their account and their private things stay theirs. Open tasks of theirs need someone."/>
+                            <form-single name="EndPlace" transition="endPlace">
+                                <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
+                                <field name="endReason"><default-field title="Why? They are shown this."><text-line size="50" maxlength="250"/></default-field></field>
+                                <field name="submitButton"><default-field title="End their place"><submit type="danger"/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <link url="../Leave" text="Leave this household" icon="sym_o_logout" link-type="anchor-button" condition="person.canLeave"/>
+                    </container>
+                </container>
+            </container>
+            <label type="p" condition="person.hasInvitation" text="An invitation waits for them."/>
+
+            <section name="CodesShown" condition="codesShown.length"><widgets>
+                <section-iterate name="CodeShown" list="codesShown" entry="shown"><widgets>
+                    <container-box type="warning"><box-header title="Sign-in code for ${person.name}"/><box-body>
+                        <section name="CodeText" ai-opt-out="true"><widgets>
+                            <label type="p" style="q-mb-xs" text="Username: ${shown.username}"/>
+                            <label type="h5" text="${shown.signInCode}"/>
+                        </widgets></section>
+                        <label type="p" text="It works once, until ${shown.endsText}, and is shown only now. On the sign-in page they choose Change Password, enter it as the old password, and choose a new one."/>
+                    </box-body></container-box>
+                </widgets></section-iterate>
+            </widgets></section>
+
+            <container-row>
+                <row-col lg="6">
+                    <container-box><box-header title="About"/><box-body-nopad>
+                        <section name="AboutKnown" condition="aboutRows.length"><widgets>
+                        <form-list name="AboutPerson" list="aboutRows" skip-form="true" paginate="false">
+                            <field name="label"><default-field title="Detail"><display/></default-field></field>
+                            <field name="value"><default-field title="Value"><display/></default-field></field>
+                        </form-list>
+                        </widgets></section>
+                        <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!aboutRows.length &amp;&amp; !person.isSelf" text="They share no birthday or contact details here."/>
+                        <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!aboutRows.length &amp;&amp; person.isSelf" text="Nothing is known of your birthday or contact details."/>
+                    </box-body-nopad></container-box>
+                    <section name="WhatOthersSee" condition="person.isSelf"><widgets>
+                        <container-box><box-header title="What others can see of me"/><box-body>
+                            <label type="p" text="The others see your name and what you are here. What you keep to yourself, and that there is something, nobody is shown."/>
+                            <form-single name="MySharing" transition="saveSharing" map="sharing">
+                                <field name="showsBirthday"><default-field title=""><check><option key="Y" text="My birthday, without the year"/></check></default-field></field>
+                                <field name="showsContact"><default-field title=""><check><option key="Y" text="My email address and phone number"/></check></default-field></field>
+                                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                            </form-single>
+                        </box-body></container-box>
+                    </widgets></section>
+                    <section name="SignInHelp" condition="help"><widgets>
+                        <container-box><box-header title="Sign-in help"/><box-body>
+                            <section name="HelpKept" condition="help.isKept"><widgets>
+                                <label type="p" text="When ${person.name} forgets the password, make a code here. It signs them out everywhere, and they are told who made it."/>
+                                <link url="makeCode" text="Make a sign-in code" icon="sym_o_password" link-type="hidden-form" recent-auth="true" style="m-touch" parameter-map="{householdMemberId:person.householdMemberId}"/>
+                                <link url="endCode" text="End the code" link-type="hidden-form-link" style="m-touch" parameter-map="{householdMemberId:person.householdMemberId}"/>
+                                <section name="HelpElsewhere" condition="help.isElsewhere"><widgets>
+                                    <label type="p" style="q-mt-md" text="${person.name} is also in another household."/>
+                                    <link url="handHelp" text="Hand this help to the other household" link-type="hidden-form" recent-auth="true" style="m-touch" condition="!help.isOffered"
+                                            confirmation="Offer to hand on the sign-in help for ${person.name}? This household keeps it until the other one agrees."
+                                            parameter-map="{householdMemberId:person.householdMemberId, offer:'Y'}"/>
+                                    <label type="p" condition="help.isOffered" text="The other household is asked to take over this help. The question ends in seven days."/>
+                                    <link url="handHelp" text="Keep the help here" link-type="hidden-form-link" style="m-touch" condition="help.isOffered" parameter-map="{householdMemberId:person.householdMemberId, offer:'N'}"/>
+                                </widgets></section>
+                            </widgets><fail-widgets>
+                                <label type="p" condition="person.hasAccount" text="This household does not help ${person.name} sign in."/>
+                                <label type="p" condition="!person.hasAccount" text="${person.name} has no sign-in yet."/>
+                                <label type="p" condition="help.isOfferedHere" text="Their other household asks this one to help from now on."/>
+                                <link url="acceptHelp" text="Help from now on" link-type="hidden-form" btn-type="primary" recent-auth="true" style="m-touch" condition="help.isOfferedHere" parameter-map="{householdMemberId:person.householdMemberId}"/>
+                            </fail-widgets></section>
+                        </box-body></container-box>
+                    </widgets></section>
+                </row-col>
+                <row-col lg="6">
+                    <section name="PersonAccess" condition="showsAccess"><widgets>
+                        <container-box><box-header title="Apps"/><box-body-nopad>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf" text="People may keep private things in any app. Nobody is shown them, whatever is on here."/>
+                            <form-list name="MemberApps" list="appList" skip-form="true" paginate="false">
+                                <field name="title"><default-field title="App"><display/></default-field></field>
+                                <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                                <field name="on"><default-field title="On##Switch">
+                                    <link url="switchApp" link-type="hidden-form-link" text="${stateText}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch" condition="canSwitch"
+                                            parameter-map="{householdMemberId:person.householdMemberId, appKey:appKey, on:(on ? 'N' : 'Y')}"/>
+                                    <label text="${stateText}" condition="!canSwitch"/>
+                                </default-field></field>
+                                <columns type="mobile"><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="on"/></column></columns>
+                            </form-list>
+                        </box-body-nopad></container-box>
+                        <container-box condition="permissionList.length"><box-header title="${person.isSelf ? 'What you can do' : 'What they can do'}"/><box-body-nopad>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.hasAccount" text="This waits for their sign-in."/>
+                            <form-list name="MemberCapabilities" list="permissionList" skip-form="true" paginate="false">
+                                <field name="title"><default-field title="${person.isSelf ? 'You can' : 'They can'}"><display/></default-field></field>
+                                <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                                <field name="on"><default-field title="On##Switch">
+                                    <link url="switchCapability" link-type="hidden-form-link" text="${stateText}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch" condition="canSwitch"
+                                            recent-auth="true" confirmation="${person.isSelf &amp;&amp; on ? 'Give this up? Another organizer may have to give it back.' : ''}"
+                                            parameter-map="{householdMemberId:person.householdMemberId, userPermissionId:userPermissionId, on:(on ? 'N' : 'Y')}"/>
+                                    <label text="${stateText}" condition="!canSwitch"/>
+                                </default-field></field>
+                                <columns type="mobile"><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="on"/></column></columns>
+                            </form-list>
+                        </box-body-nopad></container-box>
+                    </widgets></section>
+                </row-col>
+            </container-row>
+        </widgets></section>
+    </widgets>
+</screen>

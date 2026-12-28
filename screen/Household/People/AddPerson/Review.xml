@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add a person, step 3: one summary, and then they are added or invited (ironstone.home.PeopleServices.add#Person). A link to hand over is
+    shown once, on Invitations. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Summary" default-menu-index="3" menu-image="sym_o_task_alt" menu-image-type="icon">
+    <transition name="add" method="post">
+        <actions>
+            <if condition="!chosen || !draft.how"><return error="true" message="Say first who it is."/></if>
+            <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
+            <service-call name="ironstone.home.PeopleServices.add#Person" out-map="added" in-map="{householdPartyId:householdPartyId, firstName:draft.firstName, lastName:draft.lastName,
+                    householdBundleId:draft.householdBundleId, how:draft.how, emailAddress:draft.emailAddress, message:draft.message, operationKey:draft.operationKey, baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                ec.resource.script('component://mr-home/template/AddPersonDraft.js').forget()
+                ec.resource.script('component://mr-home/template/Shown.js').keepLink(added.householdInvitationId, added.link)
+                if (!added.link) ec.message.addMessage(ec.resource.expand(added.mailSent ? 'The invitation goes to ${address}' : '${name} is in ${householdName}', '',
+                    {address: draft.emailAddress, name: draft.firstName, householdName}), 'success')
+                invited = !!added.householdInvitationId
+            ]]></script></if>
+        </actions>
+        <conditional-response url="//Household/Invitations"><condition><expression>!ec.message.hasError() &amp;&amp; invited</expression></condition></conditional-response>
+        <default-response url="//Household/People/List"/><error-response url="."/>
+    </transition>
+    <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+
+    <actions><script><![CDATA[
+        const {permissionText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+        ready = !!chosen && !!draft.how
+        summaryText = signInText = ''
+        mayList = []
+        if (ready) {
+            const words = {name: [draft.firstName, draft.lastName].filter(Boolean).join(' '), householdName, apps: chosen.appText, address: draft.emailAddress}
+            const say = text => ec.resource.expand(text, '', words)
+            summaryText = say({
+                HmkChild: 'Adds a child, ${name}, to ${householdName} with ${apps}.',
+                HmkGuest: 'Adds a guest, ${name}, to ${householdName} with ${apps}.'
+            }[chosen.memberKindEnumId] || (chosen.isOrganizer ? 'Adds an organizer, ${name}, to ${householdName} with ${apps}.' : 'Adds a member, ${name}, to ${householdName} with ${apps}.'))
+            signInText = say({
+                none: '${name} cannot sign in for now. You can give them a sign-in on their page later.',
+                email: 'The link goes to ${address}. ${name} chooses the password.',
+                link: 'You get a link to hand over. ${name} chooses the password.'
+            }[draft.how])
+            mayList = Array.from(chosen.permissions).map(id => ({mayText: permissionText(id)}))
+        }
+    ]]></script></actions>
+    <widgets>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+        <section name="AddReview" condition="ready"><widgets><container-box><box-header title="Is this right?"/><box-body>
+            <label type="p" style="text-subtitle1" text="${summaryText}"/>
+            <label type="p" text="${signInText}"/>
+            <section name="AddMay" condition="mayList.length"><widgets>
+                <label type="p" style="q-mb-none" text="They can also:"/>
+                <section-iterate name="AddMayList" list="mayList" entry="may"><widgets><container><label type="span" text="- ${may.mayText}"/></container></widgets></section-iterate>
+            </widgets></section>
+            <form-single name="PersonAdd" transition="add" recent-auth="true"/>
+        </box-body></container-box></widgets><fail-widgets>
+            <label type="p" text="Say first who it is."/>
+        </fail-widgets></section>
+    </widgets>
+</screen>

@@ -1,0 +1,254 @@
+// The pages of the people of a household (plan/design-core-apps.md §4.2, §4.3, §4.5, §4.6; PeopleServices.xml): what a person may be given
+// as they start, one person as their page shows them, what a change of what they are changes, and leaving, before which each app of
+// HOME's says what of the person's own it keeps there. The records and every rule are Mantle's (mantle.party.HouseholdServices), whose
+// services are called with the caller's authorization. CC0 plus patent grant.
+const {APPS, titleOf, neededBy} = ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
+const {permissionText, inOrder, kindText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
+const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
+const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
+const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+const household = ec.resource.script("component://mr-mantle/service/mantle/party/Household.js")
+const {text, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {rows, active, denied, call} = lib
+const HOUSEHOLDS = "mantle.party.HouseholdServices."
+const [MEMBERS, ACCESS, INVITE] = ["HOUSEHOLD_MEMBER_MANAGE", "HOUSEHOLD_ACCESS_MANAGE", "HOUSEHOLD_GUEST_INVITE"]
+const says = (words, values = {}) => ec.resource.expand(words, "", values)
+
+// ===== what a person starts with =====
+const permissionsOf = start => start.permissions.map(row => row.userPermissionId)
+const appTitles = keys => APPS.filter(app => keys.includes(app.key)).map(app => titleOf(app.key))
+const startingBundles = () => rows("mantle.party.HouseholdBundle", {}).filter(row => row.isExtra !== "Y" && row.memberKindEnumId)
+function optionOf(bundle) {
+    const {householdBundleId, memberKindEnumId, description} = bundle
+    const start = household.startsWith(householdBundleId)
+    return {
+        householdBundleId,
+        memberKindEnumId,
+        text: ec.l10n.localize(description),
+        isOrganizer: permissionsOf(start).includes(ACCESS),
+        appText: appTitles(start.apps.map(app => app.appKey)).join(", "),
+        start
+    }
+}
+// get#StartOptions: what the caller may give a new person of the household, or who runs the server the first of a new one
+function startOptions({householdPartyId}) {
+    const id = text(householdPartyId)
+    const isMine = households.isHousehold(id) && (households.membershipOf(id, ec.user.userAccount?.partyId) || household.isNew(id))
+    if (!isMine) return {optionList: [], canMail: false}
+    return {
+        optionList: startingBundles()
+            .sort((a, b) => Number(a.sequenceNum) - Number(b.sequenceNum))
+            .map(optionOf)
+            .filter(option => household.mayPlace(id, option.memberKindEnumId, permissionsOf(option.start)))
+            .map(({start, ...option}) => ({...option, permissions: inOrder(permissionsOf(start), id => id)})),
+        canMail: ec.resource.script("component://mr-mantle/service/mantle/party/InvitationTokens.js").canSendMail("MANTLE_HOME_INVITATION")
+    }
+}
+
+
+// ===== adding a person, and their invitation =====
+const INVITES = "mantle.party.HouseholdInvitationServices."
+// A link of an invitation that no mail takes is answered for who made it to hand over, this once
+function withLink(out, name, baseUrl) {
+    const {householdInvitationId, mailSent, linkPending} = out
+    if (!linkPending) return {householdInvitationId, mailSent}
+    const {invitationUrl, expireDate} = call(INVITES + "reveal#Link", {householdInvitationId, baseUrl})
+    return {householdInvitationId, mailSent: false, link: {name, invitationUrl, expireDate}}
+}
+// add#Person: how they sign in is none (for now), email (the mail has the link), or link (handed over). With householdMemberId, a sign-in
+// for somebody who is there without one.
+function addPerson(p) {
+    const {householdPartyId, householdMemberId, baseUrl} = p
+    const how = text(p.how)
+    if (!["none", "email", "link"].includes(how)) denied("SIGN_IN_REQUIRED", "Say how they will sign in")
+    const place = text(householdMemberId) ? household.memberRow(householdPartyId, householdMemberId) : null
+    const bundle = lib.one("mantle.party.HouseholdBundle", {householdBundleId: text(place?.householdBundleId || p.householdBundleId) || "_NA_"})
+    if (!bundle) denied("BUNDLE_UNAVAILABLE", "Choose what they start with")
+    const person = {
+        organizationPartyId: householdPartyId,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        memberKindEnumId: bundle.memberKindEnumId,
+        householdBundleId: bundle.householdBundleId
+    }
+    if (how === "none") {
+        if (person.memberKindEnumId === "HmkGuest") denied("SIGN_IN_REQUIRED", "A guest needs a way to sign in")
+        return {householdMemberId: call(HOUSEHOLDS + "add#Member", person).householdMemberId}
+    }
+    if (how === "email" && !text(p.emailAddress)) denied("ADDRESS_REQUIRED", "Give their email address")
+    const out = call(INVITES + "invite#Person", {
+        ...person,
+        householdMemberId: place?.householdMemberId || null,
+        emailAddress: how === "email" ? p.emailAddress : null,
+        message: p.message,
+        operationKey: p.operationKey,
+        baseUrl
+    })
+    const name = place ? lib.partyName(place.partyId, {stored: true}) : [p.firstName, p.lastName].map(text).filter(Boolean).join(" ")
+    return withLink(out, name, baseUrl)
+}
+// renew#Invitation: its link again, mailed, or with showLink to hand over
+function renewInvitation({householdInvitationId, name, showLink, baseUrl}) {
+    const out = yes(showLink) ? {householdInvitationId, linkPending: true} : call(INVITES + "resend#Invitation", {householdInvitationId, baseUrl})
+    return withLink(out, text(name), baseUrl)
+}
+
+// ===== a change of what a person is =====
+// What somebody may become: a child grows up, and does not become one again
+const becomes = {
+    HmkChild: ["HmkMember"],
+    HmkMember: ["HmkMember", "HmkGuest"],
+    HmkGuest: ["HmkMember"]
+}
+const roleWords = {
+    HmkMember: "${name} will be a member of the household.",
+    HmkGuest: "${name} will be a guest of the household."
+}
+// Each of them with what it changes, a line for each thing
+function changeOptions(member, held, signInHelp, hasInvitation) {
+    const {name} = member
+    const on = (list, field) => list.filter(row => row.on).map(row => row[field])
+    const has = {apps: on(held.apps, "appKey"), permissions: on(held.permissions, "userPermissionId")}
+    return startingBundles()
+        .filter(row => row.householdBundleId !== member.householdBundleId && becomes[member.memberKindEnumId].includes(row.memberKindEnumId))
+        .map(optionOf)
+        .filter(option => household.mayPlace(member.organizationPartyId, option.memberKindEnumId, permissionsOf(option.start)))
+        .map(({start, ...option}) => {
+            const next = {apps: start.apps.map(app => app.appKey), permissions: permissionsOf(start)}
+            const without = (all, others) => all.filter(id => !others.includes(id))
+            // what an organizer added stays where the new start allows it: only what came with the old one is said to end
+            const started = (list, field) => list.filter(row => row.on && row.fromBundle).map(row => row[field])
+            const lines = [says(option.isOrganizer ? "${name} will be an organizer of the household." : roleWords[option.memberKindEnumId], {name})]
+            const say = (words, list) => list.length && lines.push(says(words, {list: list.join("; ")}))
+            say("They can also: ${list}.", inOrder(without(next.permissions, has.permissions), id => id).map(permissionText))
+            say("They can no longer: ${list}.", inOrder(without(started(held.permissions, "userPermissionId"), next.permissions), id => id).map(permissionText))
+            say("Turned on: ${list}.", appTitles(without(next.apps, has.apps)))
+            say("Turned off: ${list}.", appTitles(without(started(held.apps, "appKey"), next.apps)))
+            if (member.memberKindEnumId === "HmkChild") {
+                lines.push(ec.l10n.localize("What they keep to themselves stays theirs alone."))
+                if (signInHelp?.isKept) lines.push(ec.l10n.localize("This household helps them sign in no more."))
+                if (signInHelp?.hasEmail === false)
+                    lines.push(
+                        ec.l10n.localize(
+                            "Their account has no email address. Ask them to add one on their own page first: without one, only who runs this server can help when they forget the password."
+                        )
+                    )
+            }
+            if (hasInvitation) lines.push(ec.l10n.localize("The invitation that waits for them ends with this. Invite them again after it."))
+            return {...option, lines}
+        })
+}
+
+// ===== one person's page =====
+// get#Person: what the page of a person shows to the caller. Mantle says what of it they may read.
+function getPerson({householdPartyId, householdMemberId}) {
+    const {member, about, appList, permissionList, signInHelp} = call(HOUSEHOLDS + "get#Member", {
+        organizationPartyId: householdPartyId,
+        householdMemberId: text(householdMemberId) || null
+    })
+    const organizes = access.hasIn(ACCESS, householdPartyId)
+    const {isSelf} = member
+    const kind = kindText(member)
+    const startNote = row => (row.on === row.fromBundle ? "" : ec.l10n.localize("Changed from how they started"))
+    const stateText = row => ec.l10n.localize(row.on ? "On##Switch" : "Off")
+    const noteOf = (app, row) =>
+        app.everyone ? ec.l10n.localize("On for everyone") : neededBy(member, app) ? ec.l10n.localize("Needed to organize the household") : startNote(row)
+    const rowsOfApps = new Map(Array.from(appList, row => [row.appKey, row]))
+    const apps = APPS.filter(app => rowsOfApps.has(app.key)).map(app => {
+        const row = rowsOfApps.get(app.key)
+        return {...row, title: titleOf(app.key), stateText: stateText(row), note: noteOf(app, row), canSwitch: organizes && !(row.on && neededBy(member, app))}
+    })
+    const extras = rows("mantle.party.HouseholdBundle", {isExtra: "Y"}).flatMap(row =>
+        rows("mantle.party.HouseholdBundlePermission", {householdBundleId: row.householdBundleId}).map(each => each.userPermissionId)
+    )
+    const permissions = inOrder(permissionList, row => row.userPermissionId).map(row => ({
+        ...row,
+        title: permissionText(row.userPermissionId),
+        stateText: stateText(row),
+        note: extras.includes(row.userPermissionId) ? "" : startNote(row),
+        // one's own is given up, or put back to how one started; the rest is another organizer's to give
+        canSwitch: member.hasAccount && (isSelf ? row.on || row.fromBundle : organizes)
+    }))
+    const waiting = rows("mantle.party.HouseholdInvitation", {organizationPartyId: householdPartyId, partyId: member.partyId}).filter(row =>
+        ["HinvWaiting", "HinvConfirming"].includes(row.statusId)
+    )
+    const hasInvitation = waiting.length > 0
+    const adds = member.memberKindEnumId === "HmkGuest" ? [MEMBERS, INVITE] : [MEMBERS]
+    const manages = adds.some(id => access.hasIn(id, householdPartyId))
+    return {
+        person: {
+            ...member,
+            kind,
+            // for who may read it alone
+            hasInvitation: manages && hasInvitation,
+            canGiveSignIn: manages && !member.hasAccount && !hasInvitation,
+            canEnd: !isSelf && access.hasIn(member.isOrganizer ? ACCESS : MEMBERS, householdPartyId),
+            canLeave: isSelf && member.memberKindEnumId !== "HmkChild",
+            organizes
+        },
+        about,
+        appList: apps,
+        permissionList: permissions,
+        signInHelp,
+        changeList: organizes ? changeOptions(member, {apps, permissions}, signInHelp, hasInvitation) : []
+    }
+}
+
+// ===== leaving =====
+// The apps that may keep something of a person's own in a household, by what the list of HOME's apps says
+const leavingApps = apps => apps.filter(app => app.leaving)
+const itemsOf = (app, place) =>
+    Array.from(call(app.leaving.find, place).itemList || [], item => ({...item, appKey: app.key, answerKey: app.key + "." + item.itemKey}))
+// find#LeavingItems: for the person alone, before they leave. An app that does not answer keeps them from leaving: what it has is not to
+// be lost unasked.
+function leavingItems({householdPartyId}, apps = APPS) {
+    const {householdMemberId, partyId} = household.ownRow(householdPartyId)
+    return {itemList: leavingApps(apps).flatMap(app => itemsOf(app, {householdPartyId, householdMemberId, partyId}))}
+}
+// leave#Household: each of them is answered first
+function leave({householdPartyId, answers}, apps = APPS) {
+    const {householdMemberId, partyId} = household.ownRow(householdPartyId)
+    const {itemList} = leavingItems({householdPartyId}, apps)
+    const given = new Map(Object.entries(answers || {}).map(([key, value]) => [key, text(value)]))
+    const isAnswered = item => Array.from(item.choices).some(choice => choice.key === given.get(item.answerKey))
+    if (!itemList.every(isAnswered)) denied("ANSWERS_REQUIRED", "Say first what becomes of each thing of yours here")
+    for (const app of leavingApps(apps)) {
+        const own = itemList.filter(item => item.appKey === app.key)
+        if (own.length)
+            call(app.leaving.settle, {
+                householdPartyId,
+                householdMemberId,
+                partyId,
+                answers: Object.fromEntries(own.map(item => [item.itemKey, given.get(item.answerKey)]))
+            })
+    }
+    call(HOUSEHOLDS + "end#Member", {organizationPartyId: householdPartyId, householdMemberId})
+}
+// end#Person: an organizer ends somebody's place. Each app does with what it has of them as it does by itself, and the organizer is not told
+// that there was anything.
+function end({householdPartyId, householdMemberId, endReason}, apps = APPS) {
+    const {partyId} = household.memberRow(householdPartyId, householdMemberId)
+    call(HOUSEHOLDS + "end#Member", {organizationPartyId: householdPartyId, householdMemberId, endReason})
+    // each once the end is committed, which one that fails does not undo: the failure is logged
+    for (const app of leavingApps(apps))
+        ec.service.special().name(app.leaving.settle).parameters({householdPartyId, householdMemberId, partyId, answers: null}).runOnCommit()
+}
+
+// ===== who runs the server =====
+// find#ServerPeople: for the people of the household, by name, whoever may read its records beside them: the administrators, and who may sign in
+// as another person (§3.8)
+function serverPeople({householdPartyId}) {
+    call(HOUSEHOLDS + "find#Members", {organizationPartyId: householdPartyId})
+    const signsInAs = rows("moqui.security.UserGroupPermission", {userPermissionId: "ADMIN_LOGIN_AS"}).filter(row => active(row))
+    const groups = unique(["ADMIN"].concat(signsInAs.map(row => row.userGroupId)))
+    const seats = groups.flatMap(userGroupId => rows("moqui.security.UserGroupMember", {userGroupId})).filter(row => active(row))
+    return {
+        nameList: unique(seats.map(row => row.userId))
+            .map(userId => lib.one("moqui.security.UserAccount", {userId}))
+            .filter(household.mayAct)
+            .map(account => (account.partyId && lib.partyName(account.partyId, {stored: true})) || account.userFullName || account.username)
+            .sort((a, b) => a.localeCompare(b))
+    }
+}
+
+;({startOptions, addPerson, renewInvitation, getPerson, leavingItems, leave, end, serverPeople})

@@ -1,5 +1,5 @@
-// What a permission in a household lets a person do, in the words of HOME's pages for the person themself ("You can ..."). One with no
-// words here is told by its own description. CC0 plus patent grant.
+// What a permission in a household lets a person do, and what a person is there, in the words of HOME's pages ("You can ...", "They can
+// ..."). A permission with no words here is told by its own description. CC0 plus patent grant.
 const permissionWords = {
     HOUSEHOLD_VIEW: "see who is in the household",
     HOUSEHOLD_SETTINGS_MANAGE: "change its name, address and settings",
@@ -12,11 +12,20 @@ const permissionWords = {
     PARTY_LOCATION_EDIT: "change addresses on the map",
     PERSONAL_FINANCE_MANAGE: "look after the household's money"
 }
+// in the order the pages list them
+const inOrder = (rows, idOf) => {
+    const ids = Object.keys(permissionWords)
+    const place = row => (ids.indexOf(idOf(row)) + ids.length + 1) % (ids.length + 1)
+    return Array.from(rows).sort((a, b) => place(a) - place(b))
+}
 function permissionText(userPermissionId) {
     const words = permissionWords[userPermissionId]
     if (words) return ec.l10n.localize(words)
     const row = ec.entity.find("moqui.security.UserPermission").condition({userPermissionId}).useCache(true).disableAuthz().one()
     return row?.description || userPermissionId
 }
+// What somebody is in a household, of a row of find#Members
+const kinds = {HmkMember: "Member", HmkChild: "Child", HmkGuest: "Guest"}
+const kindText = member => ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])
 
-;({permissionText})
+;({permissionText, inOrder, kindText})

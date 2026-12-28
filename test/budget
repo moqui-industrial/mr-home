@@ -1,5 +1,6 @@
 # The regression budget in seconds of feature time (docs/Build-Test.md of mr-moqui, "The regression budget"). Raise it only with
 # the user's agreement.
 # Dec 28, 2026: set for the first specs (plan/impl-core-apps.md P10): 3.5 s server and 0.3 s client measured in focused runs.
-server = 5
+# Dec 28, 2026: server raised for the Household app's HouseholdApp.spec.js (P12), 1.8 s, rounded up; all of HOME's took 5.3 to 6.1 s.
+server = 7
 client = 1

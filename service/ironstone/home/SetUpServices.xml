@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Setting up a household (plan/design-core-apps.md §4.7); the bodies are SetUp.js, over Mantle's mantle.party.HouseholdServices, whose rules
+    hold. None is remote. A refusal is an error "CODE: message". -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="define" noun="FirstOrganizer" type="interface">
+        <in-parameters>
+            <parameter name="firstName"/>
+            <parameter name="lastName"/>
+            <parameter name="how"><description>email or link, as for ironstone.home.PeopleServices.add#Person.</description></parameter>
+            <parameter name="emailAddress"/>
+        </in-parameters>
+    </service>
+    <service verb="create" noun="Household" allow-remote="false" transaction="ignore">
+        <description>A new household, by who runs the server, who is its first organizer or with organizer other invites them. Each part is done by
+            itself: failures says which was not, in words, and the rest stays. With no organizationPartyId nothing was made.</description>
+        <implements service="ironstone.home.PeopleServices.define#InvitationLink"/>
+        <implements service="ironstone.home.SetUpServices.define#FirstOrganizer"/>
+        <in-parameters>
+            <parameter name="householdName" required="true"/>
+            <parameter name="organizer"><description>self (the default) or other.</description></parameter>
+            <parameter name="timeZone" required="true"/>
+            <parameter name="locale"/>
+            <parameter name="unitSystemEnumId"/>
+            <parameter name="address1"/>
+            <parameter name="unitNumber"/>
+            <parameter name="city"/>
+            <parameter name="stateProvinceGeoId"/>
+            <parameter name="postalCode"/>
+            <parameter name="countryGeoId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="failures" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/SetUp.js').create(context))</script></actions>
+    </service>
+    <service verb="invite" noun="FirstOrganizer" allow-remote="false">
+        <description>Invite the first organizer of a household that nobody was in yet, by who runs the server.</description>
+        <implements service="ironstone.home.PeopleServices.define#InvitationLink"/>
+        <implements service="ironstone.home.SetUpServices.define#FirstOrganizer"/>
+        <in-parameters><parameter name="toHouseholdPartyId" required="true"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/SetUp.js').invite(context))</script></actions>
+    </service>
+    <service verb="get" noun="SetUp" allow-remote="false" read-only="true">
+        <description>For who runs the server (canCreate) the households that wait for their first organizer, each with its open invitation; for
+            an organizer of the household given what there is of it: its shared things, address, how many people, and who looks after the money
+            (moneyNames) or could (adultList).</description>
+        <in-parameters><parameter name="householdPartyId"/></in-parameters>
+        <out-parameters>
+            <parameter name="canCreate" type="Boolean"/>
+            <parameter name="waitingList" type="List"/>
+            <parameter name="isOrganizer" type="Boolean"/>
+            <parameter name="thingList" type="List"/>
+            <parameter name="address" type="Map"/>
+            <parameter name="peopleCount" type="Integer"/>
+            <parameter name="moneyNames" type="List"/>
+            <parameter name="adultList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/SetUp.js').get(context))</script></actions>
+    </service>
+</services>

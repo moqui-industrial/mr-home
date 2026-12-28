@@ -111,7 +111,7 @@ feature("the request is in the mode of the household, or in HOME with none", {
 
 feature("the people of the household are listed to a member", {
     when() {
-        return page("CAROL", "/People.qvt", {householdPartyId: id("JONES")})
+        return page("CAROL", "/People/List.qvt", {householdPartyId: id("JONES")})
     },
     then(shown) {
         shown.errorMessages.length == 0
@@ -121,7 +121,7 @@ feature("the people of the household are listed to a member", {
 
 feature("a page with nothing to open goes to one that says why, and offers the households there are", {
     when() {
-        const sent = (name, parameters) => String(page(name, "/People.qvt", parameters).header("X-Redirect-To")).replace(/^.*\/Household\//, "")
+        const sent = (name, parameters) => String(page(name, "/People/List.qvt", parameters).header("X-Redirect-To")).replace(/^.*\/Household\//, "")
         return {
             none: sent("FAY", {}),
             off: sent("CAROL", {householdPartyId: id("SMITH")}),

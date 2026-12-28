@@ -61,14 +61,14 @@ function lib({prefix, call, login, signedInAgo}) {
             .map(group => group.replace("HOME_", ""))
             .sort()
             .join()
-    // A service as the user with authorization on, under the grant of HOME's Household root: its answer, or {error}. They
+    // Something done as the user with authorization on, under the grant of HOME's Household root or of a page of it: its answer, or {error}. They
     // signed in this many minutes ago
-    function as(name, service, parameters, minutes = 0) {
+    function doing(name, body, minutes = 0, page = "Household") {
         login(id(name), PASSWORD)
         signedInAgo(minutes)
-        ec.artifactExecution.push("component://mr-home/screen/Household.xml", "AT_XML_SCREEN", "AUTHZA_ALL", true)
+        ec.artifactExecution.push("component://mr-home/screen/" + page + ".xml", "AT_XML_SCREEN", "AUTHZA_ALL", true)
         try {
-            const out = ec.service.sync().name(service).parameters(parameters).call() || {}
+            const out = body() || {}
             return ec.message.hasError() ? {error: ec.message.getErrorsString()} : out
         } catch (error) {
             return {error: String(error.message)}
@@ -80,6 +80,7 @@ function lib({prefix, call, login, signedInAgo}) {
             login("john.doe")
         }
     }
-    return {id, make, change, rows, open, system, organization, account, person, joins, memberId, groups, as, PASSWORD}
+    const as = (name, service, parameters, minutes) => doing(name, () => ec.service.sync().name(service).parameters(parameters).call(), minutes)
+    return {id, make, change, rows, open, system, organization, account, person, joins, memberId, groups, doing, as, PASSWORD}
 }
 ;({lib})
