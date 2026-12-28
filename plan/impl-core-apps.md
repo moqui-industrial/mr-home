@@ -111,8 +111,8 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   (`X-Moqui-Page-Parameters`, the name the page sends it back in), and the page keeps it until it loads anew (P7).
 - The check of a write is an attribute of that parameter, `required-on-write`, `true` or a condition read after the
   always-actions. HOME's roots say `households.length > 0`, so who has none can still make one in SetUp (P7, P10).
-- Two values that differ are refused before the always-actions run, none after them, since only they know whether the person has a
-  household. A value of the request goes before the header's in a read; in a write they must agree (P7).
+- Two values that differ are refused before the always-actions run; none, or one the root did not take, after them, since only
+  they know the person's households. A value of the request goes before the header's in a read; in a write they must agree (P7).
 - A page with a household keeps it while it shows an app that declares none (BOSS), and has it again on the way back (P7).
 
 ## 5. Findings
@@ -176,6 +176,16 @@ P7 found these:
 | F30 | Four requests of the page went by a plain `fetch` and named neither the tab nor the household: Chat's view-once photos, stickers and sealed files, a dashboard's inspect | They take `moqui.tabHeaders()` |
 | F31 | Chat's outbox is one for all tabs, so a waiting message could be sent by a tab of another household | Each message keeps the values of the page it was written in |
 | F32 | The url of the page took the request's value even where the root had settled on another | The root's value goes into the links, the menu data and the forms |
+
+A review of P7 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F33 | The menu data saves its parameters in the session for the next request, which may be another tab's: a read could answer for the other household, a right save could be refused, and one that named none could pass | A page parameter the session kept never counts, and none is saved there (`root_parameters.rs` `filled`, `render.rs` `kept_parameters`) |
+| F34 | A write naming a value the root did not take (the person has left the household) was saved under the root's fallback | It is refused like one that names none, whatever the condition of `required-on-write` says |
+| F35 | A saved find sent by email forgot its page's household and would render for the default one | `ScreenScheduled.pageParameters` keeps it; nothing is sent once the root settles on another. A find is scheduled for each household on its own, and Marble's Scheduled Finds opens it there |
+| F36 | A form's own field named as the page parameter can only hold the page's value in the web client | Said in Qvt-Client: the choice of another household on a form takes a name of its own, such as `toHouseholdPartyId` |
+| F37 | The App List's rule and Doors' had no test | `PageParametersPage` and `Village` have one |
 
 Open after P7: the shell's providers and the tray do not follow the page's household (P13); links from notifications and records to
 name one (P14, P18); downloads and images of a HOME `.qvue` screen take `moqui.withPageParameters(url)` (P20); the desktop app's

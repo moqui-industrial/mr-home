@@ -411,7 +411,7 @@ root declares it as an optional screen parameter, a page parameter of the framew
 Clear and saved finds have it. A `.qvue` screen builds its requests in the page, so the page also sends the value as a
 request header (`X-Moqui-Page-Parameters`), which the native clients pass on. A write never has it in its address, since
 a transition with actions refuses parameters there. A post from a person who has a household is refused with "Open this
-page again" when it names none, or two that differ; it never falls back to the last choice. The root asks for that with
+page again" when it names none, two that differ, or one they are not in; it never falls back to the last choice. The root asks for that with
 `required-on-write="households.length > 0"` on the parameter, so a person in none still makes their first. The
 service then checks the record's own organization against it. Switching household opens the page anew. So two tabs on
 two households, or on HOME and BOSS, each write where they were opened. The root's always-actions settle the household
