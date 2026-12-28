@@ -448,6 +448,21 @@ P12, while it was built:
 | F91 | `People` is a container now and is the same for everybody, so the browser gets it without the root's check; the page in it has the check | `HouseholdContext.spec.js` asks for `People/List` |
 | F92 | "On" is translated as the preposition | The switches say `On##Switch` |
 
+A review of P12 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F93 | After a change of kind the page of a person still said that an invitation waits, and no page was left to invite them from; the same for one that ran out | `HouseholdInvitations.js` `openFor` says what there is; a new invitation takes the place of one that ran out |
+| F94 | Who left their only household, or made themself a guest there, came to a page that does not open for them | They come to the list of apps (`People.js` `opensHousehold`) |
+| F95 | The household's calendar was on in BOSS's calendar at once, with an id for its owner's name | Off until its person turns it on there, and a business's the same in HOME (`Households.js` `elsewhere`, `CalendarRail.js` of mr-boss) |
+| F96 | Mantle's contact services answered a member's own email address and phones to the others of the household, whatever the person lets them see | `PersonPrivacy.js` `peopleAtHome`, which the contact services, the party search, the duplicates check, the map and BOSS's contact pages ask. The search index has no contact of a person whom a household owns |
+| F97 | The page asked for a recent sign-in at every switch and change of kind | Only for an organizer's right and the money's, as the service does (`Household.js` `asksWho`) |
+| F98 | What a change of kind changes left out rights that were added beside the start and end with it, as the care of the money | `People.js` `changeOptions` asks what the new start allows (`Household.js` `allows`) |
+| F99 | An organizer was told to have a person add an email address on a page that had no field for it | One's own page has it (`store#OwnEmail`). Where another household keeps the sign-in the organizer is told to ask, and not whether there is one |
+| F100 | An address form sent empty changed nothing and said that it was saved | It removes the address |
+| F101 | A child's sign-in code was shown, and used up, on the page of whichever child was opened next. The same of the recovery code on UserDetail and the carrier's rates in BOSS | `ShownOnce.js` `take` takes the value of the page's record alone |
+| F102 | The household's picture was not in `get#HouseholdContext` | `hasPicture` |
+
 HOME's server budget went from 5 to 7 s for `HouseholdApp.spec.js` (1.8 s; all of HOME's specs took 5.3 to 6.1 s).
 
 `ChildAccountWalk` has what slice 2 can carry: adding, joining by the link, the password forgotten and set again with a code, and who helped. The last is
@@ -457,7 +472,8 @@ room (P22).
 Open after P12:
 
 - P13: a way to SetUp for who runs the server and is in no household, beside the address in the README.
-- P18: a guest leaving by themself from a page of their own, as the Household app is off for guests; the page of notices, which the three topics are read on; a photo of a person.
+- P18: a guest leaving by themself from a page of their own, as the Household app is off for guests; the page of notices, which the three topics are read on; a photo of a person;
+  one's own name, birthday, and the contact email and phone that others may be let see, which no page of HOME takes yet (an invitation gives the address to the account alone).
 - P19: the tasks under Needs someone open the task, and are given on there; the name of a person without an account is changed on their page.
 - P20: a copy of shared files in the household's drive for who leaves, by the hook in `Apps.js`.
 - P21: the switches of a guarded account on MemberDetail.

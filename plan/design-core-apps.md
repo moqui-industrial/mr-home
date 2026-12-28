@@ -361,7 +361,8 @@ A request is in business mode, the default, in the mode of exactly one household
 - **A person's own work and shares** are not decided by the filters (§3.1). `HP-FIND` limits a person's own work to the
   household in use in household mode, and to work of no household in business mode. What a share opens is shown in both
   suites to the person it is shared with and nobody else, always under its owner's name: the household calendar is one
-  of that person's calendars in BOSS, off until they turn it on, and the business's is the same in HOME.
+  of that person's calendars in BOSS, off until they turn it on, and the business's is the same in HOME. What is off in the one suite
+  says nothing of the other (`isElsewhere` of `get#UserCalendars`; `CalendarRail.js` of mr-boss).
 - **Outside a HOME root** (REST, a job, an agent's tool, a BOSS page) nothing enters a household, so household rows are
   not found through the organization filters. That is the safe default, and the exceptions are in §3.8. Services for
   DAV, mail and chat find records by share or membership and keep working: a calendar shared with a household's party is
@@ -572,7 +573,10 @@ The Household app is for organizers most of the time, and for everyone when they
   household's. For something of a member's own it says only "something of Dan's", so no private project shows here.
 - **MemberDetail** has three boxes: **About** (name, birthday if shared, contact details they share), **Apps**, and
   **What they can do**. For a child whose sign-in this household keeps there is also **Sign-in help**. A person sees
-  their own page in the same form, with "What others can see of me" and **Leave this household**.
+  their own page in the same form, with "What others can see of me", "If you forget your password" (the email address of their account)
+  and **Leave this household**.
+- What others can see holds in every service: in a household's request Mantle's contact services answer the others no more of a person
+  than that (`party/PersonPrivacy.js`).
 - An organizer does **not** see: last sign-in, devices, messages, notes, files, reading, locations, or a list of what
   the person made private. The page says that such things exist only in general words, never a count.
 
@@ -668,8 +672,9 @@ without one, so a child without email has no way back today.
 
 An organizer changes the kind; no age does it. The new row starts, the child bundle's grants end and the member's begin,
 adjustments that went beyond the child bundle are kept, the `HOME_CHILDREN` marker ends if they are a child nowhere
-else, and `managesSignIn` ends at once. The person is asked for a recovery email first; without one the page warns that
-only the server's administrator could help later. Nothing that was private becomes visible to anyone, before or after.
+else, and `managesSignIn` ends at once. The person is asked for a recovery email first: the page tells the organizer to ask, and that
+only the server's administrator could help later without one. It says whether there is one only where this household keeps the sign-in.
+The person gives it on their own page, which says the same to them. Nothing that was private becomes visible to anyone, before or after.
 
 ### 4.6 Leaving a household
 
@@ -689,6 +694,7 @@ The hook is in the row of an app in `Apps.js` (`leaving`): one service answers w
 settles it with the answers. When an organizer ends the place, the default of each app is applied once the end is committed, so an app that
 fails does not keep somebody in. Files to the household drive come with Commons Files, as the first such answer.
 
+Who leaves their only household comes to the list of apps, since the Household app does not open for them any more.
 A person who leaves by themself is told nothing afterwards, since they did it; one whose place was ended reads the reason in the notice.
 
 Mantle's own hook for this, `define#LeaverResources` with the setting `mantle@leaver-resources-service`, takes one
