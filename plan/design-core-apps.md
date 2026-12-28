@@ -364,7 +364,7 @@ A request is in business mode, the default, in the mode of exactly one household
   household in use in household mode, and to work of no household in business mode. What a share opens is shown in both
   suites to the person it is shared with and nobody else, always under its owner's name: the household calendar is one
   of that person's calendars in BOSS, off until they turn it on, and the business's is the same in HOME. What is off in the one suite
-  says nothing of the other (`isElsewhere` of `get#UserCalendars`; `CalendarRail.js` of mr-boss).
+  says nothing of the other (`isElsewhere` of `get#UserCalendars`; `CalendarRail.js` of mr-mantle).
 - **Outside a HOME root** (REST, a job, an agent's tool, a BOSS page) nothing enters a household, so household rows are
   not found through the organization filters. That is the safe default, and the exceptions are in §3.8. Services for
   DAV, mail and chat find records by share or membership and keep working: a calendar shared with a household's party is
@@ -733,36 +733,47 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
 `mantle.work.WorkEffortServices.get#UserTodayItems` finds the person's open tasks and events, leaves out managed
 maintenance work, then calls each `today-source` service of the app roots the person may open, each in its own
 transaction. BOSS's `ironstone.commons.CommonsServices.get#TodayView` adds links and actions from fixed BOSS paths.
-Three things do not fit HOME: the built-in part takes no organization, so it would mix consulting work into the
-household's day; the links lead into BOSS; and a source cannot bring its own actions. A fourth is a matter of words: it
-calls every task with a past start or due date overdue.
+What did not fit HOME was that it mixed consulting work into the household's day, that the links lead into BOSS, that a
+source could not bring its own actions, and that every task with a past start or due date is overdue.
 
-`ironstone.home.TodayServices.get#TodayView` (proposed) calls the same Mantle service with the household in use and the
-sources of HOME's roots. HC-TODAY adds a scope to the Mantle service: work of the household, and the person's own work
-that belongs to no organization. In BOSS the same person sees the business's work and, again, their own. Personal tasks
-show in both, as they are the person's. For an event the calendar decides, since most events carry no organization: one
-in a household calendar is the household's. Today shows it to every member who has that calendar on, though the service
-finds only events the person is on and does not expand recurring ones, so these come from `get#FullCalendarData`. BOSS's
-Today leaves them out. The badge counts with authorization off, so the scope is a condition of the service itself and
-not only of the filters. Tasks for anyone are found by nothing today and need a find of their own.
+In a household's request, and in HOME with none, the same service gives a home's day (HC-TODAY, built in P17; Mantle's
+`work/HouseholdToday.js`): work of the household, and the person's own work that belongs to no organization. In BOSS the
+same person sees the business's work and, again, their own. Personal tasks show in both, as they are the person's. For an
+event the calendar decides, since most events carry no organization: one in a household calendar is the household's. Today
+shows it, from `get#FullCalendarData`, which expands recurring ones, to every member who has that calendar on, whether or
+not they are on it, and once to who is. BOSS's Today and its badge leave it out, unless it is also in a calendar of the business
+or of the person's own. A private event of another member is Busy, with nothing to open, to who may only read the
+calendar. The badge counts with authorization off, so the scope is a condition of the service itself and
+not only of the filters (`onToday` and `eventsElsewhere` of `work/WorkScope.js`), and it counts what the page lists as from earlier
+and today; what anyone can do is nobody's count.
+
+`ironstone.home.TodayServices.get#TodayView` (proposed) calls that service with the sources of HOME's roots.
 
 ### 5.2 The item
 
-An item has the fields that service returns today, and these (proposed):
+An item has the fields that service returns in BOSS, and these:
 
 | Field | Meaning |
 | --- | --- |
-| `itemKey` | `<entity>:<id>`, the one identity of the thing. Two sources that name one thing give one line; the owning app's version wins over Mantle's built-in one |
+| `itemKey` | `<entity>:<id>`, the one identity of the thing. Two sources that name one thing give one line; the owning app's version wins over Mantle's built-in one. The occurrences of an event share it and differ in `instanceStart` |
 | `appKey` | The owning app. Its service is the only one that completes the item |
-| `state` | To do, Working on it, Done, Skipped, Needs help; the owner maps its own statuses |
-| `group` | From earlier, Today, Later today, Anyone can do these |
+| `state`, `stateText` | A key (`toDo`, `working`, `waiting`, `done`, `skipped`) and its word: To do, Working on it, Waiting, Done, Skipped. The owner maps its own statuses, and Needs help is a key of the app that has it. An event has none |
+| `group` | `earlier`, `today`, `later`, `anyone`: From earlier, Today, Later today, Anyone can do these. `groupList` has the items by it |
+| `isLate` | Whether its due date has passed |
 | `forPartyIds` | Whose it is. Empty is anyone's |
 | `actions` | Up to three `{key, label, needsText}` the viewer may do now |
 | `note` | One short caption, such as "in Garden shed" or "for dinner" |
+| `othersSee` | Whether anybody else sees it: the mark of §5.4 |
 
 **What the built-in part leaves out.** Tasks of the purposes `WepChore` and `WepLearning` (both proposed) belong to an
-app that has a source, so Mantle's part leaves them out in both suites, as it does managed maintenance work. Only a
-passed due date is late. A passed planned day puts an item in "From earlier" and nothing more.
+app that has a source, so Mantle's part leaves them out in both suites, as it does managed maintenance work. Mantle names
+neither: the app that brings such a purpose adds it to the enumeration group `EngTaskOwnService`. Only a
+passed due date is late. A passed planned day puts an item in "From earlier" and nothing more; one that is due today is
+today's, whenever it was planned for. A household's task is on the day of who it is given to, not of who follows it, and one
+of a project that nobody has is for the source of Projects.
+
+**The actions of Mantle's part** are Done and Working on it (`set#TaskStatus`), and "I'll do it" for a task that nobody has
+(`add#WorkEffortParty` of oneself), each only while its service would do it: a task held by an open one under it has no Done.
 
 `ironstone.home.TodayServices.act#TodayItem` (proposed; `itemKey`, `appKey`, `actionKey`, `text`, `householdPartyId`)
 finds the owner's registered service and calls it. It holds no rule of its own. Work whose owner requires evidence or a
@@ -771,7 +782,8 @@ managed work already.
 
 ### 5.3 Sources
 
-All are proposed, in the package `ironstone.home`.
+All are proposed, in the package `ironstone.home`. A source gets `userId`, `partyId`, `fromDate`, `thruDate` and
+`householdPartyId`, and answers `items` with the fields of §5.2; those it leaves out are filled in.
 
 | App | Gives | Service |
 | --- | --- | --- |

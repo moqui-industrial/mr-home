@@ -68,7 +68,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P14 | HC-CONTEXT: `RecordRouteServices` over `MapRoute` (Mantle's `record/RecordRoutes.js`), the rows of `data/HomeSetupData04Routes.xml`, `screen/Shared/OpenRecord.xml`, and `shared/AppPaths.js` in BOSS's services and screens | done |
 | P15 | HC-MOUNT: the reader of `mountPolicy` ([Parts and words of a mounted screen](../../../../../docs/ui/Qvt-Client.md#parts-and-words-of-a-mounted-screen), the framework's `ui/ScreenMount.js`); HOME's map by app (`screen/Shared/MountPolicy.js`); its checks in the screens of Commons and Comms; `app-root` on `ext-action` and `ext-panel` | done |
 | P16 | HC-TASK (Mantle's `work/HouseholdTasks.js`), `HP-UNDO` (`TaskServices.undo#TaskStatus`, `work/WorkUndo.js`), `HP-NOTICE` (`work/WorkNotices.js`), and a home's words of a status in one place (`work/StatusWords.js`) | done |
-| P17 | HC-TODAY | |
+| P17 | HC-TODAY: `get#UserTodayItems` in a household (Mantle's `work/HouseholdToday.js`), and what is on Today for the page and the badge alike (`work/WorkScope.js`) | done |
 | P18 | The Today app, without "Needs help" until `HS-HELP` | |
 
 ### Stages 4 to 6: Commons, Comms, Home Lab (slices 4 to 6)
@@ -300,6 +300,18 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   kept off a private task there, whatever service writes the row (P16, its review).
 - A home's words of a status are chosen in Mantle by the request or by the record's organization, and `MountPolicy.js` reads them there. Chosen over words that a caller gives: a refusal of the
   framework's kind and a notice after the commit have no caller to ask (P16).
+- One service serves both suites: `get#UserTodayItems` answers a home's day in a household's request and in HOME with none, and a business's as before, without a new field. What differs is
+  `HouseholdToday.js`; what decides whose work it is, the page and the badge ask of `WorkScope.js` (P17).
+- `WepChore` and `WepLearning` are not there yet, so Mantle does not name them. The enumeration group `EngTaskOwnService` holds the purposes an app works by its own service: Today leaves them out in both
+  suites and `undo#TaskStatus` takes none back. It is empty until an app adds its own (P17).
+- An event that is in a household's calendar and also in one of the business, or of the person's own, is on both days: the person put it there. An invitation to a calendar that is
+  only to see it (`viewOnly`) does not make it that calendar's. The rule goes both ways: an event in a business's calendar is not on HOME's Today (P17).
+- A task of the household is on the day of who it is given to. Who only follows it does not have it to do. A guest is offered nothing in "Anyone can do these" (P17).
+- Due today goes before planned earlier: such a task is under Today. A free task is under "Anyone can do these" whatever its dates, late or not, and neither those nor the apps' sources are in the badge (P17).
+- The badge's second number is of what is past its due date, which in a home is fewer than all that is from earlier (P17).
+- An item offers an action only while its service would do it for this person: by the rule of P16, the moves of the task's flow, its rules of fields, and the open work under it or before it. The
+  finder of what an action calls, `act#TodayItem`, is left to P18: it is HOME's, and a Mantle service in between would answer for itself, not for the person (P17).
+- Which calendars are off is one rule of Mantle, `CalendarRail.js`, moved from BOSS. A household's calendar is on in HOME until the person turns it off (P17).
 
 ## 5. Findings
 
@@ -349,7 +361,7 @@ A fresh review of P3 to P6 found these, all fixed:
 The new specs take 5 s of the regression suites, which are within their budgets, so no budget was raised.
 
 Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19); an event with no organization
-in a household's calendar is still on a business's Today for who is on it (P17);
+in a household's calendar is still on a business's Today for who is on it (P17, done);
 the pickers that list user groups offer a household's group to an administrator (P20); services that read projects past the filters
 when `allProjects` is true (P19, before HOME stores projects); a relationship from a household or between its people is held only by
 where it leads (before family relations are stored); a guest does not read the comments of a task they are on (P19).
@@ -824,9 +836,34 @@ Open after P16:
   of the items of a household's project a history or a refusal names none to them. A refusal says the id of a task before its name, which a home does not use. The form of a task offers Private or Household (`ownerPartyId`), and `householdPartyId` of
   `get#TaskAccess` says which it is. `search#Assignees` offers accounts only.
 - P19: a copy in Commons (`WorkItemCopy.js`) is private to who makes it, unless it stays under a parent of the household's.
-- Chores and School (their own plans): `undo#TaskStatus` refuses the purposes `WepChore` and `WepLearning` (`OWN_SERVICE` of `WorkUndo.js`), which no data has yet. The app that
+- Chores and School (their own plans): `undo#TaskStatus` refuses the purposes `WepChore` and `WepLearning` (`OWN_SERVICE` of `WorkUndo.js`), which no data has yet (by a registered group since P17). The app that
   brings one checks that its item is refused there.
 - Projects (its own plan): the items of a household's project go by the rules of projects, and nothing checks there that who is put on one is of the household.
+
+### P17
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F151 | Whoever was invited to an event of a household's calendar had it on a business's Today and in its badge, as most events name no organization | The calendar decides, in both |
+| F152 | An event that recurs was on Today for its first occurrence alone | A home's are expanded. A business's are as before |
+| F153 | `undo#TaskStatus` named the purposes of apps that are not there | The registered group |
+| F154 | No mail digest reads Today: the digest of notices goes by their topics | Nothing to leave out there |
+
+`HouseholdToday.spec.js` of mr-mantle takes 3 s, within its budget. Its checks were seen to fail with the calendar's rule, the group of purposes, the follower's rule, the rule of open work and Busy
+each taken out. For a household of ten with a year of tasks (3,650), 40 recurring events and 400 others, on the measuring machine: the list takes 90 to 100 ms with 105 statements, and the badge 35 ms with
+49, against 10 ms with 24 for the business's list of the same person, which had nothing on it. No find is of one item: 24 of the 105 are the permissions that the filter of requests asks one by one in any
+household's request (`RequestScope.js`). Most of the badge's time is the read of the calendar.
+
+Open after P17:
+
+- P18: the page, and `act#TodayItem` with Undo. `done` and `start` are `mantle.work.TaskServices.set#TaskStatus` to `WeComplete` and `WeInProgress`, `take` is
+  `mantle.work.WorkEffortServices.add#WorkEffortParty` of oneself as `Assignee`, called in the person's own name under HOME's screen.
+- P18: a change of the badge reaches only the parties on the work (`ShellCounts.eecas.xml`), and `publish#ShellCounts` counts with no household entered. HOME's badge is counted in the household as the
+  page asks for it; a push of it needs that too.
+- P18: the days are of the person's time zone. Who has set none gets the server's, not the household's.
+- P20: Commons' home page in BOSS ("events of the next 7 days") and the meetings on Comms' read the calendar themselves and still have a household's event for who is on it.
+- Chores and School (their own plans): each adds its purpose to `EngTaskOwnService` with its source, and refuses the generic completion of its items.
+- Projects (its own plan): the items for anyone of a household's project come from its source.
 
 ## 6. Later
 
