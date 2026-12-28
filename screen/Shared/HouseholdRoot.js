@@ -13,9 +13,17 @@
 // it, and a write that names none, or one that is not the user's any more, is refused. A form that chooses another household
 // names its field otherwise (toHouseholdPartyId). CC0 plus patent grant.
 
+const Apps = () => ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
+const offText = (appKey, householdName) =>
+    ec.resource.expand("${appTitle} is not turned on for you in ${householdName}. An organizer can turn it on.", "", {
+        appTitle: Apps().titleOf(appKey),
+        householdName
+    })
+
 // settle(appKey, {withoutHousehold}): the answer of get#HouseholdContext in the context. A screen of the root is sent to its
 // HouseholdChoice where get#HouseholdContext has a notice, but for the screens directly under it that withoutHousehold names,
-// which need no household and work for a person in none.
+// which need no household and work for a person in none. A transition of any other is refused where the app is off here, in the words
+// the page has: the person may hold the root's group by another household.
 function settle(appKey, {withoutHousehold = []} = {}) {
     const found = ec.service
         .sync()
@@ -26,15 +34,21 @@ function settle(appKey, {withoutHousehold = []} = {}) {
     ec.context.putAll(found)
     ec.context.put("householdPartyId", found.householdPartyId || null)
     if (!found.notice) return
-    // the screen asked for beneath this root; none for a transition, and for a request that is not of this root's path (menu data)
+    // the screen asked for beneath this root; none for a request that is not of this root's path (menu data)
     const {fullPathNameList, preTransitionPathNameList} = sri.getScreenUrlInfo()
     const path = Array.from(preTransitionPathNameList)
     const root = path.indexOf(appKey)
-    if (root < 0 || fullPathNameList.length > path.length) return
-    if (["HouseholdChoice", ...withoutHousehold].includes(path[root + 1])) return
+    if (root < 0 || ["HouseholdChoice", ...withoutHousehold].includes(path[root + 1])) return
+    if (fullPathNameList.length > path.length) {
+        // an error of the always-actions refuses the transition: neither its service nor its actions run. Not the framework's
+        // "actions", which the shell asks for a screen's data before it asks for the screen, and so is sent on
+        if (found.notice === "appOff" && fullPathNameList[fullPathNameList.length - 1] !== "actions")
+            ec.message.addError(offText(appKey, found.householdName))
+        return
+    }
     const kept = found.notice === "appOff" ? {householdPartyId: found.householdPartyId} : {}
     if (found.notice === "unavailable") kept.why = "unavailable"
     sri.sendRedirectAndStopRender(sri.buildUrl("HouseholdChoice").addParameters(kept).getUrlWithParams())
 }
 
-;({settle})
+;({settle, offText})

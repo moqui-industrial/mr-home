@@ -12,6 +12,11 @@ const Household = () => ec.resource.script("component://mr-mantle/service/mantle
 const MEMBER_APPS = "COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,USERS"
 const day = 86400000
 
+// their open memberships ended, as when somebody loses all they have
+const endAll = name => {
+    for (const {userGroupMemberId} of open(rows("moqui.security.UserGroupMember", {userId: id(name)})))
+        change("moqui.security.UserGroupMember", {userGroupMemberId, thruDate: new Date().toISOString()})
+}
 const switchApp = (by, name, home, appKey, on) =>
     as(by, S + "store#MemberApp", {householdPartyId: id(home), householdMemberId: memberId(name, home), appKey, on}).error || ""
 const capability = (by, name, userPermissionId, on, minutes) =>
@@ -50,7 +55,8 @@ spec({
             organization("JONES", true)
             organization("SMITH", true)
             organization("CONSULTING", false)
-            for (const name of ["BOB", "CAROL", "SAM", "DAN", "ERIN", "FAY"]) person(name)
+            for (const name of ["BOB", "CAROL"]) person(name, true)
+            for (const name of ["SAM", "DAN", "ERIN", "FAY"]) person(name)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
@@ -247,6 +253,118 @@ feature("a membership that a server administrator gave is neither ended nor doub
     },
     then(it) {
         [it.one, it.kept, it.taken, it.off, it.operator].join() == "1,1,1,0,1"
+    }
+})
+
+feature("a membership given by hand takes the place of the household's, for as long as it is given", {
+    when() {
+        const found = {}
+        const maps = () => rows("moqui.security.UserGroupMember", {userId: id("KAY"), userGroupId: "MAPS_USERS"}).filter(
+            row => row.thruDate == null || Number(row.thruDate) > Number(row.fromDate)
+        )
+        const now = () => open(maps()).filter(row => Number(row.fromDate) <= Date.now())
+        const marks = list => list.sort((a, b) => Number(a.fromDate) - Number(b.fromDate)).map(row => row.byHousehold || "N").join("")
+        const byHand = system(() => {
+            person("KAY")
+            joins("KAY", "JONES", "Member", "MEMBER")
+            found.before = marks(now())
+            return seat("KAY", "MAPS_USERS", {fromDate: new Date().toISOString()})
+        })
+        found.given = marks(now())
+        switchApp("BOB", "KAY", "JONES", "maps", false)
+        found.off = marks(now())
+        switchApp("BOB", "KAY", "JONES", "maps", true)
+        system(() => {
+            change("moqui.security.UserGroupMember", {userGroupMemberId: byHand, thruDate: new Date().toISOString()})
+            found.again = marks(now())
+            // for a week, later: the household's goes on before it and after
+            const at = days => new Date(Date.now() + days * day).toISOString()
+            seat("KAY", "MAPS_USERS", {fromDate: at(7), thruDate: at(14)})
+        })
+        found.later = marks(open(maps()))
+        return found
+    },
+    then(it) {
+        [it.before, it.given, it.off, it.again, it.later].join() == "Y,N,N,Y,YNY"
+    }
+})
+
+feature("what the household gives goes on when somebody loses their other memberships, and nobody else ends it", {
+    when() {
+        const found = {}
+        system(() => {
+            person("LEO")
+            seat("LEO", "BOSS_USERS")
+            joins("LEO", "JONES", "Guest", "GUEST")
+            found.works = groups("LEO")
+            endAll("LEO")
+            found.left = groups("LEO")
+            person("MIA")
+            joins("MIA", "JONES", "Child", "CHILD")
+            endAll("MIA")
+            found.child = groups("MIA")
+            const mark = open(rows("moqui.security.UserGroupMember", {userId: id("MIA"), userGroupId: "HOME_CHILDREN"}))[0]
+            call("delete#moqui.security.UserGroupMember", {userGroupMemberId: mark.userGroupMemberId})
+            found.deleted = groups("MIA")
+            // a closed account may be opened again
+            change("moqui.security.UserAccount", {userId: id("MIA"), disabled: "Y"})
+        })
+        switchApp("BOB", "MIA", "JONES", "HomeLab", false)
+        found.closed = groups("MIA")
+        return found
+    },
+    then(it) {
+        it.works == "COMMONS,COMMS,USERS"
+        it.left == "COMMONS,COMMS,GUESTS,USERS"
+        it.child == "CHILDREN," + MEMBER_APPS
+        it.deleted == "CHILDREN," + MEMBER_APPS
+        it.closed == "CHILDREN,COMMONS,COMMS,HOUSEHOLD,MAPS_USERS,USERS"
+    }
+})
+
+feature("a child who is a guest in another household stays a child when their own ends their place, and as a guest later", {
+    when() {
+        const end = name =>
+            as("BOB", "mantle.party.HouseholdServices.end#Member", {
+                organizationPartyId: id("JONES"),
+                householdMemberId: memberId(name, "JONES"),
+                endReason: "Moved"
+            })
+        const found = {}
+        system(() => {
+            for (const name of ["NED", "OLA"]) person(name)
+            for (const name of ["NED", "OLA"]) joins(name, "JONES", "Child", "CHILD")
+            joins("NED", "SMITH", "Guest", "GUEST")
+        })
+        found.both = groups("NED").split(",").filter(group => ["CHILDREN", "GUESTS"].includes(group)).join()
+        end("NED")
+        end("OLA")
+        system(() => joins("OLA", "SMITH", "Guest", "GUEST"))
+        found.before = groups("NED")
+        found.after = groups("OLA")
+        system(() => joins("OLA", "JONES", "Member", "MEMBER"))
+        found.grown = groups("OLA")
+        return found
+    },
+    then(it) {
+        it.both == "CHILDREN"
+        it.before == "CHILDREN,COMMONS,COMMS,GUESTS,USERS"
+        it.after == "CHILDREN,COMMONS,COMMS,GUESTS,USERS"
+        it.grown == MEMBER_APPS
+    }
+})
+
+feature("a person whose two records are merged keeps their apps and a child's mark", {
+    when() {
+        system(() => {
+            for (const name of ["PIA", "PIA2"]) person(name)
+            joins("PIA", "JONES", "Child", "CHILD")
+            call("mantle.party.DuplicateServices.merge#Parties", {toPartyId: id("PIA2"), fromPartyId: id("PIA")})
+        })
+    },
+    then() {
+        groups("PIA") == "CHILDREN," + MEMBER_APPS
+        groups("PIA2") == "CHILDREN," + MEMBER_APPS
     }
 })
 

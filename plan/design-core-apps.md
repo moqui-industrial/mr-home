@@ -83,15 +83,16 @@ Rules for every root:
   `<current app root>/<name>`.
 - Group membership has no organization, so a person in two households has the union of their apps in the launcher. An
   app that is off for the household in use shows one line, "Kitchen is not turned on for you in Jones Household", and a
-  switch to a household where it is on. The check is `get#HouseholdContext`'s (§3.4), not the launcher's. The page that
+  switch to a household where it is on. The check is `get#HouseholdContext`'s (§3.4), not the launcher's, and a transition of
+  the app is refused there with the same line. The page that
   says so is the root's hidden subscreen `HouseholdChoice`, the same one for every root.
 
 Three groups beside the roots. HOME's services alone keep the first two; the server's administrator gives the third:
 
 | Group | Members | Holds |
 | --- | --- | --- |
-| `HOME_GUESTS` | Accounts that are a guest somewhere and a member of no household and no business. Who works for a business of the server, or is in `ADMIN` or `BOSS_USERS`, is not from outside, for as long as that lasts | The framework's `EXTERNAL_USER`: no agents, no record rooms, nobody else's presence, no records drive |
-| `HOME_CHILDREN` | Accounts that are a child in any household, and those whose last place in one was a child's | The framework permission `GUARDED_ACCOUNT` (§11.2, HC-GUARDED) |
+| `HOME_GUESTS` | Accounts that are a guest somewhere, or last were, and a member of no household and no business. Who works for a business of the server, or is in `ADMIN` or `BOSS_USERS`, is not from outside, for as long as that lasts | The framework's `EXTERNAL_USER`: no agents, no record rooms, nobody else's presence, no records drive |
+| `HOME_CHILDREN` | Accounts that are a child in any household, and those whose last place in one, a guest's aside, was a child's. A guest's place, held before or taken after, does not end the mark. A place as a member does, and one in a business for as long as it lasts | The framework permission `GUARDED_ACCOUNT` (§11.2, HC-GUARDED) |
 | `HOME_LAB_OPERATORS` | People who look after the server, added by the server's administrator, never by an organizer | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN` (existing) |
 
 ### 1.2 Capabilities of the core apps by starting bundle
@@ -435,7 +436,9 @@ it in one transaction:
 5. The household's audience group (§3.6), for members and children with an account.
 6. HOME's root groups: added when an app is first on in any household, ended when it is off in all of them. Only groups
    in a fixed list in HOME's code are written (`service/ironstone/home/Apps.js`), each a plain `UserGroupMember` row marked
-   `byHousehold`. A membership without the mark was given by somebody else: it is not ended, and none is added beside it. The
+   `byHousehold` (a field of Mantle's, which its seats in the audience group have too). A membership without the mark was given by somebody
+   else: it is not ended, and none is added beside it; one given while HOME's is open takes its place. HOME's own that anybody else
+   ends is put back. The
    framework's rules of a membership still hold, and HOME's groups are never privileged and hold no permission but the two marks.
 7. `HOME_GUESTS` and `HOME_CHILDREN` (§1.1), over all of the person's households and businesses. Today's group, and these, stay
    when somebody leaves their last household: they are then still a child, or from outside, and keep their own page.
@@ -455,7 +458,12 @@ current one. The rules below hold in the service, not only on the screen:
   household's one organizer may turn on an app for themselves that their bundle does not start with.
 - Every change names who made it, is in the audit log, and is told to the person it is about (the topic
   `HouseholdAccessChanged`), who reads that something changed and by whom; the page has what.
-- An account made for a person who is in a household already starts there with what their bundle gives, whoever makes it.
+- What a person may do in a household is each of their accounts'. One made for a person who is there already has what their others
+  have, a closed one's too, and where there was none what their bundle gives, whoever makes it.
+- A merge of two records of one person keeps their places, apps, permissions and marks. Two with a place in the same household are not
+  merged: an organizer ends one of them first.
+- The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's
+  `Lifecycle.js`). The business reads that the account is used beside the work, and not that it is a household.
 - Today is on for everyone and is not switched.
 - An organizer confirms who they are with a recent sign-in to invite someone, show a link, make a sign-in code, or give
   organizer or money rights. An app switch or an ordinary capability does not ask: the root groups it writes only open

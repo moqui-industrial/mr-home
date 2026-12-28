@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- For moqui test runs of mr-home only: the set-up service of an app that the HouseholdAccess spec turns on. -->
+<!-- For moqui test runs of mr-home only: the set-up service of an app that the HouseholdAccess spec turns on, and a
+    screen under the Household root whose transition HouseholdContext runs. -->
 <moqui-conf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd">
     <service-facade>
         <service-file location="component://mr-home/test/service/ironstone/hometest/HomeTestServices.xml"/>
     </service-facade>
+    <screen-facade>
+        <screen location="component://mr-home/screen/Household.xml">
+            <subscreens-item name="HomeTest" menu-include="false" location="component://mr-home/test/screen/HomeTest.xml"/>
+        </screen>
+    </screen-facade>
 </moqui-conf>

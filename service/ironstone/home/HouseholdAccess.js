@@ -6,7 +6,8 @@
 //
 // Every write goes through the framework's rules of a membership (Security.eecas.xml): they hold with authorization disabled too, so
 // a group of HOME that somebody gave a sealed permission is not handed out here. The groups are those of Apps.js alone. A
-// membership that HOME did not write (byHousehold) is neither ended nor doubled.
+// membership that HOME did not write (byHousehold, of Mantle's UserGroupMember) is neither ended nor doubled, and one that is given while
+// HOME's is open takes its place (makeRoom). HOME's own, ended or changed by anybody else, is put back as the records say.
 // CC0 plus patent grant.
 const {APPS, GUESTS, CHILDREN, STAFF_GROUPS, GROUPS, appOf, titleOf} = ec.resource.script(
     "component://mr-home/service/ironstone/home/Apps.js"
@@ -26,13 +27,16 @@ const [GUEST, CHILD] = ["HmkGuest", "HmkChild"]
 // ===== periods, [from, thru) in milliseconds =====
 const period = row => ({from: ms(row.fromDate) ?? -Infinity, thru: ms(row.thruDate) ?? Infinity})
 const ALWAYS = () => ({from: nowMillis(), thru: Infinity})
-// The first stretch of a wanted period that none of the others covers, or null
+// The stretches of a wanted period that none of the others covers, in their order
 function uncovered(wanted, others) {
-    let {from} = wanted
-    const sorted = others.filter(other => other.thru > other.from).sort((a, b) => a.from - b.from)
-    for (const other of sorted) if (other.from <= from && other.thru > from) from = other.thru
-    const thru = Math.min(wanted.thru, ...sorted.map(other => other.from).filter(start => start > from))
-    return from < thru ? {from, thru} : null
+    const found = []
+    let at = wanted.from
+    for (const other of others.filter(other => other.thru > other.from).sort((a, b) => a.from - b.from)) {
+        if (other.from > at) found.push({from: at, thru: Math.min(other.from, wanted.thru)})
+        at = Math.max(at, other.thru)
+        if (at >= wanted.thru) break
+    }
+    return at < wanted.thru ? found.concat({from: at, thru: wanted.thru}) : found
 }
 
 // ===== what the records say =====
@@ -48,21 +52,27 @@ function staffPeriods(partyId, userId) {
     const groups = Array.from(find(SEAT, {userId}).condition("userGroupId", "in", STAFF_GROUPS).useCache(false).list())
     return works.concat(groups).map(period)
 }
-// The period each group is wanted for from now, none for a group not wanted.
+// The periods each group is wanted for from now, none for a group not wanted.
 // Who has left every household stays what they last were there: leaving does not make a child's account an ordinary one, nor a guest
-// somebody of the server's own. A new place, or for a guest or a former child a place in a business, does.
+// somebody of the server's own. A guest's place, had before or taken after, changes nothing for a child. A place as a member does,
+// and for a guest or a former child one in a business, while they have it.
 function wantedOf(partyId, userId) {
     const wanted = new Map()
     const all = partyId ? Array.from(find(MEMBER, {partyId}).useCache(false).list()) : []
     if (!all.length) return wanted
     const here = all.filter(row => active(row))
-    const last = Math.max(...all.map(row => period(row).thru))
-    const kinds = (here.length ? here : all.filter(row => period(row).thru === last)).map(row => row.memberKindEnumId)
+    // the kinds they are now, or were last, by the rows given; none for no row
+    const kindsOf = places => {
+        const last = Math.max(...places.map(row => period(row).thru))
+        const now = places.filter(row => active(row))
+        return (now.length ? now : places.filter(row => period(row).thru === last)).map(row => row.memberKindEnumId)
+    }
     const outside = () => uncovered(ALWAYS(), staffPeriods(partyId, userId))
-    if (kinds.includes(CHILD)) wanted.set(CHILDREN, here.length ? ALWAYS() : outside())
-    else if (kinds.every(kind => kind === GUEST)) wanted.set(GUESTS, outside())
+    if (kindsOf(all.filter(row => row.memberKindEnumId !== GUEST)).includes(CHILD))
+        wanted.set(CHILDREN, here.some(row => row.memberKindEnumId === CHILD) ? [ALWAYS()] : outside())
+    if (kindsOf(all).every(kind => kind === GUEST)) wanted.set(GUESTS, outside())
     const on = new Set(here.flatMap(({householdMemberId}) => appsOf(householdMemberId)))
-    for (const {key, group, everyone} of APPS) if (everyone || on.has(key)) wanted.set(group, ALWAYS())
+    for (const {key, group, everyone} of APPS) if (everyone || on.has(key)) wanted.set(group, [ALWAYS()])
     return wanted
 }
 const appsOf = householdMemberId =>
@@ -71,26 +81,91 @@ const appsOf = householdMemberId =>
         .map(row => row.appKey)
 
 // ===== writing =====
+// Whether a write of a membership is this file's own, which asks for no other look at the account
+const OWN = "homeGroupsWritten"
+const writing = () => ec.context.sharedMap[OWN] === true
+function own(action) {
+    const shared = ec.context.sharedMap
+    const before = shared[OWN]
+    const were = ec.artifactExecution.disableAuthz()
+    shared[OWN] = true
+    try {
+        return action()
+    } finally {
+        shared[OWN] = before
+        if (!were) ec.artifactExecution.enableAuthz()
+    }
+}
+// The account, for this transaction alone until it ends, so that of two changes at once, in two households, the second sees the first.
+// By the name of a membership and not on the account's row, which a step of the same operation may write in a transaction of its
+// own (the end of its sessions, Mantle's Lifecycle.js) and would wait for this one
+function held(userId) {
+    ec.entity.lockGrantPeriods(SEAT, GUESTS, userId)
+    return find(ACCOUNT, {userId}).useCache(false).one()
+}
+// past the cache, which still has a row as it was before the write that a rule follows
+const seatsOf = (userGroupId, userId) => Array.from(find(SEAT, {userGroupId, userId}).useCache(false).list())
 const stamp = millis => (Number.isFinite(millis) ? new Date(millis).toISOString() : null)
-// Put the account's memberships of one group in step: HOME's own row for the period wanted that no membership of others covers
+// Put the account's memberships of one group in step: HOME's own rows for the periods wanted, where no membership of others covers them
 function settle(userId, userGroupId, wanted) {
     const now = nowMillis()
-    const seats = Array.from(find(SEAT, {userGroupId, userId}).useCache(false).list())
-    const others = seats.filter(row => row.byHousehold !== "Y")
+    const seats = seatsOf(userGroupId, userId)
+    const others = seats.filter(row => row.byHousehold !== "Y").map(period)
     const mine = seats.filter(row => row.byHousehold === "Y" && period(row).thru >= now && period(row).thru > period(row).from)
-    const due = wanted && uncovered(wanted, others.map(period))
-    const kept = due && mine.find(row => period(row).from <= due.from && period(row).thru >= due.from)
-    for (const row of mine) {
-        // one that has not begun ends as it begins
-        const thru = row === kept ? due.thru : Math.max(now, period(row).from)
-        if (thru === period(row).thru || (row !== kept && period(row).thru <= now)) continue
+    // the end of each row that goes on, by its id, and the periods that have no row
+    const kept = new Map()
+    const missing = []
+    for (const due of wanted.flatMap(each => uncovered(each, others))) {
+        const row = mine.find(row => {
+            const {from, thru} = period(row)
+            const begins = from === due.from || (due.from <= now && from <= due.from)
+            return begins && thru >= due.from && !kept.has(row.userGroupMemberId)
+        })
+        if (row) kept.set(row.userGroupMemberId, due.thru)
+        else missing.push(due)
+    }
+    const endAt = (row, thru) => {
+        if (thru === period(row).thru) return
         row.set("thruDate", stamp(thru))
         row.update()
     }
-    if (!due || kept) return
-    const row = ec.entity.makeValue(SEAT)
-    row.setFields({userGroupId, userId, fromDate: stamp(due.from), thruDate: stamp(due.thru), byHousehold: "Y"}, true, null, null)
-    row.create()
+    const [going, ending] = [true, false].map(keeps => mine.filter(row => kept.has(row.userGroupMemberId) === keeps))
+    // first those that end, as two rows may not be of one time; one that has not begun ends as it begins
+    for (const row of ending) endAt(row, Math.min(period(row).thru, Math.max(now, period(row).from)))
+    for (const row of going) endAt(row, kept.get(row.userGroupMemberId))
+    for (const {from, thru} of missing) {
+        const row = ec.entity.makeValue(SEAT)
+        row.setFields({userGroupId, userId, fromDate: stamp(from), thruDate: stamp(thru), byHousehold: "Y"}, true, null, null)
+        row.create()
+    }
+}
+// A membership of a group of HOME that somebody else gives, or moves: HOME's own ends where it begins, so that both are not of one time,
+// which the framework refuses. Before the write; what is wanted after the end of the given one is written after it (update).
+function makeRoom(given, stored) {
+    const value = field => (!stored || given.isFieldGiven(field) ? given[field] : stored[field])
+    const wanted = period({fromDate: value("fromDate"), thruDate: value("thruDate")})
+    const meets = row => period(row).from < wanted.thru && wanted.from < period(row).thru && period(row).from < period(row).thru
+    const [userId, userGroupId] = [value("userId"), value("userGroupId")]
+    if (!userId || !userGroupId || wanted.from >= wanted.thru) return
+    own(() => {
+        const read = () =>
+            seatsOf(userGroupId, userId).filter(
+                row => row.userGroupMemberId !== given.userGroupMemberId && meets(row)
+            )
+        if (!read().some(row => row.byHousehold === "Y")) return
+        held(userId)
+        const met = read()
+        // one that meets another given one is refused, and leaves HOME's
+        if (met.some(row => row.byHousehold !== "Y")) return
+        for (const row of met) {
+            row.set("thruDate", stamp(Math.max(wanted.from, period(row).from)))
+            row.update()
+        }
+    })
+}
+// A membership of a group of HOME, or of who works here, was written: by this file, or by somebody else
+function membershipChanged({userId}) {
+    if (!writing()) update({userId})
 }
 // Put the groups of a person's accounts, or of one account, in step with the records. A closed account too: it may be opened again.
 function update({partyId, userId}) {
@@ -103,17 +178,12 @@ function update({partyId, userId}) {
             find(SEAT, {userId: account.userId, byHousehold: "Y"}).useCache(false).limit(1).list().length
     )
     if (!known.length) return
-    const were = ec.artifactExecution.disableAuthz()
-    try {
+    own(() => {
         for (const {userId: id} of known) {
-            // held until the transaction ends, so that of two changes at once, in two households, the second sees the first
-            const account = find(ACCOUNT, {userId: id}).forUpdate(true).one()
-            const wanted = wantedOf(account.partyId, id)
-            for (const group of GROUPS) settle(id, group, wanted.get(group) || null)
+            const wanted = wantedOf(held(id).partyId, id)
+            for (const group of GROUPS) settle(id, group, wanted.get(group) || [])
         }
-    } finally {
-        if (!were) ec.artifactExecution.enableAuthz()
-    }
+    })
 }
 
 // The app's own service makes what a household needs for it, as the app is on for the first person there
@@ -184,4 +254,4 @@ function accessGrid(p) {
     }
 }
 
-;({update, appChanged, setUpOnce, storeApp, storeCapability, accessGrid})
+;({update, makeRoom, membershipChanged, appChanged, setUpOnce, storeApp, storeCapability, accessGrid})

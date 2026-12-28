@@ -144,7 +144,17 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - The groups are written with authorization off, not on as planned: the write may come from a BOSS page or a job, which has no grant
   for a membership. The framework's rules of a membership (privileged, sealed, beyond the giver's own) hold all the same, and
   what they refuse undoes the whole change; `HouseholdAccess` shows it. Only the recent sign-in is not asked again (P10).
-- `UserGroupMember.byHousehold` marks what HOME wrote. A membership given by hand is never ended or doubled by HOME (P10).
+- `UserGroupMember.byHousehold` marks what a household gives: HOME's groups, and Mantle's seats in the audience group. The field is Mantle's,
+  as the end of somebody's work leaves those rows. A membership given by hand is never ended or doubled by HOME; given while HOME's is open
+  it takes its place, and HOME's own that anybody else ends is put back (P10).
+- What a person may do in a household is each of their accounts', a closed one's too (P10).
+- A household keeps no group of a business and closes no account: when the last work of a person at home here ends, the business's groups
+  end and the account stays open, also where HR asked to close it. HR and the operators read that the account is used beside this work,
+  not for what. An operator's disable still closes it (P10).
+- A merge of two parties moves the place in a household, for which `HouseholdMember.partyId` and `RecordAudienceParty.partyId` are
+  no longer create-only. Two with a place in one household are refused, as an organizer decides which stays (P10).
+- An app that is off refuses its transitions, but for the framework's `actions`, the data of a screen: the shell asks for that
+  first and is then sent to the page that says why. The services hold it (P10).
 - `MAPS_USERS` is in `mantle@household-account-groups` too, though it is the framework's: a child has Maps by the bundle, and would
   get no sign-in code otherwise (P10).
 - Who left every household keeps Today, and the mark of a child or a guest. Leaving must not make a child's account an ordinary
@@ -299,11 +309,24 @@ P10, while it was built:
 | F58 | An organizer could turn on for themselves an app beyond their bundle, while the same was refused for a permission | Refused while there is another organizer |
 | F59 | `HouseholdSignIn` failed with HOME loaded, since its children are then in HOME's groups, which its setting did not name | The spec adds its group to those the server names |
 
+A review of P10 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F60 | A second account of a person whose first one was closed got nothing in the household, and an organizer saw it as given and could not give it; of an only organizer's, nobody could | `Household.js` `followPerson`: each account has what the person has there |
+| F61 | A child who was also a guest elsewhere lost the child's mark when their own household ended their place, or as a guest later | `HouseholdAccess.js` `wantedOf`: a guest's place says nothing of a child |
+| F62 | Taking somebody out of a business, or an administrator, ended HOME's groups too, and nothing put them back | Mantle leaves them (`Lifecycle.js` `currentMemberships`), and HOME's rule puts back what anybody else ends |
+| F63 | A household counted as another employer: a leaver kept every group of the business, and its HR read the household's name | `Lifecycle.js` `otherOrganizations`, `atHome`; also for a fixed term, a removal, and what the leaver owns |
+| F64 | Maps could not be given by hand while the household gave it, so an organizer's switch decided over the business's | `makeRoom`, before the write. The group's row after a given one that ends is written ahead (`settle`), so a guest's mark too between two jobs |
+| F65 | A merge of two parties left the place in the household behind and ended all the account had, a child's mark too | `Household.js` `mergeParties`, `checkMerge`; `Audience.js` `mergeChosen` |
+| F66 | An app that is off in the household in use answered its transitions | `HouseholdRoot.js` `settle` |
+| F67 | Found with F63: HOME's rule held the account's row, and the end of its sessions, in a transaction of its own, waited for it until both failed: nobody of a household could be taken out of a business | The rule holds a lock by name (`held`) |
+| F68 | Found with F65: a contact administrator of a business could merge a person whom a household owns, by the id | `PartyMerge.js` `partiesOf`: not available |
+
 Open after P10: the invitation's join passes through the same rules, so P11 writes no group. For P12: the notices of joining and
 leaving, a link in `HouseholdAccessChanged` to MemberDetail, the household's picture in `get#HouseholdContext`, and `SetUp` named in
 `settle`'s `withoutHousehold`, so who is in no household can open it. For P13: the launcher's group for HOME and which suite a topic is of. P18, P19, P22 and P23 mount their roots with
-the few lines at the top of `HouseholdRoot.js`. A guest's job that ends on a known date is marked from that date; after a
-second job with a gap before it the mark follows at the next change. An organization that becomes a business of the server later does not
+the few lines at the top of `HouseholdRoot.js`. A guest's job that ends on a known date is marked from that date. An organization that becomes a business of the server later does not
 move its people by itself (`update#RootGroups` does).
 
 ## 6. Later

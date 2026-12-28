@@ -29,6 +29,7 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions>
         <set field="appTitle" from="ec.resource.script('component://mr-home/service/ironstone/home/Apps.js').titleOf(appRoot)"/>
+        <set field="offText" from="ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').offText(appRoot, householdName)"/>
         <set field="shown" from="why === 'unavailable' &amp;&amp; households.length ? 'unavailable' : notice"/>
         <set field="choices" from="households.filter(home =&gt; home.appOn &amp;&amp; (shown !== 'appOff' || home.householdPartyId !== householdPartyId))"/>
     </actions>
@@ -36,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" condition="shown === 'none'"
                 text="You are in no household on this server now. An organizer of one can invite you, and who runs the server can start one."/>
         <label type="p" condition="shown === 'unavailable'" text="That household is not available to you."/>
-        <label type="p" condition="shown === 'appOff'" text="${appTitle} is not turned on for you in ${householdName}. An organizer can turn it on."/>
+        <label type="p" condition="shown === 'appOff'" text="${offText}"/>
         <label type="p" condition="choices.length" text="Which household do you want to open?"/>
         <label type="p" condition="!choices.length &amp;&amp; shown === 'choose'" text="${appTitle} is not turned on for you in any household. An organizer can turn it on."/>
         <section-iterate name="Choices" list="choices" entry="home"><widgets>

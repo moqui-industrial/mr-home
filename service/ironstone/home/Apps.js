@@ -24,6 +24,7 @@ const GROUPS = APPS.map(app => app.group).concat([GUESTS, CHILDREN])
 
 const appOf = key => APPS.find(app => app.key === key) || null
 const titleOf = key => ec.l10n.localize(appOf(key)?.title || key)
-const watched = userGroupId => GROUPS.includes(userGroupId) || STAFF_GROUPS.includes(userGroupId)
+const written = userGroupId => GROUPS.includes(userGroupId)
+const watched = userGroupId => written(userGroupId) || STAFF_GROUPS.includes(userGroupId)
 
-;({APPS, GUESTS, CHILDREN, STAFF_GROUPS, GROUPS, appOf, titleOf, watched})
+;({APPS, GUESTS, CHILDREN, STAFF_GROUPS, GROUPS, appOf, titleOf, written, watched})

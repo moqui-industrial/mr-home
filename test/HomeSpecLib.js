@@ -26,8 +26,10 @@ function lib({prefix, call, login, signedInAgo}) {
             make("mantle.party.PartyRole", {partyId, roleTypeId})
         if (household) make("mantle.party.HouseholdProfile", {organizationPartyId: partyId})
     }
-    function account(name, partyId = id(name)) {
+    // signsIn: with a password, for the ones the spec acts as
+    function account(name, partyId = id(name), signsIn = false) {
         make("moqui.security.UserAccount", {userId: id(name), username: id(name), partyId})
+        if (!signsIn) return
         call("org.moqui.impl.UserServices.update#PasswordInternal", {
             userId: id(name),
             newPassword: PASSWORD,
@@ -35,10 +37,10 @@ function lib({prefix, call, login, signedInAgo}) {
             requirePasswordChange: "N"
         })
     }
-    function person(name) {
+    function person(name, signsIn = false) {
         make("mantle.party.Party", {partyId: id(name), partyTypeEnumId: "PtyPerson"})
         make("mantle.party.Person", {partyId: id(name), firstName: name, lastName: "Jones"})
-        account(name)
+        account(name, id(name), signsIn)
     }
     // as an accepted invitation brings a person in; the new row's id
     const joins = (name, home, kind, bundle) =>

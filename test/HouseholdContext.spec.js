@@ -20,7 +20,9 @@ function page(name, path, parameters = {}, method = "get") {
     }
 }
 // the last choice of the person
-const chosen = name => rows("moqui.security.UserPreference", {userId: id(name), preferenceKey: "home.household"})[0]?.preferenceValue
+const preference = (name, preferenceKey) =>
+    rows("moqui.security.UserPreference", {userId: id(name), preferenceKey})[0]?.preferenceValue
+const chosen = name => preference(name, "home.household")
 
 spec({
     stepwise: true,
@@ -28,7 +30,7 @@ spec({
         system(() => {
             organization("JONES", true)
             organization("SMITH", true)
-            for (const name of ["BOB", "CAROL", "FAY"]) person(name)
+            for (const name of ["BOB", "CAROL", "FAY"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("CAROL", "SMITH", "Guest", "GUEST")
@@ -135,6 +137,19 @@ feature("a page with nothing to open goes to one that says why, and offers the h
         it.said.assertContains("You are in no household on this server now")
         it.offered.assertContains("Household is not turned on for you in SMITH HHC")
         it.offered.assertContains("JONES HHC")
+    }
+})
+
+feature("what a page of an app sends is refused as the page is where the app is off, and done where it is on", {
+    when() {
+        const note = home => page("CAROL", "/HomeTest/note", {householdPartyId: id(home)}, "post").errorMessages.join()
+        return {off: note("SMITH"), kept: preference("CAROL", "home.test.note"), on: note("JONES")}
+    },
+    then(it) {
+        it.off == "Household is not turned on for you in SMITH HHC. An organizer can turn it on."
+        it.kept == undefined
+        it.on == ""
+        preference("CAROL", "home.test.note") == id("JONES")
     }
 })
 

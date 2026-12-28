@@ -14,14 +14,17 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The user groups of HOME follow the records (service/ironstone/home/HouseholdAccess.js update): the roots of the apps that are on
     for a person in any of their households, and the marks of a guest and a child. The rules are on the records, not in the services
-    that write them, so no service, import or administrator changes a place in a household, or in a business, and leaves the
-    groups behind. They run in the transaction of the write, and what they refuse refuses the write.
+    that write them, so no service, import or administrator changes a place in a household, or in a business, or a membership that HOME
+    wrote, and leaves the groups behind. They run in the transaction of the write, and what they refuse refuses the write.
     Somebody who never was in a household is not touched. -->
 <eecas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-entity-eca.xsd">
     <eeca id="HomeHouseholdMember" entity="mantle.party.HouseholdMember" on-create="true" on-update="true" on-delete="true"
             run-on-error="true" get-original-value="true">
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HouseholdAccess.js')
-            .update({partyId: originalValue?.partyId || entityValue.partyId})</script></actions>
+        <!-- of both people where a merge of two parties moves the place -->
+        <actions><script>
+            const access = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdAccess.js')
+            for (const partyId of new Set([originalValue?.partyId, entityValue.partyId].filter(Boolean))) access.update({partyId})
+        </script></actions>
     </eeca>
     <!-- also the first use of an app in a household, which sets it up there -->
     <eeca id="HomeHouseholdMemberApp" entity="mantle.party.HouseholdMemberApp" on-create="true" on-update="true" on-delete="true"
@@ -47,13 +50,21 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HouseholdAccess.js')
             .update({userId: entityValue.userId})</script></actions>
     </eeca>
-    <!-- a membership that others gave or ended: of a group HOME also gives, whose place HOME's takes then, or of one that makes the
-        person somebody of the server's own -->
+    <!-- a membership that others give of a group HOME also gives: it takes the place of HOME's -->
+    <eeca id="HomeUserGroupMemberGiven" entity="moqui.security.UserGroupMember" on-create="true" on-update="true"
+            run-before="true" get-original-value="true">
+        <condition><expression>(originalValue || entityValue).byHousehold !== 'Y' &amp;&amp;
+            ec.resource.script('component://mr-home/service/ironstone/home/Apps.js').written((originalValue || entityValue).userGroupId)</expression></condition>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HouseholdAccess.js')
+            .makeRoom(entityValue, originalValue)</script></actions>
+    </eeca>
+    <!-- a membership that others gave, changed or ended: of a group HOME also gives, whose place HOME's takes then, HOME's own, which is
+        put back as the records say, or of one that makes the person somebody of the server's own -->
     <eeca id="HomeUserGroupMember" entity="moqui.security.UserGroupMember" on-create="true" on-update="true" on-delete="true"
             run-on-error="true" get-original-value="true">
-        <condition><expression>(originalValue || entityValue).byHousehold !== 'Y' &amp;&amp;
-            ec.resource.script('component://mr-home/service/ironstone/home/Apps.js').watched((originalValue || entityValue).userGroupId)</expression></condition>
+        <condition><expression>ec.resource.script('component://mr-home/service/ironstone/home/Apps.js')
+            .watched((originalValue || entityValue).userGroupId)</expression></condition>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HouseholdAccess.js')
-            .update({userId: (originalValue || entityValue).userId})</script></actions>
+            .membershipChanged(originalValue || entityValue)</script></actions>
     </eeca>
 </eecas>

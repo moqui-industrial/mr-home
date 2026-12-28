@@ -23,7 +23,8 @@ service asks for (`Access.js` of mr-mantle). A record of a household the person 
 `householdPartyId` of a request only chooses among the households the person is in now, read from their records
 (`HouseholdContext.js`). One that is not theirs gives none, and the page asks. The rest of the request is in that household's mode, or in none,
 so the row filters find that household's records alone. A write names the household its page was opened for, or is refused
-(`required-on-write` of the root's parameter). What the service answers of permissions and apps is for showing and hiding.
+(`required-on-write` of the root's parameter). A transition of an app that is off for the person there is refused, though another
+household may have given them the app's group; the data of a screen (`actions`) is held by its services alone. What the service answers of permissions and apps is for showing and hiding.
 
 ## The user groups
 
@@ -31,7 +32,7 @@ so the row filters find that household's records alone. A write names the househ
 | --- | --- | --- |
 | the root groups, and the framework's `MAPS_USERS` | who has the app on in a household; `HOME_USERS` whoever is or was in one | nothing |
 | `HOME_GUESTS` | a guest who is no member or child of a household and works for no business of the server | `EXTERNAL_USER` |
-| `HOME_CHILDREN` | a child of any household, or whose last place was a child's | `GUARDED_ACCOUNT` |
+| `HOME_CHILDREN` | a child of any household, or whose last place, a guest's aside, was a child's | `GUARDED_ACCOUNT` |
 | `HOME_LAB_OPERATORS` | whom the server's administrator puts there | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN` |
 
 - **Who writes them.** `HouseholdAccess.js`, by rules on the records (`entity/HouseholdAccess.eecas.xml`), in the transaction of the write that
@@ -40,7 +41,11 @@ so the row filters find that household's records alone. A write names the househ
 - **What holds for a write.** It runs with authorization disabled, since it may come from a page without a grant for memberships. The framework's
   rules of a membership run all the same: a group that somebody made privileged, or gave a sealed permission that the caller
   does not hold, is not given, and the whole change is undone.
-- **By hand.** A membership without `byHousehold` was given by an administrator, and HOME neither ends nor changes it.
+- **By hand.** A membership without `byHousehold` was given by an administrator, and HOME neither ends nor changes it. Given while HOME's
+  is open, it takes its place, so an organizer who turns the app off takes nothing away that somebody else gave. HOME's own, ended
+  or deleted by anybody else, is put back as the records say: a child's mark ends with the records alone.
+- **When work ends.** A separation, a fixed term's end or a removal from a business ends the groups of the business and leaves those of
+  HOME and the account (mr-mantle's `party/Lifecycle.js`). An operator's disable closes the account.
 
 Giving a permission to `HOME_HOUSEHOLD` or another root group gives it to everybody who has the app, in every household. Give it to a person in
 their household, or to a group of your own.
