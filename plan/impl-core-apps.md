@@ -676,7 +676,7 @@ message or a page opens in CalcGrid, on a board or a map, or is imported as a pa
 | F131 | Since P13 the web shell had no apps, tray or palette: the answer of `/shellData` was compared by identity with what was asked, of which Vue keeps a proxy | Fixed by the fetched `a2e63aa0c` (`markRaw`), kept whole. Seen in a real page of both suites |
 | F132 | The terminal's file view, Make a page and a note's files in the terminal had links to `//Commons/...`, some of them in lines that merged without a conflict | Relative; `AppPaths.spec.js` found them, and `HomeMounts.spec.js` holds the file view under another root |
 | F133 | Make a page offered every space the person may add pages to, also where the mounting app leaves out the choice of a space | With `pageSpaces` left out: the notes, and the space of the page it was opened from |
-| F134 | The pictures and downloads of a note's files, and those of Files, which marking up a picture uses too, did not name the page's household, as the browser fetches them itself | `moqui.withPageParameters` in `Notes.qvue` and `Files.qvue` |
+| F134 | The pictures and downloads that the browser fetches itself did not name the page's household: those of a note and of Files, which marking up a picture uses too, and, found by the review, the zip and the played sound or film of Files, those of Knowledge, a record's files and Chatter, a calendar's export, the workbook of CalcGrid and every avatar, with no spec of any | `moqui.withPageParameters` in each, and in `m-avatar` for its picture. `BrowserAddresses.spec.js` (mr-boss, client) holds the screens to it, and the shell's `records` page the avatar |
 
 The openers are of the suite of the page, in the browser and in the terminal, so HOME offers none of BOSS's. Whoever may open Dashboards or Maps, which are of no suite, has
 their openers in HOME too. `HomeMounts.spec.js` takes 0.1 s more, within HOME's budget.
@@ -685,15 +685,22 @@ Open after the merge:
 
 - P19: HOME's root of Commons needs the subscreen PageImport and its own `file-opener` for Make a page and Import contacts; without them Notes has no New note from a file. The text "My notes (you and
   administrators only)" is BOSS's.
-- P19, P20: `import#WikiPage` takes any space the person may add pages to, a business's too, as `create#Page` does. The addresses of pictures and downloads in `Knowledge.qvue` and
-  `RecordFiles.qvue`, and of the zip, the played sound or film in `Files.qvue`, do not name the household yet.
+- P19, P20: `import#WikiPage` takes any space the person may add pages to, a business's too, as `create#Page` does.
 - P20: HOME's root needs FilesTui beside Files, and its own openers for Add to a calendar and, if HOME wants it, Open in CalcGrid. That one also needs the subscreen CalcGrid, `reportPolicy` set in the
   root's `always-actions` as in BOSS's Commons, and a grant of `CALC_PROFILE_FILES` to HOME's groups, as `BOSS_USERS` alone has it. FilesTui and `preview` show a file of the drive Records by its
   address, to whoever may see its record.
 - P22: `DocumentSources.js` lets a file of a message be opened only by who may open BasicComms or BOSS's Comms (`comms`), so who has HOME alone gets none until it knows HOME's root. HOME's Comms needs its
   own openers for Import into mail and Add to a board.
+- P22: the pictures, sounds and downloads of the framework's Comms do not name the household yet, but for the avatars: `Chat.qvue` (files, posters, stickers, an event's calendar file),
+  `Inbox/Mail.qvue` (attachments and the pictures in a message), `Calls/Recordings.qvue`, `Calls/Voicemail.qvue`, `Settings/Phone.qvue` and the pictures of `Boards/Board.qvue`. They take
+  `moqui.withPageParameters`, and a feature each in the way of `BrowserAddresses.spec.js`.
 - P22 or slice 9, with Boards: `find#ChangedBoards` lists the boards the person changed lately, a business's and a household's together.
 - Slice 8: the opener of Maps shows in HOME for whoever has Maps, and Maps has no household.
+- Before P18 or at a stage's end: the commits that were fetched while this merge was made are not in it, 23 of mr-moqui and 25 of mr-three (voices of who is near in the village's rooms, and
+  `call#Providers` with `everySuite`). They have no conflict of text with ours by `git merge-tree`, belong together, and need a release build and the checks of Chat, Calls and the shell.
+
+The script lint counts 6 more finds of an entity no definition has, for information alone: all are the calls of a helper named `one` in the framework's `WebrootWhiteboard.spec.js`, which finds
+shapes on a board.
 
 ## 6. Later
 
