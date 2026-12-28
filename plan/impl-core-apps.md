@@ -4,8 +4,8 @@ December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh revi
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
 follow without a stop. P7 to P12 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
 (meetings in 3D, calls in several tabs, page reviews, the expected close of a deal as a day) were merged into them without a conflict
-in git; what the two needed to work together is F69 to F78. A second merge, between P15 and P16, is in
-[After the merge](#after-the-merge).
+in git; what the two needed to work together is F69 to F78. Two more merges between P15 and P16 are in
+[After the merge](#after-the-merge) and [After the third merge](#after-the-third-merge).
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -696,13 +696,57 @@ Open after the merge:
   `moqui.withPageParameters`, and a feature each in the way of `BrowserAddresses.spec.js`.
 - P22 or slice 9, with Boards: `find#ChangedBoards` lists the boards the person changed lately, a business's and a household's together.
 - Slice 8: the opener of Maps shows in HOME for whoever has Maps, and Maps has no household.
-- Before P18 or at a stage's end: the commits that were fetched while this merge was made are not in it, 23 of mr-moqui and 25 of mr-three (voices of who is near in the village's rooms, and
-  `call#Providers` with `everySuite`). They have no conflict of text with ours by `git merge-tree`, belong together, and need a release build and the checks of Chat, Calls and the shell.
+- The commits that were fetched while this merge was made are in since the [third one](#after-the-third-merge).
 
 The script lint counts 6 more finds of an entity no definition has, for information alone: all are the calls of a helper named `one` in the framework's `WebrootWhiteboard.spec.js`, which finds
 shapes on a board.
 
+### After the third merge
+
+What was fetched on December 28 at 12:09 was merged before P16: 23 commits of mr-moqui (`c1e28d791`) and 25 of mr-three (`df6d433`, which has no commit of ours beneath it and needs the
+former). mr-moqui's have [voices in a place](../../../../../docs/tools/Comms.md#voices-in-a-place): who is in one space of a place talks to each other, by an engine beside the calls' (`crates/moqui-rtc/src/voices.rs`,
+`moqui-host` `notws/room/voice.rs` and `rtc/place_voices.rs`, `WebrootVoice.js`), with `room-voices`, `room-voice-people` and `room-voice-lines` of the `/notws` endpoint. A block of
+the chat holds at once where the two meet (`forget#UserNames`), a user from outside is told nobody's status, and `call#Providers` asks the providers of every suite with
+`everySuite`. mr-three's have talking in the town, three venues, guarded accounts kept out of the village, and a page that goes from meeting to meeting, for which the venue's root
+declares no parameters. No text was in conflict.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F135 | With `everySuite` a provider that two suites register under one name was asked for the first suite alone (F104 again), so a meeting would not have found the event of a household's calendar. The same held for `sms-consent` | Where every suite is asked, what is equal is by suite (`declared_providers`, `CORE/screen/tests/suites.rs`) |
+| F136 | `knock#MeetingDoor` refused who is from outside and left everybody else to the page above it | It asks for the entry to the village (`MeetingKnocks.js`, mr-three's `Meetings.spec.js`) |
+
+What was looked at where the two sides meet, and holds:
+
+- `everySuite` counts for no hook that refuses users: on a page of a suite `chat-target` and `call-target` are asked as without it. Each provider runs with its own app's `context-service`, so HOME's
+  is in its household. The checks of an `ext-action` ask the page's suite, after `app-root`.
+- Into the street, a house or a voice there comes who `Entry.js` `mayEnter` lets in: the pages, the services and `admit#Person`, which the socket asks as the user every 35 seconds. It refuses who is from
+  outside, a guarded account and who is here only for a household, whatever group they are in. A zone has a sound only where the person may enter it, a meeting has none beside its call.
+- The two general rooms follow a mark or a grant as it is committed, and the call that goes on there with them. Work that ended is found by the job every 15 minutes; the doors are shut before.
+- A meeting is the call of its chat room, and the right to it is that call's: a guarded account, or somebody of a household, who is a member of the chat room is in its call, and so in its room in 3D.
+  They are told of no house of the town, and hear no knock. That is mr-three's rule by the owner's decision; who may be in which chat room is P21's and P22's to say.
+- The venue's root declares no page parameters, so a meeting named before is never taken for the one asked for. A tab that came from a household's page still names that household in the header: it says nothing to
+  the venue, and tells HOME's providers whose they are asked for.
+- Every writer of a block goes through `ChatBlocks.js`, which has both ways forgotten. The readers of whom one may reach ask as before.
+
+Open after the third merge:
+
+- P21: the places and voices of the framework ask for no mark of an account. Nobody guarded comes into the village, so P21 has no switch to add for it; the switches on MemberDetail for being seen
+  and for talking in a place come with HOME's own world.
+- P22: the page of a meeting (`/qapps/venue`) links to the chat, the notes and the board by the apps Comms and Commons of BOSS, and asks for the calendar's event only of who has BOSS's Comms
+  (`Meetings.js` `view`, `agenda`). For who has HOME alone it needs HOME's addresses, as `AppPaths.js` has them, and HOME's Comms a `meetings-source`. Opened by its address the page names no household, so the provider answers
+  for the one the person last chose, unless it looks through all of theirs.
+- Who has the village's grant and is refused by `Entry.js` (a guarded account, or a person of a household put into that group) reads the framework's words of a refused screen, with its location, where everybody
+  else reads "You may not open this page". No group of HOME has the grant.
+- P22: `three.joinMeeting` shows in a call of HOME's Comms for whoever has a room that meets in 3D. An administrator of the village can bind a household's room that they are in to a door of the
+  business's town (`MeetingAdmin.js` `rooms`): leave those out, or say that it is one.
+
 ## 6. Later
+
+- A world of HOME's own, apart from the village, with children in it (the owner's decision, December 28, 2026, in mr-three's
+  [plan](../../mr-three/plan/impl-rooms-people-venues.md#decisions)); nothing of it is planned. The engine, the places and the voices are there to use and leave who comes in to its
+  `socket-room` service. That service is asked with no page and no household: it takes the household from the place's name and asks `Households.js` `membershipOf` and what those who look after a child allow; each
+  household has places of its own; and it says who is a guest. Names there come from `same-organization`, which counts employers and
+  no household, so the people of a household would have usernames only. A membership that ended holds until the service is asked again, 35 seconds at most, where a block or a call holds at once.
 
 - Slice 7: guests, SharedOutside (`HP-GUEST`). Slice 8: Maps (HC-MAPS, HC-GEOCODER); "Open in Maps" passes the point and
   not the record, since Browse is outside every HOME root. Slice 9: the `next` screens, HC-OFFLINE. Slice 10: Child
