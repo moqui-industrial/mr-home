@@ -210,10 +210,19 @@ P8 found these:
 | F38 | Between a right old password and the second factor's code the session keeps only what kind of proof it had, for ten minutes, so a sign-in code ended meanwhile would still have counted | The session keeps which code it was, and `ec.user.preAuthenticated` asks that it is still open (`user/pre_authc.rs`) |
 | F39 | Nothing held to one household the keeping of a child's sign-in: a second `join` with it would have set it too | `Household.js` `join` sets it only while no other household has it |
 | F40 | Sign-In-Pathways said that the login form takes a mailed reset password; only a password change does | Corrected |
-| F41 | The Change Password form said nothing of where a reset password goes | One line under Old Password, in English, Spanish and Chinese |
+| F41 | The Change Password form said nothing of where a reset password goes | One line under Old Password, in English, Spanish and Chinese; on every server, for the mailed reset password (F45) |
 
-Open after P8: HOME's `MoquiConf.xml` names its root groups in `mantle@household-account-groups`, else no child with an app gets a code
-(P10); an accepted invitation passes `managesSignIn` to `join` only for an account it made (P11); Help with sign-in on MemberDetail,
+A review of P8 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F42 | A code was made for a child who is an adult member of another household, and would have opened that household's records and their part in it | `HouseholdSignIn.js` `helped` refuses it; joining a household as a member ends an open code (`Household.js` `join`). A child or a guest elsewhere is still helped |
+| F43 | An open code outlived its maker's right to make it | It ends with the maker's organizer grant (`Household.js` `endGrant`) and with their account (`IssuedAccess.js` `codesMade`, and `SignInCode.js` `open` as it is used). What the child's account is given in the code's fifteen minutes, such as a user group, does not end it: accepted, in Sign-In-Pathways |
+| F44 | No spec held the refusals for access the maker lacks, a closed account, a party a business owns, a site's session, and a member who is no child | `ResetPassword` and `HouseholdSignIn` have them; each was seen to fail with its rule taken out |
+| F45 | The sign-in page of every server spoke of a sign-in code, also where none can be made | `user-facade/password@sign-in-codes`, false as it ships: no code is made and the form names only the reset password |
+
+Open after P8: HOME's `MoquiConf.xml` sets `user-facade/password@sign-in-codes` to true, else no code is made at all, and names its
+root groups in `mantle@household-account-groups`, else no child with an app gets one (P10); an accepted invitation passes `managesSignIn` to `join` only for an account it made (P11); Help with sign-in on MemberDetail,
 which shows the code once, and handing the help to another household of the child, also when they leave the one that kept it (P12).
 
 ## 6. Later

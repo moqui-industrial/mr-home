@@ -609,8 +609,10 @@ without one, so a child without email has no way back today.
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
   other than a household's audience group and the groups of `mantle@household-account-groups` (none as Mantle ships; HOME's
   `MoquiConf.xml` names its own), one with access the organizer lacks (`heldBeyond`), one related to or owned by an
-  organization that is no household, and one that joined or signed in to a PASS site. The organizer is told only that the
-  household cannot, and that who runs the server can help; the server's log has the reason.
+  organization that is no household, and one that joined or signed in to a PASS site. Nor is there one for a person who is
+  an adult member of another household: the code would open that household too, with what they organize or look after there.
+  A child or a guest elsewhere is still helped. The organizer is told only that the household cannot, and that who runs
+  the server can help; the server's log has the reason.
 - **Help with sign-in** on MemberDetail makes a one-time code for an organizer with a recent sign-in: sixteen digits, shown
   once, good for 15 minutes, one at a time (`HouseholdServices.issue#SignInCode`, `end#SignInCode`; `party/HouseholdSignIn.js`).
   The child enters username and code on Change Password of the sign-in page, the code as the old password, and chooses a new
@@ -618,7 +620,10 @@ without one, so a child without email has no way back today.
   keys and app passwords, and the child is told by name who made it and when, in the application only. It is a reset
   password that is shown and not mailed, so the password form redeems it, and it does not count against the child's own
   mailed resets. A wrong one counts as a failed sign-in, and a second factor is still asked for.
-- A code that is open ends when the child leaves the household that keeps their sign-in, or is a child there no more.
+- A code that is open ends when the child leaves the household that keeps their sign-in, is a child there no more or joins
+  another household as a member, and when who made it organizes the household no more or their account is closed.
+- The framework makes codes only where `user-facade/password@sign-in-codes` is true, which HOME's `MoquiConf.xml` sets. The
+  Change Password form then says where a code goes; on a server without HOME it speaks of a reset password alone.
 - With an email address of their own, a child uses the ordinary reset, and the code stays as the second way while they
   are a child.
 - An organizer cannot do this for an adult member. An adult uses their email or a recovery code, else the server's
