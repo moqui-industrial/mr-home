@@ -36,8 +36,9 @@ for one use and seven days, a child's one day.
 - **Who invites.** `HOUSEHOLD_MEMBER_MANAGE` in the household, and for guests `HOUSEHOLD_GUEST_INVITE`, which sees and ends its own
   invitations alone. The inviter may give every permission the invitation starts with, and has signed in lately. For a household
   that nobody was ever in, who runs the server invites its first organizer, and after that nobody.
-- **What is asked again.** At each opening of the page and as it is accepted: the inviter's account is open, they are still
-  there and may still give all of it as the bundle is now, and the household is in use. So an organizer's rights and the money go
+- **What is asked again.** At each opening of the page and as it is accepted: the inviter's account is not closed (a lock after
+  failed sign-ins does not count), they are still there and may still give all of it as the bundle is now, and the household is in use.
+  One for a person who is there already is over when their kind or bundle there has changed. So an organizer's rights and the money go
   no further than who gives them has them on that day.
 - **What the page says.** A link that is used, ended, run out, replaced, unknown or no longer given answers one sentence, the
   same for all. That it was accepted is told to the account and the session that accepted alone. It does not tell whether an address or a person has an account: an address

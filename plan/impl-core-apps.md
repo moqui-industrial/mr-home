@@ -179,7 +179,10 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   is who invites from then on, so another organizer can send again what its inviter may no longer give (P11).
 - What an invitation gives is asked of the inviter's records at each opening and at the accept, with the bundle as it is then; a
   person who is there already gets what waits for them, asked the same. An invitation whose inviter lost the right is not ended, but
-  reads like one that is, and `find#Invitations` says that it does not work. When the inviter's account closes, moves its address or is revoked, what it made ends (P11).
+  reads like one that is, and `find#Invitations` says that it does not work. A sign-in lock on the inviter's account changes nothing (F84). When the inviter's account closes, moves its address or is revoked, what it made ends (P11).
+- An invitation for a person who is there is for the place as it was then. When their kind or bundle changes, they leave or have an
+  account by other means, it is over: it does not follow the change, as its holder, and an organizer of another household who agrees, were
+  told of the old one. The next invitation ends the row (P11, F83).
 - Who runs the server invites the first organizer of a household that nobody was ever in, and nobody else there (P11).
 - An invitation binds no address and no account: whoever has the link may use it, as a code that is handed over. An address
   that it was mailed to is the new account's, unless the link was shown since (P11).
@@ -399,7 +402,17 @@ P11, while it was built:
 | F81 | The mail ledger keeps the address of an invited person, and nothing held a household's rows from a business's administrator | `MPC_HOME_MessageDelivery` in `MANTLE_PRIVATE_CONTACT`; `HouseholdAdminView` names it |
 | F82 | `accept#Invitation` runs as nobody for a new account, so who gave the rights was empty | `Household.js` `givenBy` names the inviter |
 
-Open after P11, for P12: the pages Invitations and AddPerson, with `find#Invitations`' two lists (`confirmationList` is what another household asks), and the
+A review of P11 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F83 | An invitation for a person who was there kept its kind when an organizer changed the person's: the page told the old kind and lifetime, the accept gave the new one, and who may invite guests alone could still show the link of a guest who had become a member | `HouseholdInvitations.js` `stands`: such an invitation is over |
+| F84 | A sign-in lock after wrong passwords, which ends by itself, counted as a closed account: the inviter's invitations read as no longer valid, a child's waiting accept could not be agreed to, and a locked organizer did not count as one, so the only one could have left the household without any | `Household.js` `mayAct` asks the framework's `closed` (`AccountMail.js`) |
+| F85 | An invitation that could not be sent again still refused a new one for the same address or person, and each refusal named the other way | `invite#Person` ends it. Where somebody else's stands in the way, it says so |
+| F86 | No spec held that the inviter is asked again when the other household agrees | `HouseholdInvitation.spec.js` |
+
+Open after P11, for P12: where an organizer changes the kind of a person who has an invitation, the page says that it is over and offers to invite them
+again (`find#Invitations` leaves it out but with `includeEnded`). The pages Invitations and AddPerson, with `find#Invitations`' two lists (`confirmationList` is what another household asks), and the
 household's three topics: nobody is told yet that somebody joined, or that a confirmation waits. For slice 7: the rows of `HouseholdInvitationShare`, made with the
 invitation and given at the accept. For P18: the page's last button opens `/qapps`, and may open Today. For P21: the line about AI for a child
 says that all of it is off.

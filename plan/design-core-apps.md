@@ -606,7 +606,8 @@ one group bundle and `ADMIN_IDENTITY_MANAGE`, and `reveal#InvitationLink` shows 
 mail. HC-INVITE is a household invitation with its own record and page, using the same single-use token rules.
 
 Inviting, sending again and showing the link each need a recent sign-in, and what is given is asked of who invited again as it is
-accepted. Who runs the server invites the first organizer of a household that nobody was in yet.
+accepted. Who runs the server invites the first organizer of a household that nobody was in yet. An invitation for somebody who is
+there is over when they become another kind of person, start from another bundle, leave, or have an account by other means: they are invited again.
 
 **JoinHousehold** (`/h/<token>`) says who invites, to which household, as what, and which apps and rights come with it,
 before anything is accepted. Then: sign in with an existing account, or make one (username, password, and an email
@@ -1295,7 +1296,7 @@ that does not exist.
 | --- | --- |
 | Household | Setting up, In use, Closed. A closed household is read only. An organizer can export it, or delete it after a waiting time in which each person exports their own things. Each app answers what is deleted and what each person is told; [Money §4.5](design-money.md#45-changing-who-sees-an-account) has the hardest case |
 | Member | Invited, Here, Left. Derived from the invitation and the dates, never stored twice |
-| Invitation | Waiting, Accepted, Ended; Waiting past its date reads as Ended. With a second household: Waiting for the other household after the person has signed in and accepted |
+| Invitation | Waiting, Accepted, Ended; Waiting past its date reads as Ended, and so does one whose person's place is no longer as it was. With a second household: Waiting for the other household after the person has signed in and accepted |
 | Task, for all apps | To do (`WeInPlanning`, `WeApproved`), Working on it (`WeInProgress`), Done (`WeComplete`), Skipped (`WeCancelled`), Needs help (a request beside the task, not a status) |
 
 ### 12.5 Existing rules on the path
