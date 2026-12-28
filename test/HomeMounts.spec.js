@@ -1,58 +1,64 @@
 // What HOME leaves out of the screens it mounts from IronStone BOSS and from the framework's Comms, and its words in them
 // (screen/Shared/MountPolicy.js; docs/ui/Qvt-Client.md of mr-moqui, "Parts and words of a mounted screen"). BOSS's screens are under a
-// root of the test with the policy of an app of HOME, as john.doe on BOSS's demo data; each is rendered once here. Bob Jones is in
-// both suites, for what BOSS adds to Chat.
+// root of the test with the policy of an app of HOME, as john.doe on BOSS's demo data; each is rendered once in a mode here. Bob Jones is in
+// both suites, for what BOSS adds to Chat, and has a household.
 // Run: ./moq test mr-home --spec HomeMounts
-const {id, make, system, organization, person, joins, PASSWORD} = ec.resource
+const {id, make, opens, system, organization, person, joins, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HMO", call, login, signedInAgo})
 const Policy = () => ec.resource.script("component://mr-home/screen/Shared/MountPolicy.js")
 const Mount = () => ec.resource.script("component://framework/service/org/moqui/ui/ScreenMount.js")
 const TEST_ROOT = "component://mr-home/test/screen/HomeMountTest.xml"
 const COMMONS = "component://mr-boss/screen/Commons.xml"
+const TASK = "mantle.work.effort.WorkEffort"
+// a task of john.doe's on the record of a contact
+let taskId
 
-function answer(root, path, parameters, mode) {
+function answer(root, path, parameters, mode, method = null) {
     const test = ec.screen.makeTest().rootScreen(root)
     if (mode) test.renderMode(mode)
-    const {output, errorMessages} = test.render(path, {...(mode ? {lastStandalone: "true"} : {}), ...parameters}, null)
+    const {output, errorMessages} = test.render(path, {...(mode ? {lastStandalone: "true"} : {}), ...parameters}, method)
     ec.message.clearErrors()
     if (errorMessages.length) throw new Error(path + ": " + errorMessages.join(" | "))
     return String(output || "")
 }
 const json = (root, path, parameters) => JSON.parse(answer(root, path, parameters))
+const posted = (path, parameters) => JSON.parse(answer(TEST_ROOT, path, parameters, null, "post") || "{}")
 // the text of a page as a person reads it
-const textOf = (path, parameters) =>
-    answer(TEST_ROOT, path, parameters, "html")
+const plain = html =>
+    html
         .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ")
         .replace(/<[^>]+>/g, " ")
         .replace(/&#39;/g, "'")
         .replace(/\s+/g, " ")
+const textOf = (path, parameters) => plain(answer(TEST_ROOT, path, parameters, "html"))
 // those of the texts that the page has
 const has = (text, ...parts) => parts.filter(part => text.includes(part)).join()
-// a person's own request to a path of the server
-function as(name, path) {
+// something done as a person, and their own request to a path of the server
+function doing(name, body) {
     login(id(name), PASSWORD)
     try {
-        return json("component://webroot/screen/webroot.xml", path)
+        return body()
     } finally {
         for (const key of ["userOrgIds", "filterOrgIds", "activeOrgId", "filterOwnPartyId", "scopeMode"]) ec.user.context.remove(key)
         login("john.doe")
     }
 }
+const as = (name, path) => doing(name, () => json("component://webroot/screen/webroot.xml", path))
 
 spec({
     setupSpec() {
         system(() => {
-            const screen = {artifactTypeEnumId: "AT_XML_SCREEN", inheritAuthz: "Y"}
-            make("moqui.security.ArtifactGroupMember", {...screen, artifactGroupId: "BOSS_COMMONS", artifactName: TEST_ROOT})
+            for (const artifactGroupId of ["BOSS_COMMONS", "HOME_COMMONS"]) opens(artifactGroupId, TEST_ROOT)
             // the test's Comms root in place of HOME's own, which opens by this group
-            const artifactName = "component://mr-home/test/screen/HomeCommsTest.xml"
-            make("moqui.security.ArtifactGroupMember", {...screen, artifactGroupId: "HOME_COMMS", artifactName})
+            opens("HOME_COMMS", "component://mr-home/test/screen/HomeCommsTest.xml")
             organization("JONES", true)
             for (const name of ["BOB", "CAROL"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             make("moqui.security.UserGroupMember", {userGroupId: "BOSS_USERS", userId: id("BOB"), fromDate: 0})
+            taskId = call("ironstone.commons.TaskServices.quickAdd#Task", {workEffortName: "HMO Buy milk"}).workEffortId
+            make(TASK + "Record", {workEffortId: taskId, recordEntityName: "mantle.party.Party", recordId: "ORG_ACME_BA"})
         })
     }
 })
@@ -117,13 +123,44 @@ feature("every part and word of HOME's policy is asked for by a screen", {
 feature("Tasks and a task: HOME's words for the statuses, and nothing of projects, requests and time", {
     when() {
         const list = answer(TEST_ROOT, "Tasks/List", {}, "tui")
-        return {list, task: textOf("Tasks/TaskDetail", {workEffortId: "BOSS_DEMO_TASK"})}
+        // one of a project, that serves a request: BOSS's Commons has both on its page
+        const workEffortId = "IRON-7"
+        const {factGroups, records} = system(() => call("ironstone.projects.WorkItemServices.get#WorkItemPage", {workEffortId, appRoot: "Commons"}))
+        const project = Array.from(factGroups).flatMap(({facts}) => Array.from(facts)).find(({field}) => field === "project")
+        const request = Array.from(records).find(({recordEntityName}) => recordEntityName === "mantle.request.Request")
+        return {list, task: answer(TEST_ROOT, "Tasks/TaskDetail", {workEffortId}, "qvt"), project: project.text, request: request.recordId}
     },
-    then({list, task}) {
+    then({list, task, project, request}) {
         has(list, "To do", "WeInPlanning,WeApproved") == "To do,WeInPlanning,WeApproved"
         has(list, "Move to project", "Linked record id", "Est / rem", "In Planning") == ""
-        has(task, "To do") == "To do"
-        has(task, "Log time", "Start timer", "Project", "Request") == ""
+        has(task, "Working on it") == "Working on it"
+        project.length > 3
+        request == "BOSS_DEMO_PREQ_IRON1"
+        has(task, "Log time", "Start timer", project, request) == ""
+    }
+})
+
+feature("a task moved to another status: the message, the history, its card and a contact's tasks have HOME's words", {
+    when() {
+        const {messageInfos} = posted("Tasks/List/moveTaskStatus", {workEffortId: taskId, toStatusId: "WeInProgress"})
+        const {entryList} = json(TEST_ROOT, "Chatter/timeline", {recordEntity: TASK, recordId: taskId, kinds: "changes"})
+        const card = root => json(root, "Chatter/recordCard", {recordEntity: TASK, recordId: taskId}).status.label
+        const edit = ec.resource.script("component://mr-boss/service/ironstone/projects/WorkItemEdit.js")
+        const row = {field: "status", label: "Status", value: "WeComplete", valueText: "Complete", changedByName: "Bob Jones", changedDate: ec.user.nowTimestamp}
+        return {
+            moved: messageInfos[0].message,
+            changes: entryList.map(({changesHtml}) => changesHtml).join(" "),
+            cards: [TEST_ROOT, COMMONS].map(card),
+            conflict: edit.notSavedText(edit.inWords([row], () => "Done")),
+            contact: answer(TEST_ROOT, "Contacts/ContactDetail", {partyId: "ORG_ACME_BA", tab: "tasks"}, "tui")
+        }
+    },
+    then({moved, changes, cards, conflict, contact}) {
+        moved == "HMO Buy milk: Working on it"
+        has(changes, "To do → Working on it", "In Planning") == "To do → Working on it"
+        cards == ["Working on it", "In Progress"]
+        conflict.includes("Status (Bob Jones set Done at ")
+        has(contact, "HMO Buy milk", "Working on it", "In Progress") == "HMO Buy milk,Working on it"
     }
 })
 
@@ -158,16 +195,55 @@ feature("Files, Pages and the calendar tell their pages what to leave out, and B
     }
 })
 
-feature("Settings: the household as text, and no reply of its own for the people of an organization", {
+feature("Contact books in a household: it is the one organization, and a shared book is its own", {
+    when() {
+        return doing("BOB", () => {
+            const householdPartyId = id("JONES")
+            const page = answer(TEST_ROOT, "Settings/ContactBooks", {householdPartyId}, "html")
+            // what the form posts
+            const [, ownerPartyId] = /name="ownerPartyId"[^>]*value="([^"]*)"/.exec(page) || []
+            answer(TEST_ROOT, "Settings/ContactBooks/createBook", {householdPartyId, contactBookName: "HMO Family", visibilityEnumId: "CbvShared", ownerPartyId}, null, "post")
+            const book = ec.entity.find("mantle.party.contact.ContactBook").condition("contactBookName", "HMO Family").disableAuthz().one()
+            return {page: plain(page), owner: book?.organizationPartyId}
+        })
+    },
+    then({page, owner}) {
+        has(page, "Household JONES HMO", "Organization") == "Household JONES HMO"
+        owner == id("JONES")
+    }
+})
+
+feature("Mail: no requests, no mailboxes or accounts of several people, and nothing on the records of customers", {
+    when() {
+        const inbox = [
+            [TEST_ROOT, "CommsInbox"],
+            ["component://mr-boss/screen/Comms.xml", "Inbox"]
+        ].map(([root, name]) => json(root, name + "/Mail/inboxData", {mountedApp: "HomeComms"}))
+        const emailAccountId = system(() => call("org.moqui.mail.EmailClientServices.create#EmailAccount", {
+            accountKindEnumId: "EakExternal", emailAddress: "john.hmo@example.com", storeHost: "imap.example.com", smtpHost: "smtp.example.com"
+        }).emailAccountId)
+        const step = name => textOf("CommsSettings/MailAccounts/Add/" + name, {mountedApp: "HomeComms", emailAccountId})
+        return {
+            inbox: inbox.map(({mailboxesAvailable, recordsAvailable, hide}) => [mailboxesAvailable, recordsAvailable, !!hide?.mailRequests]),
+            address: step("Address"),
+            options: step("Options")
+        }
+    },
+    then({inbox, address, options}) {
+        inbox == [[false, true, true], [true, true, false]]
+        has(address, "Just mine", "Shared") == "Just mine"
+        has(options, "Personal: my own address", "Shared", "Put mail on") == "Personal: my own address"
+    }
+})
+
+feature("Settings: no SFTP, and no reply of its own for the people of an organization", {
     when() {
         return {
-            books: textOf("Settings/ContactBooks"),
             sync: textOf("Settings/Sync", {mountedApp: "HomeLab"}),
             away: textOf("CommsSettings/OutOfOffice", {mountedApp: "HomeComms"})
         }
     },
-    then({books, sync, away}) {
-        has(books, "Household", "Organization") == "Household"
+    then({sync, away}) {
         sync.indexOf("Android") < sync.indexOf("Mac")
         has(sync, "SFTP") == ""
         has(away, "Everyone who writes") == "Everyone who writes"

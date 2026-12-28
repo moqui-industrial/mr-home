@@ -67,7 +67,13 @@ const APPS = {
         hide: [
             "messageWork", // Create a case and Report a problem, beside a message
             "publicRooms", // rooms that everybody on this server may read, a business's people too
-            "mailInside" // an automatic reply of its own for the people of an organization
+            "mailInside", // an automatic reply of its own for the people of an organization
+            // Mail: a request made from a message, BOSS's mailboxes that several people read, an account of several people, and mail
+            // put on the records of customers and suppliers
+            "mailRequests",
+            "mailboxes",
+            "mailShared",
+            "mailFiling"
         ],
         words: {
             chatStart: "Message somebody, or make a room for some of you.",

@@ -1,7 +1,7 @@
 // The two suites on one server (docs/ui/Qvt-Client.md of mr-moqui, "Suites"; plan/design-core-apps.md §1.4): Bob Jones works at Bob Jones Consulting
 // with Fay and lives with Carol and Sam, a child. HOME's side of whom he may write to is a provider of the test's own root.
 // Run: ./moq test mr-home --spec HomeSuite
-const {id, make, rows, system, organization, person, joins, as, PASSWORD} = ec.resource
+const {id, make, rows, opens, system, organization, person, joins, as, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HSU", call, login, signedInAgo})
 const REFUSED = "org.moqui.chat.ChatServices.get#RefusedUsers"
@@ -27,12 +27,7 @@ spec({
     setupSpec() {
         system(() => {
             // the test's Comms root in place of HOME's own, which opens by this group
-            make("moqui.security.ArtifactGroupMember", {
-                artifactGroupId: "HOME_COMMS",
-                artifactName: "component://mr-home/test/screen/HomeCommsTest.xml",
-                artifactTypeEnumId: "AT_XML_SCREEN",
-                inheritAuthz: "Y"
-            })
+            opens("HOME_COMMS", "component://mr-home/test/screen/HomeCommsTest.xml")
             organization("JONES", true)
             organization("WORK", false)
             for (const name of ["BOB", "CAROL", "SAM", "FAY", "HAL"]) person(name, name === "BOB" || name === "HAL")

@@ -255,7 +255,8 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   hides, given by the screen that has it, and HOME's map names it. `HomeMounts.spec.js` fails for a name in the map that no screen asks for (P15).
 - HOME's map is one file by app, with what all apps share, put into the context by `HouseholdRoot.js` `settle` before anything else. So a root of P18 to P23 has
   its policy by calling `settle`, and nothing of it is written in a root (P15).
-- BOSS's sixteen roots and BasicComms set the map to null. A root that sets none is one that mounts no screen that reads it (P15).
+- BOSS's sixteen roots and BasicComms set the map to null. Marble's root sets none, so the two panels of BOSS under it (`screen/marble/`) set it to null themselves. Every
+  other root mounts no screen that reads it (P15).
 - A policy hides and renames. Where a screen's data comes from a service that answers more, the screen leaves it out (the drive Records), and the service is as it was (P15).
 - The words of the statuses are by `statusId`: To do for WeInPlanning and WeApproved, Working on it, Waiting for WeOnHold, Done for WeComplete and WeClosed, and Skipped for
   WeCancelled. The table of design §1.6 has no word for WeOnHold. Needs help is no status: it comes with `HS-HELP`. In the list of tasks the statuses of
@@ -266,6 +267,10 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - The kinds of a contact's roles, the employee's card, the tabs Requests and Consent, Find duplicates and the contacts of Commons' vaults are left out. The last was the
   open line of P14 for P19 (P15).
 - In Comms also what BOSS puts beside a message (Create a case, Report a problem), public rooms, and the reply for people inside the organization (P15).
+- In Mail a request made from a message, BOSS's mailboxes, a mail account of several people and the choice to put mail on the records of customers and suppliers, as each has
+  their own accounts (design §7). An account that is shared already still shows it, so that its people can be seen and taken off (P15).
+- A status said in a message, a history, a conflict or a record's card is in HOME's words too. The service answers the `statusId` and the screen has the word; only
+  `get#Timeline` takes the words (`statusWords`), as its lines are made of them. An event has the same statuses, and keeps their own names (P15).
 - `app-root` names the roots an addition is for (`Comms,BasicComms`), and without it an addition shows under every mount. A name the screen would refuse is an error of
   `moqui lint --screens` (P15).
 - What an app adds for a business's own work names BOSS's roots. Create a task and Create an event do not: the hook `create-from` of the page's suite
@@ -620,11 +625,24 @@ screen shows.
 | mr-boss, Calls/Voicemail and Inbox/Mail | `boss.createCase`, `sales.createLead`, and in Mail `sales.createRfq` | a permission of BOSS | no: `app-root` |
 | mr-three, Calls/Call | `three.joinMeeting` | the room of the call | yes, for who may open the world |
 
-HOME's server budget went from 8.6 to 11.1 s, by the 2.5 s of `HomeMounts.spec.js`, whose time is eight renders of BOSS's screens under HOME's policy. What the `.qvue` pages show was seen
+A review of P15 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F125 | Contact books asked for the household by the request's whole mode, so its name was missing and a shared book was made for no organization, which is then in BOSS's lists too | `Access.js` `household` |
+| F126 | Mail offered a request from a message, mailboxes, a shared account and the filing of mail on customers' records as soon as an app answers the Inbox | The parts `mailRequests`, `mailboxes`, `mailShared` and `mailFiling` |
+| F127 | A contact's tasks, the links of a task, a task's history and card, and the messages of a move or of a save that met another's change had BOSS's names of the statuses | HOME's words, by the `statusId` that each now has |
+| F128 | Under Marble's root the two panels of BOSS took a map that came with the request | They set it to null |
+| F129 | The spec of a task would have passed with nothing hidden, as its task was in no project and served no request | It opens `IRON-7`, which has both in BOSS |
+| F130 | `HomeMounts` and `HomeSuite` in one run made the same grant twice, and the second failed | `HomeSpecLib.js` `opens` |
+
+HOME's server budget went from 8.6 to 11.1 s, by the 2.5 s of `HomeMounts.spec.js`, which takes 2.6 s since its review, most of it renders of BOSS's screens under HOME's policy. What the `.qvue` pages show was seen
 in a browser, under HOME's policy and under BOSS's own root, and has no client spec: a page of the shell costs more than the client budget.
 
 Open after P15. Hiding is no refusal: each line that names a service is one that still answers when it is called by hand, by who has the root's grant.
 
+- P16: a refused move names the statuses as the services do ("A task in Commons cannot be set to ...", the framework's message of a move the flow has not), and so does the notice of a
+  change (`WorkNotices.js`). HOME's words are only on its pages.
 - P18: Preferences has its words for a household (`organizationZone`), and `Approvals waiting` is Waiting for you in the page and the panel of notices. The help and texts of
   the tray beyond that title are not looked through.
 - P19: `find#ContactRows` and `get#ContactRecord` still give the parties with a role (scope `directory` and `all`) that the page's row filters let through, and the scope `all`
@@ -635,6 +653,9 @@ Open after P15. Hiding is no refusal: each line that names a service is one that
 - P20: `get#FilesData`, `get#UserDrives` and the pages of a drive give the drive Records; `create#SharedDrive` makes a drive with git (`gitDb`, `gitLocal`) for anybody, by design, and a mirror only
   for `GIT_REPOSITORY_ADMIN`. `get#CalendarSetup` lists the bookable rooms its row filters let through, `book#EventResource` and Find a time take one, and Calendar/Schedules is a page by address.
   ContactBooks still offers a share with "a user group", which a household has no use for.
+- P22: HOME's `inbox-source` decides what it answers: `prepare#CreateFromMessage` for a request, `search#Recipients` for mailboxes. BOSS's extension of Mail has its `mailbox` transitions
+  under every mount, for who has them. `save#AccountOptions` and `create#EmailAccount` still make an account shared, and one hosted here puts every message of a known
+  contact on their records by default (`defaultFiling`), with no choice shown. The texts of the wizard say "this business hosts".
 - P22: `create#Room` and a room's settings take `CrvUsers`, by which every account of the server reads the room: a household's room must be refused that, or made so that
   only its people are meant. `find#ChatRooms` with `joinableOnly` lists the public rooms of the business. `report#MaintenanceProblem` and the case from a message ask for a
   permission of BOSS, which nobody has by HOME; BOSS's screens for both are beneath the mounted message by address. The texts of calls that name the organization ("outside this organization's

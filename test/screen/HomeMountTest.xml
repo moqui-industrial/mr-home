@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- CC0 1.0 Universal plus a Grant of Patent License.
     The screens of IronStone BOSS under a root that leaves out what an app of HOME does (screen/Shared/MountPolicy.js), as john.doe
-    on BOSS's demo data and with no household, for HomeMounts.spec.js. mountedApp is the app's route. -->
+    on BOSS's demo data and with no household, for HomeMounts.spec.js. mountedApp is the app's route. With householdPartyId the root
+    starts as HOME's Commons does, for the user's household. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Mounts (Home)">
     <parameter name="mountedApp"/>
+    <parameter name="householdPartyId"/>
     <always-actions>
         <!-- BOSS's own name of the root: the screens' links and a task's parts are those of its Commons until HOME has its pages (P19) -->
         <set field="appRoot" value="Commons"/>
-        <script>mountPolicy = ec.resource.script('component://mr-home/screen/Shared/MountPolicy.js').policyOf(mountedApp || 'HomeCommons')</script>
-        <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" out-map="context"/>
+        <if condition="householdPartyId">
+            <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle('HomeCommons')</script>
+            <else>
+                <script>mountPolicy = ec.resource.script('component://mr-home/screen/Shared/MountPolicy.js').policyOf(mountedApp || 'HomeCommons')</script>
+                <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" out-map="context"/>
+            </else>
+        </if>
     </always-actions>
     <subscreens default-item="Tasks">
         <subscreens-item name="Tasks" location="component://mr-boss/screen/Commons/Tasks.xml"/>
@@ -21,6 +28,7 @@
         <subscreens-item name="Notifications" location="component://mr-boss/screen/Commons/Notifications.xml"/>
         <subscreens-item name="Panel" location="component://mr-boss/screen/Commons/Panel.xml"/>
         <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml"/>
+        <subscreens-item name="CommsInbox" location="component://basic-comms/screen/BasicComms/Inbox.xml"/>
         <subscreens-item name="CommsSettings" location="component://basic-comms/screen/BasicComms/Settings.xml"/>
     </subscreens>
     <widgets><subscreens-active/></widgets>

@@ -8,6 +8,12 @@ function lib({prefix, call, login, signedInAgo}) {
     const change = (entity, values) => call("update#" + entity, values)
     const rows = (entity, conditions) =>
         Array.from(ec.entity.find(entity).condition(conditions).useCache(false).disableAuthz().list())
+    // the group of an app opens a root of the tests; once, as the specs of a run share the database
+    const opens = (artifactGroupId, artifactName) => {
+        const row = {artifactGroupId, artifactName, artifactTypeEnumId: "AT_XML_SCREEN"}
+        if (!rows("moqui.security.ArtifactGroupMember", row).length)
+            make("moqui.security.ArtifactGroupMember", {...row, inheritAuthz: "Y"})
+    }
     const open = list => list.filter(row => row.thruDate == null || Number(row.thruDate) > Date.now())
     function system(action) {
         login("john.doe")
@@ -81,6 +87,6 @@ function lib({prefix, call, login, signedInAgo}) {
         }
     }
     const as = (name, service, parameters, minutes) => doing(name, () => ec.service.sync().name(service).parameters(parameters).call(), minutes)
-    return {id, make, change, rows, open, system, organization, account, person, joins, memberId, groups, doing, as, PASSWORD}
+    return {id, make, change, rows, opens, open, system, organization, account, person, joins, memberId, groups, doing, as, PASSWORD}
 }
 ;({lib})
