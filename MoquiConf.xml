@@ -8,6 +8,17 @@
     <mantle household-account-groups="HOME_USERS,HOME_COMMONS,HOME_COMMS,MAPS_USERS,HOME_LAB,HOME_HOUSEHOLD,HOME_GUESTS,HOME_CHILDREN"/>
     <!-- sign-in codes for a child who forgot their password (docs/security/Sign-In-Pathways.md of mr-moqui) -->
     <user-facade><password sign-in-codes="true"/></user-facade>
+    <webapp-list>
+        <webapp name="webroot">
+            <!-- an invitation to a household (plan/design-core-apps.md §4.3): /h/<token>, for who has the link, signed in or not. Its forms
+                make an account or use up a guess at one, so they are held to a few a minute, as /i/ is -->
+            <token-route name="h" screen-location="component://mr-home/screen/JoinHousehold.xml"
+                    token-service="mantle.party.HouseholdInvitationServices.check#InvitationToken" title="Join a household"/>
+            <web-protection>
+                <rate-limit name="household-join" path="/h/*/*" methods="POST" requests="10" seconds="60" burst="5"/>
+            </web-protection>
+        </webapp>
+    </webapp-list>
     <!-- HOME's apps. A root is mounted with its first screen: Today, HomeCommons, HomeComms and HomeLab come later -->
     <screen-facade>
         <screen location="component://webroot/screen/webroot/apps.xml">

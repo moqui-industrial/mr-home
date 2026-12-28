@@ -3,7 +3,8 @@
 IronStone HOME and the household services of Mantle it calls. The controls every request passes are in mr-moqui's
 [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md), and the row filters in
 [Attack-Surface-Data.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Data.md#entity-authorization-and-row-filters). HOME adds no
-REST root, no token route and no service that answers without a signed-in user, and none of its services is remote.
+REST root, one token route ([an invitation](#an-invitation)), whose three services of Mantle answer without a signed-in user, and none of its services
+is remote.
 
 ## What opens an app
 
@@ -25,6 +26,29 @@ service asks for (`Access.js` of mr-mantle). A record of a household the person 
 so the row filters find that household's records alone. A write names the household its page was opened for, or is refused
 (`required-on-write` of the root's parameter). A transition of an app that is off for the person there is refused, though another
 household may have given them the app's group; the data of a screen (`actions`) is held by its services alone. What the service answers of permissions and apps is for showing and hiding.
+
+## An invitation
+
+`/h/<token>` (`screen/JoinHousehold.xml`, mr-mantle's `party/HouseholdInvitations.js`) is the page of an invitation to a household. Its
+token is a [credential](https://github.com/moqui/mr-moqui/blob/master/docs/security/Credentials.md): 43 random characters, kept as a digest,
+for one use and seven days, a child's one day.
+
+- **Who invites.** `HOUSEHOLD_MEMBER_MANAGE` in the household, and for guests `HOUSEHOLD_GUEST_INVITE`, which sees and ends its own
+  invitations alone. The inviter may give every permission the invitation starts with, and has signed in lately. For a household
+  that nobody was ever in, who runs the server invites its first organizer, and after that nobody.
+- **What is asked again.** At each opening of the page and as it is accepted: the inviter's account is open, they are still
+  there and may still give all of it as the bundle is now, and the household is in use. So an organizer's rights and the money go
+  no further than who gives them has them on that day.
+- **What the page says.** A link that is used, ended, run out, replaced, unknown or no longer given answers one sentence, the
+  same for all. That it was accepted is told to the account and the session that accepted alone. It does not tell whether an address or a person has an account: an address
+  that another account has is left out of the new one, and the page says before that this is so. A username that is taken is
+  told, as on every page that makes an account; `household-join` (`POST /h/*/*`, ten a minute) limits the tries of a client.
+- **What it makes.** One account, by the framework's rules for usernames and passwords, for the person invited, with no address where
+  none was given. Nobody is signed in by it. An address counts as the one it was mailed to only while the link was not shown.
+- **Whoever has the link may use it.** It is handed over to somebody the household knows and binds no account: an account
+  that accepts is seen by name among the household's people, and an organizer ends its place.
+- **A child of two households.** The household that made a child's account keeps the sign-in. When the child accepts another
+  household's invitation, an organizer of the first agrees before anything is given (seven days).
 
 ## The user groups
 

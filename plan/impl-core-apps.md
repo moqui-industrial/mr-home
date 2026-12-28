@@ -56,7 +56,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P8 | HC-RECOVER: a sign-in code in the framework (`UserServices.issue#SignInCode`, `end#SignInCode`, `impl/SignInCode.js`), and who may have one made in Mantle (`HouseholdServices.issue#SignInCode`, `end#SignInCode`, `party/HouseholdSignIn.js`) | done |
 | P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding ([Guarded accounts](../../../../../docs/ai/Guarded-Accounts.md), `CORE/user/models.rs`) | done |
 | P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget. Household is mounted with a first People list; the other roots come with their screens | done |
-| P11 | HC-INVITE and JoinHousehold | |
+| P11 | HC-INVITE and JoinHousehold: `HouseholdInvitationServices` (`party/HouseholdInvitations.js`), the page at `/h/<token>` | done |
 | P12 | The Household app: SetUp in two parts, People, MemberDetail, AddPerson, Invitations, Access, Settings, leaving, handing on sign-in help, the three topics, the household's own address | |
 
 ### Stage 3: shell and Today (slice 3)
@@ -173,6 +173,29 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   account became another's (`endedWithAccount`). What a person has there is read by the person, so it comes back with
   an account of theirs, and nobody has it by an account that was somebody else's (the merge of December 28). While they have no
   account, `get#Member` shows what waits as theirs, an organizer takes it, and who organizes is ended by an organizer alone (F75).
+- The rules of an invitation's token are one file for staff's and households' (`party/InvitationTokens.js`); the rest of the two has little
+  in common (P11).
+- Every invitation, every new link and every showing of one asks for a recent sign-in, not only the showing. Who makes the link
+  is who invites from then on, so another organizer can send again what its inviter may no longer give (P11).
+- What an invitation gives is asked of the inviter's records at each opening and at the accept, with the bundle as it is then; a
+  person who is there already gets what waits for them, asked the same. An invitation whose inviter lost the right is not ended, but
+  reads like one that is, and `find#Invitations` says that it does not work. When the inviter's account closes, moves its address or is revoked, what it made ends (P11).
+- Who runs the server invites the first organizer of a household that nobody was ever in, and nobody else there (P11).
+- An invitation binds no address and no account: whoever has the link may use it, as a code that is handed over. An address
+  that it was mailed to is the new account's, unless the link was shown since (P11).
+- The page never says that somebody has an account, also not to the reader of the mailbox: the way to sign in is always there beside
+  the way to make an account. An address that another account has is left out of the new one, which the page says for everybody beforehand. So an adult's
+  address is optional too, with a line on what it is for. A taken username is told, as everywhere (P11).
+- An existing account keeps its own person and takes the place that was made for them: kind, bundle, an organizer's changes and
+  what was shared with it. The person made for the place is marked disabled when the household owns them and they are nowhere
+  else, and stays for the records that name them. A task that is given to them stays theirs: P12 says so where it is ended, or gives it on with the
+  person's page (P11).
+- A child whose sign-in another household keeps waits for its organizer whatever they were invited as, for seven days. The
+  organizer agrees without a recent sign-in, as they give nothing of their own household. The inviting one reads that another household has to agree, not which (P11).
+- That an invitation was accepted is told to the account, and to the session, that accepted. For everybody else it is over (P11).
+- An account of a shared device and one with no person cannot accept (P11).
+- `HouseholdInvitationShare` is there and nothing writes or reads it: a guest's invitation gives the place, and what they were invited to
+  comes with slice 7 (P11).
 
 ## 5. Findings
 
@@ -366,6 +389,20 @@ leaving, a link in `HouseholdAccessChanged` to MemberDetail, the household's pic
 `settle`'s `withoutHousehold`, so who is in no household can open it. For P13: the launcher's group for HOME and which suite a topic is of. P18, P19, P22 and P23 mount their roots with
 the few lines at the top of `HouseholdRoot.js`. A guest's job that ends on a known date is marked from that date. An organization that becomes a business of the server later does not
 move its people by itself (`update#RootGroups` does).
+
+P11, while it was built:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F79 | Rights chosen for a person without an account were given at their first sign-in without asking the giver again (found in stage 1) | By an invitation they are asked again, of who invited. An account that who runs the server makes for the person still gets what waits, as in P10 |
+| F80 | `queue#Delivery` of the mail ledger, called with authorization disabled, makes its row under the page's grant, or none, so an organizer's page could not queue the mail | The invitation's delivery is queued as the system, after the right is checked (`HouseholdInvitations.js` `queueMail`) |
+| F81 | The mail ledger keeps the address of an invited person, and nothing held a household's rows from a business's administrator | `MPC_HOME_MessageDelivery` in `MANTLE_PRIVATE_CONTACT`; `HouseholdAdminView` names it |
+| F82 | `accept#Invitation` runs as nobody for a new account, so who gave the rights was empty | `Household.js` `givenBy` names the inviter |
+
+Open after P11, for P12: the pages Invitations and AddPerson, with `find#Invitations`' two lists (`confirmationList` is what another household asks), and the
+household's three topics: nobody is told yet that somebody joined, or that a confirmation waits. For slice 7: the rows of `HouseholdInvitationShare`, made with the
+invitation and given at the accept. For P18: the page's last button opens `/qapps`, and may open Today. For P21: the line about AI for a child
+says that all of it is off.
 
 ## 6. Later
 

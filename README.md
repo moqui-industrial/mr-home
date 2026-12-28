@@ -67,7 +67,7 @@ decisions and the questions still open:
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
 Of the apps, Household is there with its first page, the list of people. What the others stand on is built: households with
-members, children and guests, what each may use and do in one, and the household a page is of. No household is made from a page
+members, children and guests, what each may use and do in one, the household a page is of, and an invitation with the page where it is accepted. No household is made from a page
 yet. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
 
 ## What is here

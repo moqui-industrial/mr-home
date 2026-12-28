@@ -597,7 +597,7 @@ Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depe
 | --- | --- | --- |
 | No sign-in for now | Any member or child | A person and a member row. "Give them a sign-in" is on their page later |
 | By email | Adults and guests | The mail has the link |
-| By a link or code you hand over | Anyone, also with no email | The link and its QR code are shown to the organizer, who needs a recent sign-in to see them. They work once and end in 7 days, 1 day for a child |
+| By a link or code you hand over | Anyone, also with no email | The link and its QR code are shown to who invites. They work once and end in 7 days, 1 day for a child. A new one ends the one before |
 | Someone who already has an account here | Anyone | The same link; they sign in and accept. The organizer is never told whether an email address has an account |
 
 Existing invitations cannot serve this: `invite#User` in
@@ -605,14 +605,19 @@ Existing invitations cannot serve this: `invite#User` in
 one group bundle and `ADMIN_IDENTITY_MANAGE`, and `reveal#InvitationLink` shows a link only on a server that cannot send
 mail. HC-INVITE is a household invitation with its own record and page, using the same single-use token rules.
 
+Inviting, sending again and showing the link each need a recent sign-in, and what is given is asked of who invited again as it is
+accepted. Who runs the server invites the first organizer of a household that nobody was in yet.
+
 **JoinHousehold** (`/h/<token>`) says who invites, to which household, as what, and which apps and rights come with it,
-before anything is accepted. Then: sign in with an existing account, or make one (name, username, password, and an email
-address that is optional for a child). A child sees it in shorter words, with "Only you know this password. If you
+before anything is accepted. Then: sign in with an existing account, or make one (username, password, and an email
+address where the link was not mailed to one; it is optional, with a line for adults on what it is for). The name is the one of the invitation. Both ways are always
+there, so the page does not say whether somebody has an account. An existing account keeps its own person and takes the place that was made for
+them. A child sees, with "Only you know this password. If you
 forget it, an organizer of this household can help you make a new one."
 
 **A child who already has an account in another household.** The child signs in at the link first, since only then does
 the server know, and saying it earlier would tell the inviter that an account exists. An organizer of the household that
-keeps the child's sign-in then confirms. It adds a membership and changes nothing in the first household. The second
+keeps the child's sign-in then confirms, within seven days; until then the child is not in the second household. It adds a membership and changes nothing in the first household. The second
 household's name is shown to the first household's organizers only for that decision; afterwards they see "Also in
 another household".
 
@@ -1258,7 +1263,7 @@ which holds writes as it holds finds ([rules](../../../../../plans/Security-Revi
 | `mantle.party.OrganizationPermission` | `organizationPermissionId`; `organizationPartyId`, `userId`, `partyId` (whose account it was as it was given; every writer fills it, as what a person has is read by it), `userPermissionId`, `fromDate`, `thruDate`, `householdBundleId` (empty for an adjustment), `grantedByUserId`, `endedByUserId`, `endedWithAccount` (Y where it ended only as the account became another's) | its organization; also the user's own rows |
 | `mantle.party.HouseholdBundle` | `householdBundleId`; `memberKindEnumId`, `description`, `isExtra` (Money manager), `sequenceNum`. HOME seeds the rows; Mantle names none | none: shared setup data, no household's |
 | `mantle.party.HouseholdBundlePermission`, `HouseholdBundleApp` | the bundle and a permission; the bundle and an app key, with `on` or `can` | none |
-| `mantle.party.HouseholdInvitation` | `householdInvitationId`; `organizationPartyId`, `partyId`, `firstName`, `lastName`, `memberKindEnumId`, `householdBundleId`, `emailAddress` (optional), `tokenHash`, `expireDate`, `statusId`, `inviterUserId`, `linkShownDate`, `confirmingOrganizationId`, `confirmedByUserId`, `acceptedUserId`, `operationKey` | its organization; the confirming household reads it through the service |
+| `mantle.party.HouseholdInvitation` | `householdInvitationId`; `organizationPartyId`, `partyId`, `firstName`, `lastName`, `memberKindEnumId`, `householdBundleId`, `emailAddress` (optional), `message`, `tokenHash`, `expireDate`, `statusId`, `inviterUserId`, `sentDate`, `sendCount`, `mailSent`, `linkShownDate`, `confirmingOrganizationId`, `confirmedByUserId`, `acceptedUserId`, `acceptedDate`, `acceptVisitId`, `revokedDate`, `revokedByUserId`, `operationKey` | its organization; the confirming household reads it through the service |
 | `mantle.party.HouseholdInvitationShare` | an invitation and one thing a guest is invited to (`recordEntityName`, `recordId`, permission) | through the invitation |
 | `mantle.party.RecordAudienceParty` | `recordAudiencePartyId`; `recordEntityName`, `recordId`, `partyId`, `organizationPartyId`, `permissionEnumId`, `fromDate`, `thruDate`; index on entity and record, and on party | its organization, which the service copies from the record; also the person's own rows |
 | `moqui.agent.AgentUserPolicy` (framework) | `userId`; `disabled`, `allowLinks`, `allowOutsideSites` (on at the start), `allowOutsideMail`, `allowOutsideCalls`, `allowAgentsAround`, `setByUserId`, `setDate`; later the activities of §11.3 | none in the framework; HOME's service scopes it to the household that keeps the child's sign-in |
@@ -1273,7 +1278,7 @@ row that disagrees.
 | Service file (proposed) | Services |
 | --- | --- |
 | `mantle.party.HouseholdServices` | `create#Household`, `update#Household`, `enter#Household`, `find#Members`, `get#Member`, `add#Member`, `change#MemberKind`, `store#MemberApps`, `store#MemberPermissions`, `end#Member`, `get#LeavingItems`, `apply#Bundle`, `close#Household` |
-| `mantle.party.HouseholdInvitationServices` | `invite#Person`, `find#Invitations`, `reveal#Link`, `resend#Invitation`, `revoke#Invitation`, `confirm#Invitation`, `get#InvitationSummary`, `accept#Invitation` |
+| `mantle.party.HouseholdInvitationServices` | `invite#Person`, `find#Invitations`, `reveal#Link`, `resend#Invitation`, `revoke#Invitation`, `confirm#Invitation`; for who has the link `check#InvitationToken`, `get#InvitationSummary`, `accept#Invitation`; `build#InvitationMessage` for the mail |
 | `mantle.party.HouseholdServices`, by `HouseholdSignIn.js` | `issue#SignInCode`, `end#SignInCode`, `hand#SignInHelp`, `accept#SignInHelp`; making, redeeming and ending the code itself is the framework's (HC-RECOVER) |
 | `ironstone.home.ContextServices` | `get#HouseholdContext`, `set#Household` |
 | `ironstone.home.AccessServices` | `store#MemberApp`, `store#MemberCapability`, `update#RootGroups`, `get#AccessGrid` |

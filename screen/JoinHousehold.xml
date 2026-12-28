@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- An invitation to a household, for who has its link, /h/<token> (plan/design-core-apps.md §4.3): the token route h of MoquiConf.xml
+    renders it in the public shell after mantle.party.HouseholdInvitationServices.check#InvitationToken. It says who invites whom,
+    where, as what and with what, and then: join with the account that is signed in, sign in, or make an account. Every link that is not open,
+    used, ended, run out, replaced or unknown, reads the same. Each transition passes the route's token to a service that checks it again,
+    and nothing of the request names the household or what is given. Joining, making an account, signing in and out are POSTs: a link
+    that somebody opens does none of it. history="false" and the sign-in's return path in the session keep the token out of the history
+    and of every query string. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="false" default-menu-include="false" default-menu-title="Join a household" history="false">
+    <transition name="join" method="post">
+        <actions>
+            <if condition="!ec.user.userId"><return error="true" message="Sign in first, or make an account."/></if>
+            <service-call name="mantle.party.HouseholdInvitationServices.accept#Invitation" in-map="{token:(token || '')}" out-map="accepted"/>
+            <if condition="!ec.message.hasError() &amp;&amp; !accepted.applied"><return error="true" message="${accepted.reason}"/></if>
+        </actions>
+        <default-response url="."/>
+        <error-response url="."/>
+    </transition>
+    <transition name="createAccount" method="post">
+        <actions>
+            <!-- signed in since the page was opened: nobody joins with another account than the one they fill in -->
+            <if condition="ec.user.userId"><return error="true" message="You are signed in already. Open the invitation again."/></if>
+            <service-call name="mantle.party.HouseholdInvitationServices.accept#Invitation" out-map="accepted"
+                    in-map="{token:(token || ''), username:username, emailAddress:emailAddress, newPassword:newPassword, newPasswordVerify:newPasswordVerify}"/>
+            <if condition="!ec.message.hasError() &amp;&amp; !accepted.applied"><return error="true" message="${accepted.reason}"/></if>
+        </actions>
+        <default-response url="."/>
+        <error-response url="."/>
+    </transition>
+    <!-- to the sign-in page and back here -->
+    <transition name="signIn" method="post">
+        <actions><script>ec.web.saveScreenLastInfo('/h/' + token, null)</script></actions>
+        <default-response url="/Login" url-type="plain"/>
+    </transition>
+    <!-- somebody else's session, on a computer that people share -->
+    <transition name="signOut" method="post">
+        <actions><script>ec.user.logoutUser()</script></actions>
+        <default-response url="."/>
+    </transition>
+
+    <actions>
+        <service-call name="mantle.party.HouseholdInvitationServices.get#InvitationSummary" in-map="{token:(token || '')}" out-map="summary"/>
+        <script><![CDATA[
+            step = summary.step || 'spent'
+            const {householdName, inviterName, confirmingName, signedInName} = summary
+            const words = (text) => ec.resource.expand(text, '', {householdName, inviterName, confirmingName, signedInName, invitedName: summary.invitedName})
+            isChild = summary.memberKindEnumId === 'HmkChild'
+            mode = summary.signedInMode || 'signedOut'
+            invitedText = appText = endsText = signedInText = ''
+            mayList = []
+            if (step === 'invitation') {
+                invitedText = words(summary.isOrganizer ? '${inviterName} invites ${invitedName} to be an organizer of ${householdName}.' :
+                    isChild ? '${inviterName} invites ${invitedName} to ${householdName}, as a child.' :
+                    summary.memberKindEnumId === 'HmkGuest' ? '${inviterName} invites ${invitedName} to ${householdName}, as a guest.' :
+                    '${inviterName} invites ${invitedName} to be a member of ${householdName}.')
+                const apps = ec.resource.script('component://mr-home/service/ironstone/home/Apps.js')
+                const {permissionText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+                const keys = Array.from(summary.appKeys || [])
+                appText = apps.APPS.filter((app) => keys.includes(app.key)).map((app) => apps.titleOf(app.key)).join(', ')
+                mayList = Array.from(summary.userPermissionIds || []).map((id) => ({mayText: permissionText(id)}))
+                endsText = ec.l10n.format(new Date(Number(summary.expireDate)), 'MMM d, yyyy HH:mm')
+                signedInText = words({
+                    accept: 'You are signed in as ${signedInName}.',
+                    keeper: 'You are signed in as ${signedInName}. Somebody who organizes ${confirmingName} has to agree before you are in ${householdName}.',
+                    member: 'You are signed in as ${signedInName}, who is in ${householdName} already.',
+                    noPerson: 'You are signed in as ${signedInName}. This account cannot join a household.',
+                    shared: 'You are signed in as ${signedInName}. This account cannot join a household.'
+                }[mode] || '')
+            }
+        ]]></script>
+    </actions>
+    <widgets>
+        <container style="m-join-household">
+            <section name="Spent" condition="step === 'spent'"><widgets>
+                <label text="This invitation is no longer valid" type="h5"/>
+                <label text="Ask who invited you for a new one." type="p"/>
+            </widgets></section>
+
+            <section name="Invitation" condition="step === 'invitation'"><widgets>
+                <label text="Join ${summary.householdName}" type="h5"/>
+                <label text="${invitedText}" type="p"/>
+                <label text="${summary.personalMessage}" type="p" condition="summary.personalMessage" style="text-italic"/>
+                <label text="You can use: ${appText}" type="p" condition="appText"/>
+                <section name="May" condition="mayList.length"><widgets>
+                    <label text="You can also:" type="p" style="q-mb-none"/>
+                    <section-iterate name="MayList" list="mayList" entry="may"><widgets>
+                        <container><label text="- ${may.mayText}" type="span"/></container>
+                    </widgets></section-iterate>
+                </widgets></section>
+                <label text="Assist and everything else with AI is off for a child, in the whole account." type="p" condition="isChild"/>
+                <label text="This link works once, until ${endsText}." type="p" style="m-muted"/>
+
+                <section name="SignedIn" condition="mode !== 'signedOut'"><widgets>
+                    <label text="${signedInText}" type="p"/>
+                    <section name="Join" condition="mode === 'accept' || mode === 'keeper'"><widgets>
+                        <form-single name="JoinForm" transition="join">
+                            <field name="submitButton"><default-field title="${mode === 'keeper' ? 'Ask to join' : 'Join with this account'}"><submit/></default-field></field>
+                        </form-single>
+                    </widgets></section>
+                    <form-single name="SignOutForm" transition="signOut">
+                        <field name="submitButton"><default-field title="Not you? Sign out"><submit type="secondary"/></default-field></field>
+                    </form-single>
+                </widgets></section>
+
+                <section name="SignedOut" condition="mode === 'signedOut'"><widgets>
+                    <label text="New here? Make your account" type="h6"/>
+                    <label text="Only you know this password. If you forget it, an organizer of this household can help you make a new one."
+                            type="p" condition="isChild"/>
+                    <label text="Your account gets the address ${summary.emailAddress}." type="p" condition="summary.emailAddress"/>
+                    <label text="Without an email address, only who runs this server can help you when you forget the password." type="p"
+                            condition="!isChild &amp;&amp; !summary.emailAddress"/>
+                    <form-single name="CreateAccountForm" transition="createAccount">
+                        <field name="username"><default-field title="Username"><text-line size="30"/></default-field></field>
+                        <field name="emailAddress"><conditional-field condition="!summary.emailAddress" title="Email address, if you have one">
+                            <text-line size="40"/></conditional-field>
+                            <default-field><ignored/></default-field></field>
+                        <field name="newPassword"><default-field title="Password"><password size="30"/></default-field></field>
+                        <field name="newPasswordVerify"><default-field title="Password again"><password size="30"/></default-field></field>
+                        <field name="submitButton"><default-field title="Make my account and join"><submit/></default-field></field>
+                    </form-single>
+                    <label text="An address that another account here has is left out of the new one." type="p" style="m-muted"/>
+                    <label text="Have an account here?" type="h6"/>
+                    <form-single name="SignInForm" transition="signIn">
+                        <field name="submitButton"><default-field title="Sign in to join"><submit type="secondary"/></default-field></field>
+                    </form-single>
+                </widgets></section>
+            </widgets></section>
+
+            <section name="Confirming" condition="step === 'confirming'"><widgets>
+                <label text="${summary.confirmingName} is asked first" type="h5"/>
+                <label text="You are in ${summary.householdName} once somebody who organizes ${summary.confirmingName} agrees." type="p"/>
+            </widgets></section>
+
+            <section name="Done" condition="step === 'done'"><widgets>
+                <label text="You are in ${summary.householdName}" type="h5"/>
+                <label text="Sign in with the username and password you chose." type="p" condition="!ec.user.userId"/>
+                <link url="${ec.user.userId ? '/qapps' : '/Login'}" url-type="plain" text="${ec.user.userId ? 'Open HOME' : 'Sign in'}" btn-type="primary"/>
+            </widgets></section>
+        </container>
+    </widgets>
+</screen>

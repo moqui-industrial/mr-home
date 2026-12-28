@@ -11,6 +11,8 @@ What there is so far:
 - One person in several households, with other apps in each; a page belongs to one of them and says which.
 - A child's account is a guarded one: no AI works for it or around it. A guest's account is an outside user's.
 - Household, the first app, with its list of people.
+- Invitations to a household, by mail or by a link and QR code that is handed over, also for a child without an email address, and
+  the page where they are accepted. The pages that send them come next.
 
 What is here is recorded in these files:
 
