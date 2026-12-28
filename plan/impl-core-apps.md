@@ -1,7 +1,7 @@
 # IronStone HOME — Core apps implementation
 
-December 27, 2026 — P0 to P6 are built, with their focused specs. Next: a fresh review of P3 to P6, the full run of stage 1, then
-the user's review.
+December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed. Next: the full run of stage 1,
+then the user's review.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -138,9 +138,25 @@ Found while building:
 | F20 | The rule for a guest's own work needs the household in use though its records are closed to them | `party/Households.js` `here` |
 | F21 | A provider or a nested render does not restore the user context (F8), so until P13 a HOME provider enters a household by `inHousehold` | `CORE/screen/shell.rs`, `CORE/screen/render.rs` |
 
+A fresh review of P3 to P6 found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F22 | Views over a household's kinds of record without an alias of the compared field found nothing once the server had a household: Marble's task, run and picklist lists | The views have the aliases; `OrganizationRules` checks every view, `HouseholdAdminView` reads three |
+| F23 | A comment on a household's task had no organization, so a business's administrator found it | `record/RecordNotes.js` `householdScope` gives it the household's |
+| F24 | An organizer could end who looks after the money and then name themselves; a right taken from an organizer could still be given to a new person | `Household.js` `mayGive`: oneself only as the first there ever was; another only what one holds now; only a holder takes the money from another |
+| F25 | Mantle's right check of a party answered an administrator before the household was asked | `party/PartyNotes.js` `byHousehold` |
+| F26 | Who left a household could still choose people for their record there | `Audience.js` `choose` |
+| F27 | The report engine's row filter, the counts of projects and events in a search, and `get#MyTasks` did not leave households out | each does |
+
+A sole adult whose household once had another holder of the money cannot name themselves. Who names them then is to be decided before
+Money is built.
+
 Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19); an event with no organization
 in a household's calendar is still on a business's Today for who is on it (P17); the notification counts are not split by suite (P13);
-the pickers that list user groups offer a household's group to an administrator (P20).
+the pickers that list user groups offer a household's group to an administrator (P20); services that read projects past the filters
+when `allProjects` is true (P19, before HOME stores projects); a relationship from a household or between its people is held only by
+where it leads (before family relations are stored); a guest does not read the comments of a task they are on (P19).
 
 ## 6. Later
 
