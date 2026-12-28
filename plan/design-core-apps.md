@@ -737,7 +737,8 @@ What did not fit HOME was that it mixed consulting work into the household's day
 source could not bring its own actions, and that every task with a past start or due date is overdue.
 
 In a household's request, and in HOME with none, the same service gives a home's day (HC-TODAY, built in P17; Mantle's
-`work/HouseholdToday.js`): work of the household, and the person's own work that belongs to no organization. In BOSS the
+`work/HouseholdToday.js`): work of the household, and the person's own work that belongs to no organization, a private
+task with nobody on it too, as its owner has it to do. In BOSS the
 same person sees the business's work and, again, their own. Personal tasks show in both, as they are the person's. For an
 event the calendar decides, since most events carry no organization: one in a household calendar is the household's. Today
 shows it, from `get#FullCalendarData`, which expands recurring ones, to every member who has that calendar on, whether or
@@ -755,7 +756,7 @@ An item has the fields that service returns in BOSS, and these:
 
 | Field | Meaning |
 | --- | --- |
-| `itemKey` | `<entity>:<id>`, the one identity of the thing. Two sources that name one thing give one line; the owning app's version wins over Mantle's built-in one. The occurrences of an event share it and differ in `instanceStart` |
+| `itemKey` | `<entity>:<id>`, the one identity of the thing. Two sources that name one thing give one line; the owning app's version wins over Mantle's built-in one. The occurrences of an event share it and differ in `instanceStart`, and all those of the version that wins are there |
 | `appKey` | The owning app. Its service is the only one that completes the item |
 | `state`, `stateText` | A key (`toDo`, `working`, `waiting`, `done`, `skipped`) and its word: To do, Working on it, Waiting, Done, Skipped. The owner maps its own statuses, and Needs help is a key of the app that has it. An event has none |
 | `group` | `earlier`, `today`, `later`, `anyone`: From earlier, Today, Later today, Anyone can do these. `groupList` has the items by it |
@@ -764,6 +765,7 @@ An item has the fields that service returns in BOSS, and these:
 | `actions` | Up to three `{key, label, needsText}` the viewer may do now |
 | `note` | One short caption, such as "in Garden shed" or "for dinner" |
 | `othersSee` | Whether anybody else sees it: the mark of §5.4 |
+| `record` | As in BOSS, but only a record that the person sees in this request, and by its name alone. A business's order that their own task is linked to is not named |
 
 **What the built-in part leaves out.** Tasks of the purposes `WepChore` and `WepLearning` (both proposed) belong to an
 app that has a source, so Mantle's part leaves them out in both suites, as it does managed maintenance work. Mantle names
@@ -783,7 +785,8 @@ managed work already.
 ### 5.3 Sources
 
 All are proposed, in the package `ironstone.home`. A source gets `userId`, `partyId`, `fromDate`, `thruDate` and
-`householdPartyId`, and answers `items` with the fields of §5.2; those it leaves out are filled in.
+`householdPartyId`, and answers `items` with the fields of §5.2; those it leaves out are filled in. `get#TodayView` gives with each
+source the `appKey` of the app whose root declares it, which the shell data has on the app and not on the source.
 
 | App | Gives | Service |
 | --- | --- | --- |
@@ -1498,7 +1501,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-MOUNT | Mounted screens hide parts and change words by the mount's policy | screens | BOSS, basic-comms | Commons, Comms, Home Lab | §1.6; data set by the root, never by a request |
 | HC-APPROOT | Links to Comms for the person who opens them | service | framework (basic-comms) | Comms | §7; replaces direct reads of `comms@app-root`, which stays the fallback |
 | HC-PAGES | Public pages without a product name of the other suite | check | BOSS | Shares, calendars | `/s` and `/cal` name none; a spec keeps it so. Showing the household's name to whoever has the link is not wanted |
-| HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | `get#UserTodayItems` takes the organizations to include and whether to add the person's own unowned work, follows the context rule of `HP-FIND`, takes a household calendar's events by the calendar (§5.1), and leaves out purposes that have a source; fields of §5.2 |
+| HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | Built: `get#UserTodayItems` has no parameter for the scope. It is the request's: the household in use and the person's own work of no organization, or with none in use their own alone (§5.1). A household calendar's events come by the calendar, and tasks of purposes that have a source are left out; fields of §5.2. `HouseholdToday.js` has a home's day, and `WorkScope.js` what is on it for the page and the badge |
 | HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them. Built: `HouseholdTasks.js` |
 | HC-OFFLINE | Today's last answer kept on a device | store of the clients | framework (moqui-client) | Today, `next` | `get#TodayView`'s answer kept with its time, read only, as the chat and mail answers are; uses the kept answers of `HK-APPOFFLINE`; an act waits in the outbox only if its owner's service takes a client reference |
 | HC-LAB | A small service status that any member may read | service | framework | Home Lab | A closed list of services; state and time only (§10.3) |

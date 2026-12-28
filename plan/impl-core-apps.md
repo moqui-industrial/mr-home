@@ -311,6 +311,10 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - The badge's second number is of what is past its due date, which in a home is fewer than all that is from earlier (P17).
 - An item offers an action only while its service would do it for this person: by the rule of P16, the moves of the task's flow, its rules of fields, and the open work under it or before it. The
   finder of what an action calls, `act#TodayItem`, is left to P18: it is HOME's, and a Mantle service in between would answer for itself, not for the person (P17).
+- A private task that nobody is on is its owner's to do in a home, as P16 has it, and so on their Today and in the badge there. An item of a project is not. BOSS's Today stays by who is on a task (P17, its review).
+- One thing that two sources name is there by one of them, with all of that one's occurrences of an event (P17, its review).
+- A home's item names a record only when the person sees it in the request, and by its name alone. A page has to be of the household's space or the person's notes, as one of a business
+  may be open to all of its server (P17, its review).
 - Which calendars are off is one rule of Mantle, `CalendarRail.js`, moved from BOSS. A household's calendar is on in HOME until the person turns it off (P17).
 
 ## 5. Findings
@@ -849,18 +853,36 @@ Open after P16:
 | F153 | `undo#TaskStatus` named the purposes of apps that are not there | The registered group |
 | F154 | No mail digest reads Today: the digest of notices goes by their topics | Nothing to leave out there |
 
-`HouseholdToday.spec.js` of mr-mantle takes 3 s, within its budget. Its checks were seen to fail with the calendar's rule, the group of purposes, the follower's rule, the rule of open work and Busy
+Found by the review of P17, and fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F155 | A private task made with a title and a date alone, as the add box makes it, was on nobody's Today, for it names only its owner | On its owner's in HOME and in the badge there |
+| F156 | Of two occurrences of one event that a source gave the second was dropped | Both are there |
+| F157 | The service's text said that the shell data has the app of a source (`appKey`). It has it on the app | The text says that the caller adds it |
+| F158 | A home's item had the kind and the id of a business's record that the person's own task is linked to | No record there |
+| F159 | Nothing failed when confidential work, a business's event, one that an app keeps, a snooze or a task that waits for another was let through | Checks in `HouseholdToday.spec.js`, each seen to fail with its rule taken out |
+| F160 | The design's row HC-TODAY had parameters that were not built | It says what was built |
+
+`HouseholdToday.spec.js` of mr-mantle takes 4 s, within its budget. Its checks were seen to fail with the calendar's rule, the group of purposes, the follower's rule, the rule of open work and Busy
 each taken out. For a household of ten with a year of tasks (3,650), 40 recurring events and 400 others, on the measuring machine: the list takes 90 to 100 ms with 105 statements, and the badge 35 ms with
 49, against 10 ms with 24 for the business's list of the same person, which had nothing on it. No find is of one item: 24 of the 105 are the permissions that the filter of requests asks one by one in any
 household's request (`RequestScope.js`). Most of the badge's time is the read of the calendar.
+The review added a find of the person's own tasks, two more when some have nobody on them, and for each record that an item is linked to one check of whether they see it. The times were
+not measured again.
 
 Open after P17:
 
 - P18: the page, and `act#TodayItem` with Undo. `done` and `start` are `mantle.work.TaskServices.set#TaskStatus` to `WeComplete` and `WeInProgress`, `take` is
   `mantle.work.WorkEffortServices.add#WorkEffortParty` of oneself as `Assignee`, called in the person's own name under HOME's screen.
-- P18: a change of the badge reaches only the parties on the work (`ShellCounts.eecas.xml`), and `publish#ShellCounts` counts with no household entered. HOME's badge is counted in the household as the
-  page asks for it; a push of it needs that too.
+- P18: `get#TodayView` adds to each source of the shell data `appKey`, the name of the app whose root declares it. Without it no source is known as the owner of what it names, and its items
+  have no `appKey` for `act#TodayItem` to find the service by.
+- P18: `snooze#UserTodayItem` writes on the person's row of the work, so it refuses an item that has none: their own task with nobody on it, and an event of the household's calendar.
+- P18: a change of the badge reaches only the parties on the work (`ShellCounts.eecas.xml`), not the owner of a private task with nobody on it, and `publish#ShellCounts` counts with no
+  household entered. HOME's badge is counted in the household as the page asks for it; a push of it needs that too.
 - P18: the days are of the person's time zone. Who has set none gets the server's, not the household's.
+- Not of a phase: in BOSS the badge, which counts with authorization off, counts the task of a confidential issue for who is on it and may not see it, and the page does not list it. New
+  rows of that kind are refused (`check#TaskParty`). It was so before P17.
 - P20: Commons' home page in BOSS ("events of the next 7 days") and the meetings on Comms' read the calendar themselves and still have a household's event for who is on it.
 - Chores and School (their own plans): each adds its purpose to `EngTaskOwnService` with its source, and refuses the generic completion of its items.
 - Projects (its own plan): the items for anyone of a household's project come from its source.
