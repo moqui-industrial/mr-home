@@ -1,7 +1,8 @@
 # IronStone HOME — Core apps implementation
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
-its full run on December 27, whose failures are fixed and rechecked alone. Next: the user's review.
+its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
+follow without a stop.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -93,11 +94,12 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - `add#Member` makes a new person. Someone the server knows already joins by accepting an invitation (P11), so an organizer
   learns nothing about other accounts (P3).
 - A child does not end their own place; an organizer does. An organizer is made by `change#MemberKind` with the organizer's
-  bundle. The first holder of an extra bundle's permission (money) is named by an organizer, the next only by a holder (P3).
+  bundle. The first holder of an extra bundle's permission (money) is named by an organizer, the next only by a holder, and when
+  nobody holds it any more by an organizer: themself only as the household's one adult (P3).
 - `create#Household` asks for the server's administrator (`Access.js` `serverAdmin`), which is no rank inside the household (P3).
 - The filter set `MANTLE_PRIVATE_CONTACT` is bound to `MANTLE_API_ADMIN` whole, as planned. So an administrator's REST calls also follow the
   set's rules for personal contacts, private notes, confidential cases and requests of no organization and no type
-  ([Upgrading](../../mr-mantle/docs/Upgrading.md)). A set with the household rows alone would keep REST as it was (P4).
+  ([Upgrading](../../mr-mantle/docs/Upgrading.md)). The user keeps it so (December 28, 2026; P4).
 - With no household on the server the filters are no condition, and a business stays "every business" when a household is
   added (P2, P4).
 - A record whose audience is not set is its owner's alone. One's own record is found in its household, and where one has left it, never
@@ -151,9 +153,6 @@ A fresh review of P3 to P6 found these, all fixed:
 | F28 | In a transaction that had made a record with the key of an older one, and no foreign key to it, the framework no longer found the older one with a further condition; the household filter gives every find of work one, so a project's modules were not saved on a server with a household | mr-moqui: the transaction cache takes only a real foreign key for a parent it has just made |
 
 The new specs take 5 s of the regression suites, which are within their budgets, so no budget was raised.
-
-A sole adult whose household once had another holder of the money cannot name themselves. Who names them then is to be decided before
-Money is built.
 
 Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19); an event with no organization
 in a household's calendar is still on a business's Today for who is on it (P17); the notification counts are not split by suite (P13);

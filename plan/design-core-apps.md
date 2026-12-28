@@ -118,7 +118,7 @@ Money management, access administration and server operation stay apart:
 - `HOUSEHOLD_ACCESS_MANAGE` does not include Money's `PERSONAL_FINANCE_MANAGE`. Setup asks once who looks after the
   money, and in a household of one adult that is them. After that only a holder can give it to someone else, so an
   organizer who has no part in the money cannot grant it to themselves. While nobody holds it, any organizer may name
-  the first.
+  someone. They name themselves only as the first there ever was, or when they are the household's only adult.
 - Server operation is not a household capability at all. It is membership of `HOME_LAB_OPERATORS`, or the framework's
   `ADMIN`.
 
@@ -1479,6 +1479,8 @@ uses it. The other files refer to it.
 | An organizer's recent sign-in is asked for invitations, links, codes and organizer or money rights, not for app switches | The user's, December 27, 2026 (§3.5) |
 | A child's records are embedded only on this server; an adult's agent may read what a child shared | The user's, December 27, 2026 (§11.2) |
 | The administrator view is closed for each kind of record before HOME stores the first | The user's, December 27, 2026 (§3.8) |
+| An organizer who is the household's only adult may take up the money when nobody holds it any more | The user's, December 28, 2026 (§1.2) |
+| An administrator's REST calls keep every private record out, not a household's alone | The user's, December 28, 2026 (§3.8) |
 | Examples, fixtures and demo data use made-up people | The user's, December 27, 2026: Bob, Carol and Sam Jones |
 
 ## 19. Open
