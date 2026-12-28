@@ -2,7 +2,7 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop. P7 is built; its commits have had no full run yet.
+follow without a stop. P7 and P8 are built; their commits have had no full run yet.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -51,7 +51,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | Phase | Scope | Status |
 | --- | --- | --- |
 | P7 | HC-CARRY: page parameters of an app root in the framework (`crates/moqui-core/src/screen/root_parameters.rs`) | done |
-| P8 | HC-RECOVER | |
+| P8 | HC-RECOVER: a sign-in code in the framework (`UserServices.issue#SignInCode`, `end#SignInCode`, `impl/SignInCode.js`), and who may have one made in Mantle (`HouseholdServices.issue#SignInCode`, `end#SignInCode`, `party/HouseholdSignIn.js`) | done |
 | P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding | |
 | P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget | |
 | P11 | HC-INVITE and JoinHousehold | |
@@ -114,6 +114,17 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - Two values that differ are refused before the always-actions run; none, or one the root did not take, after them, since only
   they know the person's households. A value of the request goes before the header's in a read; in a write they must agree (P7).
 - A page with a household keeps it while it shows an app that declares none (BOSS), and has it again on the way back (P7).
+- A sign-in code is sixteen digits, as the code of a lost second factor, good with or without its spaces; one is open at a time,
+  and making another ends it. The framework's services run only for a caller with authorization disabled, so no page or grant
+  reaches them, and refuse one's own account, a closed one and one that holds access the maker lacks (P8).
+- Only an organizer has one made (`HOUSEHOLD_ACCESS_MANAGE`). `HOUSEHOLD_MEMBER_MANAGE`, which can be given to an ordinary member,
+  no longer includes it: the code opens a child's whole account (P8).
+- A code is refused for an account in a user group that is neither a household's audience group nor named by
+  `mantle@household-account-groups` (empty in Mantle, so nothing is allowed by accident), also one it will be in later; for one
+  with any relationship to an organization that is no household, not only an employer; and for one of a PASS site. The organizer reads
+  one sentence for all of these, since the reason would tell them what else the child has; the server's log has it (P8).
+- The child is told who made the code, and when, as it is used and not as it is made; also where the operator turned the account
+  notices off. The notice of the new password itself goes out as for any change, also by mail, and names nobody (P8).
 
 ## 5. Findings
 
@@ -191,6 +202,19 @@ Open after P7: the shell's providers and the tray do not follow the page's house
 name one (P14, P18); downloads and images of a HOME `.qvue` screen take `moqui.withPageParameters(url)` (P20); the desktop app's
 sends other than Chat's, and what it keeps for offline, know no household (P22, HC-OFFLINE); an agent that writes under a HOME root has to
 give the parameter itself (P21).
+
+P8 found these:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F38 | Between a right old password and the second factor's code the session keeps only what kind of proof it had, for ten minutes, so a sign-in code ended meanwhile would still have counted | The session keeps which code it was, and `ec.user.preAuthenticated` asks that it is still open (`user/pre_authc.rs`) |
+| F39 | Nothing held to one household the keeping of a child's sign-in: a second `join` with it would have set it too | `Household.js` `join` sets it only while no other household has it |
+| F40 | Sign-In-Pathways said that the login form takes a mailed reset password; only a password change does | Corrected |
+| F41 | The Change Password form said nothing of where a reset password goes | One line under Old Password, in English, Spanish and Chinese |
+
+Open after P8: HOME's `MoquiConf.xml` names its root groups in `mantle@household-account-groups`, else no child with an app gets a code
+(P10); an accepted invitation passes `managesSignIn` to `join` only for an account it made (P11); Help with sign-in on MemberDetail,
+which shows the code once, and handing the help to another household of the child, also when they leave the one that kept it (P12).
 
 ## 6. Later
 

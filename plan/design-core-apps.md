@@ -102,8 +102,8 @@ for its own. `yes`: in the bundle; `add`: not in it, an organizer can add it; `n
 | --- | --- | --- | --- | --- | --- |
 | `HOUSEHOLD_VIEW` | See the household's people, its name and address | yes | yes | yes | no |
 | `HOUSEHOLD_SETTINGS_MANAGE` | Change the name, picture, address, language, time zone and units | yes | add | no | no |
-| `HOUSEHOLD_MEMBER_MANAGE` | Add, invite and end people; issue a sign-in code to a child whose sign-in the household keeps | yes | add | no | no |
-| `HOUSEHOLD_ACCESS_MANAGE` | Turn apps and capabilities on or off for a person; this is what makes someone an **organizer** | yes | no | no | no |
+| `HOUSEHOLD_MEMBER_MANAGE` | Add, invite and end people | yes | add | no | no |
+| `HOUSEHOLD_ACCESS_MANAGE` | Turn apps and capabilities on or off for a person, and have a sign-in code made for a child whose sign-in the household keeps; this is what makes someone an **organizer** | yes | no | no | no |
 | `HOUSEHOLD_GUEST_INVITE` | Invite a guest to something they own or manage | yes | yes | add | no |
 | `HOUSEHOLD_LINK_SHARE` | Make a link that works without an account: a file, a calendar, a room | yes | yes | add | no |
 | `HOUSEHOLD_CONTACTS_EDIT` | Change the household contact book | yes | yes | yes | no |
@@ -606,12 +606,19 @@ without one, so a child without email has no way back today.
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
   household that kept it.
 - It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
-  no code for an account that also has access outside HOME: the code opens the whole account.
-- **Help with sign-in** on MemberDetail makes a one-time code for an organizer with a recent sign-in: shown once, good
-  for 15 minutes. The child enters username and code and chooses a new password. The organizer never sees or sets a
-  password, and cannot sign in as the child with the code unnoticed: using it ends the account's other sessions and the
-  child is told by name who made it and when, in the application only. It is a reset password that is shown and not
-  mailed, so the password form redeems it, and it does not count against the child's own mailed resets.
+  no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
+  other than a household's audience group and the groups of `mantle@household-account-groups` (none as Mantle ships; HOME's
+  `MoquiConf.xml` names its own), one with access the organizer lacks (`heldBeyond`), one related to or owned by an
+  organization that is no household, and one that joined or signed in to a PASS site. The organizer is told only that the
+  household cannot, and that who runs the server can help; the server's log has the reason.
+- **Help with sign-in** on MemberDetail makes a one-time code for an organizer with a recent sign-in: sixteen digits, shown
+  once, good for 15 minutes, one at a time (`HouseholdServices.issue#SignInCode`, `end#SignInCode`; `party/HouseholdSignIn.js`).
+  The child enters username and code on Change Password of the sign-in page, the code as the old password, and chooses a new
+  one. The organizer never sees or sets a password, and cannot use the code unnoticed: it ends the account's other sessions,
+  keys and app passwords, and the child is told by name who made it and when, in the application only. It is a reset
+  password that is shown and not mailed, so the password form redeems it, and it does not count against the child's own
+  mailed resets. A wrong one counts as a failed sign-in, and a second factor is still asked for.
+- A code that is open ends when the child leaves the household that keeps their sign-in, or is a child there no more.
 - With an email address of their own, a child uses the ordinary reset, and the code stays as the second way while they
   are a child.
 - An organizer cannot do this for an adult member. An adult uses their email or a recovery code, else the server's
@@ -1240,7 +1247,7 @@ row that disagrees.
 | --- | --- |
 | `mantle.party.HouseholdServices` | `create#Household`, `update#Household`, `enter#Household`, `find#Members`, `get#Member`, `add#Member`, `change#MemberKind`, `store#MemberApps`, `store#MemberPermissions`, `end#Member`, `get#LeavingItems`, `apply#Bundle`, `close#Household` |
 | `mantle.party.HouseholdInvitationServices` | `invite#Person`, `find#Invitations`, `reveal#Link`, `resend#Invitation`, `revoke#Invitation`, `confirm#Invitation`, `get#InvitationSummary`, `accept#Invitation` |
-| `mantle.party.HouseholdSignInServices` | `issue#SignInCode`, `hand#SignInHelp`, `accept#SignInHelp`; redeeming the code is the framework's (HC-RECOVER) |
+| `mantle.party.HouseholdServices`, by `HouseholdSignIn.js` | `issue#SignInCode`, `end#SignInCode`, `hand#SignInHelp`, `accept#SignInHelp`; making, redeeming and ending the code itself is the framework's (HC-RECOVER) |
 | `ironstone.home.ContextServices` | `get#HouseholdContext`, `set#Household` |
 | `ironstone.home.AccessServices` | `store#MemberApp`, `store#MemberCapability`, `update#RootGroups`, `get#AccessGrid` |
 | `ironstone.home.TodayServices` | `get#TodayView`, `act#TodayItem`, `add#TodayTask`, `snooze#TodayItem` |
@@ -1410,7 +1417,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-MEMBER | Household, member and leaving | entities, services | Mantle | Household, all apps | §3.5, §4, §12.2 |
 | HC-BUNDLE | Starting bundles, adjustments, app switches, root groups, and an app's set-up service for a household | seed data, services | Mantle; rows and root groups in HOME | Household | §1.1, §1.2, §3.5. Each app's file adds its rows |
 | HC-INVITE | Invitation without an email address, for an existing account, and confirmed by a second household | entity, services, page, token route `h` | Mantle, HOME | JoinHousehold | §4.3; same token rules as staff invitations |
-| HC-RECOVER | A one-time sign-in code from the household that keeps a child's sign-in | service, sign-in page | framework; Mantle's service checks the household | Sign-in help | §4.4; a shown reset password with its own end; a row in Sign-In-Pathways, an account notice |
+| HC-RECOVER | A one-time sign-in code from the household that keeps a child's sign-in | service, sign-in page | framework; Mantle's service checks the household | Sign-in help | §4.4; a shown reset password with its own end (`UserServices.issue#SignInCode`, `impl/SignInCode.js`); a row in Sign-In-Pathways, an account notice |
 | HC-GUARDED | An account kind with safe limits | permission, checks | framework; policy row set by HOME | child accounts, Comms, Commons | §11.2. The AI refusal is first and small: the same places that refuse `EXTERNAL_USER`, and the one rule that keeps agents out of rooms with an outside person. For calls the check is new. Both read the policy's `allowAgentsAround` |
 | HC-AUDIENCE | Private, chosen people, household | enumeration, entity, script, group | Mantle | every record with an audience | §3.6; a filter map, so lists, totals, search and exports agree |
 | HC-SUITE | Shell values, providers, hooks and counts by suite | shell | framework | Shell | §1.4; `suite` on `shell-providers` and one `shell-suite`; without it, as today |
