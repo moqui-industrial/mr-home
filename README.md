@@ -44,7 +44,8 @@ reminders, each linking to the app that owns it.
 | Maps | Places, personal and shared, with maps beside addresses, usable from local map data |
 | Projects | Home improvements, trips, hobbies, events and personal projects |
 | School | Schoolwork at home, and homeschooling: subjects and curricula, learning plans, assignments, portfolios and records |
-| Home & Auto | Belongings, cleaning and chores, repairs, preventive care, vehicles, service history and manuals |
+| Home & Auto | Belongings, repairs, preventive care, vehicles, service history and manuals |
+| Chores | Cleaning and other chores, taken in turns or by anyone, over Home & Auto's records |
 | Kitchen | Recipes, meal plans, shared shopping lists, and the pantry, fridge and freezer when that is useful |
 | Money | Account registers, income and spending, bills and reminders, budgets, savings goals and reconciliation, as simple entries over a balanced ledger |
 | Home Lab | Personal-cloud setup, device sync, service readiness, storage and backup visibility |
@@ -54,9 +55,16 @@ Sales, Marketing, Commerce and the other business departments stay in BOSS, for 
 
 ## State
 
-The [initial design](plan/initial-design.md) is a draft for discussion: the application set, the shared foundations,
-accounts and sharing, and a delivery order from access and the personal cloud through Media, Maps, work around the
-home, School, Kitchen and Money. It ends with the [questions still open](plan/initial-design.md#8-questions-for-the-next-design-conversation).
+The [initial design](plan/initial-design.md) sets the application set, the shared foundations, accounts and sharing,
+and a delivery order from access and the personal cloud through Media, Maps, work around the home, School, Kitchen and
+Money. Each app has a draft design with its screens, records, access, needs and delivery slices, and ends with its
+decisions and the questions still open:
+
+- [Core apps](plan/design-core-apps.md): the shell and Today, accounts and access, Commons, Comms, Maps, Home Lab,
+  Household and Child Assist; the other files build on it
+- [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
+  [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
+
 Nothing is built: the component has its `component.xml`, which depends on `mr-boss`, and the plan, which a development
 runtime's demo data loads as the Knowledge space *Plans: mr-home*.
 

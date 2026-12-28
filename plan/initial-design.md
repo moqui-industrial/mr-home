@@ -1,5 +1,15 @@
 # IronStone HOME — Initial design
 
+December 27, 2026 — each app now has a design file, which expands its part of this one and decides what it left open:
+[Core apps](design-core-apps.md) (shell and Today, accounts and access, Commons, Comms, Maps, Home Lab, Household, Child
+Assist), [Media](design-media.md), [Projects](design-projects.md), [School](design-school.md),
+[Home & Auto and Chores](design-home-auto.md), [Kitchen](design-kitchen.md) and [Money](design-money.md). Where one
+differs from this file, the design file holds. The main differences: a request is for the business or for one household
+(§4.2, now [Core apps §3](design-core-apps.md#3-access-and-the-household-in-use)); the household's own address needs a
+new household right in place of `ADMIN_SETTINGS_MANAGE`, and Mantle's map adapters need no context organization (§3.9,
+now [Core apps §8](design-core-apps.md#8-maps)); live location and offline maps, which §3.9 has as later, are built in
+the framework. §8 says which questions the owner has answered.
+
 November 25, 2026 — framework Maps is built through its P3 (§2). §3.9 now says what HOME builds over it when it has
 screens: the LocalMap mount, HOME's adapters, their access, and household and business layers kept apart. §7 names the
 two visibility walks HOME writes.
@@ -1005,26 +1015,33 @@ The following choices remain proposals rather than settled requirements:
 
 1. **Remaining app boundaries and names:** School, Media and Maps are separate apps, as decided. Keep chores inside
    Home & Auto or give them a dedicated launcher entry over the same records? Is Household best presented as an
-   app or a settings area?
+   app or a settings area? **Answered December 27, 2026: Chores has its own launcher entry and access grant over Home &
+   Auto's records.** Household is open.
 2. **Home Lab navigation:** is a distinct personal-cloud/setup hub useful, or should its ordinary-member features
    live entirely in Commons settings with an operator-only Lab app?
 3. **Personal finance depth:** confirm the hidden balanced-ledger approach, card/spending versus cash-flow
-   semantics, account-level privacy, and the priority of imports, budgets and allowance tracking.
+   semantics, account-level privacy, and the priority of imports, budgets and allowance tracking. **Answered December
+   27, 2026: one household ledger, with an owner and an audience on each account; budgets as monthly category amounts or
+   as envelopes, chosen per household.** The order of imports, budgets and allowance is open.
 4. **Household detail:** how much pantry tracking, chore rotation and schoolwork organization should ship as optional
    defaults? Which specific activities benefit from an explicit review step while preserving self-completion for
    ordinary work? Which concrete family routines should supply the first end-to-end examples?
 5. **Extended participation:** which first scenario matters most—shared trips/events, family files/photos,
    conversations or collaboration between separate households?
 6. **Delivery priority:** confirm whether daily coordination and chores should precede Kitchen and Money, or move
-   one of those apps earlier to make the suite useful for the first household.
+   one of those apps earlier to make the suite useful for the first household. **Answered December 27, 2026: the order
+   of §7 stays.**
 7. **Child Assist curation:** which initial learning, creative and planning activities, reference collections and
    provider/model combinations should be evaluated first? Set concrete suitability, privacy, retention and usage
    criteria before release. Child autonomy and safety are established guidelines; the open choice is how best to
-   deliver them, not whether to add routine child monitoring.
+   deliver them, not whether to add routine child monitoring. **Answered in part December 27, 2026: agents and captions
+   stay out of rooms and calls with a child until an organizer allows them for that child.** The rest is open.
 8. **School examples and integrations:** which established curricula, planning styles and homeschool record formats
    should guide the first implementation? Which learning platforms matter most after wiki pages and direct links?
    The standalone app and basic curriculum manager are initial scope; courseware and broader education management
-   remain a separate future project.
+   remain a separate future project. **Answered December 27, 2026: the first records are the requirement checklist, the
+   portfolio, and learning days and hours entered by hand.** Marks, course results and transcripts are later work. The
+   example curricula and the platforms are open.
 9. **Media priorities:** which photo, music, video/subtitle, ebook and audiobook formats and devices should guide
    the first viewer/reader/player checks? Which collections need each backend and which need write access? All five
    media types, personal book progress and all four ResourceFacade backends are initial scope. Detailed API names,
