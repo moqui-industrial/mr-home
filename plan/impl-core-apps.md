@@ -1,7 +1,7 @@
 # IronStone HOME — Core apps implementation
 
-December 27, 2026 — P0 done: the design corrected against the source, this plan. Next: P1. The user reviews after
-stage 1.
+December 27, 2026 — P0 to P6 are built, with their focused specs. Next: a fresh review of P3 to P6, the full run of stage 1, then
+the user's review.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -38,12 +38,12 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | Phase | Scope | Status |
 | --- | --- | --- |
 | P0 | The design corrected, this file | done |
-| P1 | Records: the entities of design §12.2 but the invitation's and the policy's, their filter rules in `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG`, `Households.js`, the mesh lists | |
-| P2 | HC-SCOPE and HC-HOUSEHOLD: the mode with its three states, `Access.js`, `get#PartyOrganizationInfo`, members found by membership, the queue, reach, `isEvery` and its copies, direct checks through `holds`, caches; a spec that lists grants with no filter set | |
-| P3 | HC-MEMBER: `HouseholdServices` for household, members and scoped grants | |
-| P4 | HC-ADMINVIEW for people and relations, tasks, events, contact books, tags; Mantle's REST; services that read no limit as everyone | |
-| P5 | HC-AUDIENCE: `Audience.js`, the audience group | |
-| P6 | `HP-FIND`: a person's own work by context, as a filter and as a condition; the badge | |
+| P1 | Records: the entities of design §12.2 but the invitation's and the policy's, their filter rules in `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG`, `Households.js`, the mesh lists | done |
+| P2 | HC-SCOPE and HC-HOUSEHOLD: the mode with its three states, `Access.js`, `get#PartyOrganizationInfo`, members found by membership, the queue, reach, `isEvery` and its copies, direct checks through `holds`, caches; a spec that lists grants with no filter set | done |
+| P3 | HC-MEMBER: `HouseholdServices` for household, members and scoped grants | done |
+| P4 | HC-ADMINVIEW for people and relations, tasks, events, contact books, tags; Mantle's REST; services that read no limit as everyone | done |
+| P5 | HC-AUDIENCE: `Audience.js`, the audience group | done |
+| P6 | `HP-FIND`: a person's own work by context, as a filter and as a condition; the badge | done |
 
 ### Stage 2: Household (slice 2)
 
@@ -87,6 +87,24 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - `MoquiConf.xml` and `test/` come with P10, which has the first content for them.
 - The rest of what was decided is in the design's [§18](design-core-apps.md#18-decided).
 
+- A household has no approvals: nobody in one is asked to approve, whatever they hold (P2).
+- `party/Household.js` is the only writer of the household entities, and its services are not remote. The entities are read only for
+  the generic tools, so no EECA keeps the member's row and its `PartyRelationship` in step (P3).
+- `add#Member` makes a new person. Someone the server knows already joins by accepting an invitation (P11), so an organizer
+  learns nothing about other accounts (P3).
+- A child does not end their own place; an organizer does. An organizer is made by `change#MemberKind` with the organizer's
+  bundle. The first holder of an extra bundle's permission (money) is named by an organizer, the next only by a holder (P3).
+- `create#Household` asks for the server's administrator (`Access.js` `serverAdmin`), which is no rank inside the household (P3).
+- The filter set `MANTLE_PRIVATE_CONTACT` is bound to `MANTLE_API_ADMIN` whole, as planned. So an administrator's REST calls also follow the
+  set's rules for personal contacts, private notes, confidential cases and requests of no organization and no type
+  ([Upgrading](../../mr-mantle/docs/Upgrading.md)). A set with the household rows alone would keep REST as it was (P4).
+- With no household on the server the filters are no condition, and a business stays "every business" when a household is
+  added (P2, P4).
+- A record whose audience is not set is its owner's alone. One's own record is found in its household, and where one has left it, never
+  in another household one is in (P5).
+- The household's audience group is named "People of a household" on the server's lists, which administrators read (P5).
+- A person's own work of no organization is on both suites' Today. A phone's task list (CalDAV) has all of a person's tasks (P6).
+
 ## 5. Findings
 
 Found in the source on December 27, 2026, before the build. The design has the corrected text; the reasons are here.
@@ -108,6 +126,21 @@ Found in the source on December 27, 2026, before the build. The design has the c
 | F13 | BOSS hides Report a problem and Log call by denies for `BOSS_USERS` | `MB/data/BossSetupMaintenanceData.xml`, `BossSetupSalesData.xml` |
 | F14 | A search document does not say reliably who wrote it, and embedding runs as nobody | `CORE/search/mod.rs` |
 | F15 | Whoever makes a drive, calendar, contact book, room or space owns it or is in it | the framework's and Mantle's create services |
+
+Found while building:
+
+| # | Finding | Where |
+| --- | --- | --- |
+| F16 | The filters check a service's nested `call` too, so the household services write past them after their own checks | `ledger/EntityLib.js`, `party/Household.js` |
+| F17 | Three grants for ordinary users lacked `MANTLE_PRIVATE_CONTACT` beside the four planned; a spec now checks every shipped grant with an organization set | `10-seed/Integrations.xml`, `10-seed/PartyAndIdentity.xml`, mr-three |
+| F18 | "No limit" was also read as every organization in the area checks (`covers`, `owns`) and some 20 lists of BOSS | `sales/SalesAccess.js`, `work/MaintenanceAccess.js`, `product/StoreAdmin.js`, `marketing/MarketingAccess.js` |
+| F19 | A refused password named every internal organization, households too | `party/PartyServices.xml` `find#PasswordRefuseWords` |
+| F20 | The rule for a guest's own work needs the household in use though its records are closed to them | `party/Households.js` `here` |
+| F21 | A provider or a nested render does not restore the user context (F8), so until P13 a HOME provider enters a household by `inHousehold` | `CORE/screen/shell.rs`, `CORE/screen/render.rs` |
+
+Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19); an event with no organization
+in a household's calendar is still on a business's Today for who is on it (P17); the notification counts are not split by suite (P13);
+the pickers that list user groups offer a household's group to an administrator (P20).
 
 ## 6. Later
 
