@@ -195,6 +195,25 @@ feature("Files, Pages and the calendar tell their pages what to leave out, and B
     }
 })
 
+feature("a file in a terminal and Make a page: the links stay in the app, and a page goes to the notes or to the space it was opened from", {
+    when() {
+        const driveId = system(() => call("org.moqui.resource.FileServices.ensure#PersonalDrive", {})).driveId
+        posted("Files/saveText", {driveId, path: "", name: "hmo shopping.txt", text: "Milk"})
+        const spaces = wikiSpaceId => /"name":"wikiSpaceId".*?"options":(\[.*?\])/.exec(answer(TEST_ROOT, "PageImport", {wikiSpaceId}, "tui"))
+        const file = answer(TEST_ROOT, "FilesTui", {drive: driveId, file: "hmo shopping.txt"}, "tui")
+        return {
+            file,
+            links: Array.from(file.matchAll(/"text":"(Back to the folder|Download)","url":"([^?"]*)/g), ([, text, url]) => text + " " + url),
+            spaces: [null, "BOSSKB"].map(from => JSON.parse(spaces(from)[1]).map(({value}) => value).join())
+        }
+    },
+    then({file, links, spaces}) {
+        has(file, "Milk") == "Milk"
+        links == ["Back to the folder /Files", "Download /Files/download"]
+        spaces == ["NOTES_EX_JOHN_DOE", "NOTES_EX_JOHN_DOE,BOSSKB"]
+    }
+})
+
 feature("Contact books in a household: it is the one organization, and a shared book is its own", {
     when() {
         return doing("BOB", () => {

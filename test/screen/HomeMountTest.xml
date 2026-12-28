@@ -22,6 +22,8 @@
         <subscreens-item name="Tasks" location="component://mr-boss/screen/Commons/Tasks.xml"/>
         <subscreens-item name="Contacts" location="component://mr-boss/screen/Commons/Contacts.xml"/>
         <subscreens-item name="Files" location="component://mr-boss/screen/Commons/Files.xml"/>
+        <subscreens-item name="FilesTui" location="component://mr-boss/screen/Commons/FilesTui.xml"/>
+        <subscreens-item name="PageImport" location="component://mr-boss/screen/Commons/PageImport.xml"/>
         <subscreens-item name="Knowledge" location="component://mr-boss/screen/Commons/Knowledge.xml"/>
         <subscreens-item name="Calendar" location="component://mr-boss/screen/Commons/Calendar.xml"/>
         <subscreens-item name="Settings" location="component://mr-boss/screen/Commons/Settings.xml"/>

@@ -4,7 +4,8 @@ December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh revi
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
 follow without a stop. P7 to P12 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
 (meetings in 3D, calls in several tabs, page reviews, the expected close of a deal as a day) were merged into them without a conflict
-in git; what the two needed to work together is F69 to F78.
+in git; what the two needed to work together is F69 to F78. A second merge, between P15 and P16, is in
+[After the merge](#after-the-merge).
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -662,6 +663,37 @@ Open after P15. Hiding is no refusal: each line that names a service is one that
   own servers") and of the Comms settings card (Commons Preferences) are as they were.
 - P23: an app password of scope `ssh` is made for who asks, and SFTP takes it: Sync hides it only.
 - Slice 9 and later: a root of HOME that mounts Boards, Meetings or another screen not named here goes through its organization words first.
+
+### After the merge
+
+Between P15 and P16 the commits fetched meanwhile were merged, in mr-moqui, mr-boss, mr-mantle, mr-l10n and mr-marble. They are File Opening
+([its plan](../../../../../plans/archive/File-Opening.md)): what a file is by its name in one place (`FileKinds.js`), previews of archives, mail, databases and SVG pictures, any text
+edited, a file shown and edited in the terminal, a picture marked up or kept as a PNG, and [the openers of a file](../../../../../docs/ui/Qvt-Client.md#openers-of-a-file), by which a file of Files, a
+message or a page opens in CalcGrid, on a board or a map, or is imported as a page, events, contacts or mail. With them came that session's merge of P7 to P13.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F131 | Since P13 the web shell had no apps, tray or palette: the answer of `/shellData` was compared by identity with what was asked, of which Vue keeps a proxy | Fixed by the fetched `a2e63aa0c` (`markRaw`), kept whole. Seen in a real page of both suites |
+| F132 | The terminal's file view, Make a page and a note's files in the terminal had links to `//Commons/...`, some of them in lines that merged without a conflict | Relative; `AppPaths.spec.js` found them, and `HomeMounts.spec.js` holds the file view under another root |
+| F133 | Make a page offered every space the person may add pages to, also where the mounting app leaves out the choice of a space | With `pageSpaces` left out: the notes, and the space of the page it was opened from |
+| F134 | The pictures and downloads of a note's files, and those of Files, which marking up a picture uses too, did not name the page's household, as the browser fetches them itself | `moqui.withPageParameters` in `Notes.qvue` and `Files.qvue` |
+
+The openers are of the suite of the page, in the browser and in the terminal, so HOME offers none of BOSS's. Whoever may open Dashboards or Maps, which are of no suite, has
+their openers in HOME too. `HomeMounts.spec.js` takes 0.1 s more, within HOME's budget.
+
+Open after the merge:
+
+- P19: HOME's root of Commons needs the subscreen PageImport and its own `file-opener` for Make a page and Import contacts; without them Notes has no New note from a file. The text "My notes (you and
+  administrators only)" is BOSS's.
+- P19, P20: `import#WikiPage` takes any space the person may add pages to, a business's too, as `create#Page` does. The addresses of pictures and downloads in `Knowledge.qvue` and
+  `RecordFiles.qvue`, and of the zip, the played sound or film in `Files.qvue`, do not name the household yet.
+- P20: HOME's root needs FilesTui beside Files, and its own openers for Add to a calendar and, if HOME wants it, Open in CalcGrid. That one also needs the subscreen CalcGrid, `reportPolicy` set in the
+  root's `always-actions` as in BOSS's Commons, and a grant of `CALC_PROFILE_FILES` to HOME's groups, as `BOSS_USERS` alone has it. FilesTui and `preview` show a file of the drive Records by its
+  address, to whoever may see its record.
+- P22: `DocumentSources.js` lets a file of a message be opened only by who may open BasicComms or BOSS's Comms (`comms`), so who has HOME alone gets none until it knows HOME's root. HOME's Comms needs its
+  own openers for Import into mail and Add to a board.
+- P22 or slice 9, with Boards: `find#ChangedBoards` lists the boards the person changed lately, a business's and a household's together.
+- Slice 8: the opener of Maps shows in HOME for whoever has Maps, and Maps has no household.
 
 ## 6. Later
 
