@@ -152,8 +152,8 @@ A one-time job that belongs to nothing, such as hanging a picture, is a task in 
 
 | A chore needs | A repeating task (`WorkEffortRecurrence`) | A preventive plan (`MaintenanceSchedule`) |
 | --- | --- | --- |
-| One item after a missed week, not seven | The next date is the first one after *this item's* due date. A daily chore finished five days late makes an item that is already four days late, then another | Keeps every missed obligation until a planner skips or joins it, with a reason |
-| "Three weeks after I last did it", by the household's day | Counts from the day of completion in UTC, so an evening completion west of UTC counts as the next day | Yes, in the place's time zone |
+| One item after a missed week, not seven | Yes: dates that have passed are skipped, so a chore finished late makes one item, due today or later | Keeps every missed obligation until a planner skips or joins it, with a reason |
+| "Three weeks after I last did it", by the household's day | Yes, in the rule's time zone | Yes, in the place's time zone |
 | Mondays and Thursdays | Yes, by RRULE | No: every N days, weeks, months or years |
 | Turns, swaps, and who did it | Copies the same assignees | Its work order has assignees, no turns |
 | Skipped, moved and done told apart | A cancelled task makes the next one; no reason or count is kept | Yes, but skipping is a planner's act with a reason |
@@ -161,8 +161,7 @@ A one-time job that belongs to nothing, such as hanging a picture, is a task in 
 | Done in one tap, in Today and on the phone's task list | Yes | No: its work is managed. The generic task button refuses it (`MANAGED_WORK`) and CalDAV lists it read only |
 
 So a chore gets a small record of its own for its schedule and its people, and each time it is due is an ordinary
-`WorkEffort` task. Repeating personal tasks in Commons stay as they are. Their two date faults above are worth fixing
-there too, and this design does not depend on that fix.
+`WorkEffort` task. Repeating personal tasks in Commons stay as they are.
 
 **State words.** Every list shows HOME's five words, whatever the record's own status is.
 
