@@ -460,6 +460,8 @@ current one. The rules below hold in the service, not only on the screen:
   `HouseholdAccessChanged`), who reads that something changed and by whom; the page has what.
 - What a person may do in a household is each of their accounts'. One made for a person who is there already has what their others
   have, a closed one's too, and where there was none what their bundle gives, whoever makes it.
+  An account that goes to another person takes nothing of this one along. When it comes back, or they get another, that one has what the
+  person had, but not what was taken from them meanwhile.
 - A merge of two records of one person keeps their places, apps, permissions and marks. Two with a place in the same household are not
   merged: an organizer ends one of them first.
 - The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's

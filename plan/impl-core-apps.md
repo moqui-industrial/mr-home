@@ -2,7 +2,9 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop. P7 to P10 are built; their commits have had no full run yet.
+follow without a stop. P7 to P10 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
+(meetings in 3D, calls in several tabs, page reviews, the expected close of a deal as a day) were merged into them without a conflict
+in git; what the two needed to work together is F69 to F74.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -164,6 +166,13 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - Mantle tells a person of a change (`HouseholdAccessChanged`), since all three services that change something are there. The
   notice does not say what changed: others may see it on a screen (P10).
 
+- Who works here (the village's people, who hears a knock) is who works for an organization that is no household, whatever
+  the request is of (`worksHere` in `Entry.js` of mr-three). Somebody who is only at home here, a child too, comes into a meeting in
+  3D as into its call, by the chat room they are in, and learns nothing of the village by it (the merge of December 28).
+- A permission's row in a household keeps whose account it was (`OrganizationPermission.partyId`), and whether it ended only as the
+  account became another's (`endedWithAccount`). What a person has there is read by the person, so it comes back with
+  an account of theirs, and nobody has it by an account that was somebody else's (the merge of December 28).
+
 ## 5. Findings
 
 Found in the source on December 27, 2026, before the build. The design has the corrected text; the reasons are here.
@@ -322,6 +331,20 @@ A review of P10 found these, all fixed:
 | F66 | An app that is off in the household in use answered its transitions | `HouseholdRoot.js` `settle` |
 | F67 | Found with F63: HOME's rule held the account's row, and the end of its sessions, in a transaction of its own, waited for it until both failed: nobody of a household could be taken out of a business | The rule holds a lock by name (`held`) |
 | F68 | Found with F65: a contact administrator of a business could merge a person whom a household owns, by the id | `PartyMerge.js` `partiesOf`: not available |
+
+The merge of December 28 with the commits fetched meanwhile, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F69 | A call's view told an external member of a record's room the room's name, which the chat keeps from them | `Calls.js` `roomNameOf` |
+| F70 | A knock at a meeting door told who knocks to people in the meeting who are only in a household, a child too | `MeetingKnocks.js` tells it to `staffOf` (`Rights.js` of mr-three) |
+| F71 | Whether somebody works here was asked by the mode of the request: in a household's, one of that household alone counted as staff, and somebody of the staff who is not in it did not. The rule that keeps the two general rooms of the village runs in such a request too, after a change of a household's guests | `Entry.js` `worksHere` asks for an organization that is no household |
+| F72 | `moqui.fetchHere`, by which whiteboards read and save, sent neither the tab nor the page's household | It adds `moqui.tabHeaders()`, to this site alone and beside the caller's own headers |
+| F73 | `WorldRoom`, where a chat room meets, had no organization rule and no reason for having none | The reason, in `OrganizationRuleReasons.js`: who may join the room's call is asked |
+| F74 | An account moved to another person by mistake and back had no permission in the household again; where it was the only organizer's, nobody there could give it. One that had been somebody else's in the same household got nothing either | `Household.js` `followPerson` goes by the person's rows and not the account's |
+
+Two changes of the fetched commits need something of a database made before them: a column that changes by hand, and a seed load
+([Upgrading](../../mr-mantle/docs/Upgrading.md#the-day-a-deal-is-expected-to-close-december-2026)).
 
 Open after P10: the invitation's join passes through the same rules, so P11 writes no group. For P12: the notices of joining and
 leaving, a link in `HouseholdAccessChanged` to MemberDetail, the household's picture in `get#HouseholdContext`, and `SetUp` named in
