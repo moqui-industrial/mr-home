@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- For the specs of mr-home only: a screen under a root of HOME with a transition that writes (test/MoquiConf.xml, HouseholdContext.spec.js) -->
+<!-- For the specs of mr-home only: a screen under a root of HOME with a transition that writes, and what the person was told
+    (test/MoquiConf.xml, HouseholdContext.spec.js, acceptance/client/ChildAccountWalk.spec.js) -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-include="false">
     <transition name="note" method="post">
         <actions><script>ec.user.setPreference('home.test.note', householdPartyId)</script></actions>
         <default-response url="."/>
     </transition>
-    <widgets><label text="Test"/></widgets>
+    <actions><service-call name="org.moqui.ui.NotificationServices.get#UserNotifications" out-map="told"/></actions>
+    <widgets><label text="Notices: ${JSON.stringify(told)}"/></widgets>
 </screen>
