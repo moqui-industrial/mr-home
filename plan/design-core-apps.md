@@ -1131,7 +1131,7 @@ would open all of them.
 
 ### 11.2 The guarded account (HC-GUARDED), for H0
 
-A framework permission `GUARDED_ACCOUNT` (proposed), held through `HOME_CHILDREN`. For an account that holds it, the
+A framework permission `GUARDED_ACCOUNT` ([Guarded accounts](../../../../../docs/ai/Guarded-Accounts.md)), held through `HOME_CHILDREN`. For an account that holds it, the
 framework:
 
 - refuses each AI path above, in the same places as for an outside user, and withholds the same agent permissions;

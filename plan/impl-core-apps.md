@@ -2,7 +2,7 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop. P7 and P8 are built; their commits have had no full run yet.
+follow without a stop. P7 to P9 are built; their commits have had no full run yet.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -52,7 +52,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | --- | --- | --- |
 | P7 | HC-CARRY: page parameters of an app root in the framework (`crates/moqui-core/src/screen/root_parameters.rs`) | done |
 | P8 | HC-RECOVER: a sign-in code in the framework (`UserServices.issue#SignInCode`, `end#SignInCode`, `impl/SignInCode.js`), and who may have one made in Mantle (`HouseholdServices.issue#SignInCode`, `end#SignInCode`, `party/HouseholdSignIn.js`) | done |
-| P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding | |
+| P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding ([Guarded accounts](../../../../../docs/ai/Guarded-Accounts.md), `CORE/user/models.rs`) | done |
 | P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget | |
 | P11 | HC-INVITE and JoinHousehold | |
 | P12 | The Household app: SetUp in two parts, People, MemberDetail, AddPerson, Invitations, Access, Settings, leaving, handing on sign-in help, the three topics, the household's own address | |
@@ -125,6 +125,19 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   one sentence for all of these, since the reason would tell them what else the child has; the server's log has it (P8).
 - The child is told who made the code, and when, as it is used and not as it is made; also where the operator turned the account
   notices off. The notice of the new password itself goes out as for any change, also by mail, and names nobody (P8).
+- `GUARDED_ACCOUNT` is the framework's, granted to no group there. One file answers for it and for `EXTERNAL_USER`:
+  `models_refused(user, use)` for the person, `agents_kept_from(user)` for the agents, captions and transcripts of others, and
+  `outside_embedding_refused` for the server's embeddings. `use` changes nothing yet; it is for HC-ASSIST (P9).
+- `allowAgentsAround` has one reader to come, `agents_allowed_around` in that file. It answers no for everybody until P21, and there
+  no for an account with no policy or one that cannot be read (P9).
+- A guarded account may come into a room an agent is in; the agent stays listed and is silent. The other way round, and both at
+  once, is refused with a line that says why (P9).
+- A call it joins loses captions, transcript, Assist, voice agents and presenters in the transaction of its leg, before its sound, and
+  they do not start again by themselves. A voice agent also stays out while it is a member of the call's room (P9).
+- Recording a call stays allowed: only its text and summary are refused. The words of a transcript kept before it joined stay
+  readable, and are not summarized (P9).
+- Outside embedding stops for the whole server, business records and the gateway's `/embeddings` included, whoever asks.
+  An account locked for a while still counts, else five wrong passwords would turn it on again (P9).
 
 ## 5. Findings
 
@@ -224,6 +237,33 @@ A review of P8 found these, all fixed:
 Open after P8: HOME's `MoquiConf.xml` sets `user-facade/password@sign-in-codes` to true, else no code is made at all, and names its
 root groups in `mantle@household-account-groups`, else no child with an app gets one (P10); an accepted invitation passes `managesSignIn` to `join` only for an account it made (P11); Help with sign-in on MemberDetail,
 which shows the code once, and handing the help to another household of the child, also when they leave the one that kept it (P12).
+
+P9 looked for every path to a model again. All of these ask `models.rs` now, by the account, around it, or both:
+
+- Agents: the Assist drawer and terminal, agents in chat rooms and their approval cards, `!assist`, remote members, watches, triggers,
+  jobs, workers, A2A, MCP and the presenter all start and step in `run/mod.rs` and `run/step.rs`; MCP, A2A and the gateway also by
+  their permissions. Reading and posting in rooms: `find#AgentHiddenRooms` (Chat's tools, wiki pages, the documents of Assist).
+- Text: `ec.llm` and `AiTaskServices` (Mantle's case classification, expense and payable reading, content), the local classifier,
+  the summary of a call's transcript.
+- Embedding: `ec.llm.embed`, the search index's job, a search's query and ranking, the jobs and writes of vector fields, the
+  skills, the gateway.
+- Speech: dictation in the drawer, voice notes, voicemail, call recordings, files, Mantle's check notes, live captions (here and on
+  an edge node), the voice agent's own hearing, reading aloud and greetings.
+- Pictures: images and videos, by the agents' tools, the services and the gateway.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F46 | Dictation in the Assist drawer goes to the speech model past `speech::transcribe`, held only by `AgentUse` | `assist/extras.rs` asks itself |
+| F47 | The gateway's `/embeddings` and the skills' own embedder do not go through the search facade | Both ask `refused_outside` (`embed.rs`) |
+| F48 | A vector field without an embedder of its own takes the search's at start, so a refusal there would have left it without one until a restart | It takes the installed one (`installed_embedder`) and asks at each use, by the entity facade's hook `outside_embedding_refused` |
+| F49 | A room that keeps transcripts starts one when a host's leg binds, past the checks of the button | `turnOn` in `CallCaptions.js` asks as well |
+| F50 | Attack-Surface-AI said that the embedding path does not check for an external user; it has since SEC-AI-07 | Corrected |
+
+Open after P9: HOME's children's group is granted `GUARDED_ACCOUNT` (P10); the policy and its switches, links, mail, outside sites and
+people search, and what the parents read of it, with a child who is host in a room that keeps transcripts (P21); the parents see that a call or room has no AI only by the refusal's line
+until then (P21); an administrator is not told that documents wait for a local embedding model (P10, with the grant). Not covered,
+and said so in Guarded-Accounts: guests and phone callers, what somebody types or uploads about a child, dictation on the
+person's own device, and business jobs that run as their own account.
 
 ## 6. Later
 
