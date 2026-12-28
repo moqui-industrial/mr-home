@@ -2,7 +2,7 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop.
+follow without a stop. P7 is built; its commits have had no full run yet.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -50,7 +50,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| P7 | HC-CARRY | |
+| P7 | HC-CARRY: page parameters of an app root in the framework (`crates/moqui-core/src/screen/root_parameters.rs`) | done |
 | P8 | HC-RECOVER | |
 | P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding | |
 | P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget | |
@@ -106,6 +106,14 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   in another household one is in (P5).
 - The household's audience group is named "People of a household" on the server's lists, which administrators read (P5).
 - A person's own work of no organization is on both suites' Today. A phone's task list (CalDAV) has all of a person's tasks (P6).
+- What a page is opened for is a **page parameter** of its app root, in the framework and without a word of households: any
+  `<parameter>` of a root with no `from` or `value`. The root's always-actions settle it, the server tells the page the value
+  (`X-Moqui-Page-Parameters`, the name the page sends it back in), and the page keeps it until it loads anew (P7).
+- The check of a write is an attribute of that parameter, `required-on-write`, `true` or a condition read after the
+  always-actions. HOME's roots say `households.length > 0`, so who has none can still make one in SetUp (P7, P10).
+- Two values that differ are refused before the always-actions run, none after them, since only they know whether the person has a
+  household. A value of the request goes before the header's in a read; in a write they must agree (P7).
+- A page with a household keeps it while it shows an app that declares none (BOSS), and has it again on the way back (P7).
 
 ## 5. Findings
 
@@ -159,6 +167,20 @@ in a household's calendar is still on a business's Today for who is on it (P17);
 the pickers that list user groups offer a household's group to an administrator (P20); services that read projects past the filters
 when `allProjects` is true (P19, before HOME stores projects); a relationship from a household or between its people is held only by
 where it leads (before family relations are stored); a guest does not read the comments of a task they are on (P19).
+
+P7 found these:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F29 | mr-three's Doors had its own copy of the launcher's rule | `Doors.js` leaves out only an app that needs a parameter, as the launcher |
+| F30 | Four requests of the page went by a plain `fetch` and named neither the tab nor the household: Chat's view-once photos, stickers and sealed files, a dashboard's inspect | They take `moqui.tabHeaders()` |
+| F31 | Chat's outbox is one for all tabs, so a waiting message could be sent by a tab of another household | Each message keeps the values of the page it was written in |
+| F32 | The url of the page took the request's value even where the root had settled on another | The root's value goes into the links, the menu data and the forms |
+
+Open after P7: the shell's providers and the tray do not follow the page's household (P13); links from notifications and records to
+name one (P14, P18); downloads and images of a HOME `.qvue` screen take `moqui.withPageParameters(url)` (P20); the desktop app's
+sends other than Chat's, and what it keeps for offline, know no household (P22, HC-OFFLINE); an agent that writes under a HOME root has to
+give the parameter itself (P21).
 
 ## 6. Later
 

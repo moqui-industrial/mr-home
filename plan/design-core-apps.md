@@ -406,13 +406,16 @@ from the request (rule I52 of the [threat model](../../../../../docs/security/Th
 else their only one; else the page asks. A child or guest is asked the same way.
 
 **Forms that write (HC-CARRY).** Every form, link and dynamic load under a HOME root carries `householdPartyId`. Each
-root declares it as a screen parameter, which the framework already adds to the links it builds; what is missing is that
-such a root stays in the launcher, and that single and header forms send it. A `.qvue` screen builds its requests in the
-page, so the page also sends the value as a request header, which the native clients pass on. A write never has it in
-its address, since a transition with actions refuses parameters there. A post from a person who has a household is
-refused with "Open this page again" when it names none, or two that differ; it never falls back to the last choice. The
+root declares it as an optional screen parameter, a page parameter of the framework
+([Qvt-Client](../../../../../docs/ui/Qvt-Client.md#page-parameters)): the root stays in the launcher, and links, forms,
+Clear and saved finds have it. A `.qvue` screen builds its requests in the page, so the page also sends the value as a
+request header (`X-Moqui-Page-Parameters`), which the native clients pass on. A write never has it in its address, since
+a transition with actions refuses parameters there. A post from a person who has a household is refused with "Open this
+page again" when it names none, or two that differ; it never falls back to the last choice. The root asks for that with
+`required-on-write="households.length > 0"` on the parameter, so a person in none still makes their first. The
 service then checks the record's own organization against it. Switching household opens the page anew. So two tabs on
-two households, or on HOME and BOSS, each write where they were opened.
+two households, or on HOME and BOSS, each write where they were opened. The root's always-actions settle the household
+and set `householdPartyId`, which is what the page then keeps and its address says; where they leave it null the page asks.
 
 ### 3.5 Membership, bundles and roots
 
