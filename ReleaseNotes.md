@@ -1,11 +1,12 @@
 # IronStone HOME Release Notes
 
-## No Release Yet
+## Release 0.1.0 - Not Yet Released
 
-IronStone HOME is not in the 0.1 release series of [MR Moqui](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
-It is a planned suite of household apps on the capabilities of IronStone BOSS, and is being built.
+IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
+[MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has one app,
+Household, and the other apps are designs.
 
-What there is so far:
+What this release includes:
 
 - User groups, app grants and starting bundles for an organizer, a member, a child and a guest of a household.
 - One person in several households, with other apps in each; a page belongs to one of them and says which.
@@ -17,7 +18,7 @@ What there is so far:
 - Invitations to a household, by mail or by a link and QR code that is handed over, also for a child without an email address, and
   the page where they are accepted.
 
-What is here is recorded in these files:
+It is recorded in these files:
 
 - [README.md](README.md): what sets it apart from BOSS, [the planned apps](README.md#the-planned-apps), and its
   [state](README.md#state)

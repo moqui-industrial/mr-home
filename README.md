@@ -3,14 +3,14 @@
 > **Being built, and not ready for production (before 0.1.0).** HOME has its first app, Household; the others are a
 > design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
 > builds on, are in early development: their data model and stored data change without migrations, and a security
-> review is under way with its findings recorded openly in the mr-moqui repository. Run them only on development
-> machines, with no real data or credentials, and not exposed to the internet. The full notice is at the top of the
-> [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
+> review is under way with its findings recorded openly in the mr-moqui repository. That review has not read HOME yet.
+> Run them only on development machines, with no real data or credentials, and not exposed to the internet. The full
+> notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
-IronStone HOME is a planned suite of household applications for [MR Moqui](https://github.com/moqui/mr-moqui), the
-Moqui framework in Rust. It helps people organize life at home: their shared digital space, photos, music, videos and
-books, maps and places, conversations, projects, schoolwork and homeschooling, chores, the house and vehicles, the
-kitchen, and money. It should be useful to one person, a family, or another household arrangement, with selected
+IronStone HOME is a suite of household applications for [MR Moqui](https://github.com/moqui/mr-moqui), the
+Moqui framework in Rust. Its first app, Household, is built, and the others are planned. The suite is to help people
+organize life at home: their shared digital space, photos, music, videos and books, maps and places, conversations,
+projects, schoolwork and homeschooling, chores, the house and vehicles, the kitchen, and money. It should be useful to one person, a family, or another household arrangement, with selected
 participation by extended family and friends.
 
 HOME uses the capabilities behind [IronStone BOSS](https://github.com/moqui/mr-boss), the business suite, with
@@ -93,11 +93,10 @@ Household: what the household shares, its address, its people, and who looks aft
 
 The records of a household and their services are mr-mantle's (`mantle.party.HouseholdServices`).
 
-To follow along, get it beside BOSS in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
+To get it, with BOSS, in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 
 ```sh
-./moq component-get mr-boss   # With mr-mantle, which it depends on
-git clone https://github.com/moqui/mr-home.git runtime/components/addon/mr-home   # Not in addons.xml yet
+./moq component-get mr-home   # With mr-boss and mr-mantle, which it depends on
 ```
 
 ## License and Contributing
