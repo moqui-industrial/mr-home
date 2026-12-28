@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This software is in the public domain under CC0 1.0 Universal plus a Grant of Patent License. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="note" noun="SetUp" allow-remote="false">
+        <description>An app's set-up service (service/ironstone/home/Apps.js setUp): keeps a row for each call.</description>
+        <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
+        <actions><service-call name="create#moqui.basic.EnumerationType" in-map="{description:'Set up ' + householdPartyId}"/></actions>
+    </service>
+</services>

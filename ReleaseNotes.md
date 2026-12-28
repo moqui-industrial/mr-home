@@ -3,8 +3,14 @@
 ## No Release Yet
 
 IronStone HOME is not in the 0.1 release series of [MR Moqui](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
-It is a design so far: a planned suite of household apps on the capabilities of IronStone BOSS. Nothing is built yet: it
-has its initial design, which a development runtime's demo data loads as a Knowledge space.
+It is a planned suite of household apps on the capabilities of IronStone BOSS, and is being built.
+
+What there is so far:
+
+- User groups, app grants and starting bundles for an organizer, a member, a child and a guest of a household.
+- One person in several households, with other apps in each; a page belongs to one of them and says which.
+- A child's account is a guarded one: no AI works for it or around it. A guest's account is an outside user's.
+- Household, the first app, with its list of people.
 
 What is here is recorded in these files:
 

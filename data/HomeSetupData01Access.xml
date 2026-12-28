@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The user groups of IronStone HOME, and what opens the roots of its core apps (plan/design-core-apps.md §1.1). A root and its user group
+    have one name. A root's grant opens navigation and nothing else: what a person may do in a household is a scoped permission of Mantle's
+    (OrganizationPermission), which every service asks, so no root group holds a permission. Each grant is an allow, so a deny of the user's
+    still counts, bound to MANTLE_USER_ORG and MANTLE_PRIVATE_CONTACT, and in an authorizationArea of its own. ADMIN has none: who runs the
+    server opens HOME as somebody of a household. No BOSS group opens a root here and no group here opens BOSS's.
+
+    HOME's services alone write the memberships (service/ironstone/home/HouseholdAccess.js, by the list in Apps.js), but for
+    HOME_LAB_OPERATORS, which the server's administrator gives. The screens of Today, HomeCommons, HomeComms and HomeLab are not built yet.
+    The groups and grants are seed data, so a server that has HOME already gets them too. -->
+<entity-facade-xml type="seed">
+    <moqui.security.UserGroup userGroupId="HOME_USERS" description="HOME app users: Today, for everyone of a household"/>
+    <moqui.security.UserGroup userGroupId="HOME_COMMONS" description="HOME Commons"/>
+    <moqui.security.UserGroup userGroupId="HOME_COMMS" description="HOME Comms"/>
+    <moqui.security.UserGroup userGroupId="HOME_LAB" description="HOME Home Lab"/>
+    <moqui.security.UserGroup userGroupId="HOME_HOUSEHOLD" description="HOME Household"/>
+
+    <!-- Somebody from outside: a guest of a household who is no member or child of one and works for no business of this server. As any
+        outside user they have no agents, record rooms or records drive, and see nobody else's presence -->
+    <moqui.security.UserGroup userGroupId="HOME_GUESTS" description="HOME guests, from outside"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="HOME_GUESTS_EXTERNAL" userGroupId="HOME_GUESTS" userPermissionId="EXTERNAL_USER" fromDate="0"/>
+    <!-- A child in any household: no model works for them and no agent is around them (mr-moqui docs/ai/Guarded-Accounts.md) -->
+    <moqui.security.UserGroup userGroupId="HOME_CHILDREN" description="HOME children"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="HOME_CHILDREN_GUARDED" userGroupId="HOME_CHILDREN" userPermissionId="GUARDED_ACCOUNT" fromDate="0"/>
+    <!-- Who looks after the server: never an organizer's to give -->
+    <moqui.security.UserGroup userGroupId="HOME_LAB_OPERATORS" description="HOME Home Lab operators: the server and its backups"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="HOME_LAB_OP_OVERVIEW" userGroupId="HOME_LAB_OPERATORS" userPermissionId="ADMIN_OVERVIEW_VIEW" fromDate="0"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="HOME_LAB_OP_BACKUP_VIEW" userGroupId="HOME_LAB_OPERATORS" userPermissionId="ADMIN_BACKUP_VIEW" fromDate="0"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="HOME_LAB_OP_BACKUP_RUN" userGroupId="HOME_LAB_OPERATORS" userPermissionId="ADMIN_BACKUP_RUN" fromDate="0"/>
+
+    <artifactGroups artifactGroupId="HOME_USERS" authorizationArea="HOME_TODAY" description="IronStone HOME Today (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/Today.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_USERS_ROOT" userGroupId="HOME_USERS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_COMMONS" authorizationArea="HOME_COMMONS" description="IronStone HOME HomeCommons (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/HomeCommons.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_COMMONS_ROOT" userGroupId="HOME_COMMONS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_COMMS" authorizationArea="HOME_COMMS" description="IronStone HOME HomeComms (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/HomeComms.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_COMMS_ROOT" userGroupId="HOME_COMMS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_LAB" authorizationArea="HOME_LAB" description="IronStone HOME HomeLab (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/HomeLab.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_LAB_ROOT" userGroupId="HOME_LAB" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_HOUSEHOLD" authorizationArea="HOME_HOUSEHOLD" description="IronStone HOME Household (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/Household.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_HOUSEHOLD_ROOT" userGroupId="HOME_HOUSEHOLD" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+</entity-facade-xml>

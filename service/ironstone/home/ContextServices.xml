@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The household a page of HOME is of (plan/design-core-apps.md §3.4, §12.3); the bodies are HouseholdContext.js. Not remote: HOME's
+    roots call them (screen/Shared/HouseholdRoot.js), and a provider of HOME's calls get#HouseholdContext for itself. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="HouseholdContext" allow-remote="false" read-only="true">
+        <description>The household of this request among those the signed-in person is in now, and what they have there; the rest of the
+            request is in its mode, or in HOME with none. The one asked for, else the one they last chose, else their only one,
+            else none. One asked for that is not theirs gives none, never another. notice says why a page has only a choice or a
+            line to show: none, choose, unavailable or appOff.</description>
+        <in-parameters>
+            <parameter name="householdPartyId"/>
+            <parameter name="appKey"><description>The route of the app's root, to answer whether the app is on for them here
+                (Apps.js).</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="householdPartyId"/>
+            <parameter name="householdName"/>
+            <parameter name="households" type="List"><description>The person's own: [{householdPartyId, name, experience, appOn}], by
+                name.</description></parameter>
+            <parameter name="householdMemberId"/>
+            <parameter name="experience"><description>standard, child or guest.</description></parameter>
+            <parameter name="capabilities" type="List"><description>The permissions they hold in this household, to show and hide
+                by. Never a parameter of a service: each checks for itself.</description></parameter>
+            <parameter name="apps" type="List"/>
+            <parameter name="appOn" type="Boolean"/>
+            <parameter name="notice"/>
+            <parameter name="timeZone"><description>The person's own, else the household's, else the server's; so locale
+                too.</description></parameter>
+            <parameter name="locale"/>
+            <parameter name="unitSystemEnumId"><description>The household's, metric when it has chosen none.</description></parameter>
+            <parameter name="currencyUomId"><description>The person's own. A household's comes with its books.</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').getContext(context))</script></actions>
+    </service>
+    <service verb="set" noun="Household" allow-remote="false">
+        <description>The household the signed-in person opens from now on where a page names none, one they are in. It changes no page
+            that is open.</description>
+        <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').setHousehold(context)</script></actions>
+    </service>
+</services>

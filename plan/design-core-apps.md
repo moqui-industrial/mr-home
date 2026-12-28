@@ -82,15 +82,16 @@ Rules for every root:
   [Media's](design-media.md#1-shell-and-menu) `MediaOpen`. The names are fixed, since the shell loads the first two as
   `<current app root>/<name>`.
 - Group membership has no organization, so a person in two households has the union of their apps in the launcher. An
-  app that is off for the household in use shows one line, "Kitchen is not turned on for you in this household", and a
-  switch to a household where it is on. The check is `get#HouseholdContext`'s (§3.4), not the launcher's.
+  app that is off for the household in use shows one line, "Kitchen is not turned on for you in Jones Household", and a
+  switch to a household where it is on. The check is `get#HouseholdContext`'s (§3.4), not the launcher's. The page that
+  says so is the root's hidden subscreen `HouseholdChoice`, the same one for every root.
 
-Three groups beside the roots, all proposed and all kept by HOME's services alone:
+Three groups beside the roots. HOME's services alone keep the first two; the server's administrator gives the third:
 
 | Group | Members | Holds |
 | --- | --- | --- |
-| `HOME_GUESTS` | Accounts that are a guest somewhere and a member of no household and no business | The framework's `EXTERNAL_USER`: no agents, no record rooms, nobody else's presence, no records drive |
-| `HOME_CHILDREN` | Accounts that are a child in any household | The proposed framework permission `GUARDED_ACCOUNT` (§11.2, HC-GUARDED) |
+| `HOME_GUESTS` | Accounts that are a guest somewhere and a member of no household and no business. Who works for a business of the server, or is in `ADMIN` or `BOSS_USERS`, is not from outside, for as long as that lasts | The framework's `EXTERNAL_USER`: no agents, no record rooms, nobody else's presence, no records drive |
+| `HOME_CHILDREN` | Accounts that are a child in any household, and those whose last place in one was a child's | The framework permission `GUARDED_ACCOUNT` (§11.2, HC-GUARDED) |
 | `HOME_LAB_OPERATORS` | People who look after the server, added by the server's administrator, never by an organizer | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN` (existing) |
 
 ### 1.2 Capabilities of the core apps by starting bundle
@@ -382,27 +383,29 @@ A request is in business mode, the default, in the mode of exactly one household
 
 ### 3.4 Household context (`get#HouseholdContext`)
 
-`ironstone.home.ContextServices.get#HouseholdContext` (proposed), called by every HOME root and by each provider service
-of HOME.
+`ironstone.home.ContextServices.get#HouseholdContext`, called by every HOME root (`screen/Shared/HouseholdRoot.js`) and by each
+provider service of HOME. It also puts the request in the household's mode (§3.3).
 
 | In | |
 | --- | --- |
-| `householdPartyId` | The household the page or form was opened for. Refused when the person is not in it |
+| `householdPartyId` | The household the page or form was opened for. One the person is not in gives none, and the page asks |
 | `appKey` | The route of the root, to answer whether the app is on here |
 
 | Out | |
 | --- | --- |
-| `householdPartyId`, `householdName`, `householdPictureUrl` | The household in use; null for a person in none |
-| `households` | `[{householdPartyId, name, experience}]`, the person's own only |
+| `householdPartyId`, `householdName`, `householdPictureUrl` | The household in use; null for a person in none. The picture comes with its first page |
+| `households` | `[{householdPartyId, name, experience, appOn}]`, the person's own only |
 | `householdMemberId`, `experience` | `standard`, `child` or `guest` |
 | `capabilities` | The names held in this household, for showing and hiding. Never a parameter of a service |
 | `apps` | The app keys that are on for this person here |
 | `appOn` | Whether `appKey` is among them |
-| `timeZone`, `locale`, `unitSystem`, `currencyUomId` | The person's own, else the household's, else the server's |
+| `notice` | Why the page has only a line or a choice to show: `none`, `choose`, `unavailable`, `appOff`; null when it goes on |
+| `timeZone`, `locale` | The person's own, else the household's, else the server's |
+| `unitSystemEnumId`, `currencyUomId` | The household's units, else metric; the person's own currency, until a household has books |
 
 **Which household.** The parameter only chooses among the person's own households: scope comes from their records, never
 from the request (rule I52 of the [threat model](../../../../../docs/security/Threat-Model.md)). It is the request's
-`householdPartyId` when given; else the person's last choice, kept in their own preference `home.household` (proposed);
+`householdPartyId` when given; else the person's last choice, kept in their own preference `home.household`;
 else their only one; else the page asks. A child or guest is asked the same way.
 
 **Forms that write (HC-CARRY).** Every form, link and dynamic load under a HOME root carries `householdPartyId`. Each
@@ -419,9 +422,10 @@ and set `householdPartyId`, which is what the page then keeps and its address sa
 
 ### 3.5 Membership, bundles and roots
 
-`mantle.party.HouseholdServices` (proposed) owns the household, its people and their scoped grants. HOME's
-`ironstone.home.AccessServices` (proposed) calls it and keeps the root groups in step. One call changes all of it in one
-transaction:
+`mantle.party.HouseholdServices` owns the household, its people and their scoped grants. HOME's
+`ironstone.home.AccessServices` calls it, and rules on the records keep the root groups in step
+(`entity/HouseholdAccess.eecas.xml`), so they follow whichever service, page or import changed a place. One call changes all of
+it in one transaction:
 
 1. The `PartyRelationship` (`PrtMember`, to the household) for a member or child. A guest has none: the staff rules of
    the table below would otherwise treat them as working for the household.
@@ -430,11 +434,14 @@ transaction:
 4. `OrganizationPermission` rows from the bundle, then the adjustments.
 5. The household's audience group (§3.6), for members and children with an account.
 6. HOME's root groups: added when an app is first on in any household, ended when it is off in all of them. Only groups
-   in a fixed list in HOME's code are written, each a plain `UserGroupMember` row. The framework's rule
-   `UserGroupMemberPrivileged` still guards privileged groups, and HOME's are never privileged and hold no permission.
+   in a fixed list in HOME's code are written (`service/ironstone/home/Apps.js`), each a plain `UserGroupMember` row marked
+   `byHousehold`. A membership without the mark was given by somebody else: it is not ended, and none is added beside it. The
+   framework's rules of a membership still hold, and HOME's groups are never privileged and hold no permission but the two marks.
+7. `HOME_GUESTS` and `HOME_CHILDREN` (§1.1), over all of the person's households and businesses. Today's group, and these, stay
+   when somebody leaves their last household: they are then still a child, or from outside, and keep their own page.
 
-The first time an app is turned on for anyone in a household, `store#MemberApps` calls that app's set-up service, once
-for each household, so an app can make the rows it needs (Home & Auto its maintenance policy and the first home,
+The first time an app is on for anyone in a household, a rule on `HouseholdMemberApp` calls that app's set-up service
+(`setUp` in `Apps.js`), once for each household, so an app can make the rows it needs (Home & Auto its maintenance policy and the first home,
 Kitchen its measures and places). It must be safe to call again. Money's books wait for its own set-up page, because
 the currency is asked there.
 
@@ -444,8 +451,12 @@ current one. The rules below hold in the service, not only on the screen:
 - A household always has at least one organizer with an enabled account. The last one names another before leaving,
   stepping down or being ended.
 - An organizer gives only capabilities they hold, or that their own starting bundle lists, and Money's as in §1.2.
-- An organizer changes their own access only by giving something up. Another organizer, or the bundle, is the way up.
-- Every change names who made it, is in the audit log, and is told to the person it is about.
+- An organizer changes their own access only by giving something up. Another organizer, or the bundle, is the way up. A
+  household's one organizer may turn on an app for themselves that their bundle does not start with.
+- Every change names who made it, is in the audit log, and is told to the person it is about (the topic
+  `HouseholdAccessChanged`), who reads that something changed and by whom; the page has what.
+- An account made for a person who is in a household already starts there with what their bundle gives, whoever makes it.
+- Today is on for everyone and is not switched.
 - An organizer confirms who they are with a recent sign-in to invite someone, show a link, make a sign-in code, or give
   organizer or money rights. An app switch or an ordinary capability does not ask: the root groups it writes only open
   navigation, and count as given by a rule ([Recent sign-in](../../../../../docs/security/Recent-Auth.md)).

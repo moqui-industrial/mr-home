@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- IronStone Household: who is in the household, and what each may use and do (plan/design-core-apps.md §4). Opened by HOME_HOUSEHOLD
+    (data/HomeSetupData01Access.xml), which opens navigation alone: every service checks the person's own permission in the household. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Household" menu-image="sym_o_groups" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="Household"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="People" always-use-full-path="true">
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers>
+        <notification-topic topic="HouseholdAccessChanged"/>
+    </shell-providers>
+
+    <widgets><subscreens-panel id="household-panel" type="popup"/></widgets>
+</screen>

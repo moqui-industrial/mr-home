@@ -1,0 +1,5 @@
+# The regression budget in seconds of feature time (docs/Build-Test.md of mr-moqui, "The regression budget"). Raise it only with
+# the user's agreement.
+# Dec 28, 2026: set for the first specs (plan/impl-core-apps.md P10): 3.5 s server and 0.3 s client measured in focused runs.
+server = 5
+client = 1

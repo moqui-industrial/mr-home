@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Who is in the household (plan/design-core-apps.md §4.2): its people by name, then its guests, with what each is here and whether
+    they have a sign-in. Never when or where somebody signed in, nor what they keep to themselves. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="People" default-menu-index="1" menu-image="sym_o_group" menu-image-type="icon">
+    <actions>
+        <!-- a refusal is shown as its reason -->
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('mantle.party.HouseholdServices.find#Members',
+                {organizationPartyId:householdPartyId}, ec.l10n.localize('The people of this household are not shown to you.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script><![CDATA[
+            const kinds = {HmkMember: 'Member', HmkChild: 'Child', HmkGuest: 'Guest'}
+            people = Array.from(called.out?.memberList || []).map(member => ({
+                householdMemberId: member.householdMemberId,
+                personName: member.isSelf ? ec.resource.expand('${name} (you)', '', {name: member.name}) : member.name,
+                kindText: ec.l10n.localize(member.isOrganizer ? 'Organizer' : kinds[member.memberKindEnumId]),
+                signInText: member.hasAccount ? '' : ec.l10n.localize('No sign-in'),
+                guest: member.memberKindEnumId === 'HmkGuest'
+            })).sort((a, b) => a.guest - b.guest)
+        ]]></script>
+    </actions>
+    <widgets>
+        <label text="${householdName}" type="h5"/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <label type="p" style="m-muted" condition="people.length === 1" text="It is just you so far."/>
+        <form-list name="PeopleList" list="people" skip-form="true">
+            <field name="personName"><default-field title="Name"><display/></default-field></field>
+            <field name="kindText"><default-field title="In this household"><display/></default-field></field>
+            <field name="signInText"><default-field title="Sign-in"><display/></default-field></field>
+        </form-list>
+    </widgets>
+</screen>

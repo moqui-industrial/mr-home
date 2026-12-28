@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- No copyright or license for configuration file, details here are not considered a creative work. -->
+<moqui-conf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd">
+    <!-- the groups that HOME's own services write (service/ironstone/home/Apps.js, which test/HouseholdAccess.spec.js compares): an
+        account in no other can be given a sign-in code by the household that keeps a child's sign-in (Mantle's
+        party/HouseholdSignIn.js). MAPS_USERS is the framework's and opens its Maps, which HOME turns on for a child.
+        HOME_LAB_OPERATORS is not here: who looks after the server is helped by its administrator. -->
+    <mantle household-account-groups="HOME_USERS,HOME_COMMONS,HOME_COMMS,MAPS_USERS,HOME_LAB,HOME_HOUSEHOLD,HOME_GUESTS,HOME_CHILDREN"/>
+    <!-- sign-in codes for a child who forgot their password (docs/security/Sign-In-Pathways.md of mr-moqui) -->
+    <user-facade><password sign-in-codes="true"/></user-facade>
+    <!-- HOME's apps. A root is mounted with its first screen: Today, HomeCommons, HomeComms and HomeLab come later -->
+    <screen-facade>
+        <screen location="component://webroot/screen/webroot/apps.xml">
+            <subscreens-item name="Household" menu-title="Household" menu-index="12" location="component://mr-home/screen/Household.xml"/>
+        </screen>
+    </screen-facade>
+</moqui-conf>

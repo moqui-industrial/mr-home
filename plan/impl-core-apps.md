@@ -2,7 +2,7 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop. P7 to P9 are built; their commits have had no full run yet.
+follow without a stop. P7 to P10 are built; their commits have had no full run yet.
 
 How [design-core-apps.md](design-core-apps.md) gets built, in phases that each end tested. This file names each phase's
 scope by the design's sections and needs, and the design stays the place for detail. During the build it is the log:
@@ -53,7 +53,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P7 | HC-CARRY: page parameters of an app root in the framework (`crates/moqui-core/src/screen/root_parameters.rs`) | done |
 | P8 | HC-RECOVER: a sign-in code in the framework (`UserServices.issue#SignInCode`, `end#SignInCode`, `impl/SignInCode.js`), and who may have one made in Mantle (`HouseholdServices.issue#SignInCode`, `end#SignInCode`, `party/HouseholdSignIn.js`) | done |
 | P9 | HC-GUARDED, first part: every AI path, rooms, calls, embedding ([Guarded accounts](../../../../../docs/ai/Guarded-Accounts.md), `CORE/user/models.rs`) | done |
-| P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget | |
+| P10 | HC-BUNDLE: `MoquiConf.xml`, groups, root grants, bundles, `ContextServices`, `AccessServices`; `test/` and its budget. Household is mounted with a first People list; the other roots come with their screens | done |
 | P11 | HC-INVITE and JoinHousehold | |
 | P12 | The Household app: SetUp in two parts, People, MemberDetail, AddPerson, Invitations, Access, Settings, leaving, handing on sign-in help, the three topics, the household's own address | |
 
@@ -138,6 +138,21 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   readable, and are not summarized (P9).
 - Outside embedding stops for the whole server, business records and the gateway's `/embeddings` included, whoever asks.
   An account locked for a while still counts, else five wrong passwords would turn it on again (P9).
+- HOME's groups follow the records by entity rules in the write's transaction, not by the services that write them: Mantle's
+  `Household.js` knows no HOME group, and an employment, an account or a membership is written in many places. Somebody who never
+  was in a household is not touched, so a server without one is as before (P10).
+- The groups are written with authorization off, not on as planned: the write may come from a BOSS page or a job, which has no grant
+  for a membership. The framework's rules of a membership (privileged, sealed, beyond the giver's own) hold all the same, and
+  what they refuse undoes the whole change; `HouseholdAccess` shows it. Only the recent sign-in is not asked again (P10).
+- `UserGroupMember.byHousehold` marks what HOME wrote. A membership given by hand is never ended or doubled by HOME (P10).
+- `MAPS_USERS` is in `mantle@household-account-groups` too, though it is the framework's: a child has Maps by the bundle, and would
+  get no sign-in code otherwise (P10).
+- Who left every household keeps Today, and the mark of a child or a guest. Leaving must not make a child's account an ordinary
+  one (P10).
+- A household asked for that is not one's own gives none and the page asks; it does not open another in its place. The four pages
+  with nothing to open are one hidden subscreen of each root, `HouseholdChoice`, and a request for another screen is sent there (P10).
+- Mantle tells a person of a change (`HouseholdAccessChanged`), since all three services that change something are there. The
+  notice does not say what changed: others may see it on a screen (P10).
 
 ## 5. Findings
 
@@ -274,6 +289,22 @@ people search, and what the parents read of it, with a child who is host in a ro
 until then (P21); an administrator is not told that documents wait for a local embedding model (P10, with the grant). Not covered,
 and said so in Guarded-Accounts: guests and phone callers, what somebody types or uploads about a child, dictation on the
 person's own device, and business jobs that run as their own account.
+
+P10, while it was built:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F56 | An account made for a child who was in the household already got no permissions there and no seat in its audience group; only a new call of `start` gave them | A Mantle rule on `UserAccount.partyId` (`Households.eecas.xml`, `Household.js` `accountChanged`); an account moved to another person loses both |
+| F57 | `accountOf` took any account of a person, also a closed one beside the one they use | It prefers one that may sign in |
+| F58 | An organizer could turn on for themselves an app beyond their bundle, while the same was refused for a permission | Refused while there is another organizer |
+| F59 | `HouseholdSignIn` failed with HOME loaded, since its children are then in HOME's groups, which its setting did not name | The spec adds its group to those the server names |
+
+Open after P10: the invitation's join passes through the same rules, so P11 writes no group. For P12: the notices of joining and
+leaving, a link in `HouseholdAccessChanged` to MemberDetail, the household's picture in `get#HouseholdContext`, and `SetUp` named in
+`settle`'s `withoutHousehold`, so who is in no household can open it. For P13: the launcher's group for HOME and which suite a topic is of. P18, P19, P22 and P23 mount their roots with
+the few lines at the top of `HouseholdRoot.js`. A guest's job that ends on a known date is marked from that date; after a
+second job with a gap before it the mark follows at the next change. An organization that becomes a business of the server later does not
+move its people by itself (`update#RootGroups` does).
 
 ## 6. Later
 

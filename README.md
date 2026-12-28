@@ -66,8 +66,23 @@ decisions and the questions still open:
 - [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
-No screen is built: the component has its `component.xml`, which depends on `mr-boss`, and the plan, which a development
-runtime's demo data loads as the Knowledge space *Plans: mr-home*.
+Of the apps, Household is there with its first page, the list of people. What the others stand on is built: households with
+members, children and guests, what each may use and do in one, and the household a page is of. No household is made from a page
+yet. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
+
+## What is here
+
+- `MoquiConf.xml`: the mounted apps, and the settings HOME changes
+- `data/`: the user groups, the grants of the apps' roots, and what a new organizer, member, child or guest starts with
+- `entity/HouseholdAccess.eecas.xml`: the rules that keep the user groups in step with the records
+- `service/ironstone/home/`: `ContextServices` (the household of a page), `AccessServices` (who may use and do what), and `Apps.js`, the
+  list of apps
+- `screen/`: the app roots; `screen/Shared/HouseholdRoot.js` is what each does first
+- `test/`: the specs and their budget. Run one with `./moq test mr-home --spec HouseholdAccess`, a browser's with
+  `./moq test-client mr-home --serve --spec HouseholdPage`
+- [docs/security/Attack-Surface-Apps-HOME.md](docs/security/Attack-Surface-Apps-HOME.md): what opens the apps, and what checks a request
+
+The records of a household and their services are mr-mantle's (`mantle.party.HouseholdServices`).
 
 To follow along, get it beside BOSS in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 

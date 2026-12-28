@@ -1,0 +1,40 @@
+// What every root of HOME does before its screens (plan/design-core-apps.md §3.4): the household of the page, HOME's mode for the
+// request, and a plain page where there is nothing to open. A root is these few lines, with appRoot the root's own route:
+//
+//     <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+//     <always-actions>
+//         <set field="appRoot" value="Household"/>
+//         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+//     </always-actions>
+//     <subscreens ...>
+//         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+//
+// householdPartyId is a page parameter of the framework (docs/ui/Qvt-Client.md of mr-moqui): links, forms and requests of the page have
+// it, and a write that names none, or one that is not the user's any more, is refused. A form that chooses another household
+// names its field otherwise (toHouseholdPartyId). CC0 plus patent grant.
+
+// settle(appKey, {withoutHousehold}): the answer of get#HouseholdContext in the context. A screen of the root is sent to its
+// HouseholdChoice where get#HouseholdContext has a notice, but for the screens directly under it that withoutHousehold names,
+// which need no household and work for a person in none.
+function settle(appKey, {withoutHousehold = []} = {}) {
+    const found = ec.service
+        .sync()
+        .name("ironstone.home.ContextServices.get#HouseholdContext")
+        .parameters({householdPartyId: ec.context.get("householdPartyId"), appKey})
+        .call()
+    // each name, a null one too: the page's own value may not stay where the household is not theirs
+    ec.context.putAll(found)
+    ec.context.put("householdPartyId", found.householdPartyId || null)
+    if (!found.notice) return
+    // the screen asked for beneath this root; none for a transition, and for a request that is not of this root's path (menu data)
+    const {fullPathNameList, preTransitionPathNameList} = sri.getScreenUrlInfo()
+    const path = Array.from(preTransitionPathNameList)
+    const root = path.indexOf(appKey)
+    if (root < 0 || fullPathNameList.length > path.length) return
+    if (["HouseholdChoice", ...withoutHousehold].includes(path[root + 1])) return
+    const kept = found.notice === "appOff" ? {householdPartyId: found.householdPartyId} : {}
+    if (found.notice === "unavailable") kept.why = "unavailable"
+    sri.sendRedirectAndStopRender(sri.buildUrl("HouseholdChoice").addParameters(kept).getUrlWithParams())
+}
+
+;({settle})

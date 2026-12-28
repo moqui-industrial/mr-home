@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What a person of a household starts with (plan/design-core-apps.md §1.1, §1.2; Mantle's HouseholdBundle): the permissions of the core
+    apps, and those of the apps there are, by the key of Apps.js. isOptional Y: an organizer may add it; one that is not here is refused for that
+    kind of person. A bundle is where a person begins, so a change here changes nobody's access. Another app's file adds its rows here. -->
+<entity-facade-xml type="seed">
+    <mantle.party.HouseholdBundle householdBundleId="HOME_ORGANIZER" memberKindEnumId="HmkMember" description="Organizer" isExtra="N" sequenceNum="1"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_VIEW" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_SETTINGS_MANAGE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_MEMBER_MANAGE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_ACCESS_MANAGE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_GUEST_INVITE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_LINK_SHARE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_CONTACTS_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_ASSIST_MANAGE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="PARTY_LOCATION_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="Today" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeCommons" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeComms" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="maps" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeLab" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="Household" isOptional="N"/>
+
+    <mantle.party.HouseholdBundle householdBundleId="HOME_MEMBER" memberKindEnumId="HmkMember" description="Member" isExtra="N" sequenceNum="2"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_VIEW" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_SETTINGS_MANAGE" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_MEMBER_MANAGE" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_GUEST_INVITE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_LINK_SHARE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_CONTACTS_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_ASSIST_MANAGE" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="PARTY_LOCATION_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="Today" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeCommons" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeComms" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="maps" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeLab" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="Household" isOptional="N"/>
+
+    <mantle.party.HouseholdBundle householdBundleId="HOME_CHILD" memberKindEnumId="HmkChild" description="Child" isExtra="N" sequenceNum="3"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_VIEW" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_GUEST_INVITE" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_LINK_SHARE" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_CONTACTS_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="Today" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="HomeCommons" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="HomeComms" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="maps" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="HomeLab" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="Household" isOptional="N"/>
+
+    <mantle.party.HouseholdBundle householdBundleId="HOME_GUEST" memberKindEnumId="HmkGuest" description="Guest" isExtra="N" sequenceNum="4"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_GUEST" appKey="Today" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_GUEST" appKey="HomeCommons" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_GUEST" appKey="HomeComms" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_GUEST" appKey="maps" isOptional="Y"/>
+
+    <!-- Beside any adult's bundle: who looks after the money. An organizer names the first; after that only a holder gives it on -->
+    <mantle.party.HouseholdBundle householdBundleId="HOME_MONEY_MANAGER" memberKindEnumId="HmkMember" description="Money manager" isExtra="Y" sequenceNum="10"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MONEY_MANAGER" userPermissionId="PERSONAL_FINANCE_MANAGE" isOptional="N"/>
+</entity-facade-xml>
