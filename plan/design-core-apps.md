@@ -799,7 +799,7 @@ is a one-line add box: a title and Enter makes a task for today.
 - **Whose day:** the person's own. A member may look at "Household", which has shared items only. There is no view of
   another person's day, for organizers either.
 - **Finishing** shows Undo for ten seconds and moves focus to the next item. Undo is the owning app's service; for tasks
-  and project items it is Mantle's `undo#TaskStatus` (proposed, `HP-UNDO`), because the usual status flow leads from
+  and project items it is Mantle's `undo#TaskStatus` (`HP-UNDO`, within ten minutes), because the usual status flow leads from
   Done back only to Working on it. "Needs help", with the first app that builds `HS-HELP`, asks for a sentence and whom
   to ask, one person or anyone (`HS-HELP`).
 - **Privacy in the page:** an item that others see too has a small household mark; no mark means only the viewer sees
@@ -828,7 +828,7 @@ dialogs.
 - **Notifications:** each app's topics, off or in-app by default except mentions, invitations, event reminders and
   "Needs help" sent to a person. **No one is notified that a child did, skipped or missed something.** Only an act the
   child addresses to someone is told. The existing topic `WorkItemChanged` tells a task's owner, reporter, assignees and
-  followers of each change of status by default, so it needs `HP-NOTICE` before any household task is stored.
+  followers of each change of status in a business. Of a household's work it tells nobody of a status (`HP-NOTICE`).
 - **Devices:** phone first; tray panel on wide screens; terminal through the list forms.
 - **Needs:** HC-TODAY, HC-TASK, HC-SUITE, HC-PROVIDER, HC-CONTEXT; `HP-FIND`, `HP-UNDO`, `HP-NOTICE`.
 
@@ -933,11 +933,12 @@ one type. HC-CONTEXT:
   the household as its owner, which gives it the household's organization. Any member may make one, for themselves,
   someone else or nobody, and take, change and finish it. The audience is chosen as the task is made and does not change
   afterwards: a task's organization is fixed then, so a household task given to one person would read Private while
-  everyone still saw it. Whoever made it, or an organizer, may delete it. Mantle does not check whom a task is given to,
-  so that is new. Mantle refuses the rest today: a task of no project is made only
-  by its owner, its assignee or someone who manages projects, and changed only by its owner and assignees
-  ([WorkAccess.js](../../mr-mantle/service/mantle/work/WorkAccess.js), `get#TaskAccess`). Naming a person on it sends
-  them no notice; it is in their Today.
+  everyone still saw it. Whoever made it, or an organizer, may delete it; the next one of a repeating task has the maker of the first. It is given
+  only to somebody who is in the household now, by party, with an account or without, and a private task to nobody else.
+  A guest makes no household task but one for themself under a task that names them, and nobody has any of this outside a
+  request of the household, an administrator neither. Mantle holds every way to a task to this rule
+  ([HouseholdTasks.js](../../mr-mantle/service/mantle/work/HouseholdTasks.js), `get#TaskAccess` with `canDelete` and
+  `householdPartyId`). Naming a person on it sends them no notice; it is in their Today. `WorkItemAssigned` is for the items of a project.
 - **Vault** is BOSS's vault as it is: private vaults and shared ones by name, encrypted for their members in the
   browser. A child gets it when an organizer turns it on. The organizer cannot open a child's vault, and the page says
   so to both.
@@ -1486,7 +1487,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-APPROOT | Links to Comms for the person who opens them | service | framework (basic-comms) | Comms | §7; replaces direct reads of `comms@app-root`, which stays the fallback |
 | HC-PAGES | Public pages without a product name of the other suite | check | BOSS | Shares, calendars | `/s` and `/cal` name none; a spec keeps it so. Showing the household's name to whoever has the link is not wanted |
 | HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | `get#UserTodayItems` takes the organizations to include and whether to add the person's own unowned work, follows the context rule of `HP-FIND`, takes a household calendar's events by the calendar (§5.1), and leaves out purposes that have a source; fields of §5.2 |
-| HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them |
+| HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them. Built: `HouseholdTasks.js` |
 | HC-OFFLINE | Today's last answer kept on a device | store of the clients | framework (moqui-client) | Today, `next` | `get#TodayView`'s answer kept with its time, read only, as the chat and mail answers are; uses the kept answers of `HK-APPOFFLINE`; an act waits in the outbox only if its owner's service takes a client reference |
 | HC-LAB | A small service status that any member may read | service | framework | Home Lab | A closed list of services; state and time only (§10.3) |
 | HC-MAPS | Household addresses, routes and layers | service rule, seed data | Mantle, HOME | Maps | The adapter takes `HOUSEHOLD_SETTINGS_MANAGE` for a household's own address; `MapRoute` rows; HOME's profile |

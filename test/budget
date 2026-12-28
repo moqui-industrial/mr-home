@@ -5,5 +5,6 @@
 # Dec 28, 2026: server raised for HomeSuite.spec.js (P13), 1.0 s; the specs of a focused run took 7.5 s.
 # Dec 28, 2026: server raised by 0.6 s for what HomeLinks.spec.js holds since the review of P14; it takes 1.8 s of the 8.3 s of all.
 # Dec 28, 2026: server raised by 2.5 s for HomeMounts.spec.js (P15), which takes that.
-server = 11.1
+# Dec 28, 2026: server raised by 0.5 s for the household's tasks in HomeMounts.spec.js (P16), measured 0.4 s.
+server = 11.6
 client = 1

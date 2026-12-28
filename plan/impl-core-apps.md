@@ -2,7 +2,7 @@
 
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
-follow without a stop. P7 to P12 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
+follow without a stop. P7 to P16 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
 (meetings in 3D, calls in several tabs, page reviews, the expected close of a deal as a day) were merged into them without a conflict
 in git; what the two needed to work together is F69 to F78. Two more merges between P15 and P16 are in
 [After the merge](#after-the-merge) and [After the third merge](#after-the-third-merge).
@@ -67,7 +67,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P13 | HC-PROVIDER and HC-SUITE, hooks and counts included ([Suites](../../../../../docs/ui/Qvt-Client.md#suites), `CORE/screen/suites.rs`); `ContextServices.enter#Provider`; the launcher's groups (`screen/Shared/Launcher.js`) | done |
 | P14 | HC-CONTEXT: `RecordRouteServices` over `MapRoute` (Mantle's `record/RecordRoutes.js`), the rows of `data/HomeSetupData04Routes.xml`, `screen/Shared/OpenRecord.xml`, and `shared/AppPaths.js` in BOSS's services and screens | done |
 | P15 | HC-MOUNT: the reader of `mountPolicy` ([Parts and words of a mounted screen](../../../../../docs/ui/Qvt-Client.md#parts-and-words-of-a-mounted-screen), the framework's `ui/ScreenMount.js`); HOME's map by app (`screen/Shared/MountPolicy.js`); its checks in the screens of Commons and Comms; `app-root` on `ext-action` and `ext-panel` | done |
-| P16 | HC-TASK, `HP-UNDO`, `HP-NOTICE` | |
+| P16 | HC-TASK (Mantle's `work/HouseholdTasks.js`), `HP-UNDO` (`TaskServices.undo#TaskStatus`, `work/WorkUndo.js`), `HP-NOTICE` (`work/WorkNotices.js`), and a home's words of a status in one place (`work/StatusWords.js`) | done |
 | P17 | HC-TODAY | |
 | P18 | The Today app, without "Needs help" until `HS-HELP` | |
 
@@ -276,6 +276,23 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   `moqui lint --screens` (P15).
 - What an app adds for a business's own work names BOSS's roots. Create a task and Create an event do not: the hook `create-from` of the page's suite
   answers them, and HOME gives its own provider in P22. Mr-three's Join in the world has none either: it shows in a meeting's room, and the world is no part of BOSS (P15).
+- The rule of a home's task is in one script, `HouseholdTasks.js`, which the services ask for an answer in words, and the rules of the entities for every other write: a
+  copy, a sub-task, the next one of a repeating task. A Mantle service, which else checks its own, cannot put somebody from outside on one either (P16).
+- A household's task has the household as its owner whatever the service names, so a sub-task and a copy are the household's as what they are under or made of. A task
+  that was made private stays so: neither another owner nor a parent of the household's makes it the household's (P16).
+- A guest makes no new task of the household, as nothing names them yet, but one for themself under a task that names them (P16).
+- A task of the household is not there for anybody outside a request of the household, by any rank, and its assignee neither: Bob changes it in HOME and not in BOSS. A
+  phone's list, which asks for all of a person's work at once, has it while they are in the household (P16).
+- Who made a task is read from the audit log. The next one of a repeating task has the maker of the first, or whoever finishes one could delete the next (P16).
+- A status is taken back within ten minutes (`WITHIN` of `WorkUndo.js`): Today shows Undo for ten seconds, and "Not done after all" is the way after that. A change by somebody else
+  meanwhile refuses it; the user's own other changes stay. What is taken back once is not taken back again, so a second press does nothing (P16).
+- With a finished item go its resolution, its date, a percent of 100, the next one when nobody touched it, and a request that moved with it. Nothing in Mantle closes time or
+  reminders when an item is finished: a reminder is due again as the item is open. Duplicates completed with it are items of their own, and notices already sent stay sent (P16).
+- Of `HP-NOTICE`'s two texts the plan's holds: quiet by the record's organization. The resolution is left out with the status. Subscribers to every notice of the topic are BOSS's
+  choice, so a household's work tells only its followers with changes on, and none of being put on it. `WorkItemAssigned` needs a project, and stays for a household's (P16).
+- A reader is asked in the household's request, under the screen the change was made on, so somebody of HOME alone is told too, with HOME's link (P16).
+- A home's words of a status are chosen in Mantle by the request or by the record's organization, and `MountPolicy.js` reads them there. Chosen over words that a caller gives: a refusal of the
+  framework's kind and a notice after the commit have no caller to ask (P16).
 
 ## 5. Findings
 
@@ -642,8 +659,6 @@ in a browser, under HOME's policy and under BOSS's own root, and has no client s
 
 Open after P15. Hiding is no refusal: each line that names a service is one that still answers when it is called by hand, by who has the root's grant.
 
-- P16: a refused move names the statuses as the services do ("A task in Commons cannot be set to ...", the framework's message of a move the flow has not), and so does the notice of a
-  change (`WorkNotices.js`). HOME's words are only on its pages.
 - P18: Preferences has its words for a household (`organizationZone`), and `Approvals waiting` is Waiting for you in the page and the panel of notices. The help and texts of
   the tray beyond that title are not looked through.
 - P19: `find#ContactRows` and `get#ContactRecord` still give the parties with a role (scope `directory` and `all`) that the page's row filters let through, and the scope `all`
@@ -767,6 +782,29 @@ What later phases have to know:
 - **Tests.** `test/journeys` with its budget, `test/surface` and `ci.xml` change only with the user's approval, file by file. HOME has none of them. A golden path is a journey from now on, so P18's and P22's
   "usable when" may ask for one: propose it, and it is recorded once the user agrees. HOME's own `test/budget` still goes up by the measured seconds of a phase's new specs, with a dated line; no other
   component's does. A generated file is made again by its command and its diff read.
+
+### P16
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F141 | A sub-task in Commons was made as a private task and then moved under its parent, which would have made it the household's afterwards, and is refused now | `add#SubTask` makes it under a household's task |
+| F142 | Commons' list, a task's page and the bulk delete compared the owner themselves, who is the household here | `canDelete` of `get#TaskAccess`, and `HouseholdTasks.js` in `decorate#TaskRows` |
+| F143 | A repeating task gave the next one to its people and followers without a look at whether they are still here | Those who left the household are left out |
+| F144 | Projects' rule of an administrator (`managesUnprojected`, `seenByUser`) counted a household's task as anybody's | Not outside the household's request |
+| F145 | Nobody was told of a household's item at all: the readers were asked in a business's request, where it is not there | Asked in the household's |
+
+Mr-mantle's specs `HouseholdTasks` and `HouseholdNotices` take 7 s, within its budget. `HomeMounts.spec.js` has the household's tasks through BOSS's services, for which HOME's
+server budget went from 11.1 to 11.6 s.
+
+Open after P16:
+
+- P17, P18: Today's list has a household's task for who it is given to alone. "Anyone can do these" needs a find of those with nobody. The Undo of Today calls `undo#TaskStatus`; it
+  answers `nextWorkEffortId` when the next one stays.
+- P19: `mantle.record.RecordLinkScreen` has no screen of HOME. Until it has, whoever has only HOME is told of a change made on a HOME screen, and of none made by a phone; and the scope of one's own
+  in `WorkItems.js` `askOwnAccess` is a business's, so a history or a refusal in HOME names no other item. The form of a task offers Private or Household (`ownerPartyId`), and `householdPartyId` of
+  `get#TaskAccess` says which it is. `search#Assignees` offers accounts only.
+- P19: a copy in Commons (`WorkItemCopy.js`) is private to who makes it, unless it stays under a parent of the household's.
+- Projects (its own plan): the items of a household's project go by the rules of projects, and nothing checks there that who is put on one is of the household.
 
 ## 6. Later
 

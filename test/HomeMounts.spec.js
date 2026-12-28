@@ -3,7 +3,7 @@
 // root of the test with the policy of an app of HOME, as john.doe on BOSS's demo data; each is rendered once in a mode here. Bob Jones is in
 // both suites, for what BOSS adds to Chat, and has a household.
 // Run: ./moq test mr-home --spec HomeMounts
-const {id, make, opens, system, organization, person, joins, PASSWORD} = ec.resource
+const {id, make, opens, system, organization, person, joins, doing: under, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HMO", call, login, signedInAgo})
 const Policy = () => ec.resource.script("component://mr-home/screen/Shared/MountPolicy.js")
@@ -137,6 +137,33 @@ feature("Tasks and a task: HOME's words for the statuses, and nothing of project
         project.length > 3
         request == "BOSS_DEMO_PREQ_IRON1"
         has(task, "Log time", "Start timer", project, request) == ""
+    }
+})
+
+feature("Commons' tasks of the household: a sub-task is the household's from the start, and who made a task deletes it", {
+    when() {
+        const {enterHousehold} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
+        const run = (name, service, parameters) =>
+            under(name, () => {
+                if (!enterHousehold(id("JONES"))) throw new Error(name + " is not in the household")
+                return ec.service.sync().name(service).parameters(parameters).call()
+            })
+        const commons = "ironstone.commons.TaskServices."
+        const {workEffortId} = run("BOB", "mantle.work.TaskServices.create#SimpleTask", {workEffortName: "HMO Tidy up", ownerPartyId: id("JONES")})
+        const {subTaskId} = run("CAROL", commons + "add#SubTask", {workEffortId, workEffortName: "HMO Books"})
+        const row = ec.entity.find(TASK).condition("workEffortId", subTaskId).disableAuthz().one()
+        const [listed] = Array.from(run("CAROL", commons + "decorate#TaskRows", {taskList: [ec.entity.find(TASK).condition({workEffortId}).disableAuthz().one()]}).rowList)
+        return {
+            owner: row.ownerPartyId,
+            canUpdate: listed.canUpdate,
+            deleted: [run("CAROL", commons + "delete#OwnTask", {workEffortId: subTaskId}), run("CAROL", commons + "delete#OwnTask", {workEffortId})].map(({error}) => error ?? "")
+        }
+    },
+    then({owner, canUpdate, deleted}) {
+        owner == id("JONES")
+        canUpdate == true
+        deleted[0] == ""
+        deleted[1].includes("Only who made the task, or an organizer, deletes it")
     }
 })
 

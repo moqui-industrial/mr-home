@@ -6,23 +6,15 @@
 // A part or word is asked for by the screen that has it, by the name it has here: grep the name to find it. HomeMounts.spec.js
 // fails for one that no screen asks for.
 
-// Everywhere: the panels of a record are under every root, and a task has the same words in every app. Needs help is no status, but a
-// request beside the task (design-projects.md §7.1).
+// Everywhere: the panels of a record are under every root, and a task has the same words in every app, Mantle's for a home, which its
+// messages and notices have too. Needs help is no status, but a request beside the task (design-projects.md §7.1).
+const {HOME_WORDS} = ec.resource.script("component://mr-mantle/service/mantle/work/StatusWords.js")
 const EVERYWHERE = {
     hide: [
         "recordMail", // Chatter: mail to somebody outside, from a record
         "fileRecords" // Files and RecordFiles: the drive of the records' files
     ],
-    words: {
-        WeInPlanning: "To do",
-        WeApproved: "To do",
-        WeInProgress: "Working on it",
-        WeOnHold: "Waiting",
-        WeComplete: "Done",
-        WeClosed: "Done",
-        WeCancelled: "Skipped",
-        organization: "Household"
-    }
+    words: {...HOME_WORDS, organization: "Household"}
 }
 // By the route of the root (service/ironstone/home/Apps.js)
 const APPS = {
