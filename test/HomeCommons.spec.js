@@ -210,6 +210,10 @@ feature("Notes are one's own, a child's too, and shared by a copy; the household
         const {wikiPageId: noteId} = json("SAM", "Notes/createNote", {title: "HCO Secret plan", pageText: "# HCO Secret plan"}, "post")
         // the organizer, by its address
         const organizer = ["Notes/note", "Knowledge/page"].map(path => page("BOB", path, {wikiPageId: noteId}))
+        const workPage = system(() => {
+            call("org.moqui.resource.WikiServices.create#WikiSpace", {wikiSpaceId: "HCOW", description: "HCO work"})
+            return call("org.moqui.resource.WikiServices.update#WikiPage", {wikiSpaceId: "HCOW", pageName: "Plan", pageText: "Plan"}).wikiPageId
+        })
         const setups = ["BOB", "SAM", "GUS"].map(name => json(name, "Knowledge/setup"))
         const shared = json("SAM", "Notes/shareNote", {wikiPageId: noteId, toPageName: "HCO Plan"}, "post")
         const read = name => json(name, "Knowledge/page", {wikiPageId: shared.wikiPageId}).page
@@ -228,13 +232,17 @@ feature("Notes are one's own, a child's too, and shared by a copy; the household
                 run("BOB", "org.moqui.resource.WikiServices.update#WikiPage", {wikiSpaceId: "BOSSKB", pageName: "HCO Page", pageText: "Text"}),
                 run("BOB", KNOWLEDGE + "move#Page", {wikiPageId: shared.wikiPageId, toWikiSpaceId: "BOSSKB"})
             ].map(({error}) => !!error),
+            // what may be done with a page of the business that Bob changes at work
+            may: (({canView, canUpdate, canDelete}) => [canView, canUpdate, canDelete])(
+                run("BOB", "org.moqui.resource.WikiServices.get#WikiPageAccess", {wikiPageId: workPage})
+            ),
             spaceList: Array.from(run("BOB", KNOWLEDGE + "get#SpaceList", {}).spaceList).length,
             tui: page("CAROL", "KnowledgeTui", {wikiPageId: shared.wikiPageId}, "tui"),
             notesTui: page("SAM", "NotesTui", {wikiPageId: noteId}, "tui"),
             importing: page("SAM", "PageImport", {}, "tui")
         }
     },
-    then({organizer, spaces, shared, mine, carol, others, business, refused, spaceList, tui, notesTui, importing}) {
+    then({organizer, spaces, shared, mine, carol, others, business, refused, may, spaceList, tui, notesTui, importing}) {
         organizer == ["error", "error"]
         spaces == ["Household pages", "Household pages", ""]
         shared.messageInfos[0].link == "/qapps/HomeCommons/Knowledge?householdPartyId=" + HOME + "&wikiPageId=" + shared.wikiPageId
@@ -243,11 +251,39 @@ feature("Notes are one's own, a child's too, and shared by a copy; the household
         others == [false, false]
         business == true
         refused == [true, true, true, true, true]
+        may == [false, false, false]
         spaceList == 0
         has(tui, "HCO Secret plan", "Publish", "Ask for a review") == "HCO Secret plan"
         has(notesTui, "HCO Secret plan", "Share with the household") == "HCO Secret plan,Share with the household"
         has(importing, "My notes (only you, and who runs this server)", "administrators") == "My notes (only you, and who runs this server)"
         BOSS_PATH.test(tui + notesTui + importing + JSON.stringify(carol)) == false
+    }
+})
+
+feature("a guest, who keeps no notes or files here, is told so by the pages and offered none", {
+    when() {
+        const notes = json("GUS", "Notes/notes")
+        const tui = (path, parameters = {}) => page("GUS", path, parameters, "tui")
+        // a drive of their own from before, which takes nothing new
+        const drive = {driveId: id("GUS_DRIVE"), driveName: "Old", driveKindEnumId: "RdkPersonal", ownerUserId: id("GUS"), rootLocation: "dbresource://hco/gus"}
+        system(() => make("moqui.resource.ResourceDrive", drive))
+        return {
+            notes: [notes.canCreate, notes.noteList, notes.errors],
+            list: tui("NotesTui"),
+            forms: [tui("QuickCreate", {kind: "note"}), tui("QuickCreate", {kind: "file"}), tui("PageImport")],
+            offers: ["GUS", "SAM"].map(name => run(name, "ironstone.home.TodayServices.get#NoteOffer", {}).offer),
+            made: rows("moqui.resource.wiki.WikiSpace", {wikiSpaceId: "NOTES_" + id("GUS")}).length
+        }
+    },
+    then({notes, list, forms, offers, made}) {
+        notes == [false, [], undefined]
+        const NO = "Your account keeps no new notes on this server."
+        has(list, NO, "Create note") == NO
+        has(forms[0], NO, "submit") == NO
+        has(forms[1], "There is no place here where you may put a file.", "submit") == "There is no place here where you may put a file."
+        has(forms[2], "There is no place here where you may add a page.", "submit") == "There is no place here where you may add a page."
+        offers == [false, true]
+        made == 0
     }
 })
 

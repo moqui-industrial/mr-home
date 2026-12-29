@@ -430,7 +430,9 @@ feature("the files of a home are one's own, the household's and what somebody th
     then({driveId, errors, drives, personal, shared, reads, hidden, records, made, tui}) {
         errors[0].startsWith("error:") == false
         errors[1].includes("Share with somebody of the household, or with all of it") == true
-        drives == [[personal[0], driveId].sort().join(), [personal[1], driveId].sort().join(), personal[2]]
+        // a guest is from outside and has no drive of their own
+        drives == [[personal[0], driveId].sort().join(), [personal[1], driveId].sort().join(), ""]
+        personal[2] == null
         shared == "hcf-map.txt"
         reads == ["Lights out at ten", "Left at the oak"]
         hidden == ["", ""]
@@ -613,8 +615,11 @@ feature("who leaves says which of the files they share with the household stay t
             0,
             "Today"
         )
+        // and in HOME, which she is not of now, it is closed to Bob: he neither reads it nor empties its trash
+        const {level, canWrite, canTrash} = run("BOB", FILES + "get#DriveAccess", {driveId: ids.boat})
         return {
             boat: Number(boat.level),
+            boatOfBob: [Number(level), canWrite, canTrash],
             incoming,
             items: sorted(items, "title"),
             error,
@@ -623,8 +628,9 @@ feature("who leaves says which of the files they share with the household stay t
             sam: sorted(run("SAM", FILES + "get#Shares", {}).incomingList, "path")
         }
     },
-    then({incoming, items, error, top, copied, sam, boat}) {
+    then({incoming, items, error, top, copied, sam, boat, boatOfBob}) {
         boat == 3
+        boatOfBob == [0, false, false]
         incoming == ["", "hcf-diary.txt,hcf-recipes,hcf-soup.txt"]
         items == "hcf-diary.txt,hcf-recipes,hcf-soup.txt"
         !error

@@ -123,7 +123,10 @@ along with this software (see the LICENSE.md file). If not, see
                 </field-layout>
             </form-single>
         </widgets></section>
-        <section name="NoteKind" condition="kind === 'HomeNote'"><widgets>
+        <section name="NoNotes" condition="kind === 'HomeNote' &amp;&amp; ec.user.isOutsideAccount()"><widgets>
+            <label type="p" text="Your account keeps no new notes on this server."/>
+        </widgets></section>
+        <section name="NoteKind" condition="kind === 'HomeNote' &amp;&amp; !ec.user.isOutsideAccount()"><widgets>
             <form-single name="HomeNote" transition="createNote" focus-field="noteText">
                 <field name="title"><default-field title="Title"><text-line size="40"/></default-field></field>
                 <field name="noteText"><default-field title="Note"><text-area rows="6" cols="50" editor-type="md"/></default-field></field>
@@ -143,7 +146,10 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" style="m-muted" text="Only you see this contact, unless it is for the household too: then everyone in it sees and changes it." condition="mayShareContact"/>
             <label type="p" style="m-muted" text="Only you see this contact." condition="!mayShareContact"/>
         </widgets></section>
-        <section name="FileKind" condition="kind === 'HomeFile'"><widgets>
+        <section name="NoFiles" condition="kind === 'HomeFile' &amp;&amp; !placeList.length"><widgets>
+            <label type="p" text="There is no place here where you may put a file."/>
+        </widgets></section>
+        <section name="FileKind" condition="kind === 'HomeFile' &amp;&amp; placeList.length"><widgets>
             <form-single name="HomeFile" transition="uploadFile">
                 <field name="contentFile"><default-field title="File"><file/></default-field></field>
                 <field name="place" from="placeList[0]?.key"><default-field title="Where it goes, and who sees it"><drop-down><list-options list="placeList" key="${key}" text="${text}"/></drop-down></default-field></field>
