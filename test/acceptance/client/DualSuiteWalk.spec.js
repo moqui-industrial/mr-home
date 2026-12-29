@@ -9,7 +9,7 @@ const today = new Date().toISOString().slice(0, 10)
 const [HOME, WORK] = ["/qapps/Today?householdPartyId=HHS_JONES", "/qapps/Commons"]
 let bob, carol, fay
 // what a list has of the things of this walk
-const THINGS = ["Buy apples", "Call the dentist", "Prepare the offer"]
+const THINGS = ["Buy apples", "Call the dentist", "Check the contract", "Prepare the offer"]
 const has = text => THINGS.filter(thing => text.includes(thing)).join()
 // the day in the tray, which stays open from page to page
 function trayDay() {
@@ -64,6 +64,8 @@ feature("his day at home has what is of the family, the one at work what is of t
             assignToPartyId: "HHS_BOB",
             dueDate: today
         })
+        // from the + of BOSS: Fay's own task, which names no organization
+        fay.post("Commons/QuickCreate/createTask", {workEffortName: "Check the contract", assignToPartyId: "HHS_BOB", estimatedCompletionDate: today})
         bob.goto(HOME)
         create(bob, "Task", "title")
         bob.fill(".q-dialog [name=title]", "Call the dentist")
@@ -83,7 +85,7 @@ feature("his day at home has what is of the family, the one at work what is of t
     then({home, homeTray, work, workTray}) {
         home == "Buy apples,Call the dentist"
         homeTray == home
-        work == "Call the dentist,Prepare the offer"
+        work == "Call the dentist,Check the contract,Prepare the offer"
         workTray == work
     }
 })
@@ -141,8 +143,7 @@ feature("a message of the family opens in HOME and one of work in BOSS, by the d
             work,
             mailed,
             ofFamily: [HOMES, WORKS].map(from => opens(from, "bring bread")),
-            // from HOME's notices it opens in HOME's Comms as yet: a room of no household is a record of his own there
-            // (openRecord of mr-mantle RecordRoutes.js)
+            // HOME's notices open it in HOME, whose Chat lists it too: a room of no household is his own
             ofWork: opens(WORKS, "the offer is late")
         }
     },

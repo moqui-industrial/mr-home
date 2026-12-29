@@ -116,6 +116,9 @@ spec({
             task("FREE", id("JONES"), null, {estimatedCompletionDate: at(0)})
             task("GIFT", id("CAROL"), null, {estimatedStartDate: at(-1)})
             task("JOB", id("WORK"), "BOB", {estimatedCompletionDate: at(0)})
+            // of no organization, given to Bob by who lives with him and by somebody else
+            task("FAVOR", id("CAROL"), "BOB", {estimatedCompletionDate: at(0)})
+            task("OFFER", id("TESS"), "BOB", {estimatedCompletionDate: at(0)})
             task("PLAN", id("NELL"), "NELL", {estimatedCompletionDate: at(0)})
             // on today in every time zone, at whatever hour this runs
             const dayAt = days => at(days).toISOString().slice(0, 10)
@@ -138,6 +141,7 @@ feature("a day has one's own and the household's, and the household's view nobod
         return {
             carol: day("CAROL", "JONES"),
             bob: day("BOB", "JONES"),
+            elder: day("BOB", "ELDER"),
             sam: day("SAM", "JONES"),
             gus: day("GUS", "JONES"),
             nell: day("NELL", null),
@@ -145,13 +149,14 @@ feature("a day has one's own and the household's, and the household's view nobod
             asked: [day("GUS", "JONES", {view: "household"}), day("NELL", null, {view: "household"})].map(({view}) => view).join()
         }
     },
-    then({carol, bob, sam, gus, nell, shared, asked}) {
+    then({carol, bob, elder, sam, gus, nell, shared, asked}) {
         lines(carol) == "earlier: GIFT,LATE | anyone: FREE | events: FAIR"
         lineOf(carol, "LATE").isLate == true
         lineOf(carol, "GIFT").isLate == false
         lineOf(carol, "GIFT").othersSee == false
         lineOf(carol, "FREE").othersSee == true
-        lines(bob) == "anyone: FREE | events: FAIR"
+        lines(bob) == "today: FAVOR | anyone: FREE | events: FAIR"
+        lines(elder) == ""
         lines(sam) == "anyone: FREE | events: FAIR"
         sam.isChild == true
         lines(gus) == ""
@@ -318,7 +323,8 @@ feature("the badge counts the household of the page, and a push says nothing whe
         ;[carolPushed.today, carolPushed.overdue].join() == "4,1"
         // a child is not told how much is late
         ;[sam.today, sam.overdue].join() == "2,0"
-        bob.today == 1
+        // the event and what Carol gave him
+        bob.today == 2
         bobPushed.today == null
         Array.from(bobPushed.byPage).join() == "today,overdue"
         carolPushed.byPage == null

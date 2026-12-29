@@ -779,7 +779,9 @@ source could not bring its own actions, and that every task with a past start or
 
 In a household's request, and in HOME with none, the same service gives a home's day (HC-TODAY, built in P17; Mantle's
 `work/HouseholdToday.js`): work of the household, and the person's own work that belongs to no organization, a private
-task with nobody on it too, as its owner has it to do. In BOSS the
+task with nobody on it too, as its owner has it to do. A task of no organization that somebody gave them is there when that
+person lives in the household in use. One that a colleague made at work is not, though it names no organization either: its owner is the
+colleague (`onToday` of `work/WorkScope.js`). An event that a friend invites them to stays. In BOSS the
 same person sees the business's work and, again, their own. Personal tasks show in both, as they are the person's. For an
 event the calendar decides, since most events carry no organization: one in a household calendar is the household's. Today
 shows it, from `get#FullCalendarData`, which expands recurring ones, to every member who has that calendar on, whether or
