@@ -30,6 +30,9 @@ along with this software (see the LICENSE.md file). If not, see
             linkTemplate="${runKind === 'MediaScan' &amp;&amp; organizationPartyId ? '/qapps/Media/Libraries/LibraryDetail?householdPartyId=' + organizationPartyId + '&amp;mediaSourceId=' + recordKey : ''}"/>
     <moqui.security.user.NotificationTopicLink topic="MediaSourceProblem" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Media/Libraries/Problems?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
+    <moqui.security.user.NotificationTopicLink topic="MediaFolderStopped" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
+    <moqui.security.user.NotificationTopicLink topic="MediaOfferStopped" topicLinkId="HOME" sequenceNum="1" linkTemplate="/qapps/HomeLab/MediaStorage"/>
     <moqui.security.user.NotificationTopicLink topic="MediaLibraryManager" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>

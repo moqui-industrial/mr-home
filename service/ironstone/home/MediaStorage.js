@@ -4,7 +4,7 @@
 const {call, denied} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {yes, toMillis} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {sizeText} = ec.resource.script("component://mr-boss/service/ironstone/commons/TerminalFile.js")
-const {L, say, countText, dateText} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const {L, say, countText, dateText, helperState} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const MEDIA = "mantle.media.MediaLibraryServices."
 const conf = selector => ec.factory.getConfValue(selector)
 const MB = 1048576
@@ -81,14 +81,11 @@ const HELPER = {
     notBuilt: ["Not in this server", "grey-7"]
 }
 function helper() {
-    let state = "unavailable"
-    try {
-        state = call("org.moqui.media.MediaServices.get#MediaStatus").status?.state || state
-    } catch (error) {
-        ec.logger.warn(`The state of the media helper was not read: ${error.message}`)
-    }
-    const [text, color] = HELPER[state] || HELPER.unavailable
-    return {isReady: state === "ready", stateText: L(text), stateColor: color}
+    const {state, isOld} = helperState()
+    const [text, color] = isOld
+        ? ["Ready, but too old", "warning"]
+        : HELPER[state] || HELPER.unavailable
+    return {isReady: state === "ready", isOld, stateText: L(text), stateColor: color}
 }
 const limitOf = (title, text) => ({title: L(title), text})
 function limits() {

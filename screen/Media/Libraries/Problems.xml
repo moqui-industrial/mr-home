@@ -73,8 +73,9 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="undo" method="post">
         <actions>
             <if condition="undoKind === 'trash'"><service-call name="mantle.media.MediaItemServices.restore#MediaOriginal" in-map="{mediaItemIdList:[undoId]}"/>
-                <else><service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[undoId]}"/></else></if>
-            <if condition="!ec.message.hasError()"><message type="success">It is back in the library</message></if>
+                <else><service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[undoId]}" out-map="back"/></else></if>
+            <if condition="!ec.message.hasError()"><if condition="back?.trashedCount"><message type="warning">A file of it is in the trash now. Put it back on the page Taken out and trash</message>
+                <else><message type="success">It is back in the library</message></else></if></if>
         </actions>
         <default-response url="." parameter-map="{undoId:null, undoKind:null}"/><error-response url="." parameter-map="{undoId:null, undoKind:null}"/>
     </transition>
@@ -129,7 +130,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <label type="p" style="text-weight-medium q-mb-none" text="${row.placeText}"/>
                         <label type="p" text="${row.stateNote}"/>
                     </widgets></section-iterate>
-                    <label type="p" style="text-caption m-muted q-mb-none" text="Connect the folder again on the page of the library, or put copies of its files in another folder of it."/>
+                    <label type="p" style="text-caption m-muted q-mb-none" text="Connect the folder again on the page of the library, or put copies of its files in another folder of the library."/>
                 </box-body></container-box>
             </widgets></section>
             <section name="ReplacedPictures" condition="replacedList.length"><widgets>

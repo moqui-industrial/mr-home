@@ -28,7 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
             {key: 'me', text: ec.l10n.localize('Only me for now')}]
         values = {seenBy: draft.sharesWithAll ? (draft.sharesWithAll === 'Y' ? 'all' : 'me') : '', showLocation: draft.showLocation || 'N'}
         // what who is not shown the place has of films and sound is said beside the choice
-        hasHelper = ec.resource.script('component://mr-home/service/ironstone/home/Media.js').hasHelper()
+        takesPlaceOut = ec.resource.script('component://mr-home/service/ironstone/home/Media.js').takesPlaceOut()
     ]]></script></actions>
     <widgets>
         <section name="WhoStarted" condition="isStarted &amp;&amp; isHousehold"><widgets><container-box><box-header title="Who can see ${draft.libraryName}?"/><box-body>
@@ -36,8 +36,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="seenBy"><default-field title="Who can see it?"><radio><list-options list="seenOptions" key="${key}" text="${text}"/></radio></default-field></field>
                 <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
             </form-single>
-            <label type="p" style="text-caption m-muted" condition="hasHelper" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has copies without it."/>
-            <label type="p" style="text-caption m-muted" condition="!hasHelper" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has photos without it, and films and most music do not play for them: this server has no media helper that takes the place out."/>
+            <label type="p" style="text-caption m-muted" condition="takesPlaceOut" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has copies without it."/>
+            <label type="p" style="text-caption m-muted" condition="!takesPlaceOut" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has photos without it, and films and music do not play for them: this server has no media helper that can take the place out."/>
             <label type="p" style="text-caption m-muted" text="Who sees it can look at what is in it and save it. You manage it: you connect folders, and add and take out. An organizer sees it when they are among those who can see it."/>
         </box-body></container-box></widgets><fail-widgets>
             <label type="p" text="Say first what the library is."/>

@@ -137,7 +137,7 @@ const everyOptions = (now = null) =>
         .map(minutes => ({key: String(minutes), text: everyText(minutes)}))
 
 // Of a folder that is not connected any more: since when, by whom or why, what the library still lists of it, and until when it can come back
-function goneNote({statusMessage, disconnectedDate, disconnectedByName, goneDate, lostCount}) {
+function goneNote({statusMessage, disconnectedDate, disconnectedByName, goneDate, lostCount, mayConnect}) {
     const day = dateText(disconnectedDate)
     const why = statusMessage
         ? say("Disconnected on ${day}. ${why}.", {day, why: statusMessage})
@@ -151,7 +151,12 @@ function goneNote({statusMessage, disconnectedDate, disconnectedByName, goneDate
               "The library lists ${count} items of it still, which cannot be opened."
           )
         : ""
-    const until = say("Until ${day} it can be connected again with all that the library knew of it.", {day: dateText(goneDate)})
+    const until = say(
+        mayConnect
+            ? "Until ${day} it can be connected again with all that the library knew of it."
+            : "The library keeps what it knew of it until ${day}. Who may connect it can connect it again.",
+        {day: dateText(goneDate)}
+    )
     return [why, lost, until].filter(Boolean).join(" ")
 }
 // What a new folder waits for: its turn, as this server looks through a few at once
@@ -223,21 +228,27 @@ const mayTextOf = ({permissionEnumId, mayDownload}, seesPlace) =>
                   ? "Can look, and save the files"
                   : "Can look, and save copies that do not say where they were made")
     )
-// What becomes of films and sound for who is not shown where they were made: their files say it, and the media helper alone makes a copy that does not. An MP3 has no
-// such field. Of photos this server makes one itself
-function hasHelper() {
+// The media helper: {state, isOld}. isOld: it answers, and is from before the copies without metadata
+function helperState() {
     try {
-        return ["ready", "starting"].includes(uncheckedCall("org.moqui.media.MediaServices.get#MediaStatus").status?.state)
+        const {state, strips} = uncheckedCall("org.moqui.media.MediaServices.get#MediaStatus").status || {}
+        return {state: state || "unavailable", isOld: state === "ready" && !strips}
     } catch (error) {
         ec.logger.warn(`The state of the media helper was not read: ${error.message}`)
-        return false
+        return {state: "unavailable", isOld: false}
     }
+}
+// What becomes of films and sound for who is not shown where they were made: any of their files may say it, an MP3 too, and the media helper alone makes a copy that does
+// not, so without one that can, none of them plays. Of photos this server makes a copy itself
+function takesPlaceOut() {
+    const {state, isOld} = helperState()
+    return ["ready", "starting"].includes(state) && !isOld
 }
 const hiddenText = () =>
     L(
-        hasHelper()
+        takesPlaceOut()
             ? "They have films and music without the place, which this server's media helper takes out."
-            : "Films, and most music, do not play for them, as this server has no media helper that takes the place out of the file. Once you show the place, they play."
+            : "Films and music do not play for them, as this server has no media helper that can take the place out of the file. Once you show the place, they play."
     )
 // The people of a household who do not have Media, but for its guests: what is shared with everyone there is not seen by them until it is turned on
 function withoutMedia(organizationPartyId) {
@@ -444,7 +455,7 @@ function problems({mediaLibraryId}) {
     const {library: found, sourceList} = call(LIBRARIES + "get#MediaLibrary", {mediaLibraryId})
     const {problemList, unreadList} = call("mantle.media.MediaItemServices.get#MediaProblems", {mediaLibraryId, limit: LISTED})
     const folders = new Map(Array.from(sourceList || [], row => [row.mediaSourceId, folder(row)]))
-    const goneList = Array.from(sourceList || []).filter(row => row.statusId === "MsoDisconnected" && row.statusMessage)
+    const goneList = Array.from(sourceList || []).filter(row => row.needsAnswer)
     const placed = row => {
         const at = folders.get(row.mediaSourceId)
         return {...row, shownKey: shownKey(row), folderText: at?.placeText || "", canTrash: !!at?.canWrite && !!at?.isOpen}
@@ -539,6 +550,8 @@ function removed({mediaLibraryId}) {
                     : L("Until somebody deletes it"),
                 noteText:
                     row.reasonText || (row.isPlaceTaken ? L("Another file is where it was, so it cannot be put back now.") : ""),
+                // the files that are in the trash as the page is shown, which a press is about
+                trashIds: Array.from(row.trashIdList).join(","),
                 canRestore: row.isOpen && !row.isPlaceTaken,
                 canDelete: row.isOpen && manages,
                 deleteText: L(
@@ -720,7 +733,8 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     browse,
     othersIn,
     summaryOf,
-    hasHelper,
+    helperState,
+    takesPlaceOut,
     shownOf,
     fileOptions,
     countText,

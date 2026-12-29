@@ -19,17 +19,24 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="mediaLibraryId"/>
 
     <transition name="putBack" method="post">
-        <service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[mediaItemId]}"/>
-        <actions><if condition="!ec.message.hasError()"><message type="success">It is in the library again</message></if></actions>
+        <service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[mediaItemId]}" out-map="back"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            // a file of it may be in the trash since the page was shown
+            const [words, type] = !back.trashedCount ? ['It is in the library again', 'success']
+                : back.restoredCount ? ['It is in the library again, but for the files of it that are in the trash. Put these back below', 'warning']
+                : ['Its file is in the trash now, so it is not in the library. Put it back below', 'warning']
+            ec.message.addMessage(ec.l10n.localize(words), type)
+        ]]></script></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <!-- trashIds: the files that the page showed. Those that are in the trash anew are other files, and nothing is done then -->
     <transition name="restore" method="post">
-        <service-call name="mantle.media.MediaItemServices.restore#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId]}"/>
+        <service-call name="mantle.media.MediaItemServices.restore#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId], trashIdList:String(trashIds || '-').split(',')}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Its file is where it was, and it is in the library again</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="deleteForGood" method="post">
-        <service-call name="mantle.media.MediaItemServices.delete#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId]}" out-map="deleted"/>
+        <service-call name="mantle.media.MediaItemServices.delete#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId], trashIdList:String(trashIds || '-').split(',')}" out-map="deleted"/>
         <actions><if condition="!ec.message.hasError()"><script><![CDATA[
             ec.message.addMessage(ec.l10n.localize(deleted.hasHistory ? 'It is deleted. The history of the storage has the file still' : 'It is deleted for good'), 'success')
         ]]></script></if></actions>
@@ -75,9 +82,9 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="dateText"><default-field title="When"><label type="div" text="${dateText}"/><label type="div" style="text-caption m-muted" text="${untilText}"/>
                         <label type="div" style="text-caption text-warning" condition="noteText" text="${noteText}"/></default-field></field>
                     <field name="acts" align="right"><default-field title="">
-                        <link url="restore" link-type="hidden-form-link" text="Put it back" icon="sym_o_undo" style="m-touch" condition="canRestore" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId}"/>
+                        <link url="restore" link-type="hidden-form-link" text="Put it back" icon="sym_o_undo" style="m-touch" condition="canRestore" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId, trashIds:trashIds}"/>
                         <link url="deleteForGood" link-type="hidden-form-link" btn-type="danger" text="Delete for good" icon="sym_o_delete_forever" style="m-touch" condition="canDelete"
-                                confirmation="Delete ${title} for good? ${deleteText}" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId}"/>
+                                confirmation="Delete ${title} for good? ${deleteText}" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId, trashIds:trashIds}"/>
                     </default-field></field>
                     <columns type="mobile"><column><field-ref name="title"/><field-ref name="dateText"/><field-ref name="acts"/></column></columns>
                 </form-list></widgets></section>

@@ -61,7 +61,8 @@ feature("who looks after the server offers a folder of a disk by its name, and a
                 post("Folder/folder", {chosenPath: ""}),
                 post("Who/who", {seenBy: "all"}),
                 // what is made is what the summary showed
-                /changed since/.test(post("Summary/make", {shownMark: "of another answer"})) ? "" : "made what was not shown",
+                post("Summary/make", {shownMark: "of another answer"}),
+                libraryOf("HMD films").mediaLibraryId ? "made what was not shown" : "",
                 post("Summary/make", {shownMark: markOf(go)})
             ].join("")
         })
