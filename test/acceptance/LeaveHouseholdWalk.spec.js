@@ -270,7 +270,7 @@ feature(
             // the page names her there alone
             bob.after.includes("Needs someone") == false
             bob.after.includes("Carol Jones") == false
-            has(bob.pizza, "Order the pizza", "Completed") == "Order the pizza,Completed"
+            has(bob.pizza, "Carol Jones", "Completed") == "Carol Jones,Completed"
             has(bob.talk, "The pizza is on its way", "Carol Jones") == "The pizza is on its way,Carol Jones"
             bob.top == "From Carol Jones,House rules.txt"
             bob.copies == "Carol's soup.txt"

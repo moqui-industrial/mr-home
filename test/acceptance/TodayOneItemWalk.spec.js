@@ -57,13 +57,10 @@ const act = (go, workEffortId, title, more = {}, page = "Home") =>
         ...more
     }).error || ""
 const isCompleted = (go, workEffortId) => go.page(TASK, {workEffortId}).includes('"text":"Completed"')
-// Every notice that a person has been given, by its text, but those of the feed of all changes of tasks: that one still names a household's task to
-// who is on it, whoever changed it and whatever they changed, which is Mantle's to end (send#DataDocumentNotifications). Then the filter goes
-const FEED = "MantleTask"
+// Every notice that a person has been given, by its text
 const told = name =>
     rows("moqui.security.user.NotificationMessageUser", {userId: id(name)})
         .map(({notificationMessageId}) => rows("moqui.security.user.NotificationMessage", {notificationMessageId})[0])
-        .filter(({topic}) => topic !== FEED)
         .map(({titleText}) => titleText)
         .join(" | ")
 
@@ -191,16 +188,15 @@ feature("neither Carol, who gave the task, nor Bob, who is on it too, has a noti
         system(() => void ec.factory.waitWorkerPoolEmpty(600))
         return {
             told: ["BOB", "CAROL"].map(told),
-            page: visit(
-                "CAROL",
-                go => go.page("Today/Notifications") + go.page("Today/Notifications", {inboxEnumId: "NinUpdates"})
+            page: ["BOB", "CAROL"].map(name =>
+                visit(name, go => go.page("Today/Notifications") + go.page("Today/Notifications", {inboxEnumId: "NinUpdates"}))
             )
         }
     },
     then({told, page}) {
         // what he is told of
         told[0].includes("Sam's recital") == true
-        has(told[0] + told[1] + page, "Tidy the toy corner", "Feed the fish") == ""
+        has([...told, ...page].join(), "Tidy the toy corner", "Feed the fish") == ""
     }
 })
 

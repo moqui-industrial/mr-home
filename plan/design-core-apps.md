@@ -893,6 +893,7 @@ household. An invitation is not looked up by an address, as an address of an acc
   "Needs help" sent to a person. **No one is notified that a child did, skipped or missed something.** Only an act the
   child addresses to someone is told. The existing topic `WorkItemChanged` tells a task's owner, reporter, assignees and
   followers of each change of status in a business. Of a household's work it tells nobody of a status (`HP-NOTICE`).
+  The feed of all changes (topic `MantleTask`) tells nobody of a household's task at all.
 - **Devices:** phone first; tray panel on wide screens; terminal through the list forms.
 - **Needs:** HC-TODAY, HC-TASK, HC-SUITE, HC-PROVIDER, HC-CONTEXT; `HP-FIND`, `HP-UNDO`, `HP-NOTICE`.
 

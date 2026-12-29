@@ -261,7 +261,7 @@ feature("neither household finds the other's records or people, nor what is Sam'
                         go.json(COMMONS + "Files/folder", {driveId: its.driveId, path: ""}),
                         go.json(CHAT + "roomView", {chatRoomId: its.chatRoomId})
                     ].map(({error}) => error?.replace(/\d+ /, "") || "answered"),
-                    sam: go.page("Household/People/List").includes("Sam Jones")
+                    sam: go.page("Household/People/List").includes("Sam Jones") && search(go, "Sam").includes("Sam Jones")
                 }),
                 homeOf(name)
             )
