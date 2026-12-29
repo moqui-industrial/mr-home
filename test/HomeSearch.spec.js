@@ -144,8 +144,19 @@ spec({
             })
             // whom Bob finds at work: Fay of his business, a customer and a supplier's contact; and Lee, whom he shares only the server with
             for (const name of ["FAY", "CUS", "SUP"]) person(name)
-            for (const name of ["FAY", "CUS", "SUP", "LEE"]) change("mantle.party.Person", {partyId: id(name), lastName: "Linden"})
-            for (const [name, roleTypeId] of [["FAY", "Employee"], ["CUS", "Customer"], ["SUP", "Contact"], ["LEE", "Account"]])
+            // and two who live with Lee: Ned is a contact of the directory, and Tia one of the business
+            for (const name of ["NED", "TIA"]) {
+                person(name, true)
+                joins(name, "SMITH", "Member", "MEMBER")
+            }
+            make("mantle.party.PartyRelationship", {
+                relationshipTypeEnumId: "PrtContact",
+                fromPartyId: id("TIA"),
+                toPartyId: id("WORKS"),
+                fromDate: 0
+            })
+            for (const name of ["FAY", "CUS", "SUP", "LEE", "NED", "TIA"]) change("mantle.party.Person", {partyId: id(name), lastName: "Linden"})
+            for (const [name, roleTypeId] of [["FAY", "Employee"], ["CUS", "Customer"], ["SUP", "Contact"], ["NED", "Contact"]])
                 make("mantle.party.PartyRole", {partyId: id(name), roleTypeId})
             make("mantle.party.PartyRelationship", {
                 relationshipTypeEnumId: "PrtEmployee",
@@ -370,28 +381,34 @@ feature("BOSS's palette sources find at work nothing of the household's, for who
 
 feature("at work people are found as before, but for those who are here by a household alone", {
     when() {
-        const names = found => ["CUS", "FAY", "LEE", "SUP"].filter(name => JSON.stringify(found).includes(name + " Linden")).join()
+        const names = found => ["CUS", "FAY", "LEE", "NED", "SUP", "TIA"].filter(name => JSON.stringify(found).includes(name + " Linden")).join()
         const asked = (service, parameters) => names(atWork("BOB", "ironstone.commons." + service, parameters))
         const picked = path => names(page("BOB", "apps/Commons/" + path, {term: "Linden"}))
         return {
             // as many as there are, so that nobody's place is taken
-            palette: asked("PaletteServices.search#People", {text: "Linden", limit: 3}),
+            palette: asked("PaletteServices.search#People", {text: "Linden", limit: 5}),
             attendees: asked("CalendarServices.search#Attendees", {term: "Linden"}),
             directory: asked("ContactServices.find#ContactRows", {scope: "directory", text: "Linden"}),
             parties: picked("QuickCreate/searchParties"),
             customers: picked("Requests/List/customerSearch"),
+            // the page of a contact, by its id
+            opened: ["CUS", "FAY", "LEE", "NED"]
+                .filter(name => atWork("BOB", "ironstone.commons.ContactServices.check#ContactAccess", {partyId: id(name)}).visible)
+                .join(),
             assignees: ["FAY", "LEE"].filter(name => {
                 const {optionList} = atWork("BOB", "ironstone.commons.TaskServices.search#Assignees", {term: id(name)})
                 return Array.from(optionList || []).some(option => option.value === id(name))
             })
         }
     },
-    then({palette, attendees, directory, parties, customers, assignees}) {
-        palette == "CUS,FAY,SUP"
+    then({palette, attendees, directory, parties, customers, opened, assignees}) {
+        palette == "CUS,FAY,NED,SUP,TIA"
         attendees == palette
-        directory == palette
+        // which has the parties with a role
+        directory == "CUS,FAY,NED,SUP"
         parties == palette
         customers == palette
+        opened == "CUS,FAY,NED"
         assignees == ["FAY"]
     }
 })

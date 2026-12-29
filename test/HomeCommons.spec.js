@@ -336,8 +336,9 @@ feature("a contact's notes, messages and files are its household's or its owner'
         const TIMELINE = "mantle.party.CommunicationServices.get#RecordTimeline"
         const {partyId: plumber} = json("CAROL", "QuickCreate/createContact", {contactName: "HCO Pipes", forHousehold: "Y"}, "post")
         const {partyId: dentist} = json("CAROL", "QuickCreate/createContact", {contactName: "HCO Dentist"}, "post")
-        // mail is filed on every party that has its addresses, and a colleague writes on a contact
+        // mail is filed on every party that has its addresses, and a colleague writes on a contact, as Carol is one at work too
         system(() => {
+            make("mantle.party.PartyRole", {partyId: id("CAROL"), roleTypeId: "Contact"})
             const mail = (name, fromPartyId, toPartyId) =>
                 make("mantle.party.communication.CommunicationEvent", {communicationEventId: id(name), communicationEventTypeId: "Email", statusId: "CeSent",
                     subject: "HCO " + name, fromPartyId, toPartyId, entryDate: ec.user.nowTimestamp})
