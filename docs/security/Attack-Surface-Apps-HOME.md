@@ -151,6 +151,29 @@ who is in a household. A location is shared with the
 household's own group, and with none that opens an app, as those have the people of every household. Nobody in a household has
 `MAPS_OUTSIDE_SEARCH` by it, so what they search for is sent to no service outside.
 
+## Media
+
+The records and the access rule are there; no page of Media is yet.
+
+- **One rule.** `MediaAccess.js` of mr-mantle says what a person may do with a library, an album, an item or a file: their own, and what a share gives them or the household in use. The row filters,
+  the services, the address below and `get#DriveAccess` all ask it. An organizer has nothing of another person's library for being one, nor has who runs the server. What somebody read, played, rated or marked is found by
+  them alone, and is in no audit log. A share of one item, and an item in an album, count while who shared it or put it there may contribute to its library. A household's things are for who
+  has a place there now, a guest to see alone.
+- **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and storage that was offered to the household
+  while the offer is in effect. From then nobody has its files by the library, at any address, and who manages the library alone finds its items.
+- **What a find has.** Who only sees a library finds its items, and the creators, series and tags of those. Files and sources, with their paths and messages, are for who contributes to it. A sharing service
+  tells a contributor of the people of the household, and of others only that there are some.
+- **The address of a file**, `/apps/mediaFile?mediaFileId=&revision=` (`screen-extend/webroot/screen/webroot/apps.xml`), is of no app, so no app's grant covers it: a signed-in user alone is answered, and
+  `MediaItemServices.open#MediaFile` says at each request, a request for a part too, what is theirs in any household of theirs. What is not there, what is not theirs and what they may not have in that form are all 404. Another revision than
+  the file has is 409, and only for who may see it, also when the file was changed in its storage and not yet scanned. `size` (320, 960 or 2048) asks for a smaller picture; one whose turn has not come is 503, to be asked for again. The original of a photo and `download=true` take the right to download; sound, films and books are played or
+  read from the original without it, so that right does not keep anybody from the bytes of what they may play.
+- **Where a photo was taken.** Who is not to see it is sent a copy without metadata, and nothing when none can be made. A video, and sound but MP3, has none yet and is refused them as an original.
+  The place itself is a record of its own (`MediaItemPlace`), which no find of a user has and `MediaItemServices.get#MediaPlaces` answers to who may see it.
+- **What stays in a browser.** An answer is kept by the browser it went to for up to `resource-facade@pinned-max-age`, also when the share ended meanwhile; the next request to the server is refused.
+- **The same file in Files, WebDAV and SFTP.** These send the original, so a share opens a file at its path there only when it gives the download and the place. It gives sight of that file and its versions, and nothing of its folder,
+  the drive or a clone. A drive made for a household's library has no owner and no members, so no list of drives has it.
+- **Sharing** is in a household's request, with its people or all of it, also where a service shares with authorization disabled. With a guest, or by one, it takes `MEDIA_SHARE_OUTSIDE`. Whoever shares names nobody they could not share a file with.
+
 ## An invitation
 
 `/h/<token>` (`screen/JoinHousehold.xml`, mr-mantle's `party/HouseholdInvitations.js`) is the page of an invitation to a household. Its
