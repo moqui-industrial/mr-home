@@ -1,7 +1,7 @@
 # IronStone HOME — Media implementation
 
-December 29, 2026 — batches A to C (MP1 to MP7, MP10 to MP12, MP20) are built and reviewed, with their focused specs. Nothing of Media has been in a full
-run, and there is no screen of it yet.
+December 29, 2026 — batches A to D (MP1 to MP12, MP15, MP20) are built and reviewed, with their focused specs; stage 1 is done. Media is a root of HOME with its
+libraries, their problems and settings, and nothing yet to look at photos, play or read. Nothing of it has been in a full run.
 
 How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
 design's sections and needs (`HM-`), and the design stays the place for detail. During the build it is the log: status and
@@ -57,8 +57,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP5 | `HM-CATALOG`: `mantle.media` (`MM/entity/media`), `MediaScope.js`, `MM/data/10-seed/MediaFilters.xml` for both organization sets and an administrator's; `MEDIA_LIBRARY_ADD`, `MEDIA_SOURCE_USE`, `MEDIA_SHARE_OUTSIDE` | done |
 | MP6 | `HM-ACCESS` and `HM-DRIVE-ACCESS`: the rule once in `MediaAccess.js`, `MediaAccessServices`, `HouseholdFiles.js` `settleAccess`, `create#LibraryDrive`; `/apps/mediaFile` over `MediaItemServices.open#MediaFile` (`MediaBytes.js`) | done |
 | MP7 | `HM-SCAN`: `MediaLibraryServices`, `MediaItemServices`, `MediaWorkServices` and the four jobs (`MM/service/mantle/media`, `MM/data/10-seed/MediaJobs.xml`), `Media.secas.xml`, `Media.gitecas.xml`; how it works is in `MM/docs/Media.md` | done |
-| MP8 | HOME's Media: root, group, bundles, Libraries, AddLibrary, LibraryDetail, Settings; Home Lab's Media storage, and libraries in its Storage. `MediaBackendsWalk`, `MediaScanWalk` | |
-| MP9 | Around Media: a guest invited to an album or a library, what ends with a guest's place, Shared outside, leaving, children's accounts. `MediaPrivateWalk` | |
+| MP8 | `Media` as a root: Home, Libraries (AddLibrary, LibraryDetail, AddFolder, Problems, Removed), Settings; Home Lab's MediaStorage and MediaOffer, libraries in its Storage; `ironstone.home.MediaServices`, `Media.js`. `MediaBackendsWalk`, `MediaScanWalk` | done |
+| MP9 | `MediaPeople.js` and `MediaPeopleServices` (invitations to an album or a library, what ends with a place, leaving with folders and albums), named shares in Your households. `MediaPrivateWalk` | done |
 
 ### Stage 2: photos (ME2)
 
@@ -74,11 +74,11 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| MP15 | `HM-APP-RANGE` and `HM-ANDROID-MEDIA`: media in parts in the apps, private artwork; `HM-SOUND`: one sound at a time | |
+| MP15 | `HM-APP-RANGE`: `moqui_client::ranges`, parts of at most 4 MiB; `HM-SOUND`: `moqui.sound.claim`, `data-sound`; `HM-ANDROID-MEDIA`: `artworkUrl` of the account's own server, and nothing named on a lock screen that hides private content | done |
 | MP16 | `HM-PLAYER`: `moqui.media` and `m-media-bar` | |
 | MP17 | `HM-TAGS`; Music, AlbumDetail, playlists with M3U8, NowPlaying | |
 | MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue | |
-| MP19 | `HM-SUBTITLES`, and `HM-STRIP` for videos and sound (in batch D, before Photos shows videos); Videos, VideoDetail, Watch, the converted copy | |
+| MP19 | `HM-SUBTITLES`; Videos, VideoDetail, Watch, the converted copy | |
 
 ### Stage 4: books and audiobooks (ME5, ME6)
 
@@ -109,7 +109,7 @@ and its findings are fixed.
 | A | MP1, then MP2 | MP3 | MP4 | reviewed, merged |
 | B | MP5, then MP6 | MP10 | MP11 | reviewed, merged |
 | C | MP7 | MP12 | MP20 | reviewed, merged |
-| D | MP8 | MP9 | MP19's stripping of videos and sound, then MP15 | |
+| D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
 | E | MP13 | MP16 | MP21 | |
 | F | MP14 | MP17 | MP22 | then the first full run |
 | G | MP18 | MP25 | | |
@@ -163,6 +163,15 @@ The user took the nine recommended answers of the design's open points on Decemb
 - Contributors remove, trash, move and join only what they added (MP7).
 - Chat keeps its own viewer: the shared one would load originals ahead, and in encrypted rooms open files that nobody asked for (MP12).
 - A range of the grid is exactly what the person was shown between its two ends, or nothing (batch C's review).
+- A copy of a video or sound without its metadata has only what is named as kept: rotation, color, chapters' times, and of music title, artist, album and track.
+  What the helper does not know gets no copy. It may still say an encoder's name, a time of day without a date and captions, and a trimmed film has up to a
+  group of pictures from before its start, which players hide. PDF and EPUB go as they are, which MP14's share dialog says (batch D's review).
+- An offer of a folder of the server goes through a drive of its own with no owner, and does not count while somebody has a drive in that folder or around it (MP8).
+- A press on Problems or Removed acts on what the page showed, by its content tag or trash id, or on nothing (batch D's review).
+- Who leaves: shares by name to one person stay until they end them, shares to the household end, a folder of theirs is disconnected with 30 days in which copies take
+  the items back, and an album can be left as a copy. A household library without a member who manages it gets an organizer (MP9).
+- Media is off for people who are in a household already, until an organizer turns it on (MP8).
+- All entities of Media are `generic-access="none"`. File names in `DbResource` can still be read in the data tools by an administrator: asked of the user, open (MP9).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
 
 ## 5. Findings
@@ -269,6 +278,32 @@ For later phases: users of HOME need a grant of `scan#MediaSource` and `move#Med
 
 Open: several servers, a disk really unplugged, moves onto a disk or a git drive, touch on a phone (in mr-moqui's `plans/Testing-Needed.md`), old Illustrator drawings in
 books, sidecar files (attached, not read). `walkChanges` could give the device of each folder, which tells a missing mount from an emptied folder with no question.
+
+### Batch D
+
+Each part was reviewed by itself, and again after its fixes, the last time joined.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| FM52 | A copy without the place had it still: in the packets of sound, in an MP3 that went as it was, in subtitles of a drone, and after a trim's end | Packets are held to their codec's frames, MP3 is copied, text goes only from libraries of films, music and books |
+| FM53 | The tag of a disk file in an address or an ETag tells its size and time | `ec.resource.getPublicTag`, by a key of the server; `revisionOf` of `MediaBytes.js` for every address of a file |
+| FM54 | In the apps large PDFs lost their preview, and parts of map archives were cut on slow lines | What a window shows is left to it, and only open ranges are shortened |
+| FM55 | Leaving with a folder of two or more files never ended its copy | Copies are made before leaving, in no transaction, and a retry goes on |
+| FM56 | The last organizer's files were copied before the leaving was refused; a child could be left as a library's only manager | Asked first; members alone count |
+| FM57 | "Put its file in the trash" had no way back and could take the last copy | The Removed page, and the server checks the copy that stays |
+| FM58 | The operator could offer the folder of somebody's own drive | Refused, compared by where it is on the disk |
+| FM59 | An older media helper was taken for one that makes copies without the place | `get#MediaStatus` says `strips` |
+| FM60 | Kept pictures were named under the pass of the encrypted fields, and three files were not in the crypto inventory | A key of their own; `cargo test -p moqui-release` is in every batch's checks |
+| FM61 | mr-home's specs took 47.9 s on a release build before Media, of a budget of 27.6 | Raised by Media's own 3.0 s alone; the rest is for the user to decide |
+
+For later phases: every address of a file takes `revisionOf(file)`. MP13 shows `NO_COPY_WITHOUT_PLACE`, and MP16's player asks `moqui.whyNoMedia` after an error.
+MP14's page is where guests find what they were invited to, and its share dialog says what PDF and EPUB carry. MP26 translates Media's texts of MP8's first round.
+An export or a deletion of an account, which HOME does not have yet, includes `MediaProgress`, `MediaProgressDevice`, `MediaBookmark`, `MediaItemUser`, own libraries,
+collections and shares.
+
+Open: `LeaveHouseholdWalk`, whose page changed, was not run: it needs the user's word. Two people who leave one household at once wait for each other, with a technical text
+after 15 minutes. The page loads again as a window crosses 600 px, and what was typed is lost: a fault of the shell that is older than Media, asked of the user. Films over
+2 GiB in the real apps, the lock screen of a phone and sound across tabs are in mr-moqui's `plans/Testing-Needed.md`.
 
 ## 6. Later
 

@@ -525,8 +525,9 @@ cannot be called back.
 
 **Location.** A share hides where photos were taken unless "Show where they were taken" is on. Hiding it covers the
 details panel, the map layer, search by place and the bytes: such a viewer gets a picture without the metadata, both on
-screen and as a download, since the original file has the position in it. A video's file can hold a position too, and
-the framework cannot take it out yet, so a share of such a video says so and asks before it is made (`HM-STRIP`).
+screen and as a download, since the original file has the position in it. Of a video or sound they get a copy without
+its metadata, made by the media helper as it is first played (`HM-STRIP`). Without the helper, and of a format that it
+does not copy, they get none, and the page says why.
 
 **Search, counts and suggestions** run inside the same rule. A creator, a tag or a series shows only with an item the
 viewer can see, and counts are of those items.
