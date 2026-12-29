@@ -2,7 +2,7 @@
 // what somebody reads and answers who leaves with a folder of theirs in the household's library. The rules are mr-mantle's MediaPeople.spec.js. Bob Jones
 // organizes Jones Household with Carol, and Sam is a child there.
 // Run: ./moq test mr-home --spec HomeMediaPeople
-const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HMP", call, login, signedInAgo})
+const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HMQ", call, login, signedInAgo})
 const {id, rows, system, organization, person, joins, doing, make} = kit
 const {walk} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
 const HOME = id("JONES")
