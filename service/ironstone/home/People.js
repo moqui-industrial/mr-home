@@ -385,9 +385,11 @@ function leavingItems({householdPartyId}, apps = APPS) {
     const {householdMemberId, partyId} = household.ownRow(householdPartyId)
     return {itemList: leavingApps(apps).flatMap(app => itemsOf(app, {householdPartyId, householdMemberId, partyId}))}
 }
-// leave#Household: each of them is answered first
+// leave#Household: each of them is answered first. An app may copy files as it settles, which commits each on its own, so no transaction is held meanwhile: one that
+// fails leaves the person in the household with what was copied, and asked again it goes on. What refuses the leaving itself is asked before any of it
 function leave({householdPartyId, answers}, apps = APPS) {
-    const {householdMemberId, partyId} = household.ownRow(householdPartyId)
+    if (ec.transaction.isTransactionInPlace()) throw new Error("leave#Household is called in no transaction")
+    const {householdMemberId, partyId} = household.checkLeave(householdPartyId)
     const {itemList} = leavingItems({householdPartyId}, apps)
     const given = new Map(Object.entries(answers || {}).map(([key, value]) => [key, text(value)]))
     const isAnswered = item => Array.from(item.choices).some(choice => choice.key === given.get(item.answerKey))

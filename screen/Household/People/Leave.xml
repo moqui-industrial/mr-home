@@ -16,7 +16,8 @@ along with this software (see the LICENSE.md file). If not, see
     household's books or plans, which nobody else is told of (ironstone.home.PeopleServices.find#LeavingItems). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Leave this household" default-menu-include="false">
-    <transition name="leave" method="post">
+    <!-- in no transaction: what it copies is committed file by file (People.js leave) -->
+    <transition name="leave" method="post" begin-transaction="false">
         <actions>
             <!-- a row of the list for each thing: its key and the choice -->
             <script><![CDATA[
@@ -44,7 +45,9 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="LeaveHousehold" condition="isGrownUp &amp;&amp; !failure"><widgets>
             <label type="p" text="Your account, private notes, files, mail and chats stay yours. The household's drive, calendar, contacts, room and pages close for you."/>
             <label type="p" text="What you shared with the household is shared no more. Your open tasks there need someone else. What you did stays in the history with your name."/>
-            <label type="p" text="Your own media libraries and albums go with you. The household's media libraries stay, with what you added to them."/>
+            <label type="p" text="Your own media libraries and albums go with you, and so does a folder of yours that you connected to a media library of the household. That library stays, with the files you added to its own folders."/>
+            <label type="p" text="What you shared with one person by name stays until you end it. What people here shared with you by name ends, but from somebody you are in another household or at work with: that stays until they end it."/>
+            <link url="//Today/Settings/Households" text="What you share by name" icon="sym_o_group" link-type="anchor-button" style="m-touch q-mb-sm"/>
             <section name="LeavingAnswers" condition="items.length"><widgets>
             <form-list name="LeavingItems" list="items" transition="leave" multi="true" paginate="false">
                 <field name="answerKey"><default-field><hidden/></default-field></field>

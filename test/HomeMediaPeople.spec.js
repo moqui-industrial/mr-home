@@ -9,17 +9,7 @@ const HOME = id("JONES")
 const {visit, invitation, adds, newAccount} = walk({...kit, login, logout, call, home: HOME})
 const M = "mantle.media."
 const L = M + "MediaLibraryServices."
-// Media's row of the list of HOME's apps (Apps.js)
-const APPS = [
-    {
-        key: "Media",
-        leaving: {
-            find: "ironstone.home.PeopleServices.find#LeavingMedia",
-            settle: "ironstone.home.PeopleServices.settle#LeavingMedia"
-        }
-    }
-]
-const People = () => ec.resource.script("component://mr-home/service/ironstone/home/People.js")
+const FILES = "org.moqui.resource.FileServices."
 const asked = (name, service, parameters) =>
     doing(name, () => {
         ec.resource.script("component://mr-mantle/service/mantle/Access.js").enterHousehold(HOME)
@@ -53,8 +43,13 @@ spec({
         at.library = done("CAROL", L + "create#MediaLibrary", {...library, libraryName: "HMP Films"}).mediaLibraryId
         const {driveId} = done("CAROL", "org.moqui.resource.FileServices.ensure#PersonalDrive", {})
         const [{rootLocation}] = rows("moqui.resource.ResourceDrive", {driveId})
-        at.film = rootLocation + "/HMP tapes/Heat (1995).mkv"
-        system(() => ec.resource.getLocationReference(at.film).putText("A film"))
+        const film = name => rootLocation + "/HMP tapes/" + name + " (1995).mkv"
+        at.film = film("Heat")
+        system(() => {
+            for (const name of ["Heat", "Casino", "Se7en"]) ec.resource.getLocationReference(film(name)).putText(name)
+            ec.resource.getLocationReference(rootLocation + "/HMP trip/Lake.mp4").putText("A trip")
+        })
+        at.personal = driveId
         at.source = done("CAROL", L + "add#MediaSource", {mediaLibraryId: at.library, driveId, path: "HMP tapes"}).mediaSourceId
         done("CAROL", L + "scan#MediaSource", {mediaSourceId: at.source})
     }
@@ -74,7 +69,7 @@ feature(
                 const detail = "Household/People/MemberDetail"
                 const page = go.page(detail, {householdMemberId})
                 const [{mediaShareId}] = rows(M + "MediaShare", {mediaLibraryId: at.library, userId})
-            const thingKey = "media:" + mediaShareId
+                const thingKey = "media:" + mediaShareId
                 const taken = go.post(detail + "/endGuestThing", {householdMemberId, thingKey}).error || ""
                 return {review, said, error, page, taken, left: go.page("Household/SharedOutside")}
             })
@@ -90,33 +85,43 @@ feature(
 
 feature("who leaves answers for each folder of theirs in a media library, and leaves copies where they choose so", {
     when() {
-        const inOne = body => ec.transaction.runRequireNew(null, null, body)
         const place = {householdPartyId: HOME}
-        const [item] = Array.from(doing("CAROL", () => People().leavingItems(place, APPS)).itemList)
-        const leaves = answers => doing("CAROL", () => inOne(() => People().leave({...place, answers}, APPS))).error || ""
+        done("BOB", "mantle.party.HouseholdServices.make#SharedThings", {organizationPartyId: HOME})
+        // a folder of Files with a film in it too
+        const {audienceUserGroupId: sharedWithUserGroupId} = rows("mantle.party.HouseholdProfile", {organizationPartyId: HOME})[0]
+        done("CAROL", FILES + "share#Resource", {driveId: at.personal, path: "HMP trip", sharedWithUserGroupId, permissionEnumId: "RspView"})
+        const P = "ironstone.home.PeopleServices."
+        const items = Array.from(done("CAROL", P + "find#LeavingItems", place).itemList)
+        const item = items.find(row => row.appKey === "Media")
+        const leaves = answers => asked("CAROL", P + "leave#Household", {...place, answers}).error || ""
         const page = visit("CAROL", go => go.page("Household/People/Leave"))
         const unanswered = leaves({})
-        const left = leaves({[item.answerKey]: "copy"})
+        const left = leaves(Object.fromEntries(items.map(row => [row.answerKey, "copy"])))
+        const {driveId} = rows("mantle.party.HouseholdProfile", {organizationPartyId: HOME})[0]
+        const trip = done("BOB", FILES + "list#Folder", {driveId, path: "From CAROL Jones/HMP trip"}).fileList.length
         const kept = system(() => ec.resource.getLocationReference(at.film).getExists())
-        const [film] = rows(M + "MediaItem", {mediaLibraryId: at.library})
-        const {level} = done("BOB", M + "MediaAccessServices.get#MediaAccess", {mediaItemId: film.mediaItemId})
+        const films = rows(M + "MediaItem", {mediaLibraryId: at.library})
+        const opens = ({mediaItemId, mediaSourceId}) =>
+            mediaSourceId !== at.source && done("BOB", M + "MediaAccessServices.get#MediaAccess", {mediaItemId}).level
         return {
             item: [item.title, item.text, ...Array.from(item.choices, choice => choice.key)],
             page,
             unanswered,
             left,
             kept,
-            level,
+            trip,
+            levels: films.map(opens),
             status: rows(M + "MediaSource", {mediaSourceId: at.source})[0].statusId
         }
     },
     then(it) {
-        it.item == ["HMP tapes", "A folder of yours in the media library HMP Films. Files: 1", "copy", "none"]
-        it.page.includes("The household's media libraries stay, with what you added to them.")
+        it.item == ["HMP tapes", "A folder of yours in the media library HMP Films. Files: 3", "copy", "none"]
+        it.page.includes("What you shared with one person by name stays until you end it.")
         it.unanswered.includes("ANSWERS_REQUIRED")
         it.left == ""
         it.kept == true
-        it.level == 3
+        it.trip == 1
+        it.levels == [3, 3, 3]
         it.status == "MsoDisconnected"
     }
 })

@@ -139,8 +139,9 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters><parameter name="itemList" type="List"><description>[{itemKey, title, text, choices: [{key, text}]}]</description></parameter></out-parameters>
     </service>
     <service verb="define" noun="LeavingAnswers" type="interface">
-        <description>Do with each thing as the person chose, by itemKey, in the transaction in which they leave and before their place
-            ends. Or with no answers as the app does by itself, once an organizer has ended their place.</description>
+        <description>Do with each thing as the person chose, by itemKey, before their place ends and in no transaction with that: what is done stays done when
+            something after it fails, and the person asks again. Or with no answers as the app does by itself, once an organizer has ended their
+            place.</description>
         <implements service="ironstone.home.PeopleServices.define#LeavingPlace"/>
         <in-parameters><parameter name="answers" type="Map"/></in-parameters>
     </service>
@@ -156,25 +157,29 @@ along with this software (see the LICENSE.md file). If not, see
         <implements service="ironstone.home.PeopleServices.define#LeavingItems"/>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/LeavingFiles.js').items(context))</script></actions>
     </service>
-    <service verb="settle" noun="LeavingFiles" allow-remote="false">
+    <service verb="settle" noun="LeavingFiles" allow-remote="false" transaction="ignore">
         <description>Leaves a copy of each that the person chose, in a folder with their name in the household's drive; with no answers it copies
             nothing.</description>
         <implements service="ironstone.home.PeopleServices.define#LeavingAnswers"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/LeavingFiles.js').settle(context)</script></actions>
     </service>
     <service verb="find" noun="LeavingMedia" allow-remote="false" read-only="true">
-        <description>The folders of the caller's own that they connected to media libraries of the household (Apps.js leaving, of Media).</description>
+        <description>The folders of the caller's own that they connected to media libraries of the household, and the albums of theirs that it is shown (Apps.js
+            leaving, of Media).</description>
         <implements service="ironstone.home.PeopleServices.define#LeavingItems"/>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/LeavingMedia.js').items(context))</script></actions>
     </service>
-    <service verb="settle" noun="LeavingMedia" allow-remote="false">
-        <description>Leaves the library copies of the files of each folder that the person chose; with no answers it copies nothing.</description>
+    <service verb="settle" noun="LeavingMedia" allow-remote="false" transaction="ignore">
+        <description>Leaves the library copies of the files of each folder, and an organizer a copy of each album, that the person chose; with no answers it
+            copies nothing.</description>
         <implements service="ironstone.home.PeopleServices.define#LeavingAnswers"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/LeavingMedia.js').settle(context)</script></actions>
     </service>
-    <service verb="leave" noun="Household" allow-remote="false">
+    <service verb="leave" noun="Household" allow-remote="false" transaction="ignore">
         <description>The caller leaves the household, with an answer by answerKey for each thing of find#LeavingItems
-            (ANSWERS_REQUIRED). The last organizer names another first, and a child's place is an organizer's to end.</description>
+            (ANSWERS_REQUIRED). The last organizer names another first, and a child's place is an organizer's to end; both are refused before
+            anything is copied. Called in no transaction, as copies are committed one by one: where one fails the caller is in the household still, with
+            what was copied kept, and asks again.</description>
         <in-parameters>
             <parameter name="householdPartyId" required="true"/>
             <parameter name="answers" type="Map"/>

@@ -13,7 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- The households one is in (plan/design-core-apps.md §4.6): what one is there, the way to another, which HOME then opens until one goes to a
-    third (ContextServices.set#Household), and the page to leave it, which a guest has here alone, as the Household app is not on for them. -->
+    third (ContextServices.set#Household), and the page to leave it, which a guest has here alone, as the Household app is not on for them. Below them what one
+    shares with one person by name, which stays as one leaves, so it is ended here also by who is in no household. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Your households" default-menu-index="5" menu-image="sym_o_home" menu-image-type="icon">
     <!-- the page's own household is in householdPartyId -->
@@ -24,7 +25,18 @@ along with this software (see the LICENSE.md file). If not, see
         <error-response url="."/>
     </transition>
 
+    <transition name="endNamed" method="post">
+        <service-call name="mantle.party.HouseholdOutsideServices.end#NamedShare" in-map="{shareKey:shareKey}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It is not shared any more</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
     <actions><script><![CDATA[
+        const shared = ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('mantle.party.HouseholdOutsideServices.find#NamedShares',
+                {}, ec.l10n.localize('This is not available.'))
+        namedFailure = shared.failure
+        namedList = Array.from(shared.out?.namedList || [])
+        namedNotes = Array.from(shared.out?.noteList || [])
         // the one that HOME opens where a page names none
         const chosenId = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').placeFor(null)?.organizationPartyId
         const kinds = {standard: 'Member', child: 'Child', guest: 'Guest'}
@@ -44,5 +56,21 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" condition="!home.mayLeave" text="An organizer ends a child's place in the household."/>
             </box-body></container-box>
         </widgets></section-iterate>
+        <container-box id="NamedShares"><box-header title="What you share by name"/><box-body>
+            <label type="p" text="Yours, shared with one person. It stays shared when you or they leave a household, until you end it."/>
+            <label type="p" style="text-negative" condition="namedFailure" text="${namedFailure}"/>
+            <label type="p" condition="!namedFailure &amp;&amp; !namedList.length" text="You share nothing with one person by name."/>
+            <section name="NamedList" condition="namedList.length"><widgets>
+                <form-list name="NamedShareRows" list="namedList" skip-form="true" paginate="false">
+                    <field name="name"><default-field title="What"><display/></default-field></field>
+                    <field name="typeText"><default-field title="Kind"><display/></default-field></field>
+                    <field name="withText"><default-field title="Who can open it"><display/></default-field></field>
+                    <field name="end" align="right"><default-field title=""><link url="endNamed" link-type="hidden-form-link" btn-type="danger" text="Stop sharing" style="m-touch"
+                            confirmation="Stop sharing ${name} with ${withText}?" parameter-map="{shareKey:shareKey}"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="name"/><field-ref name="typeText"/><field-ref name="withText"/><field-ref name="end"/></column></columns>
+                </form-list>
+            </widgets></section>
+            <section-iterate name="NamedNotes" list="namedNotes" entry="note"><widgets><label type="p" style="text-caption m-muted" text="${note}"/></widgets></section-iterate>
+        </box-body></container-box>
     </widgets>
 </screen>

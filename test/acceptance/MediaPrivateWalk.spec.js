@@ -181,10 +181,14 @@ feature("Carol and Sam have all of what is theirs", {
 feature("neither organizer, nor who runs the server, finds a record, a file or a word of it on any page", {
     when() {
         const server = ["HomeLab/Server", "HomeLab/Backups", "system/Resource", "system/Monitor"].map(path => [path])
-        const browse = RECORDS.map(name => [
-            "tools/Data/Browse/AutoFind",
-            {selectedEntity: M + "Media" + name, aen: M + "Media" + name}
-        ])
+        // no entity of Media is there, nor does a drive or a notice say anything. The names of files that are kept in the database are, in DbResource, those of Files
+        // as well (docs/security/Attack-Surface-Apps-HOME.md), so that one is not among these
+        const entities = [
+            ...RECORDS.map(name => M + "Media" + name),
+            "moqui.resource.ResourceDrive",
+            "moqui.security.user.NotificationMessage"
+        ]
+        const browse = entities.map(name => ["tools/Data/Browse/AutoFind", {selectedEntity: name, aen: name}])
         const others = ["BOB", "DOT"].flatMap(name => ["CAROL", "SAM"].map(whose => [name, whose]))
         return {
             found: others.map(([name, whose]) => finds(name, whose)).join(""),
@@ -299,7 +303,7 @@ feature("Carol shares it again and leaves: the household has it no more, and she
     },
     then(it) {
         it.before == [200, 200]
-        it.page.text.includes("Your own media libraries and albums go with you.")
+        it.page.text.includes("Your own media libraries and albums go with you")
         it.page.error == ""
         it.others == ["404,404", "404,404", "404,404"]
         it.carol[0] == [200, 200]

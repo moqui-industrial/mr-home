@@ -28,7 +28,7 @@ function visit(name, steps) {
 // the place for services that ask an app's own, which the list of HOME's apps gives in time
 const APPS = [{key: "Test", leaving: {find: "ironstone.hometest.HomeTestServices.find#LeavingItems", settle: "ironstone.hometest.HomeTestServices.settle#LeavingItems"}}]
 const inOne = body => ec.transaction.runRequireNew(null, null, body)
-const leaves = (name, answers) => doing(name, () => inOne(() => People().leave({...JONES, answers}, APPS))).error || ""
+const leaves = (name, answers) => doing(name, () => People().leave({...JONES, answers}, APPS)).error || ""
 
 spec({
     stepwise: true,
@@ -263,7 +263,8 @@ feature("who leaves says first what becomes of each thing of theirs that belongs
         const wrong = leaves("CAROL", {"Test.purse": "burn"})
         const stays = !!memberId("CAROL", "JONES")
         const left = leaves("CAROL", {"Test.purse": "hand"})
-        return {refused, wrong, stays, left, none: list(as("BOB", P + "find#LeavingItems", JONES).itemList).length}
+        const last = leaves("BOB", {"Test.purse": "hand"})
+        return {refused, wrong, stays, left, last, none: list(as("BOB", P + "find#LeavingItems", JONES).itemList).length}
     },
     then(it) {
         it.refused.includes("ANSWERS_REQUIRED") == true
@@ -272,6 +273,9 @@ feature("who leaves says first what becomes of each thing of theirs that belongs
         it.left == ""
         memberId("CAROL", "JONES") == undefined
         settled("CAROL").map(row => row.description).join() == "Settled " + id("CAROL") + " hand"
+        // nothing is done for who may not leave
+        it.last.includes("LAST_ORGANIZER") == true
+        settled("BOB").length == 0
         it.none == 0
     }
 })
