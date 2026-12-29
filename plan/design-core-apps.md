@@ -1229,7 +1229,7 @@ Landing on a phone; the first card depends on the device that opens it.
 
 ### 10.3 Is it working? (`HomeLab/Status`) and Storage
 
-One line per service in the household's words, each "Working", "Not working", "Not set up" or "Not known", with the time
+One line per service in the household's words, each "It works", "Not working", "Not set up" or "Not known", with the time
 it was checked, since nothing records when a service broke, and with what to do in the meantime: "Phones keep your
 calendar; changes wait until it works again".
 
@@ -1248,7 +1248,7 @@ none of these, whatever a mark on the provider said, since each provider's own s
 deliberately small answer (`org.moqui.admin.ServiceStatusServices.get#ServiceStatus`): a closed list of services, each
 with one of the four states and the time it was checked, and for backups the last success. No reason, host, path, count or
 name. The server asks the checks for itself and keeps the answer for a minute. Mail that has a server set is "Set up", not
-"Working": its state is not known, and that it is set up is said beside it. Backups are "Working" only while the last one is
+"It works": its state is not known, and that it is set up is said beside it. Backups are "It works" only while the last one is
 no older than its check allows and another is planned; a database on another server is "Not known".
 
 The time of the last backup is told to an organizer and an operator, the reasons to an operator, by `get#Readiness` as that

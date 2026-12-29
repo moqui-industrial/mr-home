@@ -1,7 +1,7 @@
 // What a household is told of its server's backups (plan/design-core-apps.md §10, §16.3 BackupHonestyWalk), from a new server on: nobody has turned
 // the daily backup on, one is asked for that writes nothing, one goes well, the next fails, and last the database is on another server. In
 // each, Carol Jones, who lives there, and Bob Jones, who organizes the household and looks after the server, read a true sentence on the
-// pages of Home Lab, and "Working" only while there is a good backup and another planned.
+// pages of Home Lab, and "It works" only while there is a good backup and another planned.
 // Run and real: the pages, and Back up now, which Bob presses: it starts a run of the server's backup job. Only a started server backs its
 // database up, so in the process of the specs that run writes nothing and says so. Made up: the runs that wrote an archive or failed, as the rows that a
 // run leaves; the row of the job that an administrator turns on; and the conf that names another database server, to which nothing connects.
@@ -135,8 +135,8 @@ feature("a good one with the daily backup still paused is not a backup that work
         paused.carol.all.includes("Last backup") == false
         !!paused.server.match(/Last good one (today|yesterday) at /) == true
         paused.server.includes("is paused until somebody turns it on") == true
-        on.carol.now == "Working"
-        on.bob.now == "Working"
+        on.carol.now == "It works"
+        on.bob.now == "It works"
         on.server.includes("The last backup went well, and the next one is planned.") == true
         // what is not in it is said of a good one too
         on.server.includes("Not in the backup") == true

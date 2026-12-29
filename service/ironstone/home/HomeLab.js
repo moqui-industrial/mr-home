@@ -27,7 +27,7 @@ function momentText(value) {
 
 // ----- Is it working? -----
 const STATES = {
-    working: {text: "Working", color: "positive"},
+    working: {text: "It works", color: "positive"},
     notWorking: {text: "Not working", color: "negative"},
     notSetUp: {text: "Not set up", color: "grey-7"},
     notKnown: {text: "Not known", color: "grey-7"},
