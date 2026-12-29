@@ -65,7 +65,7 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="place"/>
         <actions><script><![CDATA[
             const out = ec.service.sync().name('ironstone.home.TodayServices.upload#HomeFile').parameters({place, contentFile}).call()
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {messageInfos: [{type: 'success', message: out.message}]})
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {messageInfos: [{type: 'success', message: out.message, link: out.url}]})
         ]]></script></actions>
         <default-response type="none"/>
     </transition>

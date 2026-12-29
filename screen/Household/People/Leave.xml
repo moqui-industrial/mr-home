@@ -51,8 +51,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="text"><default-field title=""><display/></default-field></field>
                 <field name="choice"><default-field title="What becomes of it"><drop-down allow-empty="true"><list-options list="choices" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="submitButton"><default-field title="Leave this household"><submit type="danger" confirmation="Leave ${householdName}?"/></default-field></field>
-                <form-list-column><field-ref name="title"/><field-ref name="text"/></form-list-column>
-                <form-list-column><field-ref name="choice"/></form-list-column>
+                <!-- one below the other, so that a phone shows the choice too -->
+                <form-list-column><field-ref name="title"/><field-ref name="text"/><field-ref name="choice"/></form-list-column>
             </form-list>
             </widgets></section>
             <link url="leave" text="Leave this household" link-type="hidden-form" btn-type="danger" style="m-touch" condition="!items.length" confirmation="Leave ${householdName}?"/>

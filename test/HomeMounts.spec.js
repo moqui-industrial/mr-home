@@ -217,8 +217,8 @@ feature("Files, Pages and the calendar tell their pages what to leave out, and B
         drives == ["false false", "true true"]
         pages == [true, false]
         rooms == [true, false]
-        has(newDrive, "More options") == "More options"
-        has(newDrive, "Add mirror", "Records") == ""
+        has(newDrive, "New drive") == "New drive"
+        has(newDrive, "Add mirror", "Records", "Storage", "More options") == ""
     }
 })
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The settings of HOME's Commons, a card for each page. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="All settings" default-menu-include="false" server-static="qvt">
+    <widgets>
+        <label type="h5" text="Settings" style="q-mt-none q-mb-sm"/>
+        <container-row>
+            <row-col md="4" sm="6"><container-box><box-header title="Calendars"/><box-body>
+                <label type="p" text="Your calendars, who sees them, and calendars you follow." style="m-muted"/>
+                <link url="../Calendars" text="Calendars" icon="sym_o_calendar_month"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Contact books"/><box-body>
+                <label type="p" text="Your contact books and their groups, and who sees them." style="m-muted"/>
+                <link url="../ContactBooks" text="Contact books" icon="sym_o_contacts"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Phones and computers"/><box-body>
+                <label type="p" text="See your calendars, tasks, contacts and files in the apps of a phone or a computer." style="m-muted"/>
+                <link url="../Sync" text="Phones and computers" icon="sym_o_sync"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Preferences"/><box-body>
+                <label type="p" text="How the calendar opens, how long a new event is, and when you are reminded." style="m-muted"/>
+                <link url="//Today/Settings/Preferences" text="Preferences" icon="sym_o_tune"/>
+            </box-body></container-box></row-col>
+            <row-col md="4" sm="6"><container-box><box-header title="Notifications"/><box-body>
+                <label type="p" text="What you are told in the app, by email and once a day." style="m-muted"/>
+                <link url="//Today/Settings/Notifications" text="Notification settings" icon="sym_o_notifications"/>
+            </box-body></container-box></row-col>
+        </container-row>
+    </widgets>
+</screen>

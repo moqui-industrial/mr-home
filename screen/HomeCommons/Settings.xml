@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The settings of HOME's Commons: calendars, contact books, and the phones and computers that read them. Each is BOSS's screen in HOME's words
+    (screen/Shared/MountPolicy.js); a person's own preferences and notices are on Today. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Settings" server-static="qvt" menu-image="sym_o_settings" menu-image-type="icon">
+    <subscreens default-item="Index">
+        <subscreens-item name="Index" menu-title="All settings" location="component://mr-home/screen/HomeCommons/Settings/Index.xml" menu-include="false"/>
+        <subscreens-item name="Calendars" location="component://mr-boss/screen/Commons/Settings/Calendars.xml" menu-index="1"/>
+        <subscreens-item name="ContactBooks" location="component://mr-boss/screen/Commons/Settings/ContactBooks.xml" menu-index="2"/>
+        <subscreens-item name="Sync" menu-title="Phones and computers" location="component://mr-boss/screen/Commons/Settings/Sync.xml" menu-index="3"/>
+    </subscreens>
+    <widgets><subscreens-active/></widgets>
+</screen>

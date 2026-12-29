@@ -24,6 +24,7 @@ const APPS = {
             "accountPerson",
             "accountGit",
             "mailPreferences", // Preferences: mail's, which come with HOME's Comms
+            "calendarHours", // Preferences: the days and hours somebody works
             "topicsOfNoApp" // Notifications: the topics that no app of HOME registers
         ],
         words: {
@@ -56,15 +57,18 @@ const APPS = {
             "taskRequests",
             "taskProjects",
             "taskTime",
-            // Files: mirrors, and the choice of a drive's storage but under More options
+            // Files: mirrors, and the choice of a drive's storage, which is a folder
             "fileMirrors",
             "fileStorages",
             // Pages: the choice of a space, and drafts, reviews and publishing
             "pageSpaces",
             "pageReview",
             "pageBoards", // a new whiteboard, whose editor comes with HOME's Comms
-            // Calendar: rooms and equipment
+            // Calendar and an event's page: rooms and equipment, working hours, ids, and an event that everybody on this server sees
             "calendarRooms",
+            "calendarHours",
+            "eventKeys",
+            "calendarEveryone",
             // Settings: the choice of an organization, as the household in use is the only one
             "organizationChoice",
             // a drive's addresses for SFTP and git

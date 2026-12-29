@@ -147,6 +147,17 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters><parameter name="itemList" type="List"/></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').leavingItems(context))</script></actions>
     </service>
+    <service verb="find" noun="LeavingFiles" allow-remote="false" read-only="true">
+        <description>What the caller shares with everyone in the household from drives of their own (Apps.js leaving, of Commons).</description>
+        <implements service="ironstone.home.PeopleServices.define#LeavingItems"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/LeavingFiles.js').items(context))</script></actions>
+    </service>
+    <service verb="settle" noun="LeavingFiles" allow-remote="false">
+        <description>Leaves a copy of each that the person chose, in a folder with their name in the household's drive; with no answers it copies
+            nothing.</description>
+        <implements service="ironstone.home.PeopleServices.define#LeavingAnswers"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/LeavingFiles.js').settle(context)</script></actions>
+    </service>
     <service verb="leave" noun="Household" allow-remote="false">
         <description>The caller leaves the household, with an answer by answerKey for each thing of find#LeavingItems
             (ANSWERS_REQUIRED). The last organizer names another first, and a child's place is an organizer's to end.</description>

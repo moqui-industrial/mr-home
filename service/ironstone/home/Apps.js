@@ -8,12 +8,20 @@
 // organizing: what an organizer works with, and so is on for each of them: nobody shuts themself out of the household they organize
 // setUp: the service that makes what a household needs for the app, called once for a household, with householdPartyId and
 //     authorization disabled, as the app is first on for anyone there, in that transaction. It must be safe to call again.
-// leaving: {find, settle}, the app's services for who leaves a household and has records of their own that belong to its books or plans, as a
-//     private account there: find (ironstone.home.PeopleServices.define#LeavingItems) says what there is and what may become of it, and
-//     settle (define#LeavingAnswers) does as they chose, or as the app does by itself. No app has such records yet.
+// leaving: {find, settle}, the app's services for who leaves a household and has something of their own there: the files they
+//     share with it, or a private account in its books. find (ironstone.home.PeopleServices.define#LeavingItems) says what there is and what may become of it, and
+//     settle (define#LeavingAnswers) does as they chose, or as the app does by itself.
 const APPS = [
     {key: "Today", title: "Today", group: "HOME_USERS", everyone: true},
-    {key: "HomeCommons", title: "Commons", group: "HOME_COMMONS"},
+    {
+        key: "HomeCommons",
+        title: "Commons",
+        group: "HOME_COMMONS",
+        leaving: {
+            find: "ironstone.home.PeopleServices.find#LeavingFiles",
+            settle: "ironstone.home.PeopleServices.settle#LeavingFiles"
+        }
+    },
     {key: "HomeComms", title: "Comms", group: "HOME_COMMS"},
     {key: "maps", title: "Maps", group: "MAPS_USERS"},
     {key: "HomeLab", title: "Home Lab", group: "HOME_LAB"},

@@ -65,7 +65,7 @@ The App List offers Set up a household by the person's own grant of that page.
 
 ## Commons
 
-`/qapps/HomeCommons` mounts the Tasks, Notes, Knowledge and Contacts of BOSS, with their transitions. A request of it is in the household's mode, so the services below answer by the household's
+`/qapps/HomeCommons` mounts the Calendar, Contacts, Files, Notes, Knowledge and Tasks of BOSS, with the settings of calendars, contact books and devices, and with their transitions. A request of it is in the household's mode, so the services below answer by the household's
 rules and not by what the person may do at work. BOSS's own pages answer a business as before ([Attack-Surface-Apps-BOSS.md](https://github.com/moqui/mr-boss/blob/master/docs/security/Attack-Surface-Apps-BOSS.md)).
 
 - **Tasks.** `get#TaskAccess` decides every read and write ([a household's task](https://github.com/moqui/mr-mantle/blob/master/docs/Upgrading.md#tasks-of-a-household-and-a-change-of-status-taken-back-december-2026)).
@@ -80,6 +80,19 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   the household, one's own too, has none of these, and its calendar has only events that the reader may open: `get#RecordLinkInfo` (`withRecords`), `get#RecordTimeline`, the note and file services and the exports ask
   `HouseholdContacts.js` `keepsRecords`. `Contacts/contactShare` copies names, birthday and ways to reach a contact of one's own to the household's, and no note written about it. One's own contact is not merged into a shared one.
 - **What a relationship is.** A label that gives nobody anything: Contact, Friend, Spouse or Child, between two that the person sees. A business's request finds none that leads to or from a contact of a household.
+
+- **The calendar.** The calendars that take events are the person's own and the household's; an event is not put in a business's or another household's from there (`CalendarChoices.js`). An event that is not there and one that
+  the person may not see have one answer, without an id. The forms say who sees an event of a calendar before it is saved, and "everyone" is no choice, as it would be everyone on the server. Rooms, equipment and the
+  projected calendars of a business are not answered.
+- **Files.** A request knows the household's drive, the person's own files, a shared drive that only people of the household are on, and what they shared with the person. The drive of the records, mirrors, drives
+  kept in git, a business's and another household's are not there, for an administrator either (mr-mantle's `HouseholdFiles.js`, by which `get#DriveAccess` answers every service of the files). A guest has their own files and what
+  was shared with them. Previews, downloads and uploads name the household of their page. A new drive is a plain folder.
+- **Sharing.** With somebody of the household or with all of it, and nobody else (`HouseholdShares.js`). The people search of these pages finds the people of the household and its guests, and nobody to a guest.
+- **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). A member has it from the start, and a
+  child when an organizer gives it. Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
+  [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
+- **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
+  WebDAV: it is of no household.
 
 ## An invitation
 
@@ -121,7 +134,8 @@ only whether a child whose sign-in the household keeps has one. Changing it asks
 refused without saying so. The apps and rights are for the person and for the organizers. The name of a person without an account is changed by who may add one of their kind (`MemberDetail/rename`).
 Nothing, not the page and not the answer of a service, tells an organizer of a last sign-in, a device, a message, a file, a place or that somebody keeps something private; the
 pages say in general words that people may. Before somebody leaves, an app names to them alone what of theirs it holds there
-(`define#LeavingItems`); an organizer who ends their place is not told that there was any.
+(`define#LeavingItems`); an organizer who ends their place is not told that there was any. Commons names the files and drives they share with everyone there, and leaves a copy in the household's
+drive only of those they choose; when an organizer ends the place, nothing is copied (`LeavingFiles.js`).
 
 ## Leaving, and what ends with a place
 

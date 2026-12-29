@@ -276,13 +276,14 @@ function uploadFile({place, contentFile}) {
     const [driveId, path] = String(place || "").split(/\|(.*)/s)
     if (!contentFile) denied("FILE_REQUIRED", "Choose a file")
     if (!driveId) denied("PLACE_REQUIRED", "Choose where it goes")
-    // a name that is there already keeps its file: there is no page yet that shows its versions
-    return call("ironstone.commons.DriveServices.upload#Files", {
+    // a name that is there already keeps its file: this form does not ask whether it is a newer one, as Files does
+    const {message} = call("ironstone.commons.DriveServices.upload#Files", {
         driveId,
         path: path || null,
         contentFile,
         conflictPolicy: "keepBoth"
     })
+    return {message, url: appPaths.path("files", {drive: driveId, path: path || null})}
 }
 // The people of the household in use who may be given something of it: [{partyId, name}], oneself first. None for a guest.
 function peopleChoices() {
