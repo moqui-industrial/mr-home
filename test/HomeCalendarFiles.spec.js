@@ -314,7 +314,12 @@ feature(
                 add((service, parameters) => run("CAROL", service, parameters), "HCF School play", profile().calendarId),
                 add((service, parameters) => atWork("BOB", service, parameters), "HCF Client call", id("TEAM"))
             ]
-            const meetings = as => sorted(as("ironstone.comms.CommsHomeServices.get#HomeMeetings", {}).meetingList, "title")
+            // those of this spec: at work Bob has what others there marked for everyone as well
+            const meetings = as =>
+                sorted(
+                    as("ironstone.comms.CommsHomeServices.get#HomeMeetings", {}).meetingList.filter(({title}) => title.startsWith("HCF ")),
+                    "title"
+                )
             return {
                 errors,
                 work: meetings((service, parameters) => atWork("BOB", service, parameters)),
