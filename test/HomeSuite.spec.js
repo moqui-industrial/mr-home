@@ -179,8 +179,8 @@ feature("the App List has a group of HOME's apps, titled Home only beside BOSS's
             return items.map(item => item.title).join() + " | " + suites.map(suite => suite.title).join()
         }
         return {
-            both: arranged([app("Commons", "Commons", "mr-boss"), app("HomeCommons", "Commons (Home)", "mr-home"), app("HomeComms", "Comms (Home)", "mr-home")]),
-            home: arranged([app("HomeCommons", "Commons (Home)", "mr-home")]),
+            both: arranged([app("Commons", "Commons", "mr-boss"), app("HomeCommons", "Commons", "mr-home"), app("HomeComms", "Comms", "mr-home")]),
+            home: arranged([app("HomeCommons", "Commons", "mr-home")]),
             // who runs the server and has no app of HOME makes the household here
             runs: arranged([app("Commons", "Commons", "mr-boss")]),
             works: arranged([app("Commons", "Commons", "mr-boss")], true),

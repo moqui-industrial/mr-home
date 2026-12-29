@@ -17,7 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
     household it was made in, and screenLocation is the app's root, whose own grant is asked. What a page takes further goes after the template.
 
     The rows of the screens that are still to be built are here already: a route is no link until its page is there, so a phase that
-    adds a screen has its links with it, and a screen by another path changes its row. A page with no row (requests, knowledge,
+    adds a screen has its links with it, and a screen by another path changes its row. A page with no row (requests,
     calls, meeting rooms) is no link in HOME: its name is plain text. -->
 <entity-facade-xml type="seed">
     <!-- a stored link, of a mail, a push or a notice, for who has no app of a business: the record alone, resolved as it is opened
@@ -61,6 +61,9 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.maps.MapRoute mapRouteId="HOME_NOTE" routeKey="page.note" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeCommons.xml" description="Note"
             urlTemplate="/qapps/HomeCommons/Notes?householdPartyId={householdPartyId}&amp;wikiPageId={wikiPageId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_WIKI" routeKey="page.wiki" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Household page"
+            urlTemplate="/qapps/HomeCommons/Knowledge?householdPartyId={householdPartyId}&amp;wikiPageId={wikiPageId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_CONTACT" routeKey="page.contact" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeCommons.xml" description="Contact"
             urlTemplate="/qapps/HomeCommons/Contacts/ContactDetail?householdPartyId={householdPartyId}&amp;partyId={partyId}"/>

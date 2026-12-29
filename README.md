@@ -1,14 +1,14 @@
 # IronStone HOME - Home Organization-Mechanization Ensuite
 
-> **Being built, and not ready for production (before 0.1.0).** HOME has two apps, Today and Household; the others are
-> a design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
+> **Being built, and not ready for production (before 0.1.0).** HOME has Today, Household and a part of
+> Commons (tasks, notes, pages and contacts); the others are a design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
 > builds on, are in early development: their data model and stored data change without migrations, and a security
 > review is under way with its findings recorded openly in the mr-moqui repository. That review has not read HOME yet.
 > Run them only on development machines, with no real data or credentials, and not exposed to the internet. The full
 > notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
 IronStone HOME is a suite of household applications for [MR Moqui](https://github.com/moqui/mr-moqui), the
-Moqui framework in Rust. Today and Household are built, and the other apps are planned. The suite is to help people
+Moqui framework in Rust. Today, Household and the first half of Commons are built, and the other apps are planned. The suite is to help people
 organize life at home: their shared digital space, photos, music, videos and books, maps and places, conversations,
 projects, schoolwork and homeschooling, chores, the house and vehicles, the kitchen, and money. It should be useful to one person, a family, or another household arrangement, with selected
 participation by extended family and friends.
@@ -66,8 +66,9 @@ decisions and the questions still open:
 - [Media](plan/design-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
-Of the apps, two are there. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
-person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, and help for a child to sign in. Shared
+Of the apps, two are there and half of a third. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
+person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, and help for a child to sign in. Commons has tasks (private
+or the household's), notes, the household's pages and contacts, on BOSS's screens with a home's words; its calendar and files come next. Shared
 outside, Child Assist and the pages of a guest's sharing come later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
 
 ## What is here

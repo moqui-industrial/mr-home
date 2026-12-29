@@ -2,7 +2,7 @@
 <!-- For the specs of mr-home only (test/MoquiConf.xml, HomeSuite.spec.js): a Comms root of HOME, with whom one may write to, what a page of it is told,
     and a record. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Comms (Home)">
+        default-menu-title="Comms">
     <parameter name="householdPartyId"/>
     <always-actions>
         <set field="appRoot" value="HomeComms"/>

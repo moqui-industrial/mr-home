@@ -11,10 +11,11 @@ is remote.
 | Root | Group | Grant |
 | --- | --- | --- |
 | `/qapps/Today` | `HOME_USERS` | the same, for whoever is or was in a household; it opens with no household too |
+| `/qapps/HomeCommons` | `HOME_COMMONS` | the same, for whom an organizer has turned the app on, a child and a guest too |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
 | `/qapps/Household/SetUp` alone | `ADMIN` | as Household, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
 
-`data/HomeSetupData01Access.xml` also has the grants of `HomeCommons`, `HomeComms` and `HomeLab`, whose screens are
+`data/HomeSetupData01Access.xml` also has the grants of `HomeComms` and `HomeLab`, whose screens are
 not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
 opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household.
 
@@ -62,6 +63,22 @@ The App List offers Set up a household by the person's own grant of that page.
 - **Photos** come from `/apps/userPhoto`, open to every signed-in account, which decides whose photo is shown to whom
   ([Photos by user](https://github.com/moqui/mr-boss/blob/master/docs/security/Attack-Surface-Apps-BOSS.md)).
 
+## Commons
+
+`/qapps/HomeCommons` mounts the Tasks, Notes, Knowledge and Contacts of BOSS, with their transitions. A request of it is in the household's mode, so the services below answer by the household's
+rules and not by what the person may do at work. BOSS's own pages answer a business as before ([Attack-Surface-Apps-BOSS.md](https://github.com/moqui/mr-boss/blob/master/docs/security/Attack-Surface-Apps-BOSS.md)).
+
+- **Tasks.** `get#TaskAccess` decides every read and write ([a household's task](https://github.com/moqui/mr-mantle/blob/master/docs/Upgrading.md#tasks-of-a-household-and-a-change-of-status-taken-back-december-2026)).
+  The people a task is offered to are those of the household and no account of the server. A guest sees and writes the comments of the tasks they are on, and no other. A task that is not there,
+  somebody's private one and another household's have one answer, which has no id. The parts of projects, requests and recorded time are refused by their services.
+- **Notes and pages.** A request knows the household's space and the person's own notes; a space of a business, of another household or that all of the server may read is not there, an administrator's too
+  (`HouseholdPages.js`). Nobody of the household opens another's note, a child's included. Sharing one makes a copy as a page (`Notes/shareNote`), and the note stays its writer's. A guest has no
+  page of the household. Importing makes a page only where the person may add one, and pictures and downloads come through the same check. They are not encrypted: who runs the server can read them, and the choice of where a new page goes says so.
+- **Contacts.** The list has the household's people, whose email, phone and birthday are there as each shares them (`PersonPrivacy.js`), the contacts that the household shares, and the person's own, which nobody else
+  sees. A guest finds themself and their own. The directory, roles, employees, consent and requests of a business are not answered. Shared contacts are changed, imported, merged and deleted by `HOUSEHOLD_CONTACTS_EDIT`;
+  nobody changes another person of the household there. `Contacts/contactShare` copies names, birthday and ways to reach a contact of one's own to the household's, and no note written about it.
+- **What a relationship is.** A label that gives nobody anything: Contact, Friend, Spouse or Child, between two that the person sees.
+
 ## An invitation
 
 `/h/<token>` (`screen/JoinHousehold.xml`, mr-mantle's `party/HouseholdInvitations.js`) is the page of an invitation to a household. Its
@@ -99,7 +116,7 @@ somebody is in it, who runs the server has no more say in it than their own plac
 answer only when the person lets the others see them, and Mantle's contact services answer the others no more than that in a household's request
 (`PersonPrivacy.js`). The address of the account, by which a forgotten password is replaced, is on one's own page alone (Today, Settings, About you); an organizer reads
 only whether a child whose sign-in the household keeps has one. Changing it asks for a recent sign-in, and one that another account has is
-refused without saying so. The apps and rights are for the person and for the organizers.
+refused without saying so. The apps and rights are for the person and for the organizers. The name of a person without an account is changed by who may add one of their kind (`MemberDetail/rename`).
 Nothing, not the page and not the answer of a service, tells an organizer of a last sign-in, a device, a message, a file, a place or that somebody keeps something private; the
 pages say in general words that people may. Before somebody leaves, an app names to them alone what of theirs it holds there
 (`define#LeavingItems`); an organizer who ends their place is not told that there was any.

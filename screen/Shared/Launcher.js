@@ -3,9 +3,6 @@
 
 const HOME = "mr-home"
 const BOSS = "mr-boss"
-// HOME's Commons is registered as "Commons (Home)", for a list that has BOSS's Commons too
-const SUFFIX = / \(Home\)$/
-
 const SET_UP = "component://mr-home/screen/Household/SetUp.xml"
 
 // items: the entries of the menu under /apps, changed in place; suites: the App List's appSuites; setUpUrl: the page where who runs the server
@@ -13,11 +10,9 @@ const SET_UP = "component://mr-home/screen/Household/SetUp.xml"
 function arrange(items, suites, setUpUrl) {
     const mine = items.filter(item => item.component === HOME)
     const title = item => String(ec.resource.expand(item.title, "") || item.name)
+    // HOME's Commons beside BOSS's says whose it is; its own pages have its bare name
     const others = new Set(items.filter(item => item.component !== HOME).map(title))
-    for (const item of mine) {
-        const bare = title(item).replace(SUFFIX, "")
-        if (!others.has(bare)) item.title = bare
-    }
+    for (const item of mine) if (others.has(title(item))) item.title = ec.resource.expand("${title} (Home)", "", {title: title(item)})
     if (!mine.length) {
         // by a grant of their own: the App List's reaches every screen
         if (!ec.artifactExecution.isPermittedOwn(SET_UP, "AT_XML_SCREEN", "view")) return

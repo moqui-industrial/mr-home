@@ -10,7 +10,7 @@ const households = ec.resource.script("component://mr-mantle/service/mantle/part
 const household = ec.resource.script("component://mr-mantle/service/mantle/party/Household.js")
 const invitations = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdInvitations.js")
 const {text, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
-const {rows, active, denied, call} = lib
+const {one, rows, active, denied, call} = lib
 const HOUSEHOLDS = "mantle.party.HouseholdServices."
 const [MEMBERS, ACCESS, INVITE] = ["HOUSEHOLD_MEMBER_MANAGE", "HOUSEHOLD_ACCESS_MANAGE", "HOUSEHOLD_GUEST_INVITE"]
 const says = (words, values = {}) => ec.resource.expand(words, "", values)
@@ -237,6 +237,8 @@ function getPerson({householdPartyId, householdMemberId}) {
                     ? ec.l10n.localize(invitationWords[hasInvitation && !invitation.works ? "stale" : invitation.state])
                     : null,
             canGiveSignIn: manages && !member.hasAccount && !hasInvitation,
+            // the name that somebody gave them, until they have an account
+            names: manages && !member.hasAccount ? one("mantle.party.Person", {partyId: member.partyId}) : null,
             canEnd: !isSelf && access.hasIn(member.isOrganizer ? ACCESS : MEMBERS, householdPartyId),
             canLeave: isSelf && member.memberKindEnumId !== "HmkChild",
             organizes

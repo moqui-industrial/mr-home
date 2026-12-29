@@ -50,7 +50,9 @@ const APPS = {
             "contactConsent",
             "contactDuplicates",
             "contactVault",
-            // Tasks and a task's page: requests, projects and time
+            // Tasks and a task's page: ids, the purposes of a task, requests, projects and time
+            "taskKeys",
+            "taskTypes",
             "taskRequests",
             "taskProjects",
             "taskTime",
@@ -60,13 +62,18 @@ const APPS = {
             // Pages: the choice of a space, and drafts, reviews and publishing
             "pageSpaces",
             "pageReview",
+            "pageBoards", // a new whiteboard, whose editor comes with HOME's Comms
             // Calendar: rooms and equipment
             "calendarRooms",
             // Settings: the choice of an organization, as the household in use is the only one
             "organizationChoice",
             // a drive's addresses for SFTP and git
             "syncShell"
-        ]
+        ],
+        words: {
+            ownNotes: "My notes (only you, and who runs this server)",
+            taskUndo: "Undo" // takes a change of status back; a screen with no word for it does not offer it
+        }
     },
     HomeComms: {
         hide: [

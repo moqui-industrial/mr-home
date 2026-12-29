@@ -41,7 +41,8 @@ along with this software (see the LICENSE.md file). If not, see
             tasks = []
             unmade = []
             if (holds.includes('HOUSEHOLD_MEMBER_MANAGE')) tasks = Array.from(ec.service.sync().name('mantle.party.HouseholdServices.find#UnassignedTasks')
-                .parameters({organizationPartyId: householdPartyId}).call()?.taskList || [])
+                .parameters({organizationPartyId: householdPartyId}).call()?.taskList || [], task => ({...task,
+                    taskUrl: ec.resource.script('component://mr-boss/service/ironstone/shared/AppPaths.js').path('task', {workEffortId: task.workEffortId})}))
             if (isOrganizer) unmade = Array.from(ec.service.sync().name('mantle.party.HouseholdServices.get#Household')
                 .parameters({organizationPartyId: householdPartyId}).call()?.thingList || []).filter(thing => !thing.ready)
         ]]></script>
@@ -93,7 +94,9 @@ along with this software (see the LICENSE.md file). If not, see
             <container-box><box-header title="Needs someone"/><box-body-nopad>
                 <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="Tasks of somebody who is here no more."/>
                 <form-list name="NeedsSomeoneList" list="tasks" skip-form="true" paginate="false">
-                    <field name="workEffortName"><default-field title="Task"><display/></default-field></field>
+                    <!-- it is given to somebody on its page -->
+                    <field name="workEffortName"><conditional-field condition="taskUrl" title="Task"><link url="${taskUrl}" url-type="plain" text="${workEffortName}" link-type="anchor" style="m-touch"/></conditional-field>
+                        <default-field title="Task"><display/></default-field></field>
                     <field name="formerName"><default-field title="Was for"><display/></default-field></field>
                     <columns type="mobile"><column><field-ref name="workEffortName"/></column><column><field-ref name="formerName"/></column></columns>
                 </form-list>

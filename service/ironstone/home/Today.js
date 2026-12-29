@@ -192,14 +192,16 @@ function audienceOf(audience) {
     if (!current || !households.inside(current)) denied("HOUSEHOLD_REQUIRED", "Open a household first")
     return current.householdPartyId
 }
-function createTask({title, description, dueDate, audience, assignToPartyId}) {
+function createTask({title, description, dueDate, audience, assignToPartyId, recordEntity, recordId}) {
     const home = audienceOf(audience)
-    return call(TASKS + "create#SimpleTask", {
+    return call("ironstone.commons.QuickCreateServices.create#Task", {
         workEffortName: title,
         description: text(description),
         estimatedCompletionDate: text(dueDate),
-        ownerPartyId: home || me(),
-        assignToPartyId: home ? text(assignToPartyId) : null
+        audience: home ? HOUSEHOLD : null,
+        assignToPartyId: home ? text(assignToPartyId) : null,
+        recordEntity: text(recordEntity),
+        recordId: text(recordId)
     })
 }
 // The calendars one may put an event in: the household's, whose people all have it, then one's own
@@ -239,7 +241,9 @@ function createEvent(p) {
         allDay: p.allDay === "Y" ? "Y" : null,
         calendarId: p.calendarId,
         attendeePartyIds: choice.isHousehold ? p.attendeePartyIds || null : null,
-        includeMe: !choice.isHousehold
+        includeMe: !choice.isHousehold,
+        recordEntity: text(p.recordEntity),
+        recordId: text(p.recordId)
     })
 }
 // The drives and their first folders to put a file in, by who sees them: the household's, then one's own, which may have members, and a folder
@@ -284,10 +288,7 @@ function uploadFile({place, contentFile}) {
 function peopleChoices() {
     const current = households.mode()
     if (!current || !households.inside(current)) return []
-    return households
-        .peopleOf(current.householdPartyId)
-        .map(partyId => ({partyId, name: lib.partyName(partyId, {stored: true})}))
-        .sort((a, b) => Number(b.partyId === me()) - Number(a.partyId === me()) || a.name.localeCompare(b.name))
+    return ec.resource.script("component://mr-mantle/service/mantle/work/HouseholdTasks.js").choices()
 }
 
 // ===== the counts of HOME's shell =====

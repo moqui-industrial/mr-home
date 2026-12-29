@@ -79,8 +79,10 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="dueDate"/>
             <parameter name="audience"><description>household, or anything else for the person's own</description></parameter>
             <parameter name="assignToPartyId"/>
+            <parameter name="recordEntity"/>
+            <parameter name="recordId"/>
         </in-parameters>
-        <out-parameters><parameter name="workEffortId"/></out-parameters>
+        <out-parameters><parameter name="workEffortId"/><parameter name="url"/><parameter name="message"/></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').createTask(context))</script></actions>
     </service>
     <service verb="create" noun="HomeEvent" allow-remote="false">
@@ -93,6 +95,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="allDay"/>
             <parameter name="calendarId" required="true"/>
             <parameter name="attendeePartyIds" type="Object"/>
+            <parameter name="recordEntity"/>
+            <parameter name="recordId"/>
         </in-parameters>
         <out-parameters><parameter name="workEffortId"/><parameter name="url"/><parameter name="message"/></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').createEvent(context))</script></actions>

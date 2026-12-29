@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's Commons: tasks, notes, the household's pages and contacts (plan/design-core-apps.md §6), and with them the calendar and the files once
+    they are built. The screens are IronStone BOSS's, mounted here and not copied: what they leave out and their words for a home are in
+    Shared/MountPolicy.js, and whose records a person sees is said by the services, in the household of the page. A page's plain twin for the
+    terminal is beside it under the name that BOSS has for it. Opened by HOME_COMMONS (data/HomeSetupData01Access.xml), a guest's too. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Commons" menu-image="sym_o_hub" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="HomeCommons"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="Tasks" always-use-full-path="true">
+        <subscreens-item name="Contacts" menu-index="2" location="component://mr-boss/screen/Commons/Contacts.xml"/>
+        <subscreens-item name="Notes" menu-index="4" location="component://mr-boss/screen/Commons/Notes.xml"/>
+        <!-- not in the menu of who sees none of the household's pages, a guest or somebody in no household -->
+        <subscreens-item name="Knowledge" menu-title="Household pages" menu-index="5" location="component://mr-boss/screen/Commons/Knowledge.xml"
+                menu-include="ec.resource.script('component://mr-mantle/service/mantle/party/HouseholdPages.js').inMenu()"/>
+        <subscreens-item name="Tasks" menu-index="6" location="component://mr-home/screen/HomeCommons/Tasks.xml"/>
+        <!-- Make a page, of the file-opener below and of Notes -->
+        <subscreens-item name="PageImport" location="component://mr-boss/screen/Commons/PageImport.xml" menu-include="false"/>
+        <!-- what the mounted pages open beside themselves: the terminal's twins, the comments and files of a record, HOME's form of one new thing -->
+        <subscreens-item name="NotesTui" location="component://mr-boss/screen/Commons/NotesTui.xml" menu-include="false"/>
+        <subscreens-item name="KnowledgeTui" menu-title="Household pages" location="component://mr-boss/screen/Commons/KnowledgeTui.xml" menu-include="false"/>
+        <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml" menu-include="false"/>
+        <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
+        <subscreens-item name="QuickCreate" location="component://mr-home/screen/Today/QuickCreate.xml" menu-include="false"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <keymap>
+            <key keys="g c" label="Contacts" screen="HomeCommons/Contacts"/>
+            <key keys="g n" label="Notes" screen="HomeCommons/Notes"/>
+            <key keys="g k" label="Tasks" screen="HomeCommons/Tasks"/>
+        </keymap>
+        <!-- the screens that a file of a page or a message may be opened with (docs/ui/Qvt-Client.md of mr-moqui, "Openers of a file") -->
+        <file-opener name="page" label="Make a page" icon="sym_o_article" screen="HomeCommons/PageImport"
+                extensions="docx,odt,rtf,epub,pptx,odp,html,htm,md,markdown,txt" dialog="true" sequence="20"/>
+        <file-opener name="contacts" label="Import contacts" icon="sym_o_contacts" screen="HomeCommons/Contacts/Import/Source?fresh=Y" extensions="vcf,vcard,csv" sequence="60"/>
+    </shell-providers>
+
+    <widgets><subscreens-panel id="home-commons-panel" type="popup"/></widgets>
+</screen>

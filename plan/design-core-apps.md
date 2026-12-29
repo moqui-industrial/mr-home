@@ -919,9 +919,10 @@ one type. HC-CONTEXT:
 
 - Three lists: **Household** (members, from `HouseholdMember`, not a contact book), **Household contacts** (one shared
   `ContactBook`: doctor, plumber, school, neighbors) and **My contacts** (personal books).
-- A new contact goes to My contacts, with "Also for the household" beside Save.
-- How people are related is a label on a contact and grants nothing. It uses the existing `PrtSpouse`, `PrtChild` and
-  `PrtFriend`, and free words for the rest. Birthdays and important dates are fields; reminders for them are events in
+- A new contact goes to My contacts, with "Also for the household" beside Save: one contact of the household's then, in both books. One that is there already is shared by a copy, so what its
+  owner wrote about it stays theirs, and the list marks each with who sees it.
+- How people are related is a label on a contact and grants nothing. It uses the existing `PrtSpouse`, `PrtChild`,
+  `PrtFriend` and `PrtContact`, and free words for the rest; in a household's request no other kind is given or shown. Birthdays and important dates are fields; reminders for them are events in
   the person's own calendar.
 - A member's own details are what that person shares with the household. A home address of another person is read by
   Mantle's rule.
@@ -946,7 +947,7 @@ one type. HC-CONTEXT:
 
 ### 6.5 Notes, Pages, Tasks, Vault
 
-- **Notes** are the person's own space, private, a child's included. Sharing a note copies it to a household page or
+- **Notes** are the person's own space, private, a child's included, also from an organizer. Sharing a note copies it to a household page or
   sends it in chat.
 - **Pages** is Knowledge with one space, Household, and no review or publishing. Every member edits. More spaces come
   under More options.

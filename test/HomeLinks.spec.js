@@ -1,6 +1,6 @@
 // Where a record opens for whom (plan/design-core-apps.md §6.1; Mantle's RecordRoutes.js, BOSS's AppPaths.js): Bob Jones works at Bob
 // Jones Consulting and lives in the Jones household, and in his mother's; Carol is in the Jones household alone, and Tara works with Bob
-// and is in no household. The page of an event and the page of a task are the test's own until HOME has them.
+// and is in no household. The page of an event is the test's own until HOME has one.
 // Run: ./moq test mr-home --spec HomeLinks
 const {id, make, change, rows, system, organization, person, joins, memberId, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
@@ -47,7 +47,7 @@ const switchOff = (name, home, appKey) =>
     rows("mantle.party.HouseholdMemberApp", {householdMemberId: memberId(name, home), appKey}).forEach(({householdMemberAppId}) =>
         change("mantle.party.HouseholdMemberApp", {householdMemberAppId, thruDate: ec.user.nowTimestamp})
     )
-const temporary = {task: "page.task", event: "page.event"}
+const temporary = {event: "page.event"}
 
 spec({
     setupSpec() {
@@ -116,7 +116,7 @@ feature("a record links to HOME's page in its household, and to BOSS's for a bus
         }
     },
     then(it) {
-        it.home.url == "/qapps/Household/HomeTest?householdPartyId=" + id("JONES") + "&workEffortId=" + id("CHORE")
+        it.home.url == "/qapps/HomeCommons/Tasks/TaskDetail?householdPartyId=" + id("JONES") + "&workEffortId=" + id("CHORE")
         it.business.url == "/qapps/Commons/Tasks/TaskDetail?workEffortId=" + id("JOB")
         it.across.length == 0
         it.carol.url == "/qapps/Household/People/MemberDetail?householdPartyId=" + id("JONES") + "&householdMemberId=" + memberId("CAROL", "JONES")
@@ -136,8 +136,8 @@ feature("a stored link opens a household's record in HOME and a business's in BO
         }
     },
     then(it) {
-        it.elder == "302 /qapps/Household/HomeTest?householdPartyId=" + id("ELDER") + "&workEffortId=" + id("VISIT")
-        it.fromBoss == "302 /qapps/Household/HomeTest?householdPartyId=" + id("JONES") + "&workEffortId=" + id("CHORE")
+        it.elder == "302 /qapps/HomeCommons/Tasks/TaskDetail?householdPartyId=" + id("ELDER") + "&workEffortId=" + id("VISIT")
+        it.fromBoss == "302 /qapps/HomeCommons/Tasks/TaskDetail?householdPartyId=" + id("JONES") + "&workEffortId=" + id("CHORE")
         it.business == "302 /qapps/Commons/Tasks/TaskDetail?workEffortId=" + id("JOB")
         it.member == "302 /qapps/Household/People/MemberDetail?householdPartyId=" + id("JONES") + "&householdMemberId=" + memberId("BOB", "JONES")
     }

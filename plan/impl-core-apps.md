@@ -75,7 +75,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| P19 | Tasks, Notes, Contacts | |
+| P19 | The first half of Commons (`screen/HomeCommons.xml`, over BOSS's screens and services): Tasks (`HomeCommons/Tasks.xml`; `HouseholdTasks.js` `choices`), Notes with a copy for the household (`NoteSharing.js`), the household's pages (Mantle's `party/HouseholdPages.js`) and Contacts (`party/HouseholdContacts.js`), with the links of Today, notices and quick create to them | done |
 | P20 | Calendar, Files, Shares, Commons settings | |
 | P21 | HC-APPROOT; HC-GUARDED, the rest, with its switches on MemberDetail | |
 | P22 | The Comms app | |
@@ -266,7 +266,7 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   its own (P15).
 - Files keep the choice of storage under More options, as the design says; mirrors have no place there, since only who runs the server's git may add one (P15).
 - The kinds of a contact's roles, the employee's card, the tabs Requests and Consent, Find duplicates and the contacts of Commons' vaults are left out. The last was the
-  open line of P14 for P19 (P15).
+  open line of P14 for P19 (P15). Relationships are shown, as far as they say who somebody is to somebody else (P19).
 - In Comms also what BOSS puts beside a message (Create a case, Report a problem), public rooms, and the reply for people inside the organization (P15).
 - In Mail a request made from a message, BOSS's mailboxes, a mail account of several people and the choice to put mail on the records of customers and suppliers, as each has
   their own accounts (design §7). An account that is shared already still shows it, so that its people can be seen and taken off (P15).
@@ -336,6 +336,20 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - The avatar address is `/apps/userPhoto`, of the framework's apps root and added by BOSS, and one rule says whose photo is shown to whom (`Photos.js`). The old address under Commons is gone (P18). A
   client of a project is shown their own alone, and who left their household is no more shown to the business than before (P18, its review).
 - A topic is listed and set in the suite whose app registers it; one that both suites have in the page's own. The topics of messages come with HOME's Comms (P18).
+- A shared contact is a party that the household owns, in its book. "Also for the household" on a new one makes one, in both books; one that is there is shared by a copy, as its owner's notes and
+  relationships would go with it otherwise. The list marks who sees each (P19).
+- What a contact is to who asks, and who may change it, is one file for BOSS's services, Mantle's and the merge (`HouseholdContacts.js`). `CONTACT_ADMIN` counts for nothing in a household's request (P19).
+- A relationship at home is Contact, Friend, Spouse or Child, between two whom the person finds there. The membership of the household is a row of the same entity and is not one of them, nor is an employment (P19).
+- Which pages a request of a household knows is said where the framework decides who reads a page, by service ECAs, and not in each service of Knowledge: the household's space and the person's notes. The pages
+  of a chat room keep the room's rule. Spaces, reviews, publishing and limits by page are refused, and the lists of spaces and reviews are empty (P19).
+- A note is shared by a copy among the household's pages, and stays its writer's. BOSS moves it to a space, which would take a child's note from them (P19).
+- Nobody of the household changes another's contact page there: each shares what they like under About you. The name of a person without an account is changed under Household, by who may add one of their kind (P19).
+- Requests, consent, duplicates and time of BOSS are refused by their services in a household's request, beside being hidden (P19).
+- Whiteboards are left out until HOME's Comms has their editor (P19; P22).
+- An app of households is asked who is told of a change by its row of `RecordLinkScreen` with `forHouseholds`, about a household's records alone. With the plain row HOME would have been a reader of a
+  business's tasks (P19).
+- Tasks has a root of HOME's own (`HomeCommons/Tasks.xml`), for the title of a task's page; the list and the page are BOSS's (P19).
+- The app is Commons. "(Home)" is added in the App List alone, and only where a person has BOSS's too (P19).
 
 ## 5. Findings
 
@@ -384,11 +398,11 @@ A fresh review of P3 to P6 found these, all fixed:
 
 The new specs take 5 s of the regression suites, which are within their budgets, so no budget was raised.
 
-Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19); an event with no organization
+Open after stage 1, each for the phase named: direct `PROJECT_CLIENT` checks in the Projects services (P19, done); an event with no organization
 in a household's calendar is still on a business's Today for who is on it (P17, done);
 the pickers that list user groups offer a household's group to an administrator (P20); services that read projects past the filters
-when `allProjects` is true (P19, before HOME stores projects); a relationship from a household or between its people is held only by
-where it leads (before family relations are stored); a guest does not read the comments of a task they are on (P19).
+when `allProjects` is true (open: Projects, before HOME stores projects; in a household's request it is never true); a relationship from a household or between its people is held only by
+where it leads (P19, done); a guest does not read the comments of a task they are on (P19, done).
 
 P7 found these:
 
@@ -583,14 +597,14 @@ A review of P12 found these, all fixed:
 HOME's server budget went from 5 to 7 s for `HouseholdApp.spec.js` (1.8 s; all of HOME's specs took 5.3 to 6.1 s).
 
 `ChildAccountWalk` has what slice 2 can carry: adding, joining by the link, the password forgotten and set again with a code, and who helped. The last is
-read on a page of the tests until HOME has one for notices (P18). To add: the organizer cannot open the child's note (P19), location (P20 and Maps) and
+read on a page of the tests until HOME has one for notices (P18). To add: the organizer cannot open the child's note (its page is there since P19, and `HomeCommons.spec.js` checks it), location (P20 and Maps) and
 room (P22).
 
 Open after P12:
 
 - P18: a guest leaving by themself from a page of their own, as the Household app is off for guests; the page of notices, which the three topics are read on; a photo of a person;
   one's own name, birthday, and the contact email and phone that others may be let see, which no page of HOME takes yet (an invitation gives the address to the account alone).
-- P19: the tasks under Needs someone open the task, and are given on there; the name of a person without an account is changed on their page.
+- P19: the tasks under Needs someone open the task, and are given on there; the name of a person without an account is changed on their page. Done.
 - P20: a copy of shared files in the household's drive for who leaves, by the hook in `Apps.js`.
 - P21: the switches of a guarded account on MemberDetail.
 - Slice 7: SharedOutside, and what a guest reaches on MemberDetail. Slice 10: Child Assist. After stage 6: the export, and closing a household, also one
@@ -625,7 +639,7 @@ Open after P13:
 
 - P18: the `shell-suite` on Today's root (tray, quick create, mail, calls, the counts service), and with it the avatar address, which is of the page and not of the suite.
   From then on BOSS neither lists nor sets up HOME's topics for a person of both, so HOME's page of notices comes with their settings (in app, email, digest) in the same phase.
-- P19: the header still says "Commons (Home)" as the app's title where BOSS's Commons is not listed; only the App List drops the suffix.
+- P19: the header still says "Commons (Home)" as the app's title where BOSS's Commons is not listed; only the App List drops the suffix. Done.
 - P21: HOME's Comms root for the desktop and mobile shell, which is of the suite of its Comms app. It takes the place of `test/screen/HomeCommsTest.xml`.
 - Not in a phase yet: a screen in a window of its own (a float of kind `screen`) opened in one suite asks as the page under it, so after going to the
   other suite its lists are of that one. Whom it may reach still follows the services' own checks.
@@ -658,7 +672,7 @@ Open after P14:
   (`WorkItemChanged`, reminders, mentions, the account's own) still lead to BOSS's pages by `NotificationTopicLink`, so HOME's rows for them come with its page of
   notices.
 - P19: `VaultContacts.qvue` under Contacts names Commons' Vault, which HOME has not: hide it there, or give the vault a page (slice 9). The tabs Requests and Consent of
-  a contact, and the project of a task's path, are BOSS's: HC-MOUNT hides them (P15). The titles in Tasks' own list are links by the row of its page.
+  a contact, and the project of a task's path, are BOSS's: HC-MOUNT hides them (P15). The titles in Tasks' own list are links by the row of its page. Done.
 - P20: a file of a household's drive has no link until HOME has Files, as its row says.
 - P22: the texts of the Comms settings card say Commons Preferences. A chat's own notices (`ChatServices`, `ChatInvites.js`) have one link, by the page the message was
   written on or `comms@app-root`: give them HOME's Chat as a second.
@@ -707,8 +721,8 @@ Open after P15. Hiding is no refusal: each line that names a service is one that
 - P19: `find#ContactRows` and `get#ContactRecord` still give the parties with a role (scope `directory` and `all`) that the page's row filters let through, and the scope `all`
   shows them; `search#Assignees` finds whoever `PartyReach.js` lets the person reach, by accounts, and so nobody of the household who has none. `convert#TaskToRequest`, `clockIn#Task` and the
   transitions of a contact's consent answer for a task or contact the person may see. Contacts brings the pages Duplicates, Compare and Import with it, and Tasks a task's page: mount the
-  screens one by one, or refuse there. `WorkItemContexts.js` needs a row for `HomeCommons`.
-- P19, P20: `publish#Version` and the request for a page's review answer who may change the page. The pages Review and Spaces are beneath Knowledge by address.
+  screens one by one, or refuse there. `WorkItemContexts.js` needs a row for `HomeCommons`. Done.
+- P19, P20: `publish#Version` and the request for a page's review answer who may change the page. The pages Review and Spaces are beneath Knowledge by address. Done in P19: refused, and those pages are empty.
 - P20: `get#FilesData`, `get#UserDrives` and the pages of a drive give the drive Records; `create#SharedDrive` makes a drive with git (`gitDb`, `gitLocal`) for anybody, by design, and a mirror only
   for `GIT_REPOSITORY_ADMIN`. `get#CalendarSetup` lists the bookable rooms its row filters let through, `book#EventResource` and Find a time take one, and Calendar/Schedules is a page by address.
   ContactBooks still offers a share with "a user group", which a household has no use for.
@@ -742,8 +756,8 @@ their openers in HOME too. `HomeMounts.spec.js` takes 0.1 s more, within HOME's 
 Open after the merge:
 
 - P19: HOME's root of Commons needs the subscreen PageImport and its own `file-opener` for Make a page and Import contacts; without them Notes has no New note from a file. The text "My notes (you and
-  administrators only)" is BOSS's.
-- P19, P20: `import#WikiPage` takes any space the person may add pages to, a business's too, as `create#Page` does.
+  administrators only)" is BOSS's. Done.
+- P19, P20: `import#WikiPage` takes any space the person may add pages to, a business's too, as `create#Page` does. Done in P19: a request of a household knows its space and the person's notes alone.
 - P20: HOME's root needs FilesTui beside Files, and its own openers for Add to a calendar and, if HOME wants it, Open in CalcGrid. That one also needs the subscreen CalcGrid, `reportPolicy` set in the
   root's `always-actions` as in BOSS's Commons, and a grant of `CALC_PROFILE_FILES` to HOME's groups, as `BOSS_USERS` alone has it. FilesTui and `preview` show a file of the drive Records by its
   address, to whoever may see its record.
@@ -858,8 +872,8 @@ Open after P16:
   answers `nextWorkEffortId` when the next one stays.
 - P19: `mantle.record.RecordLinkScreen` has no screen of HOME. Until it has, whoever has only HOME is told of a change made on a HOME screen, and of none made by a phone; and
   of the items of a household's project a history or a refusal names none to them. A refusal says the id of a task before its name, which a home does not use. The form of a task offers Private or Household (`ownerPartyId`), and `householdPartyId` of
-  `get#TaskAccess` says which it is. `search#Assignees` offers accounts only.
-- P19: a copy in Commons (`WorkItemCopy.js`) is private to who makes it, unless it stays under a parent of the household's.
+  `get#TaskAccess` says which it is. `search#Assignees` offers accounts only. Done.
+- P19: a copy in Commons (`WorkItemCopy.js`) is private to who makes it, unless it stays under a parent of the household's. Done.
 - Chores and School (their own plans): `undo#TaskStatus` refuses the purposes `WepChore` and `WepLearning` (`OWN_SERVICE` of `WorkUndo.js`), which no data has yet (by a registered group since P17). The app that
   brings one checks that its item is refused there.
 - Projects (its own plan): the items of a household's project go by the rules of projects, and nothing checks there that who is put on one is of the household.
@@ -939,12 +953,37 @@ the review again as Bob, Carol and Sam, with the way between BOSS and HOME by th
 
 Open after P18:
 
-- P19: Today's tasks, notes and the task of a notice open once their pages are there; until then a title is plain text. The kinds Note and Task link nothing.
+- P19: Today's tasks, notes and the task of a notice open once their pages are there; until then a title is plain text. The kinds Note and Task link nothing. Done.
 - P20: the same for events, contacts and files; a contact for the whole household in quick create.
 - P21, P22: mail, messages and calls in the `shell-suite`, and their topics in the settings; the shell asks for the active calls of everybody, also of who has no app with calls, and is refused each time.
 - Search in HOME: its route names no page, so it is no link until there is one.
 - Not of a phase: who made a sign-in code is shown beside the notice in both suites (F168), which matters to a child without an email address.
 - An app that adds a today-source gives `act#TodayItem` beside it, and says a refusal in words for a home.
+
+### P19
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F195 | Five of Mantle's views of parties, the one of an employee's ways to be reached and the one of a person's tasks lacked the fields that the row filter of relationships reads | Aliases, and a check in `OrganizationRules.spec.js` |
+| F196 | `WorkEffortSnooze` (P18) had no reason beside the rules of organizations, so that check failed | It has one |
+| F197 | The service of a contact's access refused a household's own record, which its settings are on | It is known as the household, by `HOUSEHOLD_SETTINGS_MANAGE` |
+| F198 | The comments beside a task showed its id and a filter for time, and its page was titled Work item | Left out, and Task |
+| F199 | A guest who opened the household's pages by address was offered to create a space | It says whose the pages are |
+| F200 | A member's page of contacts had their membership of the household as a relationship | What people are to each other alone |
+
+`HomeCommons.spec.js` takes 6.4 s, by which HOME's server budget went up. Its checks of pages and contacts were seen to fail with the rules of `HouseholdPages.js` and `HouseholdContacts.js` taken out. Looked at in a
+running server as Bob, Carol, Sam and a guest, at 390 px and wide, and in the terminal as Bob, Sam and the guest. `HomeMounts` and `HomeLinks` have the new links and hidden parts; `HomeToday` needed no change.
+
+Open after P19:
+
+- P20: the calendar and files of Commons, their settings, and with them the links of an event and a file; Calendar takes the place of Tasks as the page that Commons opens on. The tabs Calendar and Files of a contact
+  show the household's and link nothing until then.
+- P22: the editor of whiteboards (`pageBoards` in `MountPolicy.js`), the pages of a room, a note sent in chat, and `HomeOnlyWalk`, which can now go through Tasks, Notes and Contacts. `ChildAccountWalk` gets the child's note with
+  the room.
+- Slice 8: a contact's addresses on HOME's maps. Slice 9: the Vault, and its tab under Contacts, which is hidden until then.
+- Search in HOME, and the palette's sources, find no page or contact of the household yet.
+- More spaces for pages under More options, as the design has them, are in no phase.
+- Projects (its own plan): the services that read projects past the row filters for an administrator with no organization chosen, before a household's projects are stored.
 
 ### T1: what comes after the client telemetry
 

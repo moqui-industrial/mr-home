@@ -19,11 +19,12 @@
             </web-protection>
         </webapp>
     </webapp-list>
-    <!-- HOME's apps. A root is mounted with its first screen: HomeCommons, HomeComms and HomeLab come later -->
+    <!-- HOME's apps. A root is mounted with its first screen: HomeComms and HomeLab come later -->
     <screen-facade>
         <screen location="component://webroot/screen/webroot/apps.xml">
             <subscreens-item name="Today" menu-title="Today" menu-index="11" location="component://mr-home/screen/Today.xml"/>
-            <subscreens-item name="Household" menu-title="Household" menu-index="12" location="component://mr-home/screen/Household.xml"/>
+            <subscreens-item name="HomeCommons" menu-title="Commons" menu-index="12" location="component://mr-home/screen/HomeCommons.xml"/>
+            <subscreens-item name="Household" menu-title="Household" menu-index="13" location="component://mr-home/screen/Household.xml"/>
         </screen>
     </screen-facade>
 </moqui-conf>

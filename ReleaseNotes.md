@@ -3,8 +3,8 @@
 ## Release 0.1.0 - Not Yet Released
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
-[MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has two apps,
-Today and Household, and the other apps are designs.
+[MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
+Household and the first half of Commons, and the other apps are designs.
 
 What this release includes:
 
@@ -15,6 +15,9 @@ What this release includes:
   add something that only oneself sees, and Undo for ten seconds; in the tray and the terminal too. Another app adds its items by a today-source.
 - Notices with their settings for HOME's topics, quick create for a task, an event, a note, a contact and a file, and a person's own settings: photo,
   name, birthday, contact address and phone with who sees them, time zone, and the households they are in, which a guest leaves there.
+- Commons, on BOSS's screens with a home's words, in the browser and the terminal: tasks that are private or the household's, with what anyone can do, sub-tasks, comments and Undo, given to
+  anybody of the household, with an account or without; one's own notes, which nobody else opens, a child's included, and a copy of one for the household; the household's pages, from files too; and contacts:
+  one's own, the household's, and its people with what each shares, with an import.
 - Household: people and what each may use and do, adding a person in steps, invitations, apps by person, the household's
   settings and address, who runs the server, and leaving.
 - Setting up a household, with a drive, a calendar, contacts, a chat room and pages that its people share.

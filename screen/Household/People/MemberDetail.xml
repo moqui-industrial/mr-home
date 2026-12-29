@@ -30,6 +30,12 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <!-- a new kind is a new place: the page goes on with that one -->
+    <transition name="rename" method="post">
+        <service-call name="mantle.party.HouseholdServices.rename#Member" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId,
+                firstName:firstName, lastName:lastName}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Changed</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <transition name="changeKind" method="post">
         <service-call name="mantle.party.HouseholdServices.change#MemberKind" out-map="changed" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId,
                 memberKindEnumId:memberKindEnumId, householdBundleId:householdBundleId}"/>
@@ -136,6 +142,14 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="emailAddress"><conditional-field condition="canMail &amp;&amp; !isChild" title="Email address, for the mail"><text-line size="40" input-type="email"/></conditional-field>
                                     <default-field><ignored/></default-field></field>
                                 <field name="submitButton"><default-field title="Make the link"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <container-dialog id="RenameDialog" button-text="Change their name" icon="sym_o_edit" title="The name of ${person.name}" width="480" condition="person.names">
+                            <form-single name="RenamePerson" transition="rename" map="person.names">
+                                <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
+                                <field name="firstName"><default-field title="First name" required="true"><text-line size="30"/></default-field></field>
+                                <field name="lastName"><default-field title="Last name"><text-line size="30"/></default-field></field>
+                                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
                             </form-single>
                         </container-dialog>
                         <container-dialog id="ChangeKindDialog" button-text="${person.isSelf ? 'Change what you are' : 'Change what they are'}" icon="sym_o_switch_account" title="Change what ${person.name} is" width="560" condition="changeList.length">
