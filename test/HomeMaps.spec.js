@@ -1,7 +1,7 @@
 // Maps in HOME (plan/design-core-apps.md §8, §12.6): HOME's map profile and its item on the App List, the map of a contact's address and of an
 // event under HomeCommons with who may choose the place, the links of a record on a map, the household in a location share, and what of a
 // household the map of a business has. Bob Jones is in both suites and organizes the Jones household, Carol lives there, Sam is a child of it, Gus
-// is a guest, and Lee is of another household.
+// is a guest, Lee is of another household, and Max of none.
 // Run: ./moq test mr-home --spec HomeMaps
 const {id, make, rows, system, organization, person, joins, doing, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
@@ -43,6 +43,17 @@ const run = (name, service, parameters) =>
         0,
         "HomeCommons"
     )
+// a service of the framework's Maps as somebody of no household, on its page
+function inMaps(name, service) {
+    login(id(name), PASSWORD)
+    ec.artifactExecution.push("component://tools/screen/Maps.xml", "AT_XML_SCREEN", "AUTHZA_VIEW", true)
+    try {
+        return ec.service.sync().name(service).call()
+    } finally {
+        ec.artifactExecution.pop()
+        login("john.doe")
+    }
+}
 // what the map dialog reads of a record: {place, may, links}, or the reason there is none
 function seen(name, adapterKey, recordKey) {
     const {config, error} = run(name, "org.moqui.maps.MapServices.get#EffectiveConfig", {
@@ -82,14 +93,14 @@ spec({
         system(() => {
             organization("JONES", true)
             organization("SMITH", true)
-            for (const name of ["BOB", "CAROL", "SAM", "GUS", "LEE"]) person(name, true)
+            for (const name of ["BOB", "CAROL", "SAM", "GUS", "LEE", "MAX"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
             joins("GUS", "JONES", "Guest", "GUEST")
             joins("LEE", "SMITH", "Member", "ORGANIZER")
             for (const userGroupId of ["BOSS_USERS", "MAPS_USERS"]) make("moqui.security.UserGroupMember", {userGroupId, userId: id("BOB"), fromDate: 0})
-            make("moqui.security.UserGroupMember", {userGroupId: "MAPS_USERS", userId: id("CAROL"), fromDate: 0})
+            for (const name of ["CAROL", "MAX"]) make("moqui.security.UserGroupMember", {userGroupId: "MAPS_USERS", userId: id(name), fromDate: 0})
             // the household's dentist, at home and at work
             make("mantle.party.Party", {partyId: id("DENTIST"), partyTypeEnumId: "PtyPerson", ownerPartyId: HOME})
             make("mantle.party.Person", {partyId: id("DENTIST"), firstName: "HMP", lastName: "Dentist"})
@@ -98,7 +109,9 @@ spec({
             // a cabin of the household's, on the map
             make("moqui.basic.GeoPoint", {geoPointId: id("SPOT"), geoPointTypeEnumId: "GPT_RECORD_LOCATION", latitude: 61.5, longitude: 7.5})
             make("mantle.facility.Facility", {facilityId: id("CABIN"), facilityName: "HMP Cabin", facilityTypeEnumId: "FcTpBuilding", ownerPartyId: HOME, geoPointId: id("SPOT")})
-            make("mantle.product.asset.Asset", {assetId: id("BOAT"), assetName: "HMP Boat", ownerPartyId: HOME, geoPointId: id("SPOT"), statusId: "AstAvailable"})
+            // and a shed there, whose place has no owner of its own
+            make("mantle.facility.Facility", {facilityId: id("SHED"), facilityName: "HMP Shed", facilityTypeEnumId: "FcTpBuilding", parentFacilityId: id("CABIN"), geoPointId: id("SPOT")})
+            make("mantle.product.asset.Asset", {assetId: id("BOAT"), assetName: "HMP Boat", ownerPartyId: HOME, facilityId: id("CABIN"), geoPointId: id("SPOT"), statusId: "AstAvailable"})
         })
         const {isComplete, error} = run("BOB", "mantle.party.HouseholdServices.make#SharedThings", {organizationPartyId: HOME})
         if (!isComplete) throw new Error(error || "The household's things were not made")
@@ -108,7 +121,14 @@ spec({
         const day = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
         const made = page("BOB", "QuickCreate/createEvent", {title: "HMP Party", startDate: day + " 18:00", endDate: day + " 19:00", calendarId: ids.calendar}, "post")
         ids.event = JSON.parse(made).workEffortId
-        system(() => ec.entity.makeValue(EVENT).setAll({workEffortId: ids.event, location: "4 Garden Lane"}).update())
+        system(() => {
+            ec.entity.makeValue(EVENT).setAll({workEffortId: ids.event, location: "4 Garden Lane"}).update()
+            // an event of Bob's own that Carol is asked to
+            const workEffortId = id("PICNIC")
+            make(EVENT, {workEffortId, workEffortTypeEnumId: "WetEvent", workEffortName: "HMP Picnic", statusId: "WeApproved", ownerPartyId: id("BOB"),
+                estimatedStartDate: new Date(Date.now() + 86400000), estimatedCompletionDate: new Date(Date.now() + 90000000), location: "4 Garden Lane"})
+            make(EVENT + "Party", {workEffortId, partyId: id("CAROL"), roleTypeId: "Attendee", fromDate: 0})
+        })
     }
 })
 
@@ -179,9 +199,12 @@ feature("an event is on the map where its location says, for who sees it, and it
         const kept = links()
         system(() => ec.entity.makeValue(EVENT).setAll({...key, location: "The beach"}).update())
         const moved = seen("SAM", "event", key)
-        return {before, chosen, again, kept, moved}
+        const picnic = ["BOB", "CAROL"].map(name => seen(name, "event", {workEffortId: id("PICNIC")}))
+        return {before, chosen, again, kept, moved, picnic}
     },
-    then({before, chosen, again, kept, moved}) {
+    then({before, chosen, again, kept, moved, picnic}) {
+        // Carol sees the event that she is asked to, and it is Bob's to change
+        picnic.map(event => event.error || event.may).join() == "true,false"
         ["BOB", "CAROL", "SAM"].map(name => before[name].may).join() == "true,true,false"
         before.LEE.error == "RECORD_UNAVAILABLE"
         chosen == "6 61"
@@ -192,17 +215,27 @@ feature("an event is on the map where its location says, for who sees it, and it
 })
 
 feature("the page of an event offers its map in HOME, and the dialog's way to Maps has the place and not the record", {
-    when: () => ({
-        event: page("CAROL", "Calendar/EventDetail", {workEffortId: ids.event}, null, "qvt"),
-        dialog: page("CAROL", "LocalMap", {adapterKey: "postalAddress", recordKey: JSON.stringify({contactMechId: id("HOUSE")})}, null, "tui")
-    }),
+    when() {
+        // a route of HOME's for the place that the boat is at, which it has none of yet
+        system(() => make("moqui.maps.MapRoute", {mapRouteId: id("ROUTE"), routeKey: "facilityDetail", routeApp: "home", componentName: "mr-home",
+            screenLocation: "component://mr-home/screen/HomeCommons.xml", urlTemplate: "/apps/HomeCommons/Place?id={facilityId}"}))
+        return {
+            event: page("CAROL", "Calendar/EventDetail", {workEffortId: ids.event}, null, "qvt"),
+            dialog: page("CAROL", "LocalMap", {adapterKey: "asset", recordKey: JSON.stringify({assetId: id("BOAT")})}, null, "tui")
+        }
+    },
+    cleanup() {
+        system(() => ec.entity.find("moqui.maps.MapRoute").condition("mapRouteId", id("ROUTE")).disableAuthz().deleteAll())
+    },
     then({event, dialog}) {
         event.includes("/HomeCommons/LocalMap") == true
         event.includes("View map") == true
         const [open] = dialog.match(/[^"]*maps\/Browse[^"]*/) || []
         open.includes("profileId=HOME") == true
-        open.includes("longitude=5") == true
-        open.includes(id("HOUSE")) == false
+        open.includes("longitude=7.5") == true
+        // and its links to the record are HOME's
+        dialog.includes("/apps/HomeCommons/Place?id=" + id("CABIN")) == true
+        open.includes(id("BOAT")) == false
     }
 })
 
@@ -253,16 +286,33 @@ feature("a saved view that somebody of a household shares is there for its peopl
                 .join()
         for (const name of ["CAROL", "LEE"])
             run(name, VIEWS + "store#SavedView", {description: "HMP " + name, isShared: "Y", view: {center: [5, 60], zoom: 9}})
+        // as many as a list has of others' at work, whose names come first
+        const others = Array.from({length: 200}, (_, at) => id("V" + at))
+        system(() => {
+            for (const mapSavedViewId of others)
+                make("moqui.maps.MapSavedView", {mapSavedViewId, ownerUserId: ec.user.userId, description: "A view", isShared: "Y", viewJson: "{}"})
+        })
         login("john.doe")
         const {savedViewList} = ec.service.sync().name(VIEWS + "find#SavedViews").call()
+        const offers = ({profileOptions}) => Array.from(profileOptions, option => option.profileId).includes("HOME")
+        const profiles = [
+            inMaps("MAX", VIEWS + "get#Preferences"),
+            run("CAROL", VIEWS + "get#Preferences", {})
+        ].map(offers)
         return {
+            profiles,
             bob: listed("BOB"),
             carol: listed("CAROL"),
             lee: listed("LEE"),
             john: Array.from(savedViewList, view => view.description).filter(text => text.startsWith("HMP")).length
         }
     },
-    then({bob, carol, lee, john}) {
+    cleanup() {
+        system(() => ec.entity.find("moqui.maps.MapSavedView").condition("mapSavedViewId", "like", id("V") + "%").disableAuthz().deleteAll())
+    },
+    then({profiles, bob, carol, lee, john}) {
+        // HOME's map profile is a choice of who has a household, and Max has none
+        profiles == [false, true]
         bob == "HMP CAROL"
         carol == "HMP CAROL"
         lee == "HMP LEE"

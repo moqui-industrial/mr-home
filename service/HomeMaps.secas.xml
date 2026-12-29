@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's map profile (data/HomeSetupData07MapProfile.xml) is offered among a person's map preferences to who is in a household, and to who
+    has chosen it. Maps is under no root of HOME, so it is the person that is asked and not the request. -->
+<secas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-eca.xsd">
+    <seca id="HomeMapProfileOffered" service="org.moqui.maps.MapServices.get#Preferences" when="post-service">
+        <condition><expression>results.preferences?.profileId !== 'HOME'</expression></condition>
+        <actions><script><![CDATA[
+            const {membershipsOf} = ec.resource.script('component://mr-mantle/service/mantle/party/Households.js')
+            if (!membershipsOf(ec.user.userAccount?.partyId).length)
+                results.profileOptions = Array.from(results.profileOptions || []).filter((profile) => profile.profileId !== 'HOME')
+        ]]></script></actions>
+    </seca>
+</secas>
