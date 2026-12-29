@@ -1,6 +1,6 @@
 # IronStone HOME — Media implementation
 
-December 29, 2026 — batches A and B (MP1 to MP6, MP10, MP11) are built and reviewed, with their focused specs. Nothing of Media has been in a full
+December 29, 2026 — batches A to C (MP1 to MP7, MP10 to MP12, MP20) are built and reviewed, with their focused specs. Nothing of Media has been in a full
 run, and there is no screen of it yet.
 
 How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
@@ -56,7 +56,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP4 | `HM-SOURCE`: the helper reads its source in windows of 1 MiB (protocol 3, `crates/moqui-host/src/media/window.rs`); the tags of an audio stream too | done |
 | MP5 | `HM-CATALOG`: `mantle.media` (`MM/entity/media`), `MediaScope.js`, `MM/data/10-seed/MediaFilters.xml` for both organization sets and an administrator's; `MEDIA_LIBRARY_ADD`, `MEDIA_SOURCE_USE`, `MEDIA_SHARE_OUTSIDE` | done |
 | MP6 | `HM-ACCESS` and `HM-DRIVE-ACCESS`: the rule once in `MediaAccess.js`, `MediaAccessServices`, `HouseholdFiles.js` `settleAccess`, `create#LibraryDrive`; `/apps/mediaFile` over `MediaItemServices.open#MediaFile` (`MediaBytes.js`) | done |
-| MP7 | `HM-SCAN`: sources and offers, the scan, moves, grouping, problems, the jobs, the SECAs and the gitECA | |
+| MP7 | `HM-SCAN`: `MediaLibraryServices`, `MediaItemServices`, `MediaWorkServices` and the four jobs (`MM/service/mantle/media`, `MM/data/10-seed/MediaJobs.xml`), `Media.secas.xml`, `Media.gitecas.xml`; how it works is in `MM/docs/Media.md` | done |
 | MP8 | HOME's Media: root, group, bundles, Libraries, AddLibrary, LibraryDetail, Settings; Home Lab's Media storage, and libraries in its Storage. `MediaBackendsWalk`, `MediaScanWalk` | |
 | MP9 | Around Media: a guest invited to an album or a library, what ends with a guest's place, Shared outside, leaving, children's accounts. `MediaPrivateWalk` | |
 
@@ -66,7 +66,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | --- | --- | --- |
 | MP10 | `HM-DERIVED`: `MediaServices.get#DerivedPicture`, `make#DerivedPictures`, `remove#DerivedPictures` (`CORE/service/derived`), setting `media/derived-pictures` | done |
 | MP11 | `HM-UPLOAD`: `org.moqui.resource.UploadServices` ([Uploads](../../../../../docs/data/Uploads.md)), `moqui.uploads` and `m-upload-tracker` (`JS/WebrootUploads.js`), used by BOSS's Files too | done |
-| MP12 | `HM-GRID`: `m-media-grid`, and `m-media-viewer` from Chat's viewer | |
+| MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
 | MP13 | `get#MediaTimeline`, Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 20,000 photos | |
 | MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
 
@@ -84,7 +84,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| MP20 | `HM-EPUB`: the package reader and the cleaner | |
+| MP20 | `HM-EPUB`: `MediaServices.read#BookPackage`, `get#BookMember`, `search#Book` (`CORE/service/book`, [Books](../../../../../docs/interfaces/Books.md)), setting `media/books` | done |
 | MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights | |
 | MP22 | `HM-READER` for PDF | |
 | MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | |
@@ -108,7 +108,7 @@ and its findings are fixed.
 | --- | --- | --- | --- | --- |
 | A | MP1, then MP2 | MP3 | MP4 | reviewed, merged |
 | B | MP5, then MP6 | MP10 | MP11 | reviewed, merged |
-| C | MP7 | MP12 | MP20 | |
+| C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | MP19's stripping of videos and sound, then MP15 | |
 | E | MP13 | MP16 | MP21 | |
 | F | MP14 | MP17 | MP22 | then the first full run |
@@ -153,6 +153,16 @@ The user took the nine recommended answers of the design's open points on Decemb
 - Of the smaller pictures only those of 320 pixels are made ahead, and the larger ones as a photo is first opened (MP10).
 - Lossy WebP (a C library) and the crate `jpeg-encoder` (its license) would save 40 and 20 percent of the pictures' room. Neither is taken unless the user
   decides so (MP10).
+- A scan reads the whole folder before it says which file is which: new content at a known path is a row of its own until the walk ended, so renumbered
+  and swapped files keep their items (batch C's review).
+- Where several known files may be the one that moved, nothing is guessed. The new file waits under Problems (MP7).
+- A photo or video that others are shown by a share or an album, and that is replaced between two scans, is an edit only when the camera's time is the same to the
+  second. Else it waits under Problems, closed to them, until who manages the library says whether it is the same. Music, films and books keep the simple
+  rule, as their tags are edited in place (batch C's review).
+- A folder of a disk that is there and empty has nothing marked missing until who manages the library confirms it. It may be a mount point (MP7).
+- Contributors remove, trash, move and join only what they added (MP7).
+- Chat keeps its own viewer: the shared one would load originals ahead, and in encrypted rooms open files that nobody asked for (MP12).
+- A range of the grid is exactly what the person was shown between its two ends, or nothing (batch C's review).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
 
 ## 5. Findings
@@ -229,6 +239,36 @@ drives. MP13's grid asks again after 503, and `add#CollectionItems` (MP14) asks 
 files over its `max-bytes` (100 MB as shipped), which MP8's pages say.
 
 Open: WebDAV and SFTP with a real client, more than one server, a real phone, Windows.
+
+### Batch C
+
+MP12 and MP20 were reviewed together, and MP7 by itself, twice.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| FM41 | A made-up book could keep a search running past its limit, or make an answer of hundreds of megabytes | One deadline for a whole call, and answers of 2 MB with `after` to go on |
+| FM42 | An old contents list (ncx) lost its links where the new one is in another folder | Each list is read from its own file's folder |
+| FM43 | The message of storage that is away named the place in it, for books and for smaller pictures | Plain words; the log has the detail |
+| FM44 | A range in the grid could take a photo that was not meant, and a selection outlived the list it was made in | Ends are kept by id and groups compared by `version`; another source clears it |
+| FM45 | Moving a photo in deleted the item of one that had just been renamed on disk | Only the copy's own row goes |
+| FM46 | Renumbered or swapped files gave items each other's photos, and so their shares | Decisions |
+| FM47 | A folder connected again by the one above it hid its items from all but managers | Items follow the source of their file, and each scan repairs |
+| FM48 | A film or raw file that came beside a shared photo of its name was opened to the same people | It joins only a photo that came with it, or by its length one that nobody else is shown |
+| FM49 | An ended offer, or a drive that its connector lost, blocked its folder for everybody | Sources that do not count block nothing |
+| FM50 | An audiobook of several files lost its shares when its title was corrected | The old item is kept |
+| FM51 | PostgreSQL without statistics reads the whole table for a list of 500 values, most of a first scan's time | A drive with nothing in the catalog skips those finds. A second large folder on one drive can be slow until the table is analyzed |
+
+Measured on a disk folder of 50,000 small files, release build, before the rule for replaced photos: 20.5 s for the first scan, 2.4 s with nothing changed, 4.9 s with
+2,000 moved. Reading details and drawing pictures comes after that, in the background.
+
+For later phases: users of HOME need a grant of `scan#MediaSource` and `move#MediaItems` for background runs, and uploading a photo that was removed calls
+`restore#MediaItem` (MP8). `get#MediaTimeline` gives a group a `version` that changes with every change of its items or their order, orders a day by
+`takenLocal`, and Problems have one answer for many (`settle#MediaFile` with `mediaFileIdList`) (MP13). EPUB details hook into `READERS.book` of
+`MediaDetails.js`; a cover goes to the picture store by a file of its bytes (MP23). Chapters are ordered by the file's `partNum`, then `startMs` (MP24).
+`probe#Media` answers tag names in camel case, where its document says lower case (MP17).
+
+Open: several servers, a disk really unplugged, moves onto a disk or a git drive, touch on a phone (in mr-moqui's `plans/Testing-Needed.md`), old Illustrator drawings in
+books, sidecar files (attached, not read). `walkChanges` could give the device of each folder, which tells a missing mount from an emptied folder with no question.
 
 ## 6. Later
 

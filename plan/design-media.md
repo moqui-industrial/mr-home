@@ -217,11 +217,15 @@ A scan compares a folder with the catalog. It never changes a file.
 2. **Walk folder by folder.** The names in a folder of the storage are compared with the catalog's of that folder, as
    sets, since a database does not order text as a storage does. `scanCursor` keeps the folder, so a restart goes on from
    there. A page of files is one transaction.
-3. **Sort each path** into unchanged, changed, new or gone.
+   A folder of a disk that is there and empty, while the catalog has files in it, may be a disk that is not connected:
+   its files wait under Problems, and a manager can say "It really is empty".
+3. **Sort each path** into unchanged, changed, new or gone. Changed content is held as a new file until the walk ends.
 4. **Match moves before adding.** New files are held until the walk ends, then matched with files gone from any source
    of the same library: by the storage's own hash, else by `quickTag`. A match moves the `MediaFile` row to the new
    path, and the item, its collections and everyone's place in it stay as they were. Two candidates for one file are not
-   guessed; both go to Problems.
+   guessed; both go to Problems. Changed content that matches nothing is an edit, and the item keeps it. A photo or a
+   video that others see by a share or an album is asked about, unless the camera's time in it is the same: until a
+   manager says that it is the same photo, they do not see it.
 5. **Group the rest into items** (below), and mark what is still gone as Missing with its date.
 6. **Queue the work** on new and changed files: read details, then make pictures. Each file's work is its own
    transaction.
