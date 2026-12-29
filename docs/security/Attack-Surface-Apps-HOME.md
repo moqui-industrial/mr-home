@@ -171,8 +171,14 @@ Its pages are those of the libraries: Home, Libraries with the steps that make o
   `MediaItemServices.open#MediaFile` says at each request, a request for a part too, what is theirs in any household of theirs. What is not there, what is not theirs and what they may not have in that form are all 404. Another revision than
   the file has is 409, and only for who may see it, also when the file was changed in its storage and not yet scanned. `size` (320, 960 or 2048) asks for a smaller picture; one whose turn has not come is 503, to be asked for again. The original of a photo and `download=true` take the right to download; sound, films and books are played or
   read from the original without it, so that right does not keep anybody from the bytes of what they may play.
-- **Where a photo was taken.** Who is not to see it is sent a copy without metadata, and nothing when none can be made. A video, and sound but MP3, has none yet and is refused them as an original.
+- **Where a photo was taken.** Who is not to see it is sent a copy without metadata, and nothing when none can be made. So with a video and a sound: the media helper copies its
+  picture and sound without the rest and reads the copy again ([A copy without metadata](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/Media-Helper.md#a-copy-without-metadata)). Until it is there the answer is 503, and
+  404 with `NO_COPY_WITHOUT_PLACE` where none can be made, only for who may play the file. What is seen and heard, and the file's name, are as they were, and so are the title, artist, album and track of music, which the catalog shows anyway.
+  Of a trimmed film the copy keeps the picture from the last whole one before the start on, often up to 5 seconds or more, and up to 0.1 second of the sound, marked as not shown.
+  Subtitles and other text go to them only in a library of films, music or books; in one of photos or of everything they come from a camera or a drone, and are not sent. **A PDF and an EPUB are sent as they are**: they may name an author, a program and dates, and their pictures may have
+  metadata of their own, a place too, so who does not share places does not put a PDF of their own photos in a library.
   The place itself is a record of its own (`MediaItemPlace`), which no find of a user has and `MediaItemServices.get#MediaPlaces` answers to who may see it.
+- **The revision in the address**, and the `ETag`, of a file on a disk are an HMAC of its size and the time it was changed by a key of the server, not these.
 - **What stays in a browser.** An answer is kept by the browser it went to for up to `resource-facade@pinned-max-age`, also when the share ended meanwhile; the next request to the server is refused.
 - **The same file in Files, WebDAV and SFTP.** These send the original, so a share opens a file at its path there only when it gives the download and the place. It gives sight of that file and its versions, and nothing of its folder,
   the drive or a clone. A drive made for a household's library has no owner and no members, so no list of drives has it.
