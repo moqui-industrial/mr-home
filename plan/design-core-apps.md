@@ -1043,29 +1043,35 @@ the framework guide says how each part works.
 
 ### 8.2 LocalMap under HOME's roots
 
-`mr-home/screen/Shared/LocalMap.xml` (proposed) wraps the framework's dialog by the
+`mr-home/screen/Shared/LocalMap.xml` wraps the framework's dialog by the
 [thin-wrapper rule](../../../../../docs/tools/Maps.md#under-an-apps-route), taking in `getConfig` and `storeLocation`.
 
 **Context passed:**
 
 | Parameter | Value |
 | --- | --- |
-| `profileId` | `HOME` |
+| `profileId` | `HOME`: no basemap of its own, so it is drawn over the server's default profile |
 | `routeApp` | `home`, so only HOME's `moqui.maps.MapRoute` rows and those of no app give links |
 | `routeLinks` | true: unlike BOSS, HOME uses the framework's own list of links |
-| `adapterKey`, `recordKey`, `addressPurpose` | The host's record: `postalAddress`, `party`, `facility` or `asset` |
+| `passRecord` | false: Open in Maps carries the place and not the record, as Browse is under no root of HOME (§8.3) |
+| `adapterKey`, `recordKey`, `addressPurpose` | The host's record: `postalAddress`, `party`, `event`, `facility` or `asset` |
 | `householdPartyId` | The household in use, carried as on every page (§3.4) |
 
 - **View map** shows beside: an address in Contacts, the household's address, an event's address, a place, belonging or
   vehicle in Home & Auto, a project's address and a photo in Media. Never beside a transaction.
 - **Choose location** needs `PARTY_LOCATION_EDIT`, `FACILITY_EDIT` or `MAINTENANCE_RESOURCE_EDIT` for this household;
   the adapter checks again when saving.
-- HOME's `MapRoute` rows: `partyDetail` to the contact, `facilityDetail` and `assetDetail` to Home & Auto, `eventDetail`
-  to the event, and the keys Media names. No row, no link.
+- HOME's `MapRoute` rows (`data/HomeSetupData07MapRoutes.xml`): `partyDetail` to the contact, `facilityDetail` and `assetDetail` to
+  Home & Auto (with their pages), `eventDetail` to the event, and the keys Media names. No row, no link. An adapter's link has no
+  household, so a row opens the record by itself, which enters its household (`Today/openRecord`).
+- **An event's place** is the text of its location. Mantle's adapter `event` reads it for who sees the event, and a point is chosen by who may
+  change the event and has `PARTY_LOCATION_EDIT`; another text has no point until one is chosen again. BOSS's event page offers no map.
+- **A contact of the household** has on the map the addresses that their page shows.
 
 ### 8.3 Browse in the launcher
 
-The launcher entry opens `/qapps/maps/Browse?profileId=HOME`. HOME adds its people to the framework's `MAPS_USERS`, one
+The launcher entry opens `/qapps/maps/Browse?profileId=HOME`, among HOME's apps. Who has a business's apps too has the plain entry beside
+it (`screen/Shared/Launcher.js`); the drawer lists the framework's. HOME adds its people to the framework's `MAPS_USERS`, one
 of the groups in HOME's fixed list (§3.5). It never grants the Maps app to a group of its own: the framework denies
 `MAPS_ADMIN` to `MAPS_USERS`, and a grant of the app's root to another group would be inheritable, which the framework's
 own checks then have to catch.
@@ -1073,6 +1079,8 @@ own checks then have to catch.
 - **Browse is not under a HOME root**, so no household is entered for it. HOME's layer services (`homePlaces`,
   `homeBelongings`, `homePhotos`) take the households of which the viewer is a member or child from `HouseholdMember`,
   never one where they are a guest, and enter each for its rows.
+- **A saved view that somebody shares** goes to every Maps user in the framework; one of a person in a household goes to who lives with
+  them or works where they do.
   Mantle's own layers `MANTLE_FACILITIES` and `MANTLE_ASSETS` stay out of the `HOME` profile and, on a server with both
   suites, out of the installation's default profile.
 - **A household collection** is a places file or an overlay in the household drive, or shared in Files. There is no
@@ -1080,7 +1088,7 @@ own checks then have to catch.
 - **Postal areas:** an address without a point shows its postal area, labeled approximate, and is never saved as the
   exact place.
 - **A child** uses the same map, with their own places private. HOME turns on no outside address search for anyone. The
-  operator can, and then it is on for every Maps user. HC-GEOCODER gives it a permission of its own; the server's own
+  operator can, and then it is there for who has `MAPS_OUTSIDE_SEARCH` (HC-GEOCODER), which HOME gives nobody; the server's own
   address index, which sends nothing outside, stays for everyone.
 - **What nobody gets:** a household map of where people are, a history of a person, a child's searches or last view. The
   live layer shows only what someone shared with the viewer.
@@ -1375,7 +1383,8 @@ that does not exist.
 
 A location share with the household uses the audience group. The framework keeps a snapshot of a group's members, so
 someone who joins later reads nothing until the owner adds the group again. HOME keeps that behavior and does not hide
-it: the share says "4 people, as of Tuesday". An invite-only room, which grows with its members, is not used for this,
+it: the share says "4 people, as of Tuesday" to its owner, and has the household's name (the framework's `find#ShareGroups`, which Mantle
+answers for a household). The groups that open an app are not offered, as they have the people of every household. An invite-only room, which grows with its members, is not used for this,
 so that an organizer who adds a person never adds a reader of anyone's location.
 
 ## 13. Children, privacy and access
@@ -1524,7 +1533,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-OFFLINE | Today's last answer kept on a device | store of the clients | framework (moqui-client) | Today, `next` | `get#TodayView`'s answer kept with its time, read only, as the chat and mail answers are; uses the kept answers of `HK-APPOFFLINE`; an act waits in the outbox only if its owner's service takes a client reference |
 | HC-LAB | A small service status that any member may read | service | framework | Home Lab | A closed list of services; state and time only (§10.3) |
 | HC-MAPS | Household addresses, routes and layers | service rule, seed data | Mantle, HOME | Maps | The adapter takes `HOUSEHOLD_SETTINGS_MANAGE` for a household's own address; `MapRoute` rows; HOME's profile |
-| HC-GEOCODER | Outside address search apart from the rest of Maps | permission | framework | Maps | `MAPS_OUTSIDE_SEARCH`, asked where an outside provider is chosen; an artifact split has no effect below an inherited grant |
+| HC-GEOCODER | Outside address search apart from the rest of Maps | permission | framework | Maps | `MAPS_OUTSIDE_SEARCH`, asked where an outside provider is chosen; an artifact split has no effect below an inherited grant. Granted to `ADMIN` and `BOSS_USERS`, not to `MAPS_USERS` |
 | HC-ADMINVIEW | Household rows out of a business administrator's view of every organization | filters, service rule | Mantle; bindings in mr-marble and mr-three | every HOME app | §3.8. Rows of `MANTLE_PRIVATE_CONTACT`, and the same condition for services where `ids` is null. Before the first household record of each kind is stored; a spec names each kind |
 | HC-ASSIST | The Child Assist policy and its enforcement | entity, run rules, safety check | framework; choices in HOME | Child Assist, `later` | §11.3 |
 

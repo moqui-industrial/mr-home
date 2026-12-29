@@ -96,6 +96,14 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
   WebDAV: it is of no household.
 
+**Maps.** The dialog `HomeCommons/LocalMap` calls Mantle's adapters as the signed-in person, in the household in use. A contact's address is
+read by who its page shows it to and the event's place by who sees the event; a place is chosen by who has `PARTY_LOCATION_EDIT` there (an
+organizer and a member) and, for an event, may change it. The framework's Maps (`MAPS_USERS`) is under no root of HOME, so it is in no household:
+the dialog passes it the place and not the record, the layers of a business have nothing of a household, for an administrator either, and a
+saved view that somebody of a household shares is listed for who lives with them or works where they do. A location is shared with the
+household's own group, and with none that opens an app, as those have the people of every household. Nobody in a household has
+`MAPS_OUTSIDE_SEARCH` by it, so what they search for is sent to no service outside.
+
 ## An invitation
 
 `/h/<token>` (`screen/JoinHousehold.xml`, mr-mantle's `party/HouseholdInvitations.js`) is the page of an invitation to a household. Its
