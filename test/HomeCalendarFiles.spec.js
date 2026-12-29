@@ -204,6 +204,101 @@ feature(
 )
 
 feature(
+    "an import and a copy of an event stay out of the calendars of work, and a copy in the household's calendar is on nobody more",
+    {
+        when() {
+            const event = (service, parameters, name) => atWork("BOB", COMMONS + service, parameters)[name]
+            const meeting = event(
+                "CalendarServices.create#QuickEvent",
+                {workEffortName: "HCF Audit", calendarId: id("TEAM"), start: day + " 14:00", end: day + " 15:00"},
+                "workEffortId"
+            )
+            const copyOf = workEffortId => {
+                const {newWorkEffortId, error} = run("BOB", COMMONS + "EventServices.duplicate#Event", {workEffortId})
+                const calendars = rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId: newWorkEffortId || "_NA_"})
+                const people = rows("mantle.work.effort.WorkEffortParty", {workEffortId: newWorkEffortId || "_NA_"})
+                const found = [error, sorted(calendars, "calendarId"), sorted(people, "partyId")]
+                if (newWorkEffortId)
+                    posted("BOB", "Calendar/EventDetail/cancelEvent", {workEffortId: newWorkEffortId, scope: "all"})
+                return found
+            }
+            const lines = [
+                "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+                "PRODID:-//HCF//EN",
+                "BEGIN:VEVENT",
+                "UID:hcf-import",
+                "SUMMARY:HCF Import"
+            ]
+            const at = day.replaceAll("-", "")
+            const file = [...lines, `DTSTART:${at}T100000Z`, `DTEND:${at}T110000Z`, "END:VEVENT", "END:VCALENDAR", ""].join(
+                "\r\n"
+            )
+            const imported = calendarId =>
+                posted("BOB", "Settings/Calendars/importIcs", {calendarId, calendarFile: uploadedFile("hcf.ics", file)})
+            return {
+                copies: [meeting, ids.dinner].map(copyOf),
+                imports: [id("TEAM"), ids.own].map(imported),
+                found: rows("mantle.work.effort.WorkEffort", {workEffortName: "HCF Import"})
+                    .flatMap(({workEffortId}) => rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId}))
+                    .map(row => row.calendarId),
+                own: ids.own
+            }
+        },
+        then({copies, imports, found, own}) {
+            copies[0] == [undefined, own, id("BOB")]
+            copies[1] == [undefined, profile().calendarId, ""]
+            imports[0].includes("Choose a calendar of yours or of the household") == true
+            imports[1] == ""
+            found == [own]
+        },
+        cleanup() {
+            system(() => {
+            for (const workEffortName of ["HCF Import", "HCF Audit"])
+                for (const {workEffortId} of rows("mantle.work.effort.WorkEffort", {workEffortName}))
+                    call("update#mantle.work.effort.WorkEffort", {workEffortId, statusId: "WeCancelled"})
+            })
+        }
+    }
+)
+
+feature("a picture on the household's event opens from the event, for who has no drive of records", {
+    when() {
+        const record = {recordEntityName: "mantle.work.effort.WorkEffort", recordId: ids.dinner}
+        const asked = {recordEntity: record.recordEntityName, recordId: ids.dinner}
+        // one pixel
+        const pixel =
+            "\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\x0dIDATx\xdacd\xf8\xcfP\x0f\x00\x03\x86\x01\x80Z4}k\x00\x00\x00\x00IEND\xaeB`\x82"
+        const sent = posted("BOB", "RecordFiles/upload", {
+            ...asked,
+            contentFile: uploadedFile("hcf-table.png", pixel, "image/png", true)
+        })
+        return {
+            sent,
+            seen: ["BOB", "CAROL"].map(name => {
+                const {fileList, recordsDriveId, filesUrl, extraList} = json(name, "RecordFiles/filesData", asked)
+                const [file] = fileList
+                const opened = page(name, "RecordFiles/download", {...asked, contentKey: file.contentKey, inline: "true"})
+                return [
+                    file.fileName,
+                    file.isImage,
+                    file.drivePath,
+                    filesUrl,
+                    extraList.length,
+                    !!recordsDriveId,
+                    opened.length > 0 && !opened.startsWith("error")
+                ]
+            })
+        }
+    },
+    then({sent, seen}) {
+        sent.includes("Added hcf-table.png to Event HCF Dinner") == true
+        // no path of the drive of records, by which the panel would ask for its versions
+        seen == [1, 2].map(() => ["hcf-table.png", true, null, null, 0, true, true])
+    }
+})
+
+feature(
     "the meetings of BOSS's Comms, and the next events beside them, leave out what is in a household's calendar, for who is on it too",
     {
         when() {
@@ -341,6 +436,115 @@ feature("the files of a home are one's own, the household's and what somebody th
     }
 })
 
+feature("the user groups that Accounting offers an administrator of every organization are no household's", {
+    when() {
+        const Accounting = () => ec.resource.script("component://mr-boss/service/ironstone/accounting/Accounting.js")
+        const found = term =>
+            system(() => Array.from(Accounting().execute("choices", {choice: "groups", organizationPartyId: id("WORKS"), term}).options, row => row.value))
+        const {description} = rows("moqui.security.UserGroup", {userGroupId: profile().audienceUserGroupId})[0]
+        return {theirs: found(description).join(), others: found("ADMIN").includes("ADMIN")}
+    },
+    then({theirs, others}) {
+        theirs == ""
+        others == true
+    }
+})
+
+feature(
+    "who may edit a folder that somebody there shared puts a file of it in the trash, and the link of the share opens in their household",
+    {
+        when() {
+            const file = "HCF Trip/list.txt"
+            posted("CAROL", "Files/newFolder", {driveId: ids.carol, path: "", name: "HCF Trip"})
+            for (const name of ["list.txt", "route.txt"])
+                posted("CAROL", "Files/saveText", {driveId: ids.carol, path: "HCF Trip", name, text: "Tent"})
+            posted("CAROL", "Files/share", {
+                driveId: ids.carol,
+                path: "HCF Trip",
+                shareWith: "user:" + id("SAM"),
+                permissionEnumId: "RspEdit"
+            })
+            const trashed = path =>
+                Array.from(
+                    JSON.parse(posted("SAM", "Files/trash", {driveId: ids.carol, pathListJson: JSON.stringify([path])}) || "{}")
+                        .trashList || []
+                )
+            const outcomes = [file, "hcf-map.txt"].map(path =>
+                trashed(path)
+                    .map(row => row.outcome)
+                    .join()
+            )
+            // of two households, and the other one is the one they chose last
+            system(() => {
+                joins("SAM", "SMITH", "Guest", "GUEST")
+                const last = {userId: id("SAM"), preferenceKey: "home.household", preferenceValue: id("SMITH")}
+                call("store#moqui.security.UserPreference", last)
+            })
+            login(id("SAM"), PASSWORD)
+            try {
+                const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml").renderMode("html")
+                const record = {recordEntityName: "moqui.resource.ResourceDrive", id: ids.carol}
+                const opens = path =>
+                    test.render("apps/Today/openRecord", {...record, view: "shared", file: path}, "get").header("Location")
+                return {outcomes, links: ["HCF Trip/route.txt", "hcf-map.txt"].map(opens), carol: ids.carol}
+            } finally {
+                ec.message.clearAll()
+                for (const key of KEYS) ec.user.context.remove(key)
+                login("john.doe")
+            }
+        },
+        then({outcomes, links, carol}) {
+            outcomes == ["trashed", "failed"]
+            links[0] == `/qapps/HomeCommons/Files?householdPartyId=${HOME}&file=HCF%20Trip%2Froute.txt&view=shared&drive=${carol}`
+            links[1] == "/qapps/Today/HouseholdChoice?why=record"
+        }
+    }
+)
+
+feature("a drive of one's own stays when somebody on it leaves, who has it no more, and when one leaves oneself", {
+    when() {
+        posted("CAROL", "Files/Drives/createDrive", {
+            driveName: "HCF Boat",
+            storage: "folder",
+            memberUserIds: [id("BOB"), id("GUS")].join()
+        })
+        const [{driveId}] = rows("moqui.resource.ResourceDrive", {driveName: "HCF Boat"})
+        const names = name => sorted(json(name, "Files/filesData", {}).driveList, "driveName")
+        const has = () => ["CAROL", "BOB"].map(name => names(name).includes("HCF Boat"))
+        const members = () =>
+            rows("moqui.resource.ResourceDriveMember", {driveId})
+                .filter(row => !row.thruDate)
+                .map(row => row.userId)
+                .sort()
+                .join()
+        const [{householdMemberId}] = rows("mantle.party.HouseholdMember", {partyId: id("GUS"), organizationPartyId: HOME})
+        const before = has()
+        const {error} = run("BOB", "mantle.party.HouseholdServices.end#Member", {organizationPartyId: HOME, householdMemberId, endReason: "Moved away"})
+        const after = has()
+        const left = members()
+        // somebody who left and is on it still: their name is there to take off
+        system(() =>
+            make("moqui.resource.ResourceDriveMember", {driveId, userId: id("GUS"), permissionEnumId: "RdpView", fromDate: 0})
+        )
+        const settings = page("CAROL", "Files/DriveSettings", {driveId}, {mode: "html"})
+        const again = has()
+        const removed = run("CAROL", FILES + "remove#DriveMember", {driveId, userId: id("GUS")})
+        return {before, error, after, left, named: settings.includes(id("GUS")), again, removed, members: members(), driveId}
+    },
+    then({before, error, after, left, named, again, removed, members, driveId}) {
+        ids.boat = driveId
+        before == [true, true]
+        !error
+        after == [true, true]
+        left == id("BOB")
+        named == true
+        // the others see it again once they are off it
+        again == [true, false]
+        removed.removedCount == 1
+        members == id("BOB")
+    }
+})
+
 feature("who leaves says which of the files they share with the household stay there as a copy", {
     when() {
         const {driveId, audienceUserGroupId} = profile()
@@ -356,14 +560,36 @@ feature("who leaves says which of the files they share with the household stay t
         share("hcf-soup.txt")
         share("hcf-diary.txt")
         // what she shares with all of the household is not shared with herself
-        const incoming = ["CAROL", "SAM"].map(name => sorted(run(name, FILES + "get#Shares", {}).incomingList, "path"))
+        const incoming = ["CAROL", "SAM"].map(name =>
+            sorted(
+                Array.from(run(name, FILES + "get#Shares", {}).incomingList).filter(row => /^hcf-/.test(row.path)),
+                "path"
+            )
+        )
         const items = Array.from(
             run("CAROL", "ironstone.home.PeopleServices.find#LeavingItems", {householdPartyId: HOME}).itemList || []
         )
         const answers = Object.fromEntries(items.map(row => [row.answerKey, row.title === "hcf-soup.txt" ? "copy" : "none"]))
         const {error} = run("CAROL", "ironstone.home.PeopleServices.leave#Household", {householdPartyId: HOME, answers})
         const names = path => sorted(run("BOB", FILES + "list#Folder", {driveId, path}).fileList, "name")
+        // in HOME with no household her own drive is there, with Bob still on it
+        const boat = doing(
+            "CAROL",
+            () => {
+                Access().enterHousehold(null)
+                return {
+                    level: ec.service
+                        .sync()
+                        .name(FILES + "get#DriveAccess")
+                        .parameters({driveId: ids.boat})
+                        .call().level
+                }
+            },
+            0,
+            "Today"
+        )
         return {
+            boat: Number(boat.level),
             incoming,
             items: sorted(items, "title"),
             error,
@@ -372,7 +598,8 @@ feature("who leaves says which of the files they share with the household stay t
             sam: sorted(run("SAM", FILES + "get#Shares", {}).incomingList, "path")
         }
     },
-    then({incoming, items, error, top, copied, sam}) {
+    then({incoming, items, error, top, copied, sam, boat}) {
+        boat == 3
         incoming == ["", "hcf-diary.txt,hcf-soup.txt"]
         items == "hcf-diary.txt,hcf-soup.txt"
         !error

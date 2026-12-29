@@ -81,12 +81,14 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   `HouseholdContacts.js` `keepsRecords`. `Contacts/contactShare` copies names, birthday and ways to reach a contact of one's own to the household's, and no note written about it. One's own contact is not merged into a shared one.
 - **What a relationship is.** A label that gives nobody anything: Contact, Friend, Spouse or Child, between two that the person sees. A business's request finds none that leads to or from a contact of a household.
 
-- **The calendar.** The calendars that take events are the person's own and the household's; an event is not put in a business's or another household's from there (`CalendarChoices.js`). An event that is not there and one that
+- **The calendar.** The calendars that take events are the person's own and the household's; an event is not put in a business's or another household's from there, by the forms, an import or a copy (`CalendarChoices.js`). An event that is not there and one that
   the person may not see have one answer, without an id. The forms say who sees an event of a calendar before it is saved, and "everyone" is no choice, as it would be everyone on the server. Rooms, equipment and the
   projected calendars of a business are not answered.
-- **Files.** A request knows the household's drive, the person's own files, a shared drive that only people of the household are on, and what they shared with the person. The drive of the records, mirrors, drives
+- **Files.** A request knows the household's drive, the person's own files, a shared drive that only people of the household are on, and what they shared with the person. One's own shared drive stays
+  when somebody on it has left, so that they can be taken off it. The drive of the records, mirrors, drives
   kept in git, a business's and another household's are not there, for an administrator either (mr-mantle's `HouseholdFiles.js`, by which `get#DriveAccess` answers every service of the files). A guest has their own files and what
-  was shared with them. Previews, downloads and uploads name the household of their page. A new drive is a plain folder.
+  was shared with them. Previews, downloads and uploads name the household of their page. A new drive is a plain folder. The files of a
+  household's record are read by the record, a picture and a PDF in the page; their versions, which are read from the drive of the records, are not there.
 - **Sharing.** With somebody of the household or with all of it, and nobody else (`HouseholdShares.js`). The people search of these pages finds the people of the household and its guests, and nobody to a guest.
 - **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). A member has it from the start, and a
   child when an organizer gives it. Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
@@ -140,7 +142,8 @@ drive only of those they choose; when an organizer ends the place, nothing is co
 ## Leaving, and what ends with a place
 
 `end#Member` ends in one transaction the row, the apps and permissions, and the person's part in the household's drive, calendar, contact
-book, room, pages and audience, and what they shared with the household. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
+book, room, pages and audience, what they shared with the household, and what its people shared with them by name: drives, files, calendars and contact
+books, but between two who also work for one business here or are in another household together. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
 an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of these things without a place.
 
 ## The user groups

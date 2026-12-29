@@ -359,6 +359,10 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - A link of a file or calendar asks for `HOUSEHOLD_LINK_SHARE` in the household of the thing, else in the one in use, and for a recent sign-in, as does showing a calendar's address. In a business's request a
   child is held to it too. Of the household's files only who manages the drive gives a link, an organizer (P20).
 - An app's calendars from elsewhere, an employer's or another household's, stay listed and off, as in P17, and take no new event at home. The household's calendar is offered as Household, and in BOSS by the household's name (P20).
+- What the people of a household shared with somebody by name ends as that one leaves, since they could share it because they were there together. It stays between two who also work for one business here or are in
+  another household together, and on a business's drive. What who leaves shared with one person stays, and they can end it in HOME with no household too (P20).
+- The files of a record have no versions at home. To read them would open the drive of the records there, and no home asked for them (P20).
+- "Share my location" on the Maps page goes on to list the household's group: a location is one's own and no business's, and Browse is under no root of HOME (design §8.3, §12.6; P20).
 - Moving an event says who sees it from then on, in the form, before Save. There is no "everyone" at home (P20).
 - Who leaves is asked for each file or drive they shared with the whole household whether a copy stays, and a copy goes to a folder with their name. A copy that fails keeps them in the household. When an organizer
   ends the place nothing is copied, and the organizer is not told that there was something (P20).
@@ -1017,12 +1021,24 @@ Open after P19:
 | # | Finding | Now |
 | --- | --- | --- |
 | F215 | The search of people for sharing and mentions listed every account of the server on HOME's pages | The people of the household in use and its guests; nobody to a guest (`ChatterServices.search#Users`) |
-| F216 | The group of a household was a choice in BOSS's pickers of user groups (sharing a file, a calendar, a contact book, a report, a dashboard), without its name | Offered in that household alone, by the household's name |
+| F216 | The group of a household was a choice in BOSS's pickers of user groups (sharing a file, a calendar, a contact book, a report of Insights or of Marble), without its name | Offered in that household alone, by the household's name. The framework's own pickers: F227 |
 | F217 | The drive of a household, its calendar and its book could be shared with anybody by who manages them | With the household's people alone |
 | F218 | Commons' home page of BOSS and the meetings on Comms' had a household's events for who is on them | Left out by the rule of Today |
 | F219 | The list of drives kept an empty column Storage when the column was hidden: a list made on the server knows the header's `hide` not | The list of drives is made by the page |
 | F220 | On a phone the choice for each item on the Leave page was behind "+1" | Under the item's name |
 | F221 | What a person shared with the whole household was listed as shared with them | Left out of what others shared |
+
+A fresh review found these, all fixed (F215 to F222 were given twice: below, under T3, they are others):
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F223 | A shared drive of one's own was gone from HOME, for its owner too, once somebody on it left the household or the owner did, and who left was on it still | It stays for its owner, unless somebody on it is from the owner's work or from another household of theirs. What was shared with who leaves by name ends with their place |
+| F224 | A file attached to a household's task, event or contact had no picture and no preview, as those are read from the drive of the records | Read by the record, without versions |
+| F225 | Who may edit a folder that somebody shared could not delete in it, and Shares had the id of a drive for its name | Who has something of a drive knows whose it is |
+| F226 | The link of a file out of somebody's own drive did not open for who had last chosen another household than the one they share | It opens in the first household of theirs where they see it |
+| F227 | The dialogs of the framework that share a dashboard, a playlist, an alert or a sheet, those that send one, and Accounting's list for an administrator of every organization offered a household's group | Left out, and refused as one is saved (`ReportHousehold.secas.xml`, `HouseholdShares.js`) |
+| F228 | An import and Duplicate put an event in a calendar of work from HOME, and the copy of an event of the household's was on who copied it | In one's own calendar or the household's, and on nobody more |
+| F229 | The refusals of a household's drive told who has no part in it that it is a household's | The answer for a drive that is not there |
 
 `HomeCalendarFiles.spec.js` takes 3.5 s, by which HOME's server budget went up. Its checks of drives, shares and events were seen to fail with the rules of `FileHousehold.secas.xml` and `eventsHere` taken out. Looked at in a running
 server as Bob, Carol, Sam and a guest, at 390 px and wide, with a picture, an upload and a download in each of two tabs of two households, and in the terminal as Carol, Sam and the guest.
@@ -1031,6 +1047,7 @@ Open after P20:
 
 - P21: the people of `search#Users` are the household's; whom a person may write to or call from HOME comes with the chat targets.
 - P23: Home Lab takes over the page of addresses (`HOME_SYNC` in `HomeSetupData04Routes.xml`), and says who on a phone sees what of work and of home: an app password opens both.
+- Slice 8 (Maps): the household's group is there by the words of every household's group, "People of a household". The share of a location says which household, and as of when (design §12.6).
 - `HK-CALENDAR`, with the first app that has a layer: birthdays and other layers of HOME's calendar.
 - Not of a phase: the index of a copied file is made as who made it. After they left, the first try is refused and logged, and a later run makes it.
 

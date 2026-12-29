@@ -689,6 +689,7 @@ Self, or ended by an organizer with a reason that the person is shown.
 | Membership, apps, capabilities, audience group, wiki rows | End now, dated, never deleted (a row of the space for pages, which has no dates, is deleted) |
 | Root groups | End when no other household of the person has the app on |
 | Things they own and shared with the household | The share ends unless they choose to leave a copy: files go to the household drive, a calendar event stays, a recipe or household page is the household's already |
+| What people of the household shared with them by name | Ends, but between two who also work for one business here or are in another household together. What they shared with one person stays, and is theirs to end |
 | Open tasks and chores of the household | Unassigned, and listed for the organizers as "Needs someone" |
 | Their private records that belong to the household's books or plans (a private account, a private goal) | Each app answers what it has through one hook and what the choices are; Money's file decides for accounts. Leaving waits until each is answered, or an organizer ends the membership with the default each app names. The organizer is not told whether there were any |
 | Their account, private notes, files, mail, chats | Stay theirs. With no household left they keep Today, their settings and an export |
@@ -890,7 +891,8 @@ one type. HC-CONTEXT:
   names in `mantle.record.RecordLinkType`, so each app's file registers one for its own types.
 - A link in a mail, a push or a notice of a household's record stores the record, not a finished URL, and is resolved when opened by `openRecord`
   (`screen/Shared/OpenRecord.xml`; on the Household root until Today has its own; BOSS Commons has the same transition). The
-  household of the record is entered first, so an old message from another household opens rightly. A business's record opens
+  household of the record is entered first, so an old message from another household opens rightly. A record of no household, such as a file shared out of
+  somebody's own drive, opens in the household in use, else in the first of the person's where they see it. A business's record opens
   in BOSS from HOME and a household's in HOME from BOSS, for a person of both. Without a right to it, as for a record that
   is not there, the person reads one line. Which app's link a person gets is by what they may open and never by the suite of
   the sender: a notice has the business's link and HOME's, and each recipient the first they may open.
@@ -936,7 +938,8 @@ one type. HC-CONTEXT:
 
 - **My files** is the person's own drive. **Household files** is one shared drive owned by the first organizer, with the
   audience group as a member that may edit. Its owner can change (`transfer#DriveOwner` exists), so a leaving organizer
-  hands it over. More shared drives are possible; one is enough to start.
+  hands it over. More shared drives are possible; one is enough to start. The drive of one's own stays there when somebody on
+  it leaves the household, for its owner to take them off.
 - Sharing takes a member, the household, or a guest by name. A link needs `HOUSEHOLD_LINK_SHARE` and a recent sign-in, and says "Anyone who
   has this link". Of the household's files an organizer gives one.
 - Who leaves is asked which of the files they share with everyone stay as a copy in the household's drive.
@@ -944,7 +947,8 @@ one type. HC-CONTEXT:
   `later` (H5): BOSS plans an outside editor over WOPI, and none of it is built.
 - `/s/<token>` shows BOSS's `PublicShare` page, which names no product (HC-PAGES keeps it so).
 - **RecordFiles** and **Chatter** are the hidden mounts of every HOME root. The host record's service decides who reads
-  and who adds. In HOME, Chatter has no outside mail from a record, no Internal and External switch, and followers are
+  and who adds. An attached file is read by its record: a picture and a PDF open in the page. It has no versions there, as those are read from the
+  records drive. In HOME, Chatter has no outside mail from a record, no Internal and External switch, and followers are
   household members.
 - **Needs:** HC-CONTEXT, HC-PAGES, HC-MOUNT.
 
