@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
     toHouseholdPartyId, and has another of the person's in householdPartyId where they are in several and chose none. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Set up a household" default-menu-include="false" update-in-place="false">
-    <!-- not updated in place: the invitation links just made are shown once, and asking for the page again loses them -->
+    <!-- not updated in place: the invitation links just made are shown once, so the page is loaded whole after a save -->
     <transition name="getCountryStates" method="get" read-only="true">
         <service-call name="org.moqui.impl.BasicServices.get#GeoRegionsForDropDown" in-map="{geoId:countryGeoId, term:term}"
                 web-send-json-response="resultList"/>
