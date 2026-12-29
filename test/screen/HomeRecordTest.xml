@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- For HomeSuite.spec.js only: a record's screen in HomeCommsTest.xml. -->
+<!-- For HomeSuite.spec.js only: a record's screen in HomeTest.xml. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
     <parameter name="partyId"/>
     <widgets><context record-entity="mantle.party.Party" record-id="${partyId ?? ''}"/></widgets>

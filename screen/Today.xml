@@ -41,9 +41,10 @@ along with this software (see the LICENSE.md file). If not, see
     </subscreens>
 
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
-        <!-- chat, calls and mail come with HOME's Comms: what is not named is no part of the shell -->
+        <!-- chat, calls and mail are HOME's Comms: who has it off gets none of its buttons (docs/ui/Qvt-Client.md of mr-moqui) -->
         <shell-suite tray-today="Today/Panel/Today" tray-notifications="Today/Panel/Notifications" quick-create="Today/QuickCreate"
-                counts-service="ironstone.home.TodayServices.get#ShellCounts"/>
+                tray-chat="HomeComms/Panel/Chat" tray-dialer="HomeComms/Panel/Dialer" mail-screen="HomeComms/Inbox" messages-screen="HomeComms/Chat"
+                calls-screen="HomeComms/Calls" counts-service="ironstone.home.TodayServices.get#ShellCounts"/>
         <quick-create kind="HomeTask" label="Task" icon="sym_o_task_alt" sequence="10"/>
         <quick-create kind="HomeEvent" label="Event" icon="sym_o_event" sequence="20"/>
         <quick-create kind="HomeNote" label="Note" icon="sym_o_sticky_note_2" sequence="30"/>
@@ -67,6 +68,10 @@ along with this software (see the LICENSE.md file). If not, see
         <notification-topic topic="LocationSharedXmpp"/>
         <notification-topic topic="LocationAudienceJoined"/>
         <notification-topic topic="LocationOngoingReminder"/>
+
+        <!-- whom one may find, write to, call and share a place on the map with: said here, as somebody may have HOME's maps and not its Comms -->
+        <chat-target name="home.people" service="ironstone.home.CommsServices.check#Targets"/>
+        <call-target name="home.people" service="ironstone.home.CommsServices.check#Targets"/>
 
         <account-menu-item label="About you" icon="sym_o_person" screen="Today/Settings/You" sequence="5"/>
         <!-- where one goes to another household, which stays the one that opens -->

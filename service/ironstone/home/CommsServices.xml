@@ -12,19 +12,66 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- What HOME's Comms tells the framework's (plan/design-core-apps.md §7). Not remote. -->
+<!-- What HOME tells the framework's Comms (plan/design-core-apps.md §7), the providers of screen/HomeComms.xml and, of whom one may reach, screen/Today.xml;
+    the bodies are Comms.js. Not remote. -->
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
     <service verb="get" noun="RoomSuite" allow-remote="false">
-        <description>The suite a chat room is of (comms@room-suite-service, MoquiConf.xml): home for a household's own room and for the room of a
-            household's record, none for any other. A notice of the room opens in HOME's Comms for who has the business's too.</description>
+        <description>The suite a chat room is of (comms@room-suite-service, MoquiConf.xml): home for a household's own room, for the room of a
+            household's record, and for a private room or a direct message whose members with an account are all people of one household, its guests with
+            them, but not all of one business of this server too; none for any other. A notice of the room opens in HOME's Comms for who has the
+            business's too, and in that household for who is in several.</description>
         <in-parameters><parameter name="chatRoomId" required="true"/></in-parameters>
-        <out-parameters><parameter name="suite"/></out-parameters>
-        <actions><script><![CDATA[
-            const { householdOf } = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
-            const room = ec.entity.find("moqui.chat.ChatRoom").condition({chatRoomId}).selectField("recordEntityName,recordId").useCache(true).disableAuthz().one()
-            const home = room && (householdOf("moqui.chat.ChatRoom", chatRoomId) ||
-                (room.recordEntityName && householdOf(room.recordEntityName, room.recordId)))
-            suite = home ? "home" : null
-        ]]></script></actions>
+        <out-parameters>
+            <parameter name="suite"/>
+            <parameter name="pageParameters" type="Map"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').suiteOfRoom(context))</script></actions>
+    </service>
+    <service verb="check" noun="Targets" allow-remote="false" read-only="true">
+        <description>chat-target and call-target of HOME, for everybody of HOME (Today.xml), whether Comms is on for them or not: of userIdList, whom the person
+            may not find, write to, call or share a place on the map with, and whom they may. They may reach the people of the households they
+            are in, whose room they share, and an adult the people of their own contacts who have an account here; a guest those of their rooms alone.
+            A child is reached by nobody from outside their households and rooms.</description>
+        <implements service="org.moqui.comms.ProviderInterfaces.chat#Target"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').targets(context))</script></actions>
+    </service>
+    <service verb="get" noun="RecordLookup" allow-remote="false" read-only="true">
+        <description>record-lookup of HOME: the names, cards and links of the records in a chat, each for who may see it, as BOSS has them; and the search for one
+            to put a message on, over the contacts, tasks and events of the household and the person's own.</description>
+        <implements service="org.moqui.comms.ProviderInterfaces.record#Lookup"/>
+        <out-parameters>
+            <parameter name="recordList" type="List"/>
+            <parameter name="card" type="Map"/>
+            <parameter name="optionList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').lookup(context))</script></actions>
+    </service>
+    <service verb="create" noun="FromMessage" allow-remote="false">
+        <description>create-from of HOME: a task of the person's own, or an event in their own calendar, from a message of a chat they are in. The message is
+            put on it, and it is linked to the record of the room.</description>
+        <implements service="org.moqui.comms.ProviderInterfaces.create#From"/>
+        <out-parameters>
+            <parameter name="recordEntityName"/>
+            <parameter name="recordId"/>
+            <parameter name="url"/>
+            <parameter name="message"/>
+            <parameter name="roomRecordLinked" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').createFrom(context))</script></actions>
+    </service>
+    <service verb="get" noun="RecipientSource" allow-remote="false" read-only="true">
+        <description>recipient-source of HOME: the household's people, as they show themselves there, the contacts it shares and the person's own, with
+            their phone numbers for the dialer or, for kinds email, their addresses for a mail.</description>
+        <implements service="org.moqui.comms.ProviderInterfaces.recipient#Source"/>
+        <out-parameters>
+            <parameter name="recipientList" type="List"/>
+            <parameter name="recipientListCount" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').recipients(context))</script></actions>
+    </service>
+    <service verb="get" noun="CallContext" allow-remote="false" read-only="true">
+        <description>call-context of HOME: who a caller is among the same people, and no records of theirs.</description>
+        <implements service="org.moqui.comms.ProviderInterfaces.call#Context"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').callContext(context))</script></actions>
     </service>
 </services>

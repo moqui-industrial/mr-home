@@ -40,7 +40,7 @@ function settle(appKey, {withoutHousehold = [], withNone = false, withOff = fals
     ec.context.put("householdContext", found)
     // what the root's mounted screens leave out, and HOME's words for them; also where the household is not theirs
     const {policyFor} = ec.resource.script("component://mr-home/screen/Shared/MountPolicy.js")
-    ec.context.put("mountPolicy", policyFor(appKey, found.capabilities))
+    ec.context.put("mountPolicy", policyFor(appKey, found))
     if (found.householdPartyId)
         ec.resource.script("component://mr-home/service/ironstone/home/HouseholdContext.js").takeTimeZone()
     if (!found.notice || (withNone && found.notice === "none") || (withOff && found.notice === "appOff")) return

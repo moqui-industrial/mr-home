@@ -1,12 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- For the specs of mr-home only: a screen under a root of HOME with a transition that writes, and what the person was told
-    (test/MoquiConf.xml, HouseholdContext.spec.js, acceptance/client/ChildAccountWalk.spec.js) -->
+    (test/MoquiConf.xml, HouseholdContext.spec.js, HomeSuite.spec.js, acceptance/client/ChildAccountWalk.spec.js) -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-include="false">
     <transition name="note" method="post">
         <actions><script>ec.user.setPreference('home.test.note', householdPartyId)</script></actions>
         <default-response url="."/>
     </transition>
+    <!-- whom one may reach, and the household of the page before and after it was asked -->
+    <transition name="reach" read-only="true">
+        <actions><script><![CDATA[
+            const mode = () => ec.user.context.scopeMode?.householdPartyId ?? null
+            const before = mode()
+            const out = ec.service.sync().name('org.moqui.chat.ChatServices.get#RefusedUsers').parameters({userIdList: ec.web.parameters.ids.split(',')}).call()
+            ec.web.sendJsonResponse({refused: Array.from(out.refusedUserIdList), before: before, after: mode()})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what a page of HOME is told -->
+    <transition name="told" read-only="true">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('org.moqui.ui.NotificationServices.get#UserNotifications').parameters({inboxEnumId: 'all'}).call()
+            ec.web.sendJsonResponse({titles: Array.from(out.notificationList, (one) => one.titleText).sort(), unread: out.unreadCounts.NinNotifications})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- the palette's Recent on a page of HOME, as /apps/recentRecords answers it -->
+    <transition name="recent" read-only="true" begin-transaction="false">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('org.moqui.ui.HomeServices.get#ShellRecentRecords')
+                .parameters({appsRoot: 'component://webroot/screen/webroot/apps.xml', limit: 5}).call()
+            ec.web.sendJsonResponse(Array.from(out.records, (one) => one.title))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <subscreens><subscreens-item name="Record" location="component://mr-home/test/screen/HomeRecordTest.xml" menu-include="false"/></subscreens>
     <actions><service-call name="org.moqui.ui.NotificationServices.get#UserNotifications" out-map="told"/></actions>
     <widgets><label text="Notices: ${JSON.stringify(told)}"/></widgets>
 </screen>

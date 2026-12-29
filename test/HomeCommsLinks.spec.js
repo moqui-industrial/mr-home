@@ -1,8 +1,8 @@
 // Links to the right Comms app (docs/tools/Comms.md of mr-moqui, "Links to Comms"; plan/design-core-apps.md §7): Bob Jones has the business's apps and
-// HOME's, his wife Carol HOME's, Fay the business's, and Gus neither. HOME's Comms is the root of the tests. Each is led into the one of the page
+// HOME's, his wife Carol HOME's, Fay the business's, and Gus neither. Each is led into the one of the page
 // or of the room where they have both, and into the one they may open where not.
 // Run: ./moq test mr-home --spec HomeCommsLinks
-const {id, make, opens, system, organization, person, joins, PASSWORD} = ec.resource
+const {id, make, system, organization, person, joins, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HCL", call, login, signedInAgo})
 const CHAT = "org.moqui.chat.ChatServices."
@@ -11,6 +11,8 @@ const Links = () => ec.resource.script("component://framework/service/org/moqui/
 const [HOME, WORK] = ["/qapps/HomeComms", "/qapps/Comms"]
 const PEOPLE = ["BOB", "CAROL", "FAY", "GUS"]
 const roomPath = room => "/Chat?chatRoomId=" + id(room)
+// of a household's room HOME's link names the household too, for who is in several
+const homePath = room => HOME + roomPath(room) + "&householdPartyId=" + id("JONES")
 
 // the person's request to a path of the site, in a suite as its pages say
 function request(name, path, parameters, suite, method = "get") {
@@ -48,7 +50,6 @@ function told(topic, action) {
 spec({
     setupSpec() {
         system(() => {
-            opens("HOME_COMMS", "component://mr-home/test/screen/HomeCommsTest.xml")
             organization("JONES", true)
             organization("WORK", false)
             for (const name of PEOPLE) {
@@ -109,10 +110,95 @@ feature("a mention leads each into the Comms app they may open, and who has both
         mixed[WORK + roomPath("MIXED")] == "BOB,FAY,GUS"
         mixed[HOME + roomPath("MIXED")] == "CAROL"
         Object.keys(mixed).length == 2
-        house[HOME + roomPath("HOUSE")] == "BOB,CAROL"
+        house[homePath("HOUSE")] == "BOB,CAROL"
         Object.keys(house).length == 1
     }
 })
+
+feature(
+    "a room among the people of one household is of HOME, but for two who work together too, and so is that of a household's record",
+    {
+        when() {
+            const suite = name => {
+                const {suite, pageParameters} = system(() =>
+                    call("ironstone.home.CommsServices.get#RoomSuite", {chatRoomId: id(name)})
+                )
+                return [suite, pageParameters?.householdPartyId?.replace("HCL_", "")].join(":")
+            }
+            system(() => {
+                organization("ELDER", true)
+                for (const name of ["HAL", "GAIL"]) {
+                    person(name, true)
+                    make("moqui.chat.ChatActor", {chatActorId: id(name), userId: id(name), kindEnumId: "CakLocal"})
+                }
+                joins("HAL", "JONES", "Member", "MEMBER")
+                joins("GAIL", "JONES", "Guest", "GUEST")
+                for (const name of ["BOB", "CAROL"]) joins(name, "ELDER", "Member", "MEMBER")
+                for (const name of ["BOB", "HAL", "FAY"])
+                    make("mantle.party.PartyRelationship", {
+                        relationshipTypeEnumId: "PrtEmployee",
+                        fromPartyId: id(name),
+                        toPartyId: id("WORK"),
+                        toRoleTypeId: "OrgInternal",
+                        fromDate: 0
+                    })
+                room("GUESTS", ["BOB", "GAIL"])
+                room("BOTH", ["BOB", "CAROL"])
+                room("DESK", ["BOB", "HAL"])
+                room("TEAM", ["BOB", "FAY"])
+                room("ALL", ["BOB", "HAL", "CAROL"])
+                for (const [name, owner] of [
+                    ["LUNCH", "JONES"],
+                    ["MEETING", "WORK"]
+                ]) {
+                    make("mantle.work.effort.WorkEffort", {
+                        workEffortId: id(name),
+                        workEffortTypeEnumId: "WetEvent",
+                        workEffortName: name,
+                        ownerPartyId: id(owner)
+                    })
+                    room(name, ["BOB", "FAY"])
+                    call("update#moqui.chat.ChatRoom", {
+                        chatRoomId: id(name),
+                        recordEntityName: "mantle.work.effort.WorkEffort",
+                        recordId: id(name)
+                    })
+                }
+            })
+            const mention = told("ChatMention", () =>
+                call(CHAT + "notify#Mention", {
+                    userIdList: ["BOB", "GAIL"].map(id),
+                    chatRoomId: id("GUESTS"),
+                    eventSeq: 1,
+                    roomName: "G",
+                    authorUserId: "EX_JOHN_DOE",
+                    authorName: "John",
+                    bodyText: "Hello"
+                })
+            )
+            return {
+                suites: ["GUESTS", "BOTH", "DESK", "TEAM", "ALL", "LUNCH", "MEETING", "MIXED"].map(
+                    name => name + " " + suite(name)
+                ),
+                mention
+            }
+        },
+        then({suites, mention}) {
+            suites ==
+                [
+                    "GUESTS home:JONES",
+                    "BOTH home:",
+                    "DESK :",
+                    "TEAM :",
+                    "ALL home:JONES",
+                    "LUNCH home:JONES",
+                    "MEETING :",
+                    "MIXED :"
+                ]
+            mention[homePath("GUESTS")] == "BOB,GAIL"
+        }
+    }
+)
 
 feature("a link that is one user's is of their own app, and one that all read is of an app that all of them open", {
     when() {
@@ -122,7 +208,7 @@ feature("a link that is one user's is of their own app, and one that all read is
     },
     then({roots, family, team, all}) {
         roots.join() == [WORK, HOME, WORK, WORK].join()
-        family == HOME + roomPath("HOUSE")
+        family == homePath("HOUSE")
         team == WORK + roomPath("MIXED")
         // no app is all of theirs
         all == null
@@ -132,7 +218,7 @@ feature("a link that is one user's is of their own app, and one that all read is
 feature("the text of a live location has a link only where all of the room may open one app", {
     when() {
         const sent = room => {
-            const parameters = {chatRoomId: id(room), thruDate: String(Date.now() + 3600000)}
+            const parameters = {householdPartyId: id("JONES"), chatRoomId: id(room), thruDate: String(Date.now() + 3600000)}
             return JSON.parse(request("BOB", "apps/HomeComms/Chat/sendLiveLocation", parameters, "home", "post").output).event.body
         }
         return {house: sent("HOUSE"), mixed: sent("MIXED")}

@@ -12,13 +12,13 @@ is remote.
 | --- | --- | --- |
 | `/qapps/Today` | `HOME_USERS` | the same, for whoever is or was in a household; it opens with no household too |
 | `/qapps/HomeCommons` | `HOME_COMMONS` | the same, for whom an organizer has turned the app on, a child and a guest too |
+| `/qapps/HomeComms` | `HOME_COMMS` | the same |
 | `/qapps/HomeLab` | `HOME_LAB` | as Today, for a member or a child, not a guest |
 | | `HOME_LAB_OPERATORS` | the same grant, for who looks after the server, in a household or in none |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
 | `/qapps/Household/SetUp` alone | `ADMIN` | as Household, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
 
-`data/HomeSetupData01Access.xml` also has the grants of `HomeComms`, whose screens are
-not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
+A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
 opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household, but for Home Lab,
 which its operators open without one.
 
@@ -45,11 +45,27 @@ not have is refused by the service.
 
 A person may have both suites. A page of HOME asks HOME's providers alone, in the page's household (`ContextServices.enter#Provider`, as the pages choose
 it), and BOSS's pages BOSS's: [The suite of a page](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md#the-suite-of-a-page).
-Where the app is off for the person in that household its providers have nothing, and refuse everybody. HOME has no rule of its own yet of whom a person may
-write to or call: BOSS's holds for who has its Comms, and nobody else's is held back. HOME's own Comms is not mounted.
+Where the app is off for the person in that household its providers have nothing, and refuse everybody. Whom a person may find, write to, call or
+share a place on the map with is said by Today, which everybody of HOME has, so it holds for who has no Comms too (below).
 A person of both sees and sets the topics of a suite's apps on that suite's pages alone (`store#TopicSetting`).
 
 The App List offers Set up a household by the person's own grant of that page.
+
+## Comms
+
+- **Whom one may reach** (`CommsServices.check#Targets`, `Comms.js`, for `chat-target` and `call-target`): the people of the households one is in as a member or child, their guests
+  with them; those one shares a room with, but not by a public room or one of a business's record; and for an adult the people of their own contacts who have an account here. A guest,
+  and who is in no household, reaches those of their rooms alone. A child is found by nobody through a contact, and finds nobody that way. Everybody else is answered as somebody who does not
+  exist, in the search of Comms and of the map, for a room, a call and a location share. An adult who keeps somebody's email address learns by the search whether it has an account here.
+- **Rooms, mail and calls are the person's**, by their membership and accounts, in every household's page. No permission of a household opens another person's: an organizer is told of no room,
+  message, mail or call they have no part in.
+- **No public room.** `check#PublicRooms` answers that there is none in a request of HOME and for who has a place at home alone (Mantle's `HouseholdComms.js`): none is made, set, listed, searched
+  or read there. A household's room is made one by no request, a business's neither.
+- **Mail accounts.** One made or changed in a request of HOME is of one person: several people's, and a further person on one, are refused. Its mail goes on no record by itself
+  (`ErfLinkedOnly`), and neither does that of an account an administrator makes for who has a place at home alone.
+- **Records of a message.** The hooks answer for the household of the page, under its filters: a record is named to who may see it, a message is put on a contact, a task or an event and not
+  on a person of the household, and becomes a task or an event of the person's own. The addresses and numbers for a mail and a call are those of the contacts, and of the household's
+  people what they show there.
 
 ## Today
 

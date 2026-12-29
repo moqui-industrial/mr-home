@@ -68,7 +68,7 @@ along with this software (see the LICENSE.md file). If not, see
         </keymap>
         <!-- what the search of the header finds, by BOSS's sources, whose services answer for the household of the page (mr-mantle HomeSearch.js): the
             records by the search index, people and events as they are now. The lookup by an id is left out, as a home knows its things by
-            name. Mail and chat come with HOME's Comms -->
+            name. Mail and chat are HomeComms.xml's -->
         <palette-type doc-type="MantleParty"/>
         <palette-type doc-type="MantleTask"/>
         <palette-type doc-type="MantleEvent"/>

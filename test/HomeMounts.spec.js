@@ -50,8 +50,6 @@ spec({
     setupSpec() {
         system(() => {
             for (const artifactGroupId of ["BOSS_COMMONS", "HOME_COMMONS"]) opens(artifactGroupId, TEST_ROOT)
-            // the test's Comms root in place of HOME's own, which opens by this group
-            opens("HOME_COMMS", "component://mr-home/test/screen/HomeCommsTest.xml")
             organization("JONES", true)
             for (const name of ["BOB", "CAROL"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")

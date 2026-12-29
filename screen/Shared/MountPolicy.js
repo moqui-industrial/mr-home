@@ -32,11 +32,11 @@ const APPS = {
             // Account: who one is has a page of HOME's own (Today/Settings/You), and git is no part of a home
             "accountPerson",
             "accountGit",
-            "mailPreferences", // Preferences: mail's, which come with HOME's Comms
             "calendarHours", // Preferences: the days and hours somebody works
             "topicsOfNoApp", // Notifications: the topics that no app of HOME registers
             "searchSyntax" // Search: how to search one field of a record by its name
         ],
+        without: {HomeComms: ["mailPreferences"]}, // Preferences: mail's, for who has no Comms
         words: {
             accountTitle: "Sign-in and devices",
             approvalsWaiting: "Waiting for you",
@@ -77,7 +77,7 @@ const APPS = {
             // Pages: the choice of a space, and drafts, reviews and publishing
             "pageSpaces",
             "pageReview",
-            "pageBoards", // a new whiteboard, whose editor comes with HOME's Comms
+            "pageBoards", // a new whiteboard, which comes with the list of them
             // Calendar and an event's page: rooms and equipment, working hours, ids, and an event that everybody on this server sees
             "calendarRooms",
             "calendarHours",
@@ -126,13 +126,18 @@ const APPS = {
     }
 }
 
-const policyOf = appKey => ({
-    hide: [...EVERYWHERE.hide, ...(APPS[appKey]?.hide || [])],
+// apps: those that are on for the person in the household of the page; what is of another is left out too (without)
+const policyOf = (appKey, apps = []) => ({
+    hide: [
+        ...EVERYWHERE.hide,
+        ...(APPS[appKey]?.hide || []),
+        ...Object.entries(APPS[appKey]?.without || {}).flatMap(([app, parts]) => (apps.includes(app) ? [] : parts))
+    ],
     words: {...EVERYWHERE.words, ...APPS[appKey]?.words}
 })
-// The policy for who may do these things in the household
-function policyFor(appKey, capabilities) {
-    const policy = policyOf(appKey)
+// The policy for who may do these things in the household, and has these apps on there (get#HouseholdContext)
+function policyFor(appKey, {capabilities, apps}) {
+    const policy = policyOf(appKey, Array.from(apps || []))
     const mayInvite = ["HOUSEHOLD_MEMBER_MANAGE", "HOUSEHOLD_GUEST_INVITE"].some(id =>
         Array.from(capabilities || []).includes(id)
     )

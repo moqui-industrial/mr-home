@@ -27,16 +27,4 @@
         <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/></out-parameters>
         <actions><script>message = [itemKey, actionKey, text, undo, householdPartyId, ec.user.userId].join(' '); canUndo = true</script></actions>
     </service>
-    <service verb="get" noun="ChatTarget" allow-remote="false" read-only="true">
-        <description>A chat-target of HOME: whoever is not of the household the provider is asked in is refused.</description>
-        <implements service="org.moqui.comms.ProviderInterfaces.chat#Target"/>
-        <actions><script><![CDATA[
-            const households = ec.resource.script('component://mr-mantle/service/mantle/party/Households.js')
-            const people = households.peopleOf(households.mode()?.householdPartyId)
-            const partyOf = (userId) => ec.entity.find('moqui.security.UserAccount').condition('userId', userId).disableAuthz().one()?.partyId
-            refusedUserIdList = Array.from(userIdList).filter((userId) => !people.includes(partyOf(userId)))
-            // a child of the household and its people reach each other with no chat room between them
-            allowedUserIdList = Array.from(userIdList).filter((userId) => people.includes(partyOf(userId)))
-        ]]></script></actions>
-    </service>
 </services>

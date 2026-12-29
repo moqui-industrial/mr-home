@@ -1017,14 +1017,19 @@ writes messages before mail.
 - **Chat:** a room named Household for every member, made at setup and kept in step with membership. Direct messages and
   small groups are made by anyone. Guests are in the rooms they were invited to and see only those people. A project,
   event or trip can have a room.
-- **Who may find and message whom** (`chat-target`, `call-target`, proposed `ironstone.home.CommsServices`): people of
-  the caller's households, people they already share a room with, and for an adult the people in their contacts who have
-  an account here. BOSS answers by business organization; a person who uses both suites is findable in each by its own
+- **Who may find and message whom** (`chat-target`, `call-target`: `ironstone.home.CommsServices.check#Targets`): people of
+  the caller's households, guests of them too, people they already share a room with, and for an adult the people in their
+  contacts who have an account here, by the contact's email address. A public room and a room of a business's record make no
+  acquaintance. A guest reaches those of their rooms. Today declares it, not Comms, so it holds for the map of who has no
+  Comms. BOSS answers by business organization; a person who uses both suites is findable in each by its own
   rule, never through the other.
 - **For a child** the same rule without the last part, and nobody outside a shared household or room can start a
   conversation with them. "Ask for someone to talk with" is an ordinary message, written for the child to send to an
   organizer they pick; the organizer allows a friend by adding them as a guest, which the child sees.
-- **Mail:** each person's own accounts. No shared mailbox and no campaigns. An account is added by the person. For a
+- **No public room**: a household's request has none, and a household's room is never one (`ChatServices.check#PublicRooms`,
+  Mantle's `CommsHousehold.secas.xml`).
+- **Mail:** each person's own accounts. No shared mailbox and no campaigns, which the services refuse, and no mail goes on a
+  record by itself. To, Cc and Bcc offer the contacts, and of the household's people what they show. An account is added by the person. For a
   child, outside mail and phone calls to outside numbers are off at the start and an organizer can turn them on
   (HC-GUARDED); the child sees that it is so.
 - **Calls:** between people who may message each other. Phone numbers, voicemail and SMS appear only when the server has
@@ -1038,8 +1043,10 @@ writes messages before mail.
 Comms"): a Comms root says `comms="true"` on its `shell-providers`, and mounts the BasicComms screens under their own
 names. A person's own links go to the root of the page's suite, else to one of no suite, else to one they may open. A
 notice or push to others has the page under every root, and each recipient gets the first they may open; the room's suite
-goes first, which `ironstone.home.CommsServices.get#RoomSuite` answers for a household's own room and the room of its
-record (`comms@room-suite-service`). The setting goes first where no suite decides, and is the fallback. A live location's
+goes first, which `ironstone.home.CommsServices.get#RoomSuite` answers (`comms@room-suite-service`) for a household's own
+room, the room of its record, and a private room or direct message whose members with an account are all people of one
+household, guests with them; two who also work for one business here stay with the setting's app. It names the household,
+and HOME's link then has it. The setting goes first where no suite decides, and is the fallback. A live location's
 text, which all of a room read, has a link only where each of them may open one root.
 
 **Token routes that BOSS owns** work without a BOSS grant, because the page checks its token and nothing else:
@@ -1418,7 +1425,7 @@ row that disagrees.
 | `ironstone.home.ChildAccountServices` | `get#ChildSwitches`, `store#ChildSwitch` |
 | `ironstone.home.TodayServices` | `get#TodayView`, `act#TodayItem`, `add#TodayTask`, `snooze#TodayItem` |
 | `ironstone.home.HomeLabServices` | `get#ServiceStatus`, `get#Devices`, `end#Device`, `get#Server`, `store#FirstStep`, `get#TodayItems`, `get#StorageUse` |
-| `ironstone.home.CommsServices` | `check#ChatTarget`, `check#CallTarget`, `find#Recipients` |
+| `ironstone.home.CommsServices` | `check#Targets`, `get#RoomSuite`, `get#RecordLookup`, `create#FromMessage`, `get#RecipientSource`, `get#CallContext` |
 
 Every household service takes `householdPartyId`, checks with `hasIn`, and answers a record of another household as one
 that does not exist.

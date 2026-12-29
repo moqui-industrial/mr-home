@@ -1,7 +1,7 @@
 // The two suites on one server (docs/ui/Qvt-Client.md of mr-moqui, "Suites"; plan/design-core-apps.md §1.4): Bob Jones works at Bob Jones Consulting
-// with Fay and lives with Carol and Sam, a child. HOME's side of whom he may write to is a provider of the test's own root.
+// with Fay and lives with Carol and Sam, a child. Whom one reaches in each: HomeComms.spec.js too.
 // Run: ./moq test mr-home --spec HomeSuite
-const {id, make, rows, opens, system, organization, person, joins, as, PASSWORD} = ec.resource
+const {id, make, rows, system, organization, person, joins, as, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HSU", call, login, signedInAgo})
 const REFUSED = "org.moqui.chat.ChatServices.get#RefusedUsers"
@@ -26,8 +26,6 @@ const app = (name, title, component) => ({name, title, component})
 spec({
     setupSpec() {
         system(() => {
-            // the test's Comms root in place of HOME's own, which opens by this group
-            opens("HOME_COMMS", "component://mr-home/test/screen/HomeCommsTest.xml")
             organization("JONES", true)
             organization("WORK", false)
             for (const name of ["BOB", "CAROL", "SAM", "FAY", "HAL"]) person(name, ["BOB", "SAM", "HAL"].includes(name))
@@ -58,7 +56,7 @@ spec({
 
 feature("a colleague is reached at work and the family at home, and with no page both", {
     when() {
-        const home = JSON.parse(page("BOB", "HomeComms/reach", {ids: asked().join()}).output)
+        const home = JSON.parse(page("BOB", "Household/HomeTest/reach", {ids: asked().join()}).output)
         const people = page("BOB", "Comms/Chat/searchUsers", {term: "HSU"}, "post").output
         const none = as("BOB", REFUSED, {userIdList: asked()}).refusedUserIdList
         return {home, atWork: JSON.parse(people).map(row => row.value).filter(userId => asked().includes(userId)), none}
@@ -79,7 +77,9 @@ feature("HOME's shell is Today's, with what HOME has and nothing of BOSS's", {
         const {shell, counts} = suites.home
         shell.trayToday.endsWith("/Today/Panel/Today") == true
         shell.quickCreate.endsWith("/Today/QuickCreate") == true
-        (shell.trayChat || shell.mailScreen || shell.trayDialer || null) == null
+        const {trayChat, trayDialer, mailScreen, messagesScreen, callsScreen} = shell
+        const inComms = [trayChat, trayDialer, mailScreen, messagesScreen, callsScreen].map(path => path.split("/HomeComms/")[1])
+        inComms.join() == "Panel/Chat,Panel/Dialer,Inbox,Chat,Calls"
         Object.keys(counts).includes("today") == true
         apps.find(one => one.name === "Today").providers.quickCreate.map(kind => kind.label).join() == "Task,Event,Note,Contact,File"
     }
@@ -88,7 +88,7 @@ feature("HOME's shell is Today's, with what HOME has and nothing of BOSS's", {
 feature("a notification is listed, counted and marked read in the suite whose app it is of", {
     when() {
         const counts = system(() => ec.service.sync().name("org.moqui.ui.ShellServices.get#ShellCounts").parameters({userId: id("BOB")}).call())
-        const told = JSON.parse(page("BOB", "HomeComms/told").output)
+        const told = JSON.parse(page("BOB", "Household/HomeTest/told").output)
         const listed = page("BOB", "Commons/Panel/Notifications.qvt").output
         page("BOB", "Commons/Panel/Notifications/markAllRead", {}, "post")
         const unread = () => rows("moqui.security.user.NotificationMessageUser", {userId: id("BOB"), viewedDate: null}).map(row => row.notificationMessageId)
@@ -154,17 +154,17 @@ feature("the palette's recent records in HOME are those of its suite, and no oth
             const note = (appName, screenPath, minutes) => make("moqui.screen.UserRecentRecord", {userId: id("BOB"), recordEntityName: "mantle.party.Party",
                 recordId: id(appName), appName, screenPath, screenParameters: JSON.stringify({partyId: id(appName)}), title: appName, viewCount: 1,
                 lastViewedDate: Number(ec.user.nowTimestamp) - minutes * 60000})
-            note("HomeComms", "Record", 60)
+            note("Household", "HomeTest/Record", 60)
             note("Commons", "Contacts", 1)
         })
         const kept = ec.cache.getCache("moqui.home.recent.visible")
         kept.clear()
-        const titles = JSON.parse(page("BOB", "HomeComms/recent").output)
+        const titles = JSON.parse(page("BOB", "Household/HomeTest/recent").output)
         const checked = Array.from(ec.cache.getAllCachesInfo("name", "moqui.home.recent.visible")).map(row => Number(row.size)).join()
         return {titles, checked}
     },
     then({titles, checked}) {
-        titles.join() == "HomeComms"
+        titles.join() == "Household"
         checked == "1"
     }
 })

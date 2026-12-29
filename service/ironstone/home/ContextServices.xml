@@ -50,7 +50,7 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="enter" noun="Provider" allow-remote="false" read-only="true">
         <description>The context-service of HOME's roots: a provider of one, such as a search or who may be written to, is asked in the
             household of the page that asks, else as a page that names none opens (get#HouseholdContext). Not available where such a
-            page has only a choice or a line to show.</description>
+            page has only a choice or a line to show, but for the app that everybody has, whose providers are then asked with no household.</description>
         <implements service="org.moqui.ui.ShellServices.enter#ProviderContext"/>
         <in-parameters><parameter name="householdPartyId"/></in-parameters>
         <actions><script>available = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').enterForProvider(context)</script></actions>

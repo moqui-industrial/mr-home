@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's Comms: chat, mail and calls, with their settings (plan/design-core-apps.md §7). The screens are the framework's BasicComms, mounted here as
+    IronStone BOSS mounts them; what they leave out and their words for a home are in Shared/MountPolicy.js. Rooms, mail and calls are of the person, as their
+    membership and accounts say, and not of the household of the page: that one says whose records, people and contacts are beside them. Opened by HOME_COMMS
+    (data/HomeSetupData01Access.xml), a guest's too, who reaches those of their rooms alone. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Comms" menu-image="sym_o_forum" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="HomeComms"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="Chat" always-use-full-path="true">
+        <subscreens-item name="Chat" menu-title="Chat" menu-index="1" location="component://basic-comms/screen/BasicComms/Chat.xml"/>
+        <subscreens-item name="Inbox" menu-title="Mail" menu-index="2" location="component://basic-comms/screen/BasicComms/Inbox.xml"/>
+        <subscreens-item name="Calls" menu-title="Calls" menu-index="3" location="component://basic-comms/screen/BasicComms/Calls.xml"/>
+        <subscreens-item name="Settings" menu-title="Settings" menu-index="9" location="component://basic-comms/screen/BasicComms/Settings.xml"/>
+        <!-- the terminal's twin of Chat, the panels of the header, and a board opened from a message, a page or a call -->
+        <subscreens-item name="ChatTui" location="component://basic-comms/screen/BasicComms/ChatTui.xml" menu-include="false"/>
+        <subscreens-item name="Panel" location="component://basic-comms/screen/BasicComms/Panel.xml" menu-include="false"/>
+        <subscreens-item name="Boards" location="component://basic-comms/screen/BasicComms/Boards.xml" menu-include="false"/>
+        <!-- what the mounted pages open beside themselves -->
+        <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml" menu-include="false"/>
+        <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" comms="true" context-service="ironstone.home.ContextServices.enter#Provider">
+        <quick-create kind="chatMessage" label="Message" icon="sym_o_chat" screen="HomeComms/Panel/Chat" sequence="60"/>
+        <quick-create kind="email" label="Email" icon="sym_o_mail" screen="HomeComms/Inbox/Compose" sequence="70"/>
+        <quick-create kind="call" label="Call" icon="sym_o_call" screen="HomeComms/Panel/Dialer" sequence="80"/>
+
+        <palette-source group="Messages" label="Mail" icon="sym_o_mail" service="org.moqui.comms.InboxServices.search#Messages" sequence="30"/>
+        <palette-source group="Rooms" label="Chat rooms" icon="sym_o_chat" prefix="#" service="org.moqui.comms.ChatScreenServices.search#PaletteRooms" sequence="31"/>
+
+        <!-- what is told of chat and mail, listed and set in HOME's notifications too -->
+        <notification-topic topic="ChatMention"/>
+        <notification-topic topic="ChatReminder"/>
+        <notification-topic topic="ChatRoomInvite"/>
+        <notification-topic topic="ChatJoinRequest"/>
+        <notification-topic topic="ChatJoinDecision"/>
+        <notification-topic topic="ChatScheduleFailed"/>
+        <notification-topic topic="ChatTextMember"/>
+        <notification-topic topic="NewMail"/>
+        <notification-topic topic="EmailMailboxFull"/>
+
+        <file-opener name="mail" label="Import into mail" icon="sym_o_mail" screen="HomeComms/Settings/MailAccounts/Import" extensions="eml,mbox" dialog="true" sequence="30"/>
+        <file-opener name="board" label="Add to a board" icon="sym_o_draw" screen="HomeComms/Boards/Board"
+                extensions="png,jpg,jpeg,webp,gif,heic,heif,tif,tiff,bmp,pdf,excalidraw,mmd,mermaid" sequence="50"/>
+        <keymap>
+            <key keys="g m" label="Mail" screen="HomeComms/Inbox"/>
+            <key keys="g h" label="Chat" screen="HomeComms/Chat"/>
+        </keymap>
+
+        <!-- the records, contacts and calendar of the household and of the person beside their messages and calls. Mail alone is the framework's own, so
+            there is no inbox-source: no mail is put on a record. Whom one may reach is on Today.xml -->
+        <record-lookup name="home.records" service="ironstone.home.CommsServices.get#RecordLookup"/>
+        <record-link name="home.records" service="ironstone.comms.ChatServices.file#OnRecord"/>
+        <create-from name="home.records" service="ironstone.home.CommsServices.create#FromMessage"/>
+        <recipient-source name="home.people" service="ironstone.home.CommsServices.get#RecipientSource"/>
+        <call-context name="home.people" service="ironstone.home.CommsServices.get#CallContext"/>
+        <contact-card name="home.people" service="ironstone.comms.InboxServices.get#ContactCardProvider"/>
+        <meetings-source name="home.calendar" service="ironstone.comms.CommsHomeServices.get#MeetingsSource"/>
+        <invitation name="home.calendar" service="ironstone.comms.InboxServices.respond#InvitationProvider"/>
+        <chat-calendar name="home.calendar" service="ironstone.comms.ChatServices.sync#ChatCalendarEntry"/>
+    </shell-providers>
+
+    <widgets><subscreens-panel id="home-comms-panel" type="popup"/></widgets>
+</screen>
