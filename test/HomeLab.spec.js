@@ -230,6 +230,8 @@ feature("the server's page answers who looks after it alone, and says what is no
         has(carol, "paused until somebody turns it on", "The .env file", "Nobody has tried here") ==
             "paused until somebody turns it on,The .env file,Nobody has tried here"
         has(carol, "/var/moqui", "pg_dump") == ""
+        // the app's menu has its pages, and not the parts of one
+        has(carol, "Is it working?", "Device Parts") == "Is it working?"
         has(wrapped, "Backups are not available to you", "Coverage") == "Backups are not available to you"
         run.includes("not authorized") == true
         asked == "error: Field cannot be empty"

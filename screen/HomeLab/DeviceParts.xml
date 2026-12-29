@@ -13,8 +13,9 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- Parts of Home Lab's Devices, by section-include, with serverUrl and qrSvg of get#Devices in the context: ServerAddress, the address to copy, and
-    ServerCode, its picture for the camera of a phone. -->
-<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    ServerCode, its picture for the camera of a phone. It is no page of the menu. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
     <widgets>
         <section name="ServerAddress" condition="serverUrl"><widgets><render-mode>
             <text type="qvt"><![CDATA[<q-input readonly outlined dense style="max-width:480px" model-value="${WebUtilities.encodeHtml(serverUrl)}" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('This server\'s address'))}"><template v-slot:append><q-btn flat round dense icon="sym_o_content_copy" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('Copy the address'))}" @click="$event.currentTarget.ownerDocument.defaultView.navigator.clipboard.writeText('${WebUtilities.encodeHtmlJsSafe(serverUrl)}').then(() => $q.notify({message: $t('Copied'), type: 'positive', timeout: 1200}))"></q-btn></template></q-input>]]></text>
