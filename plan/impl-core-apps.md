@@ -925,6 +925,23 @@ Open after P18:
 - Not of a phase: who made a sign-in code is shown beside the notice in both suites (F168), which matters to a child without an email address.
 - An app that adds a today-source gives `act#TodayItem` beside it, and says a refusal in words for a home.
 
+### T1: what comes after the client telemetry
+
+Not a phase of this plan: the follow-ups of the merged client telemetry that the owner decided on December 28, 2026. They are in mr-moqui
+([Client events](../../../../../docs/tools/Monitoring.md#client-events)), with the setting in BOSS's `Commons/Settings/Preferences.xml`, which HOME mounts, and its words in mr-l10n.
+
+Decided: the account of a child is measured as anyone's and has the same setting. A person's own `off` ends browser tracing for them too and deletes what was sent: the
+server deletes by the user, in whatever browser it was, and each browser and phone asks for its token's records as well. A level that an administrator lowers deletes nothing. The client datasets
+and `cases` leave out groups of fewer than 5 people, by a keyed digest of the person in `cases`. A key that is built into an app can be marked for client events only.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F169 | A form of a screen posts past `moqui.request`, so the page does not apply a preference that its own save set (`X-Moqui-Preferences`), as the shell's comment says it does | The page learns it from the answer to its next batch (`WebrootRum.js`). The form itself (`submitGo` of `WebrootVue.qvt.js`) is as before |
+| F170 | A record of an Android app names no user, so the deletion by the user misses it | The app keeps a token for each account and asks by it when it next comes to the front |
+| F171 | The hourly totals of client events are summed up to days, which stay 730 days and not 90 | The documentation says so |
+
+Open: the Android app on a phone (`plans/Testing-Needed.md` of mr-moqui). `submitGo` applying the header of the answer, by who next works in the shell.
+
 ## 6. Later
 
 - A world of HOME's own, apart from the village, with children in it (the owner's decision, December 28, 2026, in mr-three's
