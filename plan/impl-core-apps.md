@@ -1,5 +1,8 @@
 # IronStone HOME — Core apps implementation
 
+December 29, 2026 — P0 to P27 are built and reviewed, and all of it has been through one full run ([P21 to P27](#p21-to-p27), [Verification](#7-verification)).
+What is not built is under [Later](#6-later). The state as the first phases ended:
+
 December 27, 2026 — P0 to P6 are built, with their focused specs. A fresh review's findings are fixed, and stage 1 had
 its full run on December 27, whose failures are fixed and rechecked alone. The user reviewed stage 1 on December 28; stages 2 to 6
 follow without a stop. P7 to P16 are built; their commits have had no full run yet. On December 28 the commits fetched meanwhile
@@ -78,9 +81,9 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | --- | --- | --- |
 | P19 | The first half of Commons (`screen/HomeCommons.xml`, over BOSS's screens and services): Tasks (`HomeCommons/Tasks.xml`; `HouseholdTasks.js` `choices`), Notes with a copy for the household (`NoteSharing.js`), the household's pages (Mantle's `party/HouseholdPages.js`) and Contacts (`party/HouseholdContacts.js`), with the links of Today, notices and quick create to them | done |
 | P20 | The rest of Commons: Calendar, Files with Shares, FilesTui, and Settings (`HomeCommons/Settings.xml`), over Mantle's `party/HouseholdShares.js` and `HouseholdFiles.js` and BOSS's `commons/CalendarChoices.js`; links, and the copy of shared files for who leaves (`LeavingFiles.js`) | done |
-| P21 | HC-APPROOT; HC-GUARDED, the rest, with its switches on MemberDetail | |
-| P22 | The Comms app | |
-| P23 | HC-LAB and the Home Lab app | |
+| P21 | HC-APPROOT (`CORE/screen/shell.rs`, `ui/CommsLinks.js`); HC-GUARDED, the rest: `moqui.agent.AgentUserPolicy`, what it asks (`user/models.rs`, `CallGuarded.js`), the page before another site, and the five switches on MemberDetail (`HouseholdAccess.js`) | done |
+| P22 | The Comms app (`screen/HomeComms.xml`), `CommsServices` over `Comms.js`: whom one reaches, the suite of a room, tasks and events from a message; Mantle's `party/HouseholdComms.js` | done |
+| P23 | HC-LAB (`ServiceStatusServices.get#ServiceStatus`) and the Home Lab app (`screen/HomeLab.xml`, `HomeLab.js`): My devices, Status, Server | done |
 
 ### Stage 7: guests, Maps and the next screens (slices 7 to 9)
 
@@ -88,10 +91,10 @@ Added on December 28, 2026, by the user's decision to go on with slices 7 to 9 a
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| P24 | Slice 7: `HouseholdInvitationShare` (a room, a folder or file, a calendar, an event, a task), what ends with a guest's place, SharedOutside, what a guest reaches on MemberDetail, HC-PAGES | |
-| P25 | Slice 8: HOME's map profile and routes, HC-GEOCODER, the words of a location share with the household | |
-| P26 | Slice 9: Search with the palette's sources, and the Vault | |
-| P27 | Slice 9: calls and whiteboards in HOME's Comms, and Home Lab's Storage | |
+| P24 | Slice 7: `HouseholdInvitationShare` (a room, a folder or file, a calendar, an event, a task), what ends with a guest's place, SharedOutside, what a guest reaches on MemberDetail, HC-PAGES (Mantle's `party/HouseholdInvited.js`, `HouseholdOutside.js`, `HouseholdGuests.js`) | done |
+| P25 | Slice 8: HOME's map profile and routes, HC-GEOCODER, the words of a location share with the household (`service/HomeMaps.secas.xml`, Mantle's `MapsHousehold.secas.xml`) | done |
+| P26 | Slice 9: Search with the palette's sources (Mantle's `search/HomeSearch.js`), and the Vault | done |
+| P27 | Slice 9: calls and whiteboards in HOME's Comms, and Home Lab's Storage | done |
 
 ## 3. Order
 
@@ -1066,6 +1069,75 @@ Open after P20:
 - `HK-CALENDAR`, with the first app that has a layer: birthdays and other layers of HOME's calendar.
 - Not of a phase: the index of a copied file is made as who made it. After they left, the first try is refused and logged, and a later run makes it.
 
+### P21 to P27
+
+Built on December 28 and 29, 2026, in packages by five workers at once, in four batches. Each batch had a fresh reviewer, and its fixes were reviewed with the next.
+
+Decided:
+
+- **Links to Comms.** An app root that mounts the Comms screens says `comms="true"` on `shell-providers`. A link is of the first such root that its reader may open: of the page's suite, of none, of another. For somebody else the suite of the room
+  counts, which `comms@room-suite-service` answers. A private room all of whose members are of one household opens in HOME's Comms, but where all of them also work for one business (P21).
+- **A guarded account's policy** has what its keepers allow beyond the start, and `disabled` allows nothing. Turned off, the captions and agents of running calls stop at once. A guarded account and who shares no chat room with it do not find, write to or
+  call each other, on another XMPP server either, unless a provider names them as somebody who may be reached (P21).
+- **The switches** are of the household that keeps the child's sign-in. With no such household any organizer of the child's may turn one off, and nobody on. Turning on asks for a recent sign-in. The child is told of each change. A child's link policy
+  counts in every household (P21).
+- **Another site** is asked about in a dialog with its whole address, and a child's page stays. Where other sites are off, the address is shown as text. It is for the links on the pages here, and does not control the browser (P21).
+- **Whom one reaches** (`chat-target`, `call-target`) is declared on Today, which everybody of HOME has. A public room and a room of a business's record make no acquaintance. A contact with an account is found by an adult, a child never through a
+  contact. An adult with `AgentUse` finds the agents they may use; HOME gives that to nobody (P22).
+- There are no public rooms at home, and no shared mailbox of a business. `mantle@household-staff-groups` names the groups of the staff: `ADMIN` in Mantle, `ADMIN,BOSS_USERS` in HOME (P22).
+- **Home Lab** opens for `HOME_LAB_OPERATORS` from outside every household too; `ADMIN` alone does not open it. The state of a service is one of four with a time, and no reason, host or count but for who looks after the server. SFTP is left out (P23).
+- **A guest** is invited to what is the inviter's or theirs to manage, by the rule of the service that has it, and is given it as that person when they accept. Members too may invite a guest to the household's events and tasks. With the place ends what its
+  people gave: rooms, events, tasks, files, calendars, contact books, live locations. What somebody who never was of the household is on stays. A last day is optional (P24).
+- **Shared outside** is one list with whose each thing is, and a second one of the guests. What is shared at work is left out. A link into a call is ended by its maker alone (P24).
+- **Maps** has HOME's profile over the server's basemap, and passes a point, never the record. `MAPS_OUTSIDE_SEARCH` is granted to `ADMIN` and `BOSS_USERS`, so nobody of a household asks a service outside for an address unless the operator grants it (P25).
+- **Search** finds people and contacts, tasks, events, pages and notes in a home's words. A person of the household is found by name alone (P26).
+- **The Vault** is `HOUSEHOLD_VAULT_USE`: an organizer and a member have it, a child when an organizer turns it on, a guest never. An organizer gives what their own starting bundle lists, also what they do not hold at the moment (P26).
+- **Call history** is the person's own, work calls included, as a call belongs to no household (P27).
+- **Storage** counts what is the person's own. No other person's use or folder name is on it (P27).
+
+What was wrong before this and was found on the way, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F230 | With HOME beside BOSS every link of Comms went to BOSS's: who has HOME alone was told of a mention, a call or a voicemail by a link they may not open | Each gets their own (P21) |
+| F231 | Assist's document tools knew two Comms apps by name and refused who has only HOME's | Any registered one counts |
+| F232 | A password for SFTP was made for who asked, where Sync does not offer one; and on a phone Sync hid the addresses | Refused; the addresses are there, in BOSS too |
+| F233 | A saved map view that somebody shares went to everybody with Maps, a household's to businesses too; the groups for sharing a location had the groups that open an app | To who lives with them or works where they do; those groups are not offered or taken |
+| F234 | At work Search and the palette found the events, pages and files of a household for who is in both | Left out |
+| F235 | Commons Search had no next page where the total counts the page alone | It has one, in BOSS too |
+| F236 | The vault's session in the browser kept the first app's address | It asks again for another app |
+| F237 | In a household's request the search for sharing and mentions asked BOSS's provider, which refuses the household's people to who is in both | They are found first |
+| F238 | Calls, transcripts and the mail account wizard named an organization or a business to a family | Neutral words |
+| F239 | A list of whiteboards changed lately took one's last changes and then dropped what did not fit, so work elsewhere emptied it | The spaces are chosen first (`check#BoardSpace`) |
+| F240 | The terminal's Boards named BasicComms in every app and listed nothing | The app's own address, and its boards |
+| F241 | With `webapp@leave-notice` on, a link to this server counted as another site where its address has a port | Compared as written |
+| F242 | A line added on Today was a private task that nobody was on, so a phone's task list did not have it | It has its person |
+| F243 | Who is on a household's task was told as a child finished it, by the feed of all changes | Told to who follows it alone |
+| F244 | A child of two households was not found by name in the one that does not own their party; a done task of who left said "Someone" | Found in both; the name stays for members and children |
+| F245 | An event that somebody marked "Everyone on this server" at work, on a calendar of their own, was on every household's calendar, a child's too | At home only what nobody owns, as holidays are |
+| F246 | At work the searches of people listed who is only in somebody's household | Left out (`PartyReach.js` `reached`); a customer or a colleague who has a household is found as before |
+| F247 | A task of no organization that a colleague gave was on HOME's Today | Only the person's own, the household's people's, or nobody's |
+| F248 | A Commons page that was left asked BOSS for its data | It keeps its path until it is gone |
+| F249 | A notice of a mention named a task by its id | By its name |
+| F250 | Who is not in a room got a failed request for its live location | The answer that it is not there |
+
+The reviewers' findings on the work itself (one must in the first batch, two in the second, three in HOME's Comms, one in the switches, none in the third) are fixed, each with a check but where a check would be only of words.
+
+Open after P27:
+
+- In the framework: the rules after a write run before the entity cache is cleared, so one that reads its own entity by the cache sees the old row. No rule that decides access does. A terminal's wizard goes on to the step that was next before the
+  answer. A search for files finds nothing inside a folder that is only shared with one. The short text actions of the Assist drawer choose a model by its tier, though Assist is bound to a local one. The words that tell a child that no agent
+  answers them name a permission.
+- Lists: Commons' Tasks still shows a task of no organization that a colleague gave (Today does not). A line planned without a due day is on HOME's Today and not on BOSS's. Who is in two households has two calendars and two rooms named Household.
+- Links: a link to a room names no household for who is in two where its people share more than one. A work message opened from HOME's notices opens in HOME's Comms (kept).
+- Shared outside does not list live locations shared by name with somebody outside, nor the outside members of a shared drive of one's own. A private room of people of two households is on neither household's page. The form for links is hidden with no
+  household in use.
+- Calls: a rule made at work with a shared schedule cannot be edited at home. A mail rule with an app's action, made at work, runs on for who is here only at home.
+- Speed: the boards changed lately take about 265 ms with 200 rooms and 200 changed pages, and a meeting's list of rooms about 225 ms. `ChatAttachment` has no index on who uploaded.
+- A new, empty whiteboard saves a version with nothing drawn, in BOSS too. A guest's last day is told in the reader's time zone where the household has none. Who is invited to a household's event also gets "Event Updated".
+- The words of `Settings/PhoneDevices` about registering are in English only.
+- For their apps: chores and school items in `TodayOneItemWalk`, a project in `GuestReunionWalk`, the libraries of Media in Storage.
+
 ### T1: what comes after the client telemetry
 
 Not a phase of this plan: the follow-ups of the merged client telemetry that the owner decided on December 28, 2026. They are in mr-moqui
@@ -1177,7 +1249,7 @@ Nothing in the web client calls `requireSignIn` yet: a page that wants it calls 
 - HP-GUEST's part for a project (`mayPutOn`, a project's files by path) comes with the Projects app, which is the first to use it; guests are otherwise P24. The layers
   `homePlaces`, `homeBelongings` and `homePhotos` come with Home & Auto and Media. "Open in Maps" passes the point and
   not the record, since Browse is outside every HOME root.
-- HC-OFFLINE waits for `HK-APPOFFLINE` ([Kitchen](design-kitchen.md)): without a connection the apps open only the framework's own bundled screens, so an answer kept for Today
+- HC-ASSIST, the exports and closing a household are not begun. HC-OFFLINE waits for `HK-APPOFFLINE` ([Kitchen](design-kitchen.md)): without a connection the apps open only the framework's own bundled screens, so an answer kept for Today
   would have no page to show it. Slice 10: Child Assist (HC-ASSIST).
 - MediaStorage with Media. The exports of design §15 and closing a household: a phase of their own after stage 6, before
   real use. `HK-CALENDAR` with the first app that has a layer.
@@ -1187,3 +1259,20 @@ Nothing in the web client calls `requireSignIn` yet: a page that wants it calls 
 `./moq test <component> --nobuild --spec <Name>` and `./moq one-build cargo test -p <crate> <filter>`. The scenarios are
 the design's [§16.3](design-core-apps.md#163-named-scenarios); `TodayOneItemWalk` starts with tasks, and chores and school
 items join with their apps.
+
+The full run of December 29, 2026 was on mr-moqui `6e68eca6fc`, mr-boss `9b8c4da0`, mr-home `252bae1`, mr-l10n `7d63ce5`, mr-mantle `ad7363bb8`, mr-marble `65104cec`, mr-pass `67304f4` and mr-three `da95e6c`, and covers every commit since the one of
+December 27. What it found in tests is fixed and rechecked alone; no fault of an app was among it.
+
+| Set | Time | Result |
+| --- | --- | --- |
+| `./moq test-framework` | 14 m 6 s | 32 Rust tests, a spec of the example, which 12 browser specs waited for, and a check of the demo failed |
+| `./moq test-apps` | 11 m 5 s | 6 of 7,833 features failed |
+| `cargo lint`, `cargo lint-min` | 57 s, 21 s | passed |
+| `./moq test-clients` | 8 m 51 s | passed |
+
+Three were not settled. mr-boss's `Resources` missed a person's day of leave: it passes alone, with every component's data, and after each quarter of the specs that ran before it, so the cause is not known. The tests of the SSH prompt and of Assist's files
+(`moqui-host`) fail for reasons outside this work, and their fixes were under way elsewhere. The run had 12 workers, so the times of the specs are longer than alone: several components were over their budgets, HOME's by more than half. The user
+decided not to measure them again; `test/budget` is as it was.
+
+The walks in `test/acceptance/` passed, each run alone as it was written. The pages were looked at in a running server as Bob (1280 px), Carol, Sam and a guest (390 px), ten of them in Spanish and Chinese. Not looked at: the terminal with
+all of it together, a real phone or the desktop app, real calls, mail and push.

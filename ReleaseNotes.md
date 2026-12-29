@@ -4,7 +4,7 @@
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
-Household and Commons, and the other apps are designs.
+Household, Commons, Comms, Home Lab and Maps, and the other apps are designs.
 
 What this release includes:
 
@@ -22,6 +22,18 @@ What this release includes:
   the addresses for a phone or a computer.
 - Commons' files: one's own, the household's and what was shared, with previews, versions and uploads; sharing with somebody of the household or with all of it; links that open without an account, by who may give
   them; and a copy for the household of what somebody shared, when they leave and want it.
+- Commons' vault: passwords, codes and private contacts, for oneself or shared with the household's members and children. A child has it when an organizer turns it on, and nobody who organizes a household can open it.
+- Search, in Today and in the header (Ctrl+K): the household's people, contacts, tasks, events, pages and files, and one's own. A guest finds what was given to them.
+- Comms: the household's room, direct messages and rooms among its people, each person's own mail, calls with one's own history, voicemail and whiteboards. A message becomes a task or an event, or is put on a contact. There are no public rooms. A
+  notice opens in the Comms app that its reader may open, a household's in HOME's.
+- Home Lab: how to have HOME on one's own phone or computer, what of one's own is signed in, what one's files, mail and messages take, and whether calendar sync, mail, messages, maps and backups work. Who looks after the server (the group
+  `HOME_LAB_OPERATORS`, also from outside every household) has the backups with what is not in them, Back up now, what needs attention, the disks and the first steps of a new server, and is told in Today of a failed backup or a full disk.
+- Maps, with a profile of HOME's: the place of a contact's address or of an event is chosen on the map, and a location is shared with the household, which says how many people see it and as of when. Nobody of a household searches addresses at a service
+  outside the server unless its operator grants `MAPS_OUTSIDE_SEARCH`.
+- Guests, invited to chosen chat rooms, drives, folders, files, calendars, events and tasks, until a last day if there is one. When their time is over these end with it, but not between people who also work together or share another household.
+- Shared outside, in Household: the links and shares that reach people outside, and what each guest has, to be ended there. The pages that links open name no product.
+- What a child may do outside, as switches of an organizer: make links that work without an account, open other sites, add outside mail accounts, call and text outside numbers, and be where others' AI agents and captions are. The child is told of each
+  change. A link to another site first shows where it goes.
 - Household: people and what each may use and do, adding a person in steps, invitations, apps by person, the household's
   settings and address, who runs the server, and leaving.
 - Setting up a household, with a drive, a calendar, contacts, a chat room and pages that its people share.
@@ -41,3 +53,6 @@ It is recorded in these files:
 - [plan/impl-core-apps.md](plan/impl-core-apps.md): the core apps' implementation plan and its state
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
+
+A server that had HOME before December 29, 2026 loads mr-home's and mr-mantle's seed data again (`moqui load types=seed`: the grants of Home Lab and the job that ends a guest's place), the framework's `seed-initial` for `MAPS_OUTSIDE_SEARCH`, and indexes
+`MantleTask` and `MantleEvent` again once (mr-mantle's [Upgrading](https://github.com/moqui/mr-mantle/blob/master/docs/Upgrading.md)). In a household from before, an organizer turns the vault on in People, for themself and for the others.
