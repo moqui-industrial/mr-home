@@ -216,7 +216,7 @@ feature("the page says where the words go before agents and captions are turned 
         text.includes("cannot be called back, also when this is turned off again") == true
         // the company by its name and host
         /What is written and said there goes [^.]* to [^"]*Example Models \(models\.example\.com\)/.test(text) == true
-        text.includes("ends them where they were made") == true
+        text.includes("ends the links here in Household, under Shared outside") == true
         text.includes("It does not hold for the browser.") == true
         // the permission is there as the switch, and is no row of its own
         text.includes('"Links that work without an account"') == true

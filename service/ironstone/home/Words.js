@@ -48,5 +48,12 @@ function kindText(member) {
     if (member.untilDay) return ec.resource.expand("Guest until ${day}", "", {day: lastDayText(member.untilDay)})
     return ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])
 }
+// What one guest reaches, in a line of a list of guests: the first of it, and how much more there is
+const SHOWN = 6
+function someThingsText(list) {
+    const rest = list.length - SHOWN
+    const first = thingsText(Array.from(list).slice(0, SHOWN))
+    return rest > 0 ? first + "; " + ec.resource.expand("and ${count} more", "", {count: rest}) : first
+}
 
-;({permissionText, inOrder, kindText, thingText, thingsText, missedText, lastDayText})
+;({permissionText, inOrder, kindText, thingText, thingsText, missedText, someThingsText, lastDayText})

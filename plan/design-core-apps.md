@@ -585,6 +585,10 @@ The Household app is for organizers most of the time, and for everyone when they
   **What they can do**. For a child whose sign-in this household keeps there is also **Sign-in help**. A person sees
   their own page in the same form, with "What others can see of me", "If you forget your password" (the email address of their account)
   and **Leave this household**.
+- Of a guest it has **What they reach**: rooms, drives, folders, files, calendars, contact books, events and tasks, by the rows as they are and not by
+  the invitation. An organizer is told what is the household's, and anybody what they gave or what is theirs, and each ends one thing at a time
+  (Mantle's `HouseholdGuests.js`). Whoever may invite a guest gives them a last day here, changes it and takes it away. The guest is told, and more
+  time than they had asks for a recent sign-in.
 - What others can see holds in every service: in a household's request Mantle's contact services answer the others no more of a person
   than that (`party/PersonPrivacy.js`).
 - An organizer does **not** see: last sign-in, devices, messages, notes, files, reading, locations, or a list of what
@@ -596,6 +600,8 @@ The Household app is for organizers most of the time, and for everyone when they
 | `MemberApps` | list, switches | Turn an app on or off | app, on, "from the Child bundle" | `ironstone.home.AccessServices.store#MemberApp` |
 | `MemberCapabilities` | list, switches | Adjust one capability | what it lets them do, on, bundle or changed | `ironstone.home.AccessServices.store#MemberCapability` |
 | `ChangeKind` | dialog | Child to member, member to organizer | new kind, from, what changes in a sentence | `HouseholdServices.change#MemberKind` |
+| `GuestThings` | list | What a guest reaches | what, kind, where, may change it | `HouseholdOutsideServices.find#GuestThings`, `end#GuestThing` |
+| `LastDay` | dialog | The last day of a guest | the day, empty for none | `HouseholdOutsideServices.store#GuestLastDay` |
 
 - **Photos** come with Account (slice 3), where a person sets theirs; until then the cards have the name alone.
 - An organizer keeps the Household app while they organize: without it nobody could turn it on again.
@@ -725,13 +731,17 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
 
 - **Access** (`Household/Access`): a grid of people by app on a wide screen, one app at a time on a phone. Turning an
   app off keeps its records. The header explains in one line that private things stay private whatever is switched here.
-- **SharedOutside** (`Household/SharedOutside`): three lists: links that work without an account, guests and what each
-  reaches, and calendars published or subscribed. Everyone sees and ends their own; an organizer sees and ends those on
-  the household's own drive, calendars and pages, not those a member made from private things (it says so).
+- **SharedOutside** (`Household/SharedOutside`): one list of what reaches people who have no place there, then the guests and what each reaches. The
+  list has the links to files, calendars, calls, chat rooms and live locations, and the files and calendars shared by name with somebody from outside; a
+  link that ran out is not in it. Everyone sees and ends their own. An organizer sees also those of the household's own drive, calendars and chat
+  room, and ends them, but for a link into a call, which its maker ends. That a member shares something private is not told: the page says so in
+  general words. Each is read and ended by the service that owns it (Mantle's `HouseholdOutside.js`); a kind that cannot be read is named, and the
+  others are there. What somebody shares at work is not listed. A calendar somebody subscribes to reaches nobody outside and is not here.
 - **MemberDetail** of a child has the switches of the guarded account (§11.2): links without an account, outside sites,
   outside mail, outside calls, and agents and captions around the child (`ChildAccount.js`). An organizer of the household that keeps the
   child's sign-in sets them, for every household the child is in; the other households' organizers and the child read them. Turning one on asks
   for a recent sign-in, turning one off does not. Where no household keeps the sign-in nobody sets them.
+- Links a child has made stay when the switch goes off. The child ends them in SharedOutside; the organizer's page says that and no more.
 - **Links of a child** are one switch: it sets the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in the household together, and stands in
   the place of that capability on the page. What counts is the policy, in each household the child is in, so it holds as the sign-in passes on.
 - **Who gives out a link** is asked the same for a file, a calendar, a call, a chat room and a live location (Mantle's `HouseholdShares.js`,
@@ -1507,7 +1517,7 @@ their own account settings. Not: the household's people beyond those in the same
 beyond their shares, a household place on a map, Home Lab, Household. An account that is only a guest reaches no records
 drive today, so seeing a project's chosen files needs `HP-GUEST`. An invitation has an end date by default for a project
 or a course, and none for a room. Built: whoever invites may give the guest's last day, in the household's time zone and none by default. After it
-a job ends the place within a quarter of an hour, with all that ends as an organizer ends it.
+a job ends the place within a quarter of an hour, with all that ends as an organizer ends it. The day is changed on MemberDetail (§4.2).
 
 ### 13.4 Direct requests
 
@@ -1616,7 +1626,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-CONTEXT | Record links by app, with no path written into a shared service | registry, service | Mantle over the framework's `MapRoute`; changes in BOSS's shared services | Commons, Comms, Today, Chatter, RecordFiles | §6.1 |
 | HC-MOUNT | Mounted screens hide parts and change words by the mount's policy | screens | BOSS, basic-comms | Commons, Comms, Home Lab | §1.6; data set by the root, never by a request |
 | HC-APPROOT | Links to Comms for the person who opens them | service | framework (basic-comms) | Comms | §7; built: `CommsLinks.js` in place of direct reads of `comms@app-root`, which stays the fallback |
-| HC-PAGES | Public pages without a product name of the other suite | check | BOSS | Shares, calendars | `/s` and `/cal` name none; a spec keeps it so. Showing the household's name to whoever has the link is not wanted |
+| HC-PAGES | Public pages without a product name of the other suite | check | BOSS | Shares, calendars | `/s`, `/cal`, `/call`, `/join` and `/h` name none; `PublicPages.spec.js` keeps it so. Showing the household's name to whoever has the link is not wanted |
 | HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | Built: `get#UserTodayItems` has no parameter for the scope. It is the request's: the household in use and the person's own work of no organization, or with none in use their own alone (§5.1). A household calendar's events come by the calendar, and tasks of purposes that have a source are left out; fields of §5.2. `HouseholdToday.js` has a home's day, and `WorkScope.js` what is on it for the page and the badge |
 | HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them. Built: `HouseholdTasks.js` |
 | HC-OFFLINE | Today's last answer kept on a device | store of the clients | framework (moqui-client) | Today, `next` | `get#TodayView`'s answer kept with its time, read only, as the chat and mail answers are; uses the kept answers of `HK-APPOFFLINE`; an act waits in the outbox only if its owner's service takes a client reference |

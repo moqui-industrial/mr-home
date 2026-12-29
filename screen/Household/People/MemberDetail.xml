@@ -13,7 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- One person of the household, or with no householdMemberId oneself (plan/design-core-apps.md §4.2, §4.4, §4.5): About, the apps, what they can do, and
-    for an organizer the help for a child to sign in, what is allowed to a child from outside (ChildAccount.js), a change of what they are, and the end of their place. A person has their own page in
+    for an organizer the help for a child to sign in, what is allowed to a child from outside (ChildAccount.js), a change of what they are, and the end of their place. Of a guest
+    also what they reach, as far as the reader may know it (Mantle's HouseholdGuests.js), and their last day. A person has their own page in
     the same form, with what the others see of them and the way to leave. People.js getPerson says what is shown and may be done; each
     service checks for itself. A sign-in code is shown once, to who made it. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
@@ -54,6 +55,16 @@ along with this software (see the LICENSE.md file). If not, see
         <service-call name="ironstone.home.PeopleServices.end#Person" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, endReason:endReason}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Their place in the household has ended</message></if></actions>
         <default-response url="../List" parameter-map="{householdMemberId:null}"/><error-response url="."/>
+    </transition>
+    <transition name="endGuestThing" method="post">
+        <service-call name="mantle.party.HouseholdOutsideServices.end#GuestThing" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId, thingKey:thingKey}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It has ended</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveLastDay" method="post">
+        <service-call name="mantle.party.HouseholdOutsideServices.store#GuestLastDay" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId, untilDay:untilDay}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="giveSignIn" method="post">
         <actions>
@@ -119,6 +130,16 @@ along with this software (see the LICENSE.md file). If not, see
             childVault = isChild && permissionList.some(row => row.userPermissionId === 'HOUSEHOLD_VAULT_USE' && (row.on || !person.isSelf))
             howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
             showsAccess = !!person && (person.isSelf || person.organizes)
+            isGuest = person?.memberKindEnumId === 'HmkGuest' && !person.isSelf
+            guestThings = []
+            guestNotes = []
+            if (isGuest) {
+                const {out, failure: refusal} = ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('mantle.party.HouseholdOutsideServices.find#GuestThings',
+                    {organizationPartyId: householdPartyId, householdMemberId: person.householdMemberId}, ec.l10n.localize('What they reach is not shown to you.'))
+                const guest = out?.guestList?.[0]
+                guestNotes = refusal ? [refusal] : Array.from(guest?.noteList || [])
+                guestThings = Array.from(guest?.thingList || [], thing => ({...thing, mayText: thing.mayEdit ? ec.l10n.localize('They may change it') : ''}))
+            }
             childSwitches = {}
             if (isChild && showsAccess) childSwitches = ec.service.sync().name('ironstone.home.ChildAccountServices.get#ChildSwitches')
                 .parameters({householdPartyId, householdMemberId: person.householdMemberId}).call() || {}
@@ -174,6 +195,14 @@ along with this software (see the LICENSE.md file). If not, see
                                 <link url="changeKind" link-type="hidden-form" btn-type="primary" recent-auth="${change.asksWho}" style="q-mb-md m-touch" text="Change to ${change.text}"
                                         parameter-map="{householdMemberId:person.householdMemberId, memberKindEnumId:change.memberKindEnumId, householdBundleId:change.householdBundleId}"/>
                             </widgets></section-iterate>
+                        </container-dialog>
+                        <container-dialog id="LastDayDialog" button-text="${person.untilDay ? 'Change their last day' : 'Give them a last day'}" icon="sym_o_event_busy" title="The last day of ${person.name}" width="480" condition="person.canSetLastDay">
+                            <label type="p" text="After it their place ends by itself, and with it what the household's people gave them. Leave it empty for no end. They are told."/>
+                            <form-single name="LastDay" transition="saveLastDay" recent-auth="true" map="{untilDay:person.untilDay}">
+                                <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
+                                <field name="untilDay"><default-field title="Last day"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                            </form-single>
                         </container-dialog>
                         <container-dialog id="EndPlaceDialog" button-text="End their place" icon="sym_o_person_remove" title="End ${person.name}'s place in ${householdName}" width="480" condition="person.canEnd">
                             <label type="p" text="Everything of the household closes for them now. Their account and their private things stay theirs. Open tasks of theirs need someone."/>
@@ -261,6 +290,35 @@ along with this software (see the LICENSE.md file). If not, see
                     </widgets></section>
                 </row-col>
                 <row-col lg="6">
+                    <section name="GuestReaches" condition="isGuest"><widgets>
+                        <container-box><box-header title="What they reach"/><box-body-nopad>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="person.organizes" text="What is the household's, and what you gave them. What another person gave them of their own nobody is shown, nor that there is anything."/>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.organizes" text="What you gave them. What another person gave them nobody is shown, nor that there is anything."/>
+                            <section-iterate name="GuestThingNotes" list="guestNotes" entry="note"><widgets>
+                                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="${note}"/>
+                            </widgets></section-iterate>
+                            <section name="GuestThingsFound" condition="guestThings.length"><widgets>
+                            <form-list name="GuestThings" list="guestThings" skip-form="true" paginate="false">
+                                <field name="name"><default-field title="What">
+                                    <link url="${url}" url-type="plain" link-type="anchor" text="${name}" condition="url"/>
+                                    <label text="${name}" condition="!url"/>
+                                </default-field></field>
+                                <field name="typeText"><default-field title="Kind"><display/></default-field></field>
+                                <field name="whereText"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                                <field name="mayText"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                                <field name="end" align="right"><default-field title="">
+                                    <link url="endGuestThing" link-type="hidden-form-link" btn-type="danger" text="Take away" style="m-touch" condition="canEnd"
+                                            confirmation="Take ${name} from ${person.name}?" parameter-map="{householdMemberId:person.householdMemberId, thingKey:thingKey}"/>
+                                    <label text="${endText}" style="text-caption m-muted" condition="!canEnd"/>
+                                </default-field></field>
+                                <columns type="mobile">
+                                    <column><field-ref name="name"/><field-ref name="typeText"/><field-ref name="whereText"/><field-ref name="mayText"/><field-ref name="end"/></column>
+                                </columns>
+                            </form-list>
+                            </widgets></section>
+                            <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!guestThings.length &amp;&amp; !guestNotes.length" text="Nothing."/>
+                        </box-body-nopad></container-box>
+                    </widgets></section>
                     <section name="PersonAccess" condition="showsAccess"><widgets>
                         <container-box><box-header title="Apps"/><box-body-nopad>
                             <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf" text="People may keep private things in any app. Nobody is shown them, whatever is on here."/>
@@ -328,9 +386,10 @@ along with this software (see the LICENSE.md file). If not, see
                                     </widgets></section>
                                     <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="The switch for other sites is for the links on HOME's pages: a page shows first where each leads, and with it off the address is text. It does not hold for the browser. An emergency number can always be called."/>
                                     <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf"
-                                            text="What was made stays when something is off: links until they end, and mail accounts, which go on receiving. ${person.name} ends them where they were made, as links to files in Commons under Files, Shares."/>
+                                            text="What was made stays when something is off: links until they end, and mail accounts, which go on receiving. ${person.name} ends the links here in Household, under Shared outside, and nobody else is shown them."/>
                                     <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="person.isSelf"
-                                            text="What you made stays when something is off, until you end it where you made it, as links to files in Commons under Files, Shares."/>
+                                            text="What you made stays when something is off, until you end it: your links under Shared outside, and a mail account in the settings of Comms."/>
+                                    <link url="//Household/SharedOutside" text="Shared outside" icon="sym_o_share" link-type="anchor-button" style="m-touch q-ma-sm" condition="person.isSelf"/>
                                     <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf"
                                             text="Whatever is on here, somebody can copy words of ${person.name} into a request of their own to an AI, and an adult's own agent may read what ${person.name} shares with the household."/>
                                 </widgets></section>

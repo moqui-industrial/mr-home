@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What reaches people who have no place in the household (plan/design-core-apps.md §4.7): one list of the links and of what is shared by name, each
+    person's own, and for who organizes the household also what is shared of its files, calendars and chat room, each ended where it is; and the guests with
+    what each has. Mantle's HouseholdOutsideServices says what is told to whom: that another person shares something of their own is never. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Shared outside" default-menu-index="4" menu-image="sym_o_share" menu-image-type="icon">
+    <parameter name="pageIndex"/>
+    <parameter name="pageSize"/>
+
+    <transition name="endShare" method="post">
+        <service-call name="mantle.party.HouseholdOutsideServices.end#OutsideShare" in-map="{organizationPartyId:householdPartyId, shareKey:shareKey}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It has ended</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <script><![CDATA[
+            const {read} = ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js')
+            const {pageList} = ec.resource.script('component://framework/service/org/moqui/ScriptLib.js')
+            const {someThingsText, lastDayText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            const {at} = ec.resource.script('component://mr-home/template/Shown.js')
+            const L = text => ec.l10n.localize(text)
+            const OUTSIDE = 'mantle.party.HouseholdOutsideServices.'
+            const shared = read(OUTSIDE + 'find#OutsideShares', {organizationPartyId: householdPartyId}, L('What is shared outside is not shown to you.'))
+            failure = shared.failure
+            organizes = shared.out?.organizes === true
+            notes = Array.from(shared.out?.noteList || [])
+            const rowOf = whose => row => ({
+                ...row,
+                whose,
+                // who made it, or for one that is not ended here who ends it, and where
+                byText: row.canEnd ? row.byName || (organizes ? L('You') : '') : row.endText,
+                untilText: row.untilDate ? at(row.untilDate) : ''
+            })
+            const all = Array.from(shared.out?.householdList || [], rowOf(L('The household##Whose')))
+                .concat(Array.from(shared.out?.ownList || [], rowOf(L('Yours'))))
+            showsBy = all.some(row => row.byText)
+            ec.context.putAll(pageList(all, {pageIndex, pageSize}, 'shareRows'))
+            const found = read(OUTSIDE + 'find#GuestThings', {organizationPartyId: householdPartyId}, L('What the guests have is not shown to you.'))
+            guestFailure = found.failure
+            const guestList = Array.from(found.out?.guestList || [])
+            guestNotes = Array.from(new Set(guestList.flatMap(guest => Array.from(guest.noteList))))
+            guests = guestList.map(guest => ({
+                householdMemberId: guest.householdMemberId,
+                name: guest.name,
+                untilText: lastDayText(guest.untilDay),
+                thingsText: someThingsText(guest.thingList) || L(organizes ? 'Nothing of the household, and nothing from you' : 'Nothing from you')
+            }))
+        ]]></script>
+    </actions>
+    <widgets>
+        <container style="q-mb-sm">
+            <label text="Shared outside" type="h5"/>
+            <label type="p" style="text-caption m-muted q-mb-none" text="What reaches people who have no place in ${householdName}. Each person has their own here."/>
+            <label type="p" style="text-caption m-muted q-mb-none" condition="organizes"
+                    text="You organize the household, so what is shared of its files, calendars and chat room is here too. What another person shares of their own nobody is shown, nor that there is anything."/>
+        </container>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section-iterate name="ShareNotes" list="notes" entry="note"><widgets>
+            <label type="p" style="text-caption m-muted q-mb-xs" text="${note}"/>
+        </widgets></section-iterate>
+        <container-box><box-header title="Links, and what is shared by name"/><box-body-nopad>
+            <section name="SharesFound" condition="shareRowsCount"><widgets>
+            <form-list name="OutsideShares" list="shareRows" skip-form="true" paginate-always-show="false">
+                <field name="name"><default-field title="What">
+                    <link url="${url}" url-type="plain" link-type="anchor" text="${name}" condition="url"/>
+                    <label text="${name}" condition="!url"/>
+                </default-field></field>
+                <field name="typeText"><default-field title="Kind"><display/></default-field></field>
+                <field name="whereText"><default-field title="Where"><display/></default-field></field>
+                <field name="withText"><default-field title="Who can open it"><display/></default-field></field>
+                <field name="whose" hide="!organizes"><default-field title="Whose"><display/></default-field></field>
+                <field name="byText" hide="!showsBy"><default-field title="By"><display/></default-field></field>
+                <field name="untilText"><default-field title="Until"><display/></default-field></field>
+                <field name="end" align="right"><default-field title="">
+                    <link url="endShare" link-type="hidden-form-link" btn-type="danger" text="Stop sharing" style="m-touch" condition="canEnd"
+                            confirmation="Stop sharing ${name}? It opens no more for: ${withText}." parameter-map="{shareKey:shareKey, pageIndex:pageIndex}"/>
+                </default-field></field>
+                <!-- one column: a second that does not fit is left out, and the button with it -->
+                <columns type="mobile">
+                    <column><field-ref name="name"/><field-ref name="typeText"/><field-ref name="withText"/><field-ref name="whose"/><field-ref name="byText"/>
+                        <field-ref name="untilText"/><field-ref name="end"/></column>
+                </columns>
+            </form-list>
+            </widgets></section>
+            <label type="p" style="m-muted q-pa-md q-mb-none" condition="!shareRowsCount &amp;&amp; !failure" text="Nothing is shared outside."/>
+        </box-body-nopad></container-box>
+        <container-box><box-header title="Guests"/><box-body-nopad>
+            <label type="p" style="text-negative q-pa-sm q-mb-none" condition="guestFailure" text="${guestFailure}"/>
+            <section-iterate name="GuestNotes" list="guestNotes" entry="note"><widgets>
+                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="${note}"/>
+            </widgets></section-iterate>
+            <section name="GuestsFound" condition="guests.length"><widgets>
+            <form-list name="OutsideGuests" list="guests" skip-form="true" paginate="false">
+                <field name="name"><default-field title="Name">
+                    <link url="//Household/People/MemberDetail" text="${name}" link-type="anchor" style="m-touch" parameter-map="{householdMemberId:householdMemberId}"/>
+                </default-field></field>
+                <field name="thingsText"><default-field title="${organizes ? &quot;The household's, and what you gave&quot; : 'What you gave'}"><display/></default-field></field>
+                <field name="untilText"><default-field title="Until"><display/></default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="name"/><field-ref name="thingsText"/></column>
+                    <column><field-ref name="untilText"/></column>
+                </columns>
+            </form-list>
+            </widgets></section>
+            <label type="p" style="m-muted q-pa-md q-mb-none" condition="!guests.length &amp;&amp; !guestFailure" text="The household has no guests."/>
+        </box-body-nopad></container-box>
+    </widgets>
+</screen>

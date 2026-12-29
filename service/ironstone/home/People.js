@@ -244,6 +244,7 @@ function getPerson({householdPartyId, householdMemberId}) {
             names: manages && !member.hasAccount ? one("mantle.party.Person", {partyId: member.partyId}) : null,
             canEnd: !isSelf && access.hasIn(member.isOrganizer ? ACCESS : MEMBERS, householdPartyId),
             canLeave: isSelf && member.memberKindEnumId !== "HmkChild",
+            canSetLastDay: !isSelf && member.memberKindEnumId === "HmkGuest" && manages,
             organizes
         },
         about: isSelf ? {...about, accountEmailAddress: ownAccount()?.emailAddress || null} : about,

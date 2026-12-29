@@ -130,7 +130,7 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   In a business's request no page of a household, no event in its calendar and no file of its drive is found, by who belongs to both either.
 - **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). So are links
   into a call or a chat room and to a live location, in a household's request, and into a household's room in any request (mr-mantle's `LinkHousehold.secas.xml`). A member has the permission from the start, a guest never, and
-  for a child the policy of the account counts ([What a child is allowed](#what-a-child-is-allowed)). Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
+  for a child the policy of the account counts ([What a child is allowed](#what-a-child-is-allowed)). Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it ([Shared outside](#what-is-shared-outside-and-what-a-guest-reaches)). What a visitor may do with one is in mr-moqui's
   [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
   WebDAV: it is of no household.
@@ -198,8 +198,26 @@ every household and at work, is set by `ChildAccountServices.store#ChildSwitch` 
 - **Recent sign-in.** Asked for turning one on, and not for turning one off.
 - **Links** are the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in that household by one switch, so only an organizer who may give out links allows them. The policy decides.
 - **The child is told** of each change, by whom and what it means, in the application.
-- **What stays.** Links and mail accounts that were made while they were allowed go on when a switch goes off. The page says so.
+- **What stays.** Links and mail accounts that were made while they were allowed go on when a switch goes off. The page says so, and that the child ends the links; it does not tell the organizer whether there are any.
 - **Outside sites** are the links on HOME's own pages. The child's browser is not controlled, and the switch says so.
+
+## What is shared outside, and what a guest reaches
+
+`Household/SharedOutside` and the page of a guest ask mr-mantle's `HouseholdOutsideServices` (`HouseholdOutside.js`, `HouseholdGuests.js`), which answer in a
+request of that household alone, and nobody who is a guest there. In a business's request there is nothing.
+
+- **Links, and what is shared by name with somebody from outside.** Each person is answered their own, a child too. An organizer is answered also what is
+  shared of the household's own drive, calendars and chat room. That another person shares something of their own is told to nobody: not its name, not how many, not that there is any. The
+  secret of a link is in no answer.
+- **What a guest reaches.** An organizer is answered what is the household's; anybody there what they gave the guest or what is theirs. The page says in
+  general words that what another person gave is not shown, whether there is any or not.
+- **Ending one** is done as the person by the service that owns it, after the thing is found in what they are answered: any other answers as one that is not there. A link into a
+  call of the household's room is ended by who made it alone.
+- **A guest's last day** (`store#GuestLastDay`) is for who may invite a guest there. More time than the guest had asks for a recent sign-in. The guest is told each time.
+- **What is of one's work** is not listed, nor is anything of another household; the page says so to who works for a business here.
+
+The pages that such a link opens (`/s`, `/cal`, `/call`, `/join`) do not name the household or the product, but show the name of the thing that is shared and of who shares it. The page of an
+invitation names the household.
 
 ## What is shown of a person
 
