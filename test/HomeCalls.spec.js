@@ -1,13 +1,14 @@
 // HOME's calls, whiteboards and Inbox, and the way from a chat room to the invitation of a guest (screen/HomeComms.xml; plan/design-core-apps.md §7): Bob Jones
 // works at Bob Jones Consulting with Fay and lives with Carol and their child Sam; Gail is a guest there. Carol is in another household too, with Dot.
 // Run: ./moq test mr-home --spec HomeCalls
-const {id, make, change, rows, system, organization, person, joins} = ec.resource
+const {id, make, change, rows, system, organization, person, joins, memberId} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HCB", call, login, signedInAgo})
 const Access = () => ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const WIKI = "org.moqui.resource.WikiServices."
 const KEYS = ["userOrgIds", "filterOrgIds", "activeOrgId", "filterOwnPartyId", "scopeMode"]
 const PAGE = "moqui.resource.wiki.WikiPage"
+const WORK = "mantle.work.effort.WorkEffort"
 
 // body() as a request of the person's own, who signed in this many minutes ago. No password is hashed
 function request(name, body, minutes = 0) {
@@ -143,21 +144,28 @@ spec({
             room("BUYERS", ["BOB", "FAY"])
             talk("FAMILY", "PICNIC", "SAM", "BOB")
             talk("OFFICE", "BUYERS", "BOB", "FAY")
-            make("moqui.call.VoicemailBox", {
-                voicemailBoxId: id("BOX"),
-                userId: id("CAROL"),
-                attachAudio: "N",
-                attachTranscript: "N"
-            })
-            make("moqui.call.Voicemail", {
-                voicemailId: id("VM"),
-                voicemailBoxId: id("BOX"),
-                fromNumber: "+18015550141",
-                receivedDate: new Date(now),
-                durationMs: 3000,
-                folder: "inbox",
-                statusId: "VmsStored"
-            })
+            // Carol heard hers, and Sam's is in the trash
+            for (const [name, folder] of [
+                ["CAROL", "inbox"],
+                ["SAM", "trash"]
+            ]) {
+                make("moqui.call.VoicemailBox", {
+                    voicemailBoxId: id("BOX_" + name),
+                    userId: id(name),
+                    attachAudio: "N",
+                    attachTranscript: "N"
+                })
+                make("moqui.call.Voicemail", {
+                    voicemailId: id("VM_" + name),
+                    voicemailBoxId: id("BOX_" + name),
+                    fromNumber: "+18015550141",
+                    receivedDate: new Date(now),
+                    heardDate: new Date(now),
+                    durationMs: 3000,
+                    folder,
+                    statusId: "VmsStored"
+                })
+            }
         })
         for (const [who, where] of [
             ["BOB", "JONES"],
@@ -179,6 +187,17 @@ feature(
             // Bob changes many pages at work after them, which take no place of the household's
             const {wikiSpaceId} = rows("moqui.chat.ChatRoom", {chatRoomId: id("BUYERS")})[0]
             system(() => {
+                // and one in a room at home whose space has lost its place, which keeps none of the others from him
+                room("LOST", ["BOB", "SAM"])
+                make("moqui.resource.wiki.WikiSpace", {wikiSpaceId: id("LOST")})
+                change("moqui.chat.ChatRoom", {chatRoomId: id("LOST"), wikiSpaceId: id("LOST")})
+                make(PAGE, {wikiPageId: id("LOST"), wikiSpaceId: id("LOST"), pagePath: "Lost"})
+                make("moqui.resource.wiki.WikiPageHistory", {
+                    wikiPageId: id("LOST"),
+                    historySeqId: "01",
+                    userId: id("BOB"),
+                    changeDateTime: new Date(now + 60000)
+                })
                 for (let i = 0; i < 41; i++) {
                     const {wikiPageId} = make(PAGE, {wikiPageId: id("P" + i), wikiSpaceId, pagePath: "Page " + i})
                     make("moqui.resource.wiki.WikiPageHistory", {
@@ -284,7 +303,14 @@ feature("Calls at home: a person's own history with their work's, words for what
                 "Voicemail"
             ),
             carol: has(carol, "FAY Hcb", "Voicemail", "Make a link"),
-            sam: has(sam, "BOB Hcb", "FAY Hcb", "An organizer of the household says who may give out a link", "Make a link"),
+            sam: has(
+                sam,
+                "BOB Hcb",
+                "FAY Hcb",
+                "An organizer of the household says who may give out a link",
+                "Make a link",
+                "Voicemail"
+            ),
             work: has(
                 work,
                 "SAM Hcb",
@@ -301,9 +327,9 @@ feature("Calls at home: a person's own history with their work's, words for what
     },
     then({bob, carol, sam, work, mount, fresh, old}) {
         bob == [true, true, true, false, false, false, true, false]
-        // a voicemail kept from before is still there to hear
+        // a voicemail kept from before is still there to hear, one that was heard and one in the trash too
         carol == [false, true, true]
-        sam == [true, false, true, false]
+        sam == [true, false, true, false, true]
         work == [true, true, true, true, true, true]
         mount == [true, true]
         // a terminal says before the form what a browser asks as it is sent
@@ -352,3 +378,73 @@ feature("beside a room's people is the invitation of a guest, for who may invite
         !to.startsWith("error:")
     }
 })
+
+feature("the whiteboard of a room that every user reads, of a business's record or of another household is not offered at home", {
+    when() {
+        const names = ["CLUB", "SITE", "ALLOTMENT", "KITCHEN"]
+        system(() => {
+            const job = {workEffortId: id("JOB"), workEffortTypeEnumId: "WetTask", workEffortName: "Job"}
+            make(WORK, {...job, ownerPartyId: id("WORK"), organizationPartyId: id("WORK")})
+            room("CLUB", ["CAROL", "FAY"], {roomTypeEnumId: "CrtPublic", visibilityEnumId: "CrvUsers"})
+            room("SITE", ["CAROL", "FAY"], {recordEntityName: WORK, recordId: id("JOB")})
+            room("ALLOTMENT", ["CAROL", "DOT"])
+            room("KITCHEN", ["CAROL", "SAM"])
+            for (const name of names) {
+                make("moqui.resource.wiki.WikiSpace", {wikiSpaceId: id(name)})
+                change("moqui.chat.ChatRoom", {chatRoomId: id(name), wikiSpaceId: id(name)})
+            }
+        })
+        const offered = home =>
+            names.filter(name => run("CAROL", home, WIKI + "check#BoardSpace", {wikiSpaceId: id(name)}).offered).join()
+        return {jones: offered("JONES"), smith: offered("SMITH")}
+    },
+    then({jones, smith}) {
+        jones == "KITCHEN"
+        smith == "ALLOTMENT"
+    }
+})
+
+feature(
+    "a new whiteboard is offered among the pages, and opens, only for who has Comms on in that household; anybody else sees its picture",
+    {
+        when() {
+            const {policyFor} = ec.resource.script("component://mr-home/screen/Shared/MountPolicy.js")
+            const hides = apps => policyFor("HomeCommons", {capabilities: [], apps}).hide.includes("pageBoards")
+            const pages = "apps/HomeCommons/Knowledge/"
+            const made = Object.fromEntries(
+                ["JONES", "SMITH"].map(home => {
+                    const parameters = {...atHome(home), wikiSpaceId: spaceOf(home), pageName: "Shed"}
+                    return [home, json("CAROL", pages + "createBoard", parameters, "post").wikiPageId]
+                })
+            )
+            // Comms is turned off for Sam, and for Carol in the one of her two households
+            system(() => {
+                for (const [name, home] of [
+                    ["SAM", "JONES"],
+                    ["CAROL", "SMITH"]
+                ]) {
+                    const householdMemberId = memberId(name, home)
+                    for (const {householdMemberAppId} of rows("mantle.party.HouseholdMemberApp", {
+                        householdMemberId,
+                        appKey: "HomeComms"
+                    }))
+                        change("mantle.party.HouseholdMemberApp", {householdMemberAppId, thruDate: new Date(Date.now() - 1000)})
+                }
+            })
+            const seen = (name, home) => {
+                const {page: read} = json(name, pages + "page", {...atHome(home), wikiPageId: made[home]})
+                return [read.boardUrl ? "opens" : "no link", String(read.boardPreviewUrl).split(/[?;]/)[0]].join(" ")
+            }
+            return {
+                hidden: [hides(["HomeCommons"]), hides(["HomeCommons", "HomeComms"])],
+                carol: [seen("CAROL", "JONES"), seen("CAROL", "SMITH")],
+                sam: seen("SAM", "JONES")
+            }
+        },
+        then({hidden, carol, sam}) {
+            hidden == [true, false]
+            carol == ["opens /qapps/HomeComms/Boards/Board/image", "no link data:image/svg+xml"]
+            sam == "no link data:image/svg+xml"
+        }
+    }
+)

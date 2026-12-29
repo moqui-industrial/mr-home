@@ -79,6 +79,46 @@ feature("an adult who may use an agent finds it, and nobody who may use none doe
         off == false
     }
 })
+feature("an agent with a right of its own is found by who holds that right, by name too, and by no child or guest", {
+    when() {
+        const group = (name, userPermissionId) => {
+            make("moqui.security.UserGroup", {userGroupId: id(name)})
+            make("moqui.security.UserGroupPermission", {userGroupId: id(name), userPermissionId, fromDate: 0})
+            for (const who of ["CAROL", "SAM", "GAIL"])
+                make("moqui.security.UserGroupMember", {userGroupId: id(name), userId: id(who), fromDate: 0})
+        }
+        system(() => {
+            make("moqui.security.UserPermission", {userPermissionId: id("RIGHT")})
+            for (const [name, usePermissionId] of [
+                ["CLERK", null],
+                ["TUTOR", id("RIGHT")]
+            ]) {
+                make("moqui.security.UserAccount", {userId: id(name), username: id(name), userFullName: name + " Zagent"})
+                make("moqui.agent.AgentDefinition", {agentId: id(name), agentName: name, chatUserId: id(name), usePermissionId})
+            }
+            group("AI_ALL", "AgentUse")
+        })
+        const found = name =>
+            names(
+                Array.from(
+                    run(name, "JONES", "org.moqui.comms.CommsServices.search#Users", {term: "Zagent"}).userList,
+                    user => user.label.split(" ")[0]
+                )
+            )
+        const before = found("CAROL")
+        system(() => group("AI_TUTOR", id("RIGHT")))
+        const {chatRoomId} = rows("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES")})[0]
+        const adds = (name, home) =>
+            !!run(name, home, CHAT + "add#Member", {chatRoomId, userId: id("CLERK"), roleEnumId: "agent"}).error
+        // a child is in the household's room, and Dot is of another household
+        return {before, after: ["CAROL", "SAM", "GAIL"].map(found), refused: [adds("BOB", "JONES"), adds("DOT", "SMITH")]}
+    },
+    then({before, after, refused}) {
+        before == "CLERK"
+        after == ["CLERK,TUTOR", "", ""]
+        refused == [true, true]
+    }
+})
 feature("To offers no address of an account that a person does not show at home", {
     when() {
         return {sam: mailOffers("BOB", "SAM"), typed: mailOffers("BOB", "sam@hcr.example.com")}
@@ -399,6 +439,14 @@ feature("who has BOSS and no employment here keeps its public rooms when they li
     then(it) {
         it.before == true
         it.after == true
+    }
+})
+feature("mail of an account that several people share is filed as it says, also where its owner is here only at home", {
+    expect() {
+        const {filingOf} = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdComms.js")
+        const account = accountKindEnumId => ({accountKindEnumId, ownerUserId: id("CAROL"), recordFilingEnumId: "ErfAllMatches"})
+        filingOf(account("EakShared")) == "ErfAllMatches"
+        filingOf(account("EakHosted")) == "ErfLinkedOnly"
     }
 })
 feature("mail goes on no record by itself of who is here only at home, also by an account of before, and as ever of who is not", {
