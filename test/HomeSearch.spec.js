@@ -54,6 +54,26 @@ const atWork = (name, service, parameters) =>
             ec.artifactExecution.pop()
         }
     })
+// something of Mantle's search as one of them, in their household or at work
+const inHome = (name, work) =>
+    doing(
+        name,
+        () => {
+            if (!Access().enterHousehold(homeOf(name))) throw new Error(name + " is not in the household")
+            return {out: work()}
+        },
+        0,
+        "HomeCommons"
+    ).out
+const HomeSearch = () => ec.resource.script("component://mr-mantle/service/mantle/search/HomeSearch.js")
+// how many of these records stay as hits of the person's search in their household, whatever the index says of them
+const kept = (name, documentId, entity, key, more = {}) => {
+    const current = system(() => ec.entity.find(entity).condition(key).useCache(false).disableAuthz().one())
+    for (const [field, value] of Object.entries(more)) current.set(field, value)
+    return inHome(name, () => HomeSearch().kept([{documentId, id: Object.values(key)[0], current}]).length)
+}
+const UNIVERSAL = "mantle.search.UniversalSearchServices.search#Universal"
+const find = (as, name, q) => Array.from(as(name, UNIVERSAL, {q, entityType: "MantleParty", limit: 50}).results || [])
 const has = (text, ...parts) => parts.filter(part => text.includes(part)).join()
 const word = title => String(title).replace(/^Juniper /, "")
 const listed = (list, field) =>
@@ -140,7 +160,7 @@ spec({
         const contact = (name, contactName, more = {}) =>
             posted(name, "QuickCreate/createContact", {contactName, ...more}).partyId
         ids.plumber = contact("CAROL", "Juniper Plumbing", {forHousehold: "Y", phone: "801 555 0142"})
-        contact("BOB", "Juniper Aunt")
+        ids.aunt = contact("BOB", "Juniper Aunt")
         contact("LEE", "Juniper Sitter", {forHousehold: "Y"})
         const note = (name, title) => posted(name, "Notes/createNote", {title, pageText: "# " + title}).wikiPageId
         note("CAROL", "Juniper diary")
@@ -153,7 +173,10 @@ spec({
         const drive = name => JSON.parse(page(name, "apps/HomeCommons/Files/filesData")).personalDriveId
         file("CAROL", profile("BOB").driveId, "juniper-house.txt")
         file("CAROL", drive("CAROL"), "juniper-carol.txt")
-        file("BOB", drive("BOB"), "juniper-bob.txt")
+        const bobs = drive("BOB")
+        for (const name of ["juniper-bob.txt", "cedar-bob.txt"]) file("BOB", bobs, name)
+        // as many newer ones of the household's as a palette's search of one file reads
+        for (const number of [1, 2, 3]) file("CAROL", profile("BOB").driveId, `cedar-${number}.txt`)
         system(() => {
             const {calendarId} = profile("BOB")
             // in the household's calendar: two that Bob is on, one of them moved there by Carol, and one of hers that repeats
@@ -205,6 +228,29 @@ spec({
                 pageName: "Juniper method",
                 pageText: "# Juniper method"
             })
+            // a note of Bob's work about his own contact
+            const communicationEventId = id("NOTE")
+            // the writer's organization is set by the rules of a note on a record of work
+            const wasDisabled = ec.artifactExecution.disableEntityEca()
+            try {
+                make("mantle.party.communication.CommunicationEvent", {
+                    communicationEventId,
+                    communicationEventTypeId: "Comment",
+                    isRecordNote: "Y",
+                    statusId: "CeSent",
+                    body: "Asked about the quince hedge",
+                    entryDate: ec.user.nowTimestamp,
+                    fromPartyId: id("BOB"),
+                    noteWriterOrganizationPartyId: id("WORKS")
+                })
+                make("mantle.party.communication.CommunicationEventParty", {
+                    communicationEventId,
+                    partyId: ids.aunt,
+                    roleTypeId: "_NA_"
+                })
+            } finally {
+                if (!wasDisabled) ec.artifactExecution.enableEntityEca()
+            }
             ec.factory.waitWorkerPoolEmpty(600)
         })
     }
@@ -228,11 +274,6 @@ feature("a search finds the household's and one's own, a guest what is given to 
 
 feature("a person of the household is found by their name and by nothing else that is kept about them, a contact by all of it", {
     when() {
-        const find = (as, name, q) =>
-            Array.from(
-                as(name, "mantle.search.UniversalSearchServices.search#Universal", {q, entityType: "MantleParty", limit: 50})
-                    .results || []
-            )
         const byMeaning = q =>
             Array.from(
                 run("CAROL", "mantle.search.UniversalSearchServices.search#Universal", {q, mode: "hybrid", limit: 50}).results ||
@@ -332,5 +373,112 @@ feature("Today's Search says what it found in a home's words, with its counts by
             "Any Type,Juniper gift"
         BOSS_PATH.test(html) == false
         suggested == "Task: Juniper hedge"
+    }
+})
+
+feature("each page of a search has its hits, and what the index does not say of a record is asked of the record", {
+    when() {
+        const inPages = Array.from(
+            {length: 4},
+            (_, offset) =>
+                Array.from(run("BOB", UNIVERSAL, {q: "Juniper", entityType: "MantleEvent", limit: 1, offset}).results || [])
+                    .length
+        )
+        const event = (name, eventName) => kept(name, "MantleEvent", WORK, {workEffortId: id(eventName)})
+        // the tasks in a search that is held to no organization, as of who runs the server at work
+        const tasks = () => {
+            login("john.doe")
+            const {householdClauses} = ec.resource.script("component://mr-mantle/service/mantle/search/SearchScope.js")
+            const all = householdClauses("MantleTask")
+            const {hits} = ec.search.search({documentType: ["MantleTask"], query: "Juniper", filter: {bool: {all}}, limit: 20})
+            const found = Array.from(hits, hit => hit.id)
+            return [id("REPORT"), ids.hedge].map(task => found.includes(task))
+        }
+        const plumber = more => kept("CAROL", "MantleParty", "mantle.party.Party", {partyId: ids.plumber}, more)
+        return {
+            inPages,
+            // an event of his own in a calendar of his work, and one in the household's
+            bob: [event("BOB", "LUNCH"), event("BOB", "DINNER")],
+            // one that Carol keeps to herself
+            dentist: [event("BOB", "DENTIST"), event("CAROL", "DENTIST")],
+            // a contact that was deleted
+            plumber: [plumber(), plumber({disabled: "Y"})],
+            admin: tasks()
+        }
+    },
+    then({inPages, bob, dentist, plumber, admin}) {
+        inPages == [1, 1, 1, 0]
+        bob == [0, 1]
+        dentist == [0, 1]
+        plumber == [1, 0]
+        // none of a household's is among them, so none is counted
+        admin == [true, false]
+    }
+})
+
+feature("neither meaning, a filter by field nor a note of one's work finds somebody of the household by more than their name", {
+    when() {
+        // the half of a search by meaning that this server has no model for: any text at all, and its filter
+        const byMeaning = words =>
+            inHome("CAROL", () => {
+                const {withhold} = ec.resource.script("component://mr-mantle/service/mantle/search/SearchScope.js")
+                const {personsBy, byName} = HomeSearch()
+                const both = {field: {name: "partyId", op: "in", values: [id("BOB"), ids.plumber]}}
+                const filter = {bool: {all: [both, personsBy(byName(ec.search.parseQuery(words), withhold))]}}
+                const {hits} = ec.search.search({documentType: ["MantleParty"], query: "match_all", filter, limit: 10})
+                return Array.from(hits, hit => (hit.id === id("BOB") ? "Bob" : "plumber"))
+                    .sort()
+                    .join()
+            })
+        const byField = (as, name) =>
+            Array.from(
+                as(name, UNIVERSAL, {
+                    entityType: "MantleParty",
+                    limit: 50,
+                    filters: {"contactMechs.contactMechPurposeId": "EmailPrimary"}
+                }).results || [],
+                row => row.id
+            ).includes(id("BOB"))
+        const noted = () => ec.resource.script("component://mr-mantle/service/mantle/party/PartyNoteSearch.js").matches("quince")
+        return {
+            byMeaning: [byMeaning("drafting"), byMeaning("BOB")],
+            byField: [byField(atWork, "BOB"), byField(run, "CAROL")],
+            atWork: listed(find(atWork, "BOB", "quince"), "title"),
+            atHome: Array.from(inHome("BOB", noted)).length
+        }
+    },
+    then({byMeaning, byField, atWork, atHome}) {
+        byMeaning == ["plumber", "Bob,plumber"]
+        byField == [true, false]
+        atWork == "Aunt"
+        atHome == 0
+    }
+})
+
+feature("at work what a household has does not take the places of what is found", {
+    when() {
+        const files = atWork("BOB", "ironstone.commons.DriveServices.search#PaletteFiles", {text: "cedar", limit: 1})
+        const found = doing("BOB", () => {
+            const wikiSpaceIdList = HomeSearch().pageSpaces()
+            const {pageList} = ec.service
+                .sync()
+                .name("org.moqui.resource.WikiServices.search#WikiPages")
+                .parameters({text: "Juniper", limit: 1, wikiSpaceIdList})
+                .disableAuthz()
+                .call()
+            return {pages: listed(pageList, "title"), spaces: Array.from(wikiSpaceIdList)}
+        })
+        return {
+            files: listed(files.rows, "title"),
+            pages: found.pages,
+            isApart: !found.spaces?.includes(profile("BOB").wikiSpaceId),
+            error: files.error || found.error
+        }
+    },
+    then({files, pages, isApart, error}) {
+        error == null
+        files == "cedar-bob.txt"
+        pages == "method"
+        isApart == true
     }
 })
