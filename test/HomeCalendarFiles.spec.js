@@ -595,8 +595,11 @@ feature("who leaves says which of the files they share with the household stay t
             0,
             "Today"
         )
+        // and in HOME, which she is not of now, it is closed to Bob: he neither reads it nor empties its trash
+        const {level, canWrite, canTrash} = run("BOB", FILES + "get#DriveAccess", {driveId: ids.boat})
         return {
             boat: Number(boat.level),
+            boatOfBob: [Number(level), canWrite, canTrash],
             incoming,
             items: sorted(items, "title"),
             error,
@@ -605,8 +608,9 @@ feature("who leaves says which of the files they share with the household stay t
             sam: sorted(run("SAM", FILES + "get#Shares", {}).incomingList, "path")
         }
     },
-    then({incoming, items, error, top, copied, sam, boat}) {
+    then({incoming, items, error, top, copied, sam, boat, boatOfBob}) {
         boat == 3
+        boatOfBob == [0, false, false]
         incoming == ["", "hcf-diary.txt,hcf-soup.txt"]
         items == "hcf-diary.txt,hcf-soup.txt"
         !error
