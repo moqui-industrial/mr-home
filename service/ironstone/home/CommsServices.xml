@@ -31,7 +31,8 @@ along with this software (see the LICENSE.md file). If not, see
         <description>chat-target and call-target of HOME, for everybody of HOME (Today.xml), whether Comms is on for them or not: of userIdList, whom the person
             may not find, write to, call or share a place on the map with, and whom they may. They may reach the people of the households they
             are in, whose room they share, and an adult the people of their own contacts who have an account here; a guest those of their rooms alone.
-            A child is reached by nobody from outside their households and rooms.</description>
+            A child is reached by nobody from outside their households and rooms. On a page of a business's apps that have nobody to ask it refuses
+            nobody. For the search by name (listAmong) it names whom to look among.</description>
         <implements service="org.moqui.comms.ProviderInterfaces.chat#Target"/>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Comms.js').targets(context))</script></actions>
     </service>

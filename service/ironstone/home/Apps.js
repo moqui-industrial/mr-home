@@ -30,8 +30,9 @@ const APPS = [
 // What marks an account: somebody from outside, and a child (docs/ai/Guarded-Accounts.md of mr-moqui)
 const GUESTS = "HOME_GUESTS"
 const CHILDREN = "HOME_CHILDREN"
-// Whose members work on this server or run it, also with no relationship to a business: never marked as from outside
-const STAFF_GROUPS = ["ADMIN", "BOSS_USERS"]
+// Whose members work on this server or run it, also with no relationship to a business (MoquiConf.xml's household-staff-groups): never marked as from
+// outside, and not here only at home
+const STAFF_GROUPS = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js").staffGroups()
 const GROUPS = APPS.map(app => app.group).concat([GUESTS, CHILDREN])
 
 const appOf = key => APPS.find(app => app.key === key) || null

@@ -6,13 +6,13 @@
 // through a contact. This is asked of the person and not of the household in use: a relative is one in every household's page, and in a request that names
 // none, as the socket's and a phone's. What it lets nobody do is find somebody they only share the server with, a business's people too.
 // CC0 plus patent grant.
-const {find, unique, text, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {find, rows, unique, text, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const contacts = () => ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdContacts.js")
 const guardedAmong = ids => ec.resource.script("component://framework/service/org/moqui/agent/AccountPolicy.js").guardedAmong(ids)
 const {sharing} = ec.resource.script("component://framework/service/org/moqui/chat/RoomReach.js")
 const L = words => ec.l10n.localize(words)
-const [ACCOUNT, ROOM] = ["moqui.security.UserAccount", "moqui.chat.ChatRoom"]
+const [ACCOUNT, ROOM, MEMBER] = ["moqui.security.UserAccount", "moqui.chat.ChatRoom", "moqui.chat.ChatRoomMember"]
 const EVENT = "mantle.work.effort.WorkEffort"
 const CONTACT = "mantle.party.contact.PartyContactMechInfo"
 const call = (name, parameters) => ec.service.sync().name(name).parameters(parameters).call() || {}
@@ -21,38 +21,34 @@ const call = (name, parameters) => ec.service.sync().name(name).parameters(param
 // The household a room is of, by its own or its record's; null for any other room
 const {householdOfRoom} = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdComms.js")
 // Of rooms, those whose people know each other by it: not one that every user reads, nor one of a business's record
+const isAmongPeople = room => room.visibilityEnumId !== "CrvUsers" && room.roomTypeEnumId !== "CrtPublic"
 function amongPeople(roomIds) {
     const isBusiness = room => room.recordEntityName && !householdOfRoom(room.chatRoomId)
     return rowsIn(ROOM, "chatRoomId", roomIds)
-        .filter(room => room.visibilityEnumId !== "CrvUsers" && room.roomTypeEnumId !== "CrtPublic" && !isBusiness(room))
+        .filter(room => isAmongPeople(room) && !isBusiness(room))
         .map(room => room.chatRoomId)
 }
 // Those of accounts (rows) whom one's own contacts are: by the contact's party, or by an email address that both have
 function ofOwnContacts(accounts) {
     if (!accounts.length) return []
-    const factory = ec.entity.conditionFactory
-    const addressed = accounts.filter(account => account.emailAddress)
-    const isAddress = ({emailAddress}) => factory.makeCondition("infoString", "equals", emailAddress, false, true)
-    const mechs = addressed.length
-        ? Array.from(
-              find(CONTACT)
-                  .condition(factory.makeCondition(addressed.map(isAddress), "or"))
-                  .condition("contactMechTypeEnumId", "CmtEmailAddress")
-                  .conditionDate("fromDate", "thruDate", null)
-                  .selectField("partyId,infoString")
-                  .list()
-          )
-        : []
+    const addressed = unique(accounts.map(account => account.emailAddress).filter(Boolean))
+    const mechs = addressed.length ? Array.from(addressesOf().condition(anyCase("infoString", addressed)).list()) : []
     const partyIds = unique([...accounts.map(account => account.partyId), ...mechs.map(row => row.partyId)])
-    const own = new Set(
-        rowsIn("mantle.party.Party", "partyId", partyIds, {privateOwnerUserId: ec.user.userId})
-            .filter(party => party.disabled !== "Y")
-            .map(party => party.partyId)
-    )
+    const own = new Set(ownContacts().filter(partyId => partyIds.includes(partyId)))
     const lower = value => String(value || "").toLowerCase()
     const addresses = new Set(mechs.filter(row => own.has(row.partyId)).map(row => lower(row.infoString)))
     return accounts.filter(account => own.has(account.partyId) || addresses.has(lower(account.emailAddress)))
 }
+const anyCase = (field, values) => ec.entity.conditionFactory.makeCondition(field, "in", values, false, true)
+const addressesOf = () =>
+    find(CONTACT, {contactMechTypeEnumId: "CmtEmailAddress"})
+        .conditionDate("fromDate", "thruDate", null)
+        .selectField("partyId,infoString,contactMechPurposeId")
+// The parties of one's own contact books
+const ownContacts = () =>
+    rows("mantle.party.Party", {privateOwnerUserId: ec.user.userId})
+        .filter(party => party.disabled !== "Y")
+        .map(party => party.partyId)
 // Those of userIds whom the signed-in person may reach
 function reachable(userIds) {
     const me = ec.user.userId
@@ -70,13 +66,41 @@ function reachable(userIds) {
     }
     return found
 }
+// Whom to look among for these, in a search by name on a server of many accounts: some that one may not reach too, as the rooms are not looked at
+function among() {
+    const homes = households.membershipsOf(ec.user.userAccount?.partyId).filter(row => row.memberKindEnumId !== "HmkGuest")
+    const contactIds = homes.length ? ownContacts() : []
+    const addresses = contactIds.length
+        ? Array.from(addressesOf().condition("partyId", "in", contactIds).list(), row => row.infoString)
+        : []
+    const partyIds = unique([...homes.flatMap(row => households.peopleOf(row.organizationPartyId, true)), ...contactIds])
+    const withParty = partyIds.length ? rowsIn(ACCOUNT, "partyId", partyIds) : []
+    const withAddress = addresses.length
+        ? Array.from(
+              find(ACCOUNT)
+                  .condition(anyCase("emailAddress", unique(addresses)))
+                  .list()
+          )
+        : []
+    const roomIds = rows(MEMBER, {userId: ec.user.userId}).map(row => row.chatRoomId)
+    const people = rowsIn(ROOM, "chatRoomId", unique(roomIds)).filter(isAmongPeople)
+    const inRooms = rowsIn(
+        MEMBER,
+        "chatRoomId",
+        people.map(room => room.chatRoomId)
+    )
+    return unique([...withParty, ...withAddress, ...inRooms].map(row => row.userId).filter(Boolean))
+}
+// Whether the page is of another suite. Its apps have nobody to ask then, else HOME were not asked, and HOME refuses nobody there
+const isElsewhere = () => Array.from(call("org.moqui.ui.ShellServices.get#OtherSuiteApps").appNameList || []).includes("Today")
 // chat-target and call-target. The allowed are named too, for whom the framework keeps from others but for such a word: a child, and a guest in the search
-function targets({userIdList}) {
+function targets({userIdList, listAmong}) {
     const ids = unique(Array.from(userIdList || []).map(String))
     if (!ec.user.userId) return {refusedUserIdList: ids, allowedUserIdList: []}
+    if (listAmong) return {refusedUserIdList: [], allowedUserIdList: [], amongUserIdList: isElsewhere() ? null : among()}
     const allowed = ids.length ? reachable(ids) : new Set()
     return {
-        refusedUserIdList: ids.filter(id => id !== ec.user.userId && !allowed.has(id)),
+        refusedUserIdList: isElsewhere() ? [] : ids.filter(id => id !== ec.user.userId && !allowed.has(id)),
         allowedUserIdList: ids.filter(id => allowed.has(id))
     }
 }
@@ -180,26 +204,50 @@ const known = parties => {
 const PARTY = "mantle.party.PartyDetail"
 const nameOf = party => party.organizationName || [party.firstName, party.lastName].filter(Boolean).join(" ")
 const FIELDS = "partyId,partyTypeEnumId,firstName,lastName,organizationName,ownerPartyId,privateOwnerUserId"
-const MOST = 2000 // of contacts, whose addresses are looked through
+const MOST = 200 // of those with the term in their name or an address, by name
 // Those with an email address, by their name or by the address, as they show it there (PersonPrivacy.js)
 function withEmail(term, limit) {
     const {shownContacts} = ec.resource.script("component://mr-mantle/service/mantle/party/PersonPrivacy.js")
     const factory = ec.entity.conditionFactory
+    const has = (field, part) => factory.makeCondition(field, "contains", part, false, true)
+    const named = term.split(/\s+/).map(part =>
+        factory.makeCondition(
+            ["firstName", "lastName", "organizationName"].map(field => has(field, part)),
+            "or"
+        )
+    )
+    // looked for among those that can be known here, not behind everybody of the server with such an address
+    const home = households.mode()?.householdPartyId
+    const ofHome = home
+        ? [...households.peopleOf(home, true), ...rows("mantle.party.Party", {ownerPartyId: home}).map(party => party.partyId)]
+        : []
+    const near = unique([...ownContacts(), ...ofHome])
+    const byAddress = near.length
+        ? Array.from(addressesOf().condition("partyId", "in", near).condition(has("infoString", term)).list(), row => row.partyId)
+        : []
+    const asked = [factory.makeCondition(named, "and")]
+    if (byAddress.length) asked.push(factory.makeCondition("partyId", "in", unique(byAddress)))
     // under the filters of the request, with authorization on: one's own, the household's and its people
-    const query = ec.entity.find(PARTY).condition(factory.makeCondition("disabled", "not-equals", "Y", true))
+    const query = ec.entity
+        .find(PARTY)
+        .condition(factory.makeCondition(asked, "or"))
+        .condition(factory.makeCondition("disabled", "not-equals", "Y", true))
+        .orderBy("^firstName,^lastName,^organizationName,partyId")
     const people = known(Array.from(query.selectField(FIELDS).limit(MOST).list()))
     if (!people.length) return []
-    const mechs = find(CONTACT, {contactMechTypeEnumId: "CmtEmailAddress"})
+    const mechs = addressesOf()
         .condition(
             "partyId",
             "in",
             Array.from(people, party => party.partyId)
         )
-        .conditionDate("fromDate", "thruDate", null)
         .orderBy("partyId,fromDate")
     const addresses = Map.groupBy(Array.from(shownContacts(mechs.list())), row => row.partyId)
-    const has = value => String(value).toLowerCase().includes(term.toLowerCase())
-    const isAsked = party => has(nameOf(party)) || addresses.get(party.partyId).some(row => has(row.infoString))
+    // an address that is not shown finds nobody
+    const holds = (value, part) => String(value).toLowerCase().includes(part.toLowerCase())
+    const isAsked = party =>
+        term.split(/\s+/).every(part => holds(nameOf(party), part)) ||
+        addresses.get(party.partyId).some(row => holds(row.infoString, term))
     return people
         .filter(party => addresses.has(party.partyId) && isAsked(party))
         .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))

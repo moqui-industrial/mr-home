@@ -56,13 +56,21 @@ The App List offers Set up a household by the person's own grant of that page.
 - **Whom one may reach** (`CommsServices.check#Targets`, `Comms.js`, for `chat-target` and `call-target`): the people of the households one is in as a member or child, their guests
   with them; those one shares a room with, but not by a public room or one of a business's record; and for an adult the people of their own contacts who have an account here. A guest,
   and who is in no household, reaches those of their rooms alone. A child is found by nobody through a contact, and finds nobody that way. Everybody else is answered as somebody who does not
-  exist, in the search of Comms and of the map, for a room, a call and a location share. An adult who keeps somebody's email address learns by the search whether it has an account here.
+  exist, in the search of Comms and of the map, for a room, a call and a location share. On a page of a business's apps, for who has none of them that says whom they may reach,
+  HOME refuses nobody: the page is as it is on a server with no HOME. An adult who keeps somebody's email address learns by the search whether it has an account here.
 - **Rooms, mail and calls are the person's**, by their membership and accounts, in every household's page. No permission of a household opens another person's: an organizer is told of no room,
   message, mail or call they have no part in.
-- **No public room.** `check#PublicRooms` answers that there is none in a request of HOME and for who has a place at home alone (Mantle's `HouseholdComms.js`): none is made, set, listed, searched
-  or read there. A household's room is made one by no request, a business's neither.
+- **What a page hides its service refuses.** HOME mounts the framework's screens with what BOSS adds to them, and the mount's policy hides parts of them, which decides nothing. So
+  Mantle asks in the services (`HouseholdComms.js`, `HouseholdShares.js`, `CommsHousehold.secas.xml`), in a request of HOME and in any other of who is here only at home: who lives here, works
+  for no business and is in none of the groups of `mantle@household-staff-groups`.
+- **No public room**, and no private one listed in Browse for everybody to ask into (`check#PublicRooms`): none is made, set, listed, searched or read there. A household's room is made one
+  by no request, a business's neither.
+- **No mailbox of a business.** It is not there for any service that lists, reads, joins, leaves or changes one, and none is made. One that a forum of a business opens is there
+  for who is at home alone, outside HOME's pages.
+- **Calls.** The settings and a transfer name the ring groups and queues one is in, and one's own schedules. A rule sends calls to nobody else, and to no person one may not call.
+- **Text blocks** are shared with the household and no other group; one that was shared otherwise is offered to its owner alone. A rule of one's mail makes no record of a business.
 - **Mail accounts.** One made or changed in a request of HOME is of one person: several people's, and a further person on one, are refused. Its mail goes on no record by itself
-  (`ErfLinkedOnly`), and neither does that of an account an administrator makes for who has a place at home alone.
+  (`ErfLinkedOnly`). Of who is here only at home no mail does, whoever made the account and when: that is asked as a mail is filed.
 - **Records of a message.** The hooks answer for the household of the page, under its filters: a record is named to who may see it, a message is put on a contact, a task or an event and not
   on a person of the household, and becomes a task or an event of the person's own. The addresses and numbers for a mail and a call are those of the contacts, and of the household's
   people what they show there.

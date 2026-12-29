@@ -1022,14 +1022,21 @@ writes messages before mail.
   contacts who have an account here, by the contact's email address. A public room and a room of a business's record make no
   acquaintance. A guest reaches those of their rooms. Today declares it, not Comms, so it holds for the map of who has no
   Comms. BOSS answers by business organization; a person who uses both suites is findable in each by its own
-  rule, never through the other.
+  rule, never through the other. On a page of BOSS for who has none of its apps that says whom they reach, HOME refuses nobody.
+  Reach, like rooms, is of the person and not of the household in use: who shares a private room or a direct message is found in
+  every page, a colleague at home too; who left a household is still reached by the direct messages they had, though its
+  room is closed to them; and with no household chosen the people of all of one's households are reached, and no contacts offered.
 - **For a child** the same rule without the last part, and nobody outside a shared household or room can start a
   conversation with them. "Ask for someone to talk with" is an ordinary message, written for the child to send to an
   organizer they pick; the organizer allows a friend by adding them as a guest, which the child sees.
-- **No public room**: a household's request has none, and a household's room is never one (`ChatServices.check#PublicRooms`,
-  Mantle's `CommsHousehold.secas.xml`).
-- **Mail:** each person's own accounts. No shared mailbox and no campaigns, which the services refuse, and no mail goes on a
-  record by itself. To, Cc and Bcc offer the contacts, and of the household's people what they show. An account is added by the person. For a
+- **What a mounted page hides, its service refuses**: `mountPolicy` decides nothing, so Mantle has the rule
+  (`HouseholdComms.js`, `CommsHousehold.secas.xml`), in a household's request and in any of who is here only at home. **No public
+  room**, and none listed for everybody to ask into (`ChatServices.check#PublicRooms`); a household's room is never one. No
+  mailbox of a business, no name of its ring groups, schedules and queues, no rule of mail that makes its records, and a text
+  block is shared with the household alone. Who lives here and is of the staff keeps at work what they had:
+  `mantle@household-staff-groups` names its groups.
+- **Mail:** each person's own accounts. No shared account and no campaigns, which the services refuse, and no mail goes on a
+  record by itself, which is asked as it is filed. To, Cc and Bcc offer the contacts, and of the household's people what they show. An account is added by the person. For a
   child, outside mail and phone calls to outside numbers are off at the start and an organizer can turn them on
   (HC-GUARDED); the child sees that it is so.
 - **Calls:** between people who may message each other. Phone numbers, voicemail and SMS appear only when the server has

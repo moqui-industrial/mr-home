@@ -1,119 +1,18 @@
-// HOME's Comms (screen/HomeComms.xml, service/ironstone/home/Comms.js; plan/design-core-apps.md §7): Bob Jones works at Bob Jones Consulting with Fay and
-// lives with Carol and their child Sam; Gail is a guest there. Dot and her child Kim are another household. Carol keeps the addresses of
-// Ned and of Kim among her own contacts. Each is asked as the page of HOME or of BOSS asks.
+// HOME's Comms (screen/HomeComms.xml, service/ironstone/home/Comms.js; plan/design-core-apps.md §7), with the people of HomeCommsSpecLib.js. What its
+// services refuse of what a page hides: HomeCommsRules.spec.js.
 // Run: ./moq test mr-home --spec HomeComms
-const {id, make, change, rows, system, organization, person, joins} = ec.resource
-    .script("component://mr-home/test/HomeSpecLib.js")
+const {id, make, change, rows, system, names, page, HOME, json, run, room, setUp} = ec.resource
+    .script("component://mr-home/test/HomeCommsSpecLib.js")
     .lib({prefix: "HCM", call, login, signedInAgo})
-const Access = () => ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const CHAT = "org.moqui.chat.ChatServices."
 const MAIL = "org.moqui.mail.EmailClientServices."
 const WORK = "mantle.work.effort.WorkEffort"
 const ALL = ["BOB", "CAROL", "SAM", "GAIL", "FAY", "DOT", "KIM", "NED"]
-const KEYS = ["userOrgIds", "filterOrgIds", "activeOrgId", "filterOwnPartyId", "scopeMode"]
-const names = userIds =>
-    Array.from(userIds || [], userId => String(userId).replace("HCM_", ""))
-        .sort()
-        .join()
-
-// body() as a request of the person's own. Nothing here asks how they signed in, so no password is hashed
-function request(name, body) {
-    if (!ec.user.internalLoginUser(id(name))) throw new Error(name + " is not signed in")
-    try {
-        return body()
-    } finally {
-        ec.message.clearErrors()
-        for (const key of KEYS) ec.user.context.remove(key)
-        ec.user.internalLoginUser("john.doe")
-    }
-}
-const page = (name, path, parameters = {}, method = null) =>
-    request(name, () => {
-        const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml")
-        const {output, errorMessages} = test.render(path, parameters, method)
-        return errorMessages.length ? "error: " + errorMessages.join(" | ") : String(output || "")
-    })
-const HOME = {householdPartyId: id("JONES")}
-const json = (name, path, parameters, method) => {
-    const out = page(name, path, parameters, method)
-    return out.startsWith("error:") ? {error: out} : JSON.parse(out || "{}")
-}
-// a service as one of them, called by HOME's Comms in their household, or with none, for Bob by BOSS's: its answer, or {error}
-const run = (name, home, service, parameters) =>
-    request(name, () => {
-        if (home && !Access().enterHousehold(id(home))) throw new Error(name + " is not in the household")
-        const root = home || name !== "BOB" ? "component://mr-home/screen/HomeComms.xml" : "component://mr-boss/screen/Comms.xml"
-        ec.artifactExecution.push(root, "AT_XML_SCREEN", "AUTHZA_ALL", true)
-        try {
-            const out = ec.service.sync().name(service).parameters(parameters).call() || {}
-            return ec.message.hasError() ? {error: ec.message.getErrorsString()} : out
-        } catch (error) {
-            return {error: String(error.message)}
-        } finally {
-            ec.artifactExecution.pop()
-        }
-    })
-const room = (roomName, members, fields = {}) => {
-    const chatRoomId = id(roomName)
-    make("moqui.chat.ChatRoom", {
-        chatRoomId,
-        roomName,
-        roomTypeEnumId: "CrtPrivate",
-        visibilityEnumId: "CrvMembers",
-        createdDate: ec.user.nowTimestamp,
-        ...fields
-    })
-    for (const userId of members.map(id)) make("moqui.chat.ChatRoomMember", {chatRoomId, chatActorId: userId, userId})
-    return chatRoomId
-}
-const contact = (name, home, firstName, emailAddress, contactNumber) =>
-    run(name, home, "mantle.party.ContactBookServices.create#PersonalContact", {
-        firstName,
-        lastName: "Hcm",
-        emailAddress,
-        ...(contactNumber ? {countryCode: "1", areaCode: "801", contactNumber} : {})
-    })
 let houseRoomId
 
 spec({
     setupSpec() {
-        system(() => {
-            organization("JONES", true)
-            organization("SMITH", true)
-            organization("WORK", false)
-            for (const name of ALL) {
-                person(name)
-                change("moqui.security.UserAccount", {
-                    userId: id(name),
-                    userFullName: name + " Hcm",
-                    emailAddress: name.toLowerCase() + "@hcm.example.com"
-                })
-                make("moqui.chat.ChatActor", {chatActorId: id(name), userId: id(name), kindEnumId: "CakLocal"})
-            }
-            joins("BOB", "JONES", "Member", "ORGANIZER")
-            joins("CAROL", "JONES", "Member", "MEMBER")
-            joins("SAM", "JONES", "Child", "CHILD")
-            joins("GAIL", "JONES", "Guest", "GUEST")
-            joins("DOT", "SMITH", "Member", "ORGANIZER")
-            joins("KIM", "SMITH", "Child", "CHILD")
-            for (const name of ["BOB", "FAY"]) {
-                make("mantle.party.PartyRelationship", {
-                    relationshipTypeEnumId: "PrtEmployee",
-                    fromPartyId: id(name),
-                    toPartyId: id("WORK"),
-                    toRoleTypeId: "OrgInternal",
-                    fromDate: 0
-                })
-                make("moqui.security.UserGroupMember", {userGroupId: "BOSS_USERS", userId: id(name), fromDate: 0})
-            }
-            room("PICNIC", ["CAROL", "GAIL"])
-            // what they share here is no acquaintance: every user may be in it, or it is of the business's work
-            room("NEWS", ["BOB", "CAROL", "DOT", "FAY"], {roomTypeEnumId: "CrtPublic", visibilityEnumId: "CrvUsers"})
-        })
-        run("BOB", "JONES", "mantle.party.HouseholdServices.make#SharedThings", {organizationPartyId: id("JONES")})
-        houseRoomId = rows("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES")})[0].chatRoomId
-        contact("CAROL", "JONES", "Ned", "Ned@hcm.example.com", "555-0141")
-        contact("CAROL", "JONES", "Kim", "kim@hcm.example.com")
+        houseRoomId = setUp(ALL)
     }
 })
 
@@ -258,22 +157,12 @@ feature("a mail account at home is one person's, and its mail goes on nobody's r
             changed: changed.error,
             member: run("CAROL", "JONES", MAIL + "add#EmailAccountUser", {emailAccountId: own.emailAccountId, userId: id("BOB")})
                 .error,
-            hosted: filing(
-                system(() =>
-                    call(MAIL + "create#EmailAccount", {
-                        accountKindEnumId: "EakHosted",
-                        emailAddress: "carol.here@hcm.example.com",
-                        ownerUserId: id("CAROL")
-                    })
-                )
-            ),
             atWork: filing(account("BOB", null, "EakShared"))
         }
     },
     then(it) {
         it.own == "ErfLinkedOnly"
         ;[it.shared, it.changed, it.member].every(error => error.includes("A mail account at home is one person's own"))
-        it.hosted == "ErfLinkedOnly"
         it.atWork == "ErfAllMatches"
     }
 })
