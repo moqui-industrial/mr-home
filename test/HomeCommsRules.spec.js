@@ -435,6 +435,8 @@ feature(
                 make("moqui.call.RingGroupMember", {ringGroupId: id("RG2"), userId: id("CAROL")})
                 make("moqui.call.CommsSchedule", {commsScheduleId: id("CS"), name: "Night shift"})
                 make("moqui.call.CallQueue", {callQueueId: id("CQ"), name: "Complaints"})
+                make("moqui.call.CallQueue", {callQueueId: id("CQ2"), name: "Help desk"})
+                make("moqui.call.CallQueueAgent", {callQueueId: id("CQ2"), userId: id("CAROL")})
             })
             const told = name => at(name, "Settings/CallHandling/handling") + at(name, "Calls/transferTargets")
             const rule = (targetTypeEnumId, targetId, more = {}) =>
@@ -444,12 +446,21 @@ feature(
                     targetId,
                     ...more
                 })
+            // the call itself is not there, which is said of a queue of one's own
+            const moved = targetId =>
+                run("CAROL", "JONES", "org.moqui.call.CallTransferServices.transfer#Call", {
+                    callSessionId: id("NO_CALL"),
+                    mode: "blind",
+                    targetType: "queue",
+                    targetId
+                }).error
             const stored = ({error, callHandlingRuleId}) => !error && !!callHandlingRuleId
             return {
                 told: ["CAROL", "SAM", "GAIL", "BOB"]
                     .filter(name => /Legal hotline|Night shift|Complaints/.test(told(name)))
                     .join(),
                 own: told("CAROL").includes("Front door"),
+                queues: ["CQ", "CQ2"].map(name => moved(id(name)).includes("Queue not found")),
                 atWork: /Legal hotline/.test(JSON.stringify(run("BOB", null, HANDLING + "get#CallHandling", {}).groupList)),
                 rules: [
                     rule("ChtUser", id("FAY")),
@@ -465,6 +476,7 @@ feature(
             it.own == true
             it.atWork == true
             it.rules == [false, false, false, true, true]
+            it.queues == [true, false]
         }
     }
 )
