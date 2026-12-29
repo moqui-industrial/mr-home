@@ -70,12 +70,12 @@ function getContext({householdPartyId, appKey}) {
     }
 }
 // enter#Provider: the household the page has already settled goes before the one its request names, as a page that settled on none
-// keeps the one it was asked for. The app that everybody has answers with none too, in HOME with no household: it says whom one may reach (Comms.js),
-// which is not to depend on a choice still to be made
+// keeps the one it was asked for. The app that everybody has answers with none too, in HOME with no household, and whatever is listed as on: it says whom
+// one may reach (Comms.js), and an app that does not answer refuses everyone
 function enterForProvider({appName, householdPartyId}) {
     const {notice} = getContext({householdPartyId: access.household() || householdPartyId, appKey: appName})
     const {appOf} = ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
-    return !notice || (!!appOf(appName)?.everyone && ["none", "choose"].includes(notice))
+    return !notice || (!!appOf(appName)?.everyone && notice !== "unavailable")
 }
 // An account that nobody has set a time zone on takes that of the household in use, once, and keeps it as its own: days, reminders and the
 // calendar are then the home's and not the server's. The person changes it on the page about them.
