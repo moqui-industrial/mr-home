@@ -82,6 +82,7 @@ feature("somebody signed in reads what an organizer may do, and joins with their
         const {token} = invited("Carol", "Member", "ORGANIZER")
         const shown = page(token, "html", "CAROL")
         const joined = page(token, "html", "CAROL", "join", {}, "post")
+        const after = page(token, "html", "CAROL").output
         // the one the client spec accepts, by a token it knows
         const {householdInvitationId} = invited("Dan", "Guest", "GUEST")
         system(() =>
@@ -90,14 +91,16 @@ feature("somebody signed in reads what an organizer may do, and joins with their
                 tokenHash: ec.user.singleUseCodeHash("hhj-client-invitation")
             })
         )
-        return {shown, joined, groups: groupsOf(id("CAROL"))}
+        return {shown, joined, after, groups: groupsOf(id("CAROL"))}
     },
-    then({shown, joined, groups}) {
+    then({shown, joined, after, groups}) {
         shown.errors == "" && joined.errors == ""
         shown.output.includes("BOB Jones invites Carol Jones to be an organizer of JONES HHJ.")
         shown.output.includes("decide what each person uses and may do")
         shown.output.includes("You are signed in as CAROL Jones.") && shown.output.includes("Join with this account")
         !shown.output.includes("createAccount")
+        // Today of the household just joined
+        after.includes("/qapps/Today?householdPartyId=" + id("JONES"))
         groups == "COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,USERS"
     }
 })

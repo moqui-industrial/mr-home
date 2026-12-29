@@ -9,7 +9,7 @@ Today and Household, and the other apps are designs.
 What this release includes:
 
 - User groups, app grants and starting bundles for an organizer, a member, a child and a guest of a household.
-- One person in several households, with other apps in each; a page belongs to one of them and says which.
+- One person in several households, with other apps in each. A page belongs to one of them; Today says which, and is the way to another.
 - A child's account is a guarded one: no AI works for it or around it. A guest's account is an outside user's.
 - Today, the page HOME opens on: one's own day in the household with what anyone can do and what waits for an answer, the household's day, a line to
   add something that only oneself sees, and Undo for ten seconds; in the tray and the terminal too. Another app adds its items by a today-source.

@@ -1,5 +1,5 @@
 // What Today's page decides in the browser (screen/Today/Day.qvue): what is typed while a line is added stays, the focus goes to the next item
-// after Done, Undo brings the item back, and what is late is red for a member and not for a child. The people are HomeToday.spec.js's.
+// after Done, Undo brings the item back, also while another is on its way, and what is late is red for a member and not for a child. The people are HomeToday.spec.js's.
 // Run: moqui test-client mr-home --serve --spec TodayPage
 const open = user => {
     const page = browser.newPage({user, password: "Lantern-quartz-41!", reducedMotion: "reduce", timeout: 30})
@@ -10,12 +10,23 @@ const open = user => {
     return page
 }
 let carol, sam
+// of an item of Carol's page, by its title
+const shows = text =>
+    carol.waitFor(
+        text => Array.from(document.querySelectorAll(".home-day [data-item]")).some(row => row.innerText.includes(text)),
+        {arg: text}
+    )
+const gone = text =>
+    carol.waitFor(
+        text => !Array.from(document.querySelectorAll(".home-day [data-item]")).some(row => row.innerText.includes(text)),
+        {arg: text}
+    )
 
 spec({
     setupSpec() {
         needsFixtures("Carol and Sam Jones and their day")
-        carol = open("HTD_CAROL")
-        sam = open("HTD_SAM")
+        carol = open("HDY_CAROL")
+        sam = open("HDY_SAM")
     },
     cleanupSpec() {
         carol?.close()
@@ -25,16 +36,6 @@ spec({
 
 feature("a line is added while the next is typed, and Done goes on to the next item until it is taken back", {
     when() {
-        const shows = text =>
-            carol.waitFor(
-                text => Array.from(document.querySelectorAll(".home-day [data-item]")).some(row => row.innerText.includes(text)),
-                {arg: text}
-            )
-        const gone = text =>
-            carol.waitFor(
-                text => !Array.from(document.querySelectorAll(".home-day [data-item]")).some(row => row.innerText.includes(text)),
-                {arg: text}
-            )
         const focused = text =>
             carol.waitFor(text => document.activeElement.closest("[data-item]")?.innerText.includes(text), {arg: text})
         carol.evaluate(() => {
@@ -80,6 +81,32 @@ feature("a line is added while the next is typed, and Done goes on to the next i
     }
 })
 
+feature("an Undo that is pressed while another item is on its way is done after it", {
+    when() {
+        carol.evaluate(() => {
+            window.doneWith = text =>
+                Array.from(document.querySelectorAll(".home-day [data-item]"))
+                    .find(row => row.innerText.includes(text))
+                    .querySelector("[data-first]")
+                    .click()
+            window.undoOf = text =>
+                Array.from(document.querySelectorAll(".q-notification"))
+                    .find(notice => notice.innerText.includes("Done: " + text))
+                    ?.querySelector("button")
+            window.doneWith("Aprons to wash")
+            return true
+        })
+        gone("Aprons to wash")
+        carol.waitFor(() => !!window.undoOf("Aprons to wash"))
+        carol.evaluate(() => (window.doneWith("Bread to bake"), window.undoOf("Aprons to wash").click(), true))
+        return {back: shows("Aprons to wash"), done: gone("Bread to bake")}
+    },
+    then({back, done}) {
+        back == true
+        done == true
+    }
+})
+
 feature("what is late is red for a member, and only said to a child, whose rows are larger", {
     when() {
         const late = (page, text) =>
@@ -93,7 +120,7 @@ feature("what is late is red for a member, and only said to a child, whose rows 
                     row.classList.contains("home-day-large")
                 ].join()
             }, text)
-        return {carol: late(carol, "HTD_LATE"), sam: late(sam, "HTD_ROOM")}
+        return {carol: late(carol, "HDY_LATE"), sam: late(sam, "HDY_ROOM")}
     },
     then(shown) {
         shown.carol == "true,true,false"

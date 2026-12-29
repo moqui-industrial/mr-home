@@ -40,10 +40,13 @@ along with this software (see the LICENSE.md file). If not, see
         <script>sources = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').sources(householdContext.apps)</script>
         <service-call name="ironstone.home.TodayServices.get#TodayView" out-map="day" in-map="{sourceServiceNames:sources, view:view}"/>
         <script><![CDATA[
+            // the page's household is no more theirs: one is chosen first
+            mayWrite = notice !== 'unavailable'
+            dayText = [day.dayLabel, householdName].filter((part) => part).join(' · ')
             const row = (item) => {
-                const has = (key) => Array.from(item.actions || []).some((action) => action.key === key)
+                const has = (key) => mayWrite && Array.from(item.actions || []).some((action) => action.key === key)
                 return {...item, detail: [item.whenText, item.stateText, item.caption].filter((part) => part).join(' · '), seenText: item.othersSee ? ec.l10n.localize('Others see it') : '',
-                    mayDone: has('done'), mayStart: has('start'), mayTake: has('take')}
+                    mayDone: has('done'), mayStart: has('start'), mayTake: has('take'), mayPutOff: mayWrite && item.canSnooze}
             }
             groupRows = [{key: 'waiting', label: ec.l10n.localize('Waiting for you'), items: day.waiting}, ...Array.from(day.groups || []),
                 {key: 'events', label: ec.l10n.localize('Events'), items: day.events}]
@@ -52,11 +55,12 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script>
     </actions>
     <widgets>
-        <label type="h5" text="${day.dayLabel || ''}"/>
+        <label type="h5" text="${dayText}"/>
         <container>
             <link url="." text="Mine" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view === 'household'" parameter-map="{view:'mine', doneKey:null, doneText:null}"/>
             <link url="." text="Household" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view !== 'household'" parameter-map="{view:'household', doneKey:null, doneText:null}"/>
         </container>
+        <link url="//Today/HouseholdChoice" text="Choose another household" link-type="anchor" condition="!notice &amp;&amp; households.length &gt; 1"/>
         <label type="p" condition="notice === 'none'" text="You are in no household. To join one, open the link of your invitation."/>
         <link url="//Household/SetUp" text="Set up a household" link-type="anchor" condition="notice === 'none' &amp;&amp; ec.resource.script('component://mr-mantle/service/mantle/Access.js').serverAdmin()"/>
         <link url="//Today/HouseholdChoice" text="Choose a household to see its day too" link-type="anchor" condition="notice &amp;&amp; notice !== 'none'"/>
@@ -65,11 +69,13 @@ along with this software (see the LICENSE.md file). If not, see
         <section-iterate name="FailedSources" list="failedList" entry="failedName"><widgets>
             <label type="p" style="text-warning" text="${failedName} is not shown now. The rest is there."/>
         </widgets></section-iterate>
-        <form-single name="AddToday" transition="add">
-            <field name="title"><default-field title="Add something for today; only you see it"><text-line size="40"/></default-field></field>
-            <field name="addButton"><default-field title="Add"><submit/></default-field></field>
-            <field-layout><field-row-big><field-ref name="title"/><field-ref name="addButton"/></field-row-big></field-layout>
-        </form-single>
+        <section name="AddLine" condition="mayWrite"><widgets>
+            <form-single name="AddToday" transition="add">
+                <field name="title"><default-field title="Add something for today; only you see it"><text-line size="40"/></default-field></field>
+                <field name="addButton"><default-field title="Add"><submit/></default-field></field>
+                <field-layout><field-row-big><field-ref name="title"/><field-ref name="addButton"/></field-row-big></field-layout>
+            </form-single>
+        </widgets></section>
         <label type="p" condition="!groupRows.length" text="Nothing planned for today"/>
         <section-iterate name="DayGroups" list="groupRows" entry="group"><widgets>
             <label type="h6" text="${group.label}"/>
@@ -82,7 +88,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="act" text="Done" link-type="hidden-form-link" condition="mayDone" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'done', title:title}"/>
                     <link url="act" text="Working on it" link-type="hidden-form-link" condition="mayStart" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'start', title:title}"/>
                     <link url="act" text="I'll do it" link-type="hidden-form-link" condition="mayTake" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'take', title:title}"/>
-                    <link url="act" text="Not today" link-type="hidden-form-link" condition="canSnooze" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'snooze', title:title}"/>
+                    <link url="act" text="Not today" link-type="hidden-form-link" condition="mayPutOff" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'snooze', title:title}"/>
                 </default-field></field>
             </form-list>
         </widgets></section-iterate>

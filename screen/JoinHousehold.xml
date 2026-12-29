@@ -58,6 +58,8 @@ along with this software (see the LICENSE.md file). If not, see
             step = summary.step || 'spent'
             const {householdName, inviterName, confirmingName, signedInName} = summary
             const words = (text) => ec.resource.expand(text, '', {householdName, inviterName, confirmingName, signedInName, invitedName: summary.invitedName})
+            // of the household just joined, whichever the person opened before
+            todayPath = '/qapps/Today' + (summary.householdPartyId ? '?householdPartyId=' + encodeURIComponent(summary.householdPartyId) : '')
             isChild = summary.memberKindEnumId === 'HmkChild'
             mode = summary.signedInMode || 'signedOut'
             invitedText = appText = endsText = signedInText = ''
@@ -148,7 +150,7 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="Done" condition="step === 'done'"><widgets>
                 <label text="You are in ${summary.householdName}" type="h5"/>
                 <label text="Sign in with the username and password you chose." type="p" condition="!ec.user.userId"/>
-                <link url="${ec.user.userId ? '/qapps/Today' : '/Login'}" url-type="plain" text="${ec.user.userId ? 'Open Today' : 'Sign in'}" btn-type="primary"/>
+                <link url="${ec.user.userId ? todayPath : '/Login'}" url-type="plain" text="${ec.user.userId ? 'Open Today' : 'Sign in'}" btn-type="primary"/>
             </widgets></section>
         </container>
     </widgets>

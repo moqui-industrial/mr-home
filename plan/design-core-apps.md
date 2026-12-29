@@ -159,7 +159,7 @@ create, no mail button and no avatars.
   either suite allows it.
 - **Pictures:** the avatar address is part of the page's config and not of the suite, so it is one address that every
   signed-in user may open: `/apps/userPhoto`. The service decides whose picture is shown to whom: one's own household's, and
-  the business's to who works there.
+  the business's to who works there. A client of the business's projects is shown their own alone.
 - The **launcher** lists both suites in two groups, Home and Business, with titles as registered: HOME's say "Commons
   (Home)" and "Projects (Home)" only while BOSS's Commons or Projects is also listed.
 - Palette groups, quick-create kinds, Today sources and go-to keys are those of the suite of the app in the page.
@@ -172,15 +172,15 @@ Declared as `shell-providers` of the root named. The other files list their own 
 | --- | --- | --- |
 | Tray | Today | `Today/Panel/Today`, `Today/Panel/Notifications` |
 | Tray | Comms | `HomeComms/Panel/Chat`, `HomeComms/Panel/Dialer` |
-| Quick create | Commons | Task, Event, Note, Contact, File |
+| Quick create | Today | Task, Event, Note, Contact, File |
 | Quick create | Comms | Message, Email, Call |
 | Today source | Household | Invitations and requests waiting for the viewer |
 | Today source | Home Lab | For operators only: a failed backup, storage nearly full |
 | Palette | Commons | People (`@`), Pages and files, Events, Records |
 | Palette | Comms | Mail, Chat |
-| Notification topics | Commons | The existing `ChatterMention`, `RecordFollow`, `WorkItemChanged`, `WorkEffortReminder`, `EventInvitation`, `EventInvitationResponse`, `FileShare`, `AccountReminder`, `VaultMember`, `LocationShared` and its companions |
+| Notification topics | Today | The existing `ChatterMention`, `RecordFollow`, `WorkItemChanged`, `WorkEffortReminder`, `EventInvitation`, `EventInvitationResponse`, `FileShare`, `AccountReminder`, `VaultMember`, `LocationShared` and its companions |
 | Notification topics | Household | Proposed `HouseholdJoined`, `HouseholdAccessChanged`, `HouseholdInvitation` |
-| Account menu | Today | Preferences, Account, and "Household: Jones Household", which switches household when there are two |
+| Account menu | Today | About you, Your households, Preferences, Sign-in and devices. Your households is the way to another household, which HOME then opens until one goes to a third |
 | Shell item | Media | The player bar at the bottom of the page, above a phone's navigation; it stays while a person moves between HOME's apps and is absent when nothing plays (`HM-PLAYER`) |
 | Go-to keys | Today, Commons, Comms | `g t` Today, `g c` Contacts, `g l` Calendar, `g f` Files, `g n` Notes, `g m` Mail, `g h` Chat |
 | Hooks | Comms | `inbox-source`, `record-lookup`, `record-link`, `create-from`, `recipient-source`, `chat-target`, `call-target`, `contact-card`, `invitation` (§7) |
@@ -199,7 +199,7 @@ mounts them. It hides parts and changes words; it never grants.
 
 | Where | BOSS shows | HOME shows |
 | --- | --- | --- |
-| Everywhere | Organization, organization picker | Household, shown as text; switched in the account menu |
+| Everywhere | Organization, organization picker | Household, shown as text; on Today beside the date, where who is in several goes to another |
 | Contacts | Directory, customer and supplier roles, 360 links, HR and sales parts | Household, My contacts, Household contacts |
 | Files | Records, Mirrors, version-controlled drives | My files, Household files, Shared with me; the other storages stay in More options |
 | Knowledge | Knowledge, spaces, review and publish | Household pages: one space at first, no review |
@@ -420,7 +420,8 @@ Clear and saved finds have it. A `.qvue` screen builds its requests in the page,
 request header (`X-Moqui-Page-Parameters`), which the native clients pass on. A write never has it in its address, since
 a transition with actions refuses parameters there. A post from a person who has a household is refused with "Open this
 page again" when it names none, two that differ, or one they are not in; it never falls back to the last choice. The root asks for that with
-`required-on-write="households.length > 0"` on the parameter, so a person in none still makes their first. The
+`required-on-write="households.length > 0"` on the parameter, so a person in none still makes their first. Today's root asks for it wherever
+the page is of a household: with none chosen its tray and terminal show one's own things alone, and what is done with them needs none. The
 service then checks the record's own organization against it. Switching household opens the page anew. So two tabs on
 two households, or on HOME and BOSS, each write where they were opened. The root's always-actions settle the household
 and set `householdPartyId`, which is what the page then keeps and its address says; where they leave it null the page asks.
@@ -806,7 +807,7 @@ shows.
 
 ### 5.4 Screens
 
-**Today** (`Today/Home`), landing. On a phone one column: the date, what waits for an answer, the person's items by group,
+**Today** (`Today/Home`), landing. On a phone one column: the date with the household's name, what waits for an answer, the person's items by group,
 "Anyone can do these", the next events. Dinner and pinned things come with their sources, and no place is kept for them.
 On a wide screen the events are beside the list. Above everything is a one-line add box: a title and Enter makes a task
 planned for today, with no due date, so it is never late. The page, the tray's tab and the terminal's twin read the same view.
@@ -815,7 +816,7 @@ planned for today, with no due date, so it is never late. The page, the tray's t
   comparison with anyone, and an item from earlier is plain, not red.
 - **Whose day:** the person's own. A member may look at "Household", which has shared items only. There is no view of
   another person's day, for organizers either.
-- **Finishing** shows Undo for ten seconds and moves focus to the next item. Undo is the owning app's service; for tasks
+- **Finishing** shows Undo for ten seconds and moves focus to the next item. An Undo that is pressed while another item is on its way waits for it. Undo is the owning app's service; for tasks
   and project items it is Mantle's `undo#TaskStatus` (`HP-UNDO`, within ten minutes), because the usual status flow leads from
   Done back only to Working on it. "Needs help", with the first app that builds `HS-HELP`, asks for a sentence and whom
   to ask, one person or anyone (`HS-HELP`).
@@ -829,7 +830,7 @@ for you", which holds only invitations, access requests and an app's request for
 
 **QuickCreate** (`Today/QuickCreate?kind=...`): HOME's kinds, each at most six fields. Who sees it is a choice of sentences
 in the form, "Everyone in Jones Household sees it" or "Only you see it", for an event with its calendar and for a file with
-its place, so changing it keeps what is typed. A new task, event or file starts with the household; a note, a contact
+its place, where one's own that is shared or has a link says that others see it too, so changing it keeps what is typed. A new task, event or file starts with the household; a note, a contact
 and a line typed in Today's add box start private. The kinds of other apps open their own dialogs.
 
 **Settings** (`Today/Settings`): About you (photo, name, birthday, contact email and phone, each with who sees it, time

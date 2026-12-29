@@ -34,6 +34,9 @@ spec({
     stepwise: true,
     setupSpec() {
         system(() => {
+            // the starting bundles that Mantle's specs made in this database, which have ended, are none to choose here
+            for (const {householdBundleId} of rows("mantle.party.HouseholdBundle", {}).filter(row => !row.householdBundleId.startsWith("HOME_")))
+                change("mantle.party.HouseholdBundle", {householdBundleId, memberKindEnumId: null, isExtra: "N"})
             organization("JONES", true)
             for (const name of ["BOB", "CAROL", "SAM", "DAN", "PAT", "ERIN"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")

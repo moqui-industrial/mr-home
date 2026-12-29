@@ -66,7 +66,8 @@ function whoOf(item, isHousehold) {
     return isHousehold ? and(others) : says("with ${names}", {names: and(others)})
 }
 function lineOf(item, isHousehold) {
-    const url = item.workEffortId ? appPaths.open({recordEntityName: ENTITY, id: item.workEffortId}).url : text(item.url)
+    // HOME's own page of it, or none: a day in HOME never leads into the business's apps, for who has both either
+    const url = item.workEffortId ? appPaths.recordRoute({recordEntityName: ENTITY, id: item.workEffortId})?.url : text(item.url)
     const note = [item.record?.recordName, item.note].map(text).filter(Boolean)
     const instance = toMillis(item.instanceStart)
     return {
@@ -144,7 +145,8 @@ const MANTLE_ACTIONS = {
 }
 const said = {
     done: "Done: ${title}",
-    start: "You are working on ${title}",
+    // of anybody's task of the household, as each of its people may say so
+    start: "Working on it: ${title}",
     take: "You do ${title}",
     snooze: "${title} is back tomorrow at 9:00"
 }
@@ -218,16 +220,13 @@ function calendarChoices() {
         .map(row => ({
             key: row.calendarId,
             isHousehold: row.calendarId === shared,
-            text:
-                row.calendarId === shared
-                    ? says("${calendarName}: everyone in ${householdName} sees it", {
-                          calendarName: row.calendarName,
-                          householdName
-                      })
-                    : row.calendarId === defaultCalendarId && !row.shareCount
-                      ? says("${calendarName}: only you see it", row)
-                      : row.calendarName
+            text: says(seenBy(row, shared), {calendarName: row.calendarName, householdName})
         }))
+}
+// Who sees what is put in a calendar. One's own that is published by a link is read by whoever has it, and is shared as one with people is.
+function seenBy({calendarId, isOwner, shareCount, hasPublishLink}, shared) {
+    if (calendarId === shared) return "${calendarName}: everyone in ${householdName} sees it"
+    return isOwner && !shareCount && !hasPublishLink ? "${calendarName}: only you see it" : "${calendarName}: others see it too"
 }
 // An event of the household's calendar is on everybody's day, so nobody is on it by making it
 function createEvent(p) {
@@ -243,7 +242,8 @@ function createEvent(p) {
         includeMe: !choice.isHousehold
     })
 }
-// The drives and their first folders to put a file in, by who sees them: the household's, then one's own
+// The drives and their first folders to put a file in, by who sees them: the household's, then one's own, which may have members, and a folder
+// of it may be shared or have a link
 function driveChoices() {
     const {driveList, personalDriveId} = call("org.moqui.resource.FileServices.get#UserDrives", {})
     const home = access.household()
@@ -251,18 +251,19 @@ function driveChoices() {
     const drives = Array.from(driveList).filter(({driveId}) => [shared, personalDriveId].includes(driveId))
     return drives
         .sort((a, b) => Number(b.driveId === shared) - Number(a.driveId === shared))
-        .flatMap(({driveId}) => {
+        .flatMap(({driveId, memberCount}) => {
             const isShared = driveId === shared
             const name = isShared ? lib.partyName(home) : L("Your files")
             const folders = Array.from(
                 call("ironstone.commons.DriveServices.list#FolderView", {driveId, limit: 50}).fileList || []
             ).filter(row => row.isDirectory)
-            const seen = isShared ? says("everyone in ${householdName} sees it", {householdName: name}) : L("only you see it")
+            const seen = isShared ? says("everyone in ${householdName} sees it", {householdName: name}) : null
+            const seenIn = isOpen => seen || L(isOpen ? "others see it too" : "only you see it")
             return [
-                {key: driveId + "|", text: name + ": " + seen},
+                {key: driveId + "|", text: name + ": " + seenIn(memberCount > 0)},
                 ...folders.map(row => ({
                     key: driveId + "|" + row.path,
-                    text: name + " / " + (row.name || row.filename) + ": " + seen
+                    text: name + " / " + (row.name || row.filename) + ": " + seenIn(memberCount > 0 || row.shared)
                 }))
             ]
         })
@@ -291,6 +292,8 @@ function peopleChoices() {
 
 // ===== the counts of HOME's shell =====
 const NOT_KNOWN = {today: null, overdue: null}
+// what a push cannot tell and the page asks for (docs/ui/Qvt-Client.md of mr-moqui, "Suites")
+const OF_THE_PAGE = {byPage: Object.keys(NOT_KNOWN)}
 // Counted under Today's own root, as its page is: by the person's grant of it and its filters. A count is asked under no app.
 function countDay() {
     ec.artifactExecution.push("component://mr-home/screen/Today.xml", "AT_XML_SCREEN", "AUTHZA_ALL", true)
@@ -303,7 +306,9 @@ function countDay() {
 function dayCount() {
     const {overdue, dueToday, failedSources} = call(WORK + "get#UserTodayItems", {countOnly: true})
     if (failedSources?.length) throw new Error(Array.from(failedSources, failure => failure.message).join("; "))
-    return {today: overdue.length + dueToday.length, overdue: Array.from(overdue).filter(item => item.isLate).length}
+    // a child is given no number of what is late, as their page only says when it was due
+    const isChild = households.mode()?.memberKind === "HmkChild"
+    return {today: overdue.length + dueToday.length, overdue: isChild ? 0 : Array.from(overdue).filter(item => item.isLate).length}
 }
 // The household the page that asks was opened for, which its requests name in the header of the framework's page parameters
 function pageHousehold() {
@@ -314,8 +319,7 @@ function pageHousehold() {
         .find(([name]) => name === "householdPartyId")
     return pair ? text(decodeURIComponent((pair[1] || "").replace(/\+/g, " "))) : null
 }
-// What is on the person's day in the household of the page. A push is of no page: of who is in several households it does not say, and the page
-// asks for its own (docs/ui/Qvt-Client.md of mr-moqui, "Suites").
+// What is on the person's day in the household of the page. A push is of no page: of who is in several households it says that the page has to ask.
 function dayCounts(userId) {
     const isPage = userId === ec.user.userId && !!ec.web
     if (isPage) {
@@ -328,7 +332,9 @@ function dayCounts(userId) {
         userId,
         () => {
             const found = households.membershipsOf(me())
-            return found.length > 1 ? NOT_KNOWN : access.inHousehold(found[0]?.organizationPartyId || null, countDay) || NOT_KNOWN
+            return found.length > 1
+                ? OF_THE_PAGE
+                : access.inHousehold(found[0]?.organizationPartyId || null, countDay) || NOT_KNOWN
         },
         () => NOT_KNOWN
     )

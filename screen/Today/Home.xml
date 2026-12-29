@@ -25,7 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
             const out = ec.service.sync().name('ironstone.home.TodayServices.get#TodayView')
                 .parameters({sourceServiceNames: today.sources(householdContext.apps), view}).call()
             // where there is no household yet: what one can do
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {...out, notice, householdName,
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {...out, notice, householdName, hasSeveral: households.length > 1,
                 canSetUp: notice === 'none' && ec.resource.script('component://mr-mantle/service/mantle/Access.js').serverAdmin()})
         ]]></script></actions>
         <default-response type="none"/>

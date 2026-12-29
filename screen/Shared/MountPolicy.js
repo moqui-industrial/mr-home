@@ -32,6 +32,8 @@ const APPS = {
             notificationsPage: "All notifications",
             notificationsHelp:
                 "What waits for you, mentions and reminders come to Notifications, which the header counts; news comes to Updates. A daily digest sends what you have not read in one email, at the hour you choose, in your time zone.",
+            timeZonePlace:
+                "Your time zone is on About you; the calendar shows every time in it, and an event that is local to another zone its time there too.",
             organizationZone: "My household's time zone",
             organizationZoneHelp:
                 "A second hour column in the day and week views; your household's zone shows only when it is not yours"

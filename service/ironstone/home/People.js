@@ -306,15 +306,31 @@ function storeOwnPerson(p) {
     const fields = Object.fromEntries(names.filter(name => isGiven(p[name])).map(name => [name, text(p[name])]))
     call("mantle.party.PartyServices.update#Account", {userId, partyId, ...fields})
 }
-// "+49 151 234567" has its country code apart; any other number is kept as it is written
+// The country codes of E.164, none of which begins another: those of one and two digits, else three
+const COUNTRY_CODE = /^\+\s*(1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})(?:[\s.-]*\(0\))?/
+// A number as a person or their phone writes it: "+18015551234", "+33 6 12 34 56 78", "(801) 555.1234". The country code after a plus is apart, and
+// of a North American number the area code. What else is no part of a number is left in it, and is refused.
 function phoneParts(words) {
-    const [, countryCode = null, contactNumber] = /^(?:\+\s*(\d{1,3})[\s-]+)?(.*)$/.exec(words)
-    return {countryCode, areaCode: null, contactNumber: contactNumber.replace(/[()/]/g, " ").replace(/\s+/g, " ").trim()}
+    const [plus = "", countryCode = null] = COUNTRY_CODE.exec(words) || []
+    const number = words
+        .slice(plus.length)
+        .replace(/[\u2010-\u2015]/g, "-")
+        .replace(/[()/\s]+/g, " ")
+        .replace(/^[-. ]+|[-. ]+$/g, "")
+    const digits = number.replace(/[-. ]/g, "")
+    if (!/^\d{4,}$/.test(digits)) denied("PHONE_INVALID", "Please enter a valid phone number")
+    if (countryCode === "1" && digits.length === 10)
+        return {countryCode, areaCode: digits.slice(0, 3), contactNumber: digits.slice(3, 6) + "-" + digits.slice(6)}
+    // a group of one digit at an end, as in France, is written with the rest
+    return {countryCode, areaCode: null, contactNumber: /^\d\d.*\d\d$/.test(number) ? number : digits}
 }
 function storeOwnContact({emailAddress, phoneNumber}) {
     const {partyId} = ownAccount()
     const had = contactInfo(partyId)
     const [email, phone] = [text(emailAddress), text(phoneNumber)]
+    const isNewPhone = phone !== ownPerson().phoneNumber
+    // before anything is written
+    const parts = isNewPhone && phone ? phoneParts(phone) : null
     const end = (contactMechId, contactMechPurposeId) =>
         contactMechId && call(CONTACTS + "delete#PartyContactMech", {partyId, contactMechId, contactMechPurposeId})
     if (!email) end(had.emailContactMechId, EMAIL)
@@ -325,13 +341,13 @@ function storeOwnContact({emailAddress, phoneNumber}) {
             emailContactMechPurposeId: EMAIL,
             replaceByPurpose: true
         })
-    if (phone === ownPerson().phoneNumber) return
+    if (!isNewPhone) return
     // a new number and not the old one changed, which would keep a country code that is not given now
     end(had.telecomContactMechId, PHONE)
-    if (phone)
+    if (parts)
         call(CONTACTS + "store#PartyContactInfo", {
             partyId,
-            ...phoneParts(phone),
+            ...parts,
             telecomContactMechPurposeId: PHONE,
             replaceByPurpose: true
         })

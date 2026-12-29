@@ -15,12 +15,14 @@ along with this software (see the LICENSE.md file). If not, see
     (Panel/Today.xml), over the JSON transitions of whichever it is in. In order: a line to add something for today, what waits for an answer, the
     items by group with a round button for Done, then the events, beside the items where the page is wide. Done, "I'll do it", "Working on it" and
     "Not today" can be taken back for ten seconds, and the focus goes to the next item. What others see too has the mark of the household. A
-    child has larger rows, and what is late is not red for them. "Household" shows what is shared; nobody's own day is shown to another. -->
+    child has larger rows, and what is late is not red for them. "Household" shows what is shared; nobody's own day is shown to another. The
+    household it is of is named beside the date, and is the way to another for who is in several. -->
 <template><div class="home-day">
     <div class="row items-center q-mb-sm">
         <div class="col">
             <div :class="isPanel ? 'text-subtitle1 text-weight-medium' : 'text-h5'">{{t('Today')}}</div>
-            <div class="text-caption m-muted">{{day ? day.dayLabel : ''}}</div>
+            <div class="text-caption m-muted">{{day ? day.dayLabel : ''}}<template v-if="day && day.householdName"> · <m-link v-if="day.hasSeveral" href="/apps/Today/HouseholdChoice"
+                    :aria-label="t('Choose another household') + ': ' + day.householdName">{{day.householdName}}</m-link><span v-else>{{day.householdName}}</span></template></div>
         </div>
         <q-btn-toggle v-if="day && day.hasHousehold" :model-value="day.view" unelevated no-caps dense toggle-color="primary" class="home-day-view"
                 :options="[{label: t('Mine'), value: 'mine'}, {label: t('Household'), value: 'household'}]" @update:model-value="load"></q-btn-toggle>
@@ -42,7 +44,7 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn outline no-caps color="primary" icon="sym_o_home" :label="t('Choose a household to see its day too')" @click="go('Today/HouseholdChoice')"></q-btn>
         </div>
 
-        <form v-if="day.view === 'mine'" class="row no-wrap items-start q-mb-md" @submit.prevent="add">
+        <form v-if="day.view === 'mine' && mayWrite" class="row no-wrap items-start q-mb-md" @submit.prevent="add">
             <m-text-line ref="add" class="col" :id="fieldId" name="title" v-model="newTitle" :label="t('Add something for today')" :hint="t('Only you see it')"></m-text-line>
             <q-btn type="submit" flat round icon="sym_o_add" color="primary" class="q-ml-xs" :disable="!newTitle.trim() || adding" :aria-label="t('Add')"></q-btn>
         </form>
@@ -115,10 +117,12 @@ along with this software (see the LICENSE.md file). If not, see
 const UNDO_MS = 10000;
 module.exports = {
     inject: { mScreen: { default: null } },
-    data() { return { day: null, failed: false, busy: false, adding: false, newTitle: '', asked: 0 }; },
+    // sending: how many actions are on their way, of which sent is the last
+    data() { return { day: null, failed: false, sending: 0, adding: false, newTitle: '', asked: 0 }; },
     computed: {
         path() { return this.mScreen ? this.mScreen.path : this.$root.basePath + '/Today/Home'; },
         isPanel() { return /\/Panel\/Today$/.test(this.path); },
+        busy() { return this.sending > 0; },
         fieldId() { return this.isPanel ? 'home-day-add-tray' : 'home-day-add'; },
         // the events beside the items, where there are both and the page has the room
         hasSide() { return !this.isPanel && this.$q.screen.gt.sm && this.day.events.length > 0 && this.itemGroups.length > 0; },
@@ -126,6 +130,8 @@ module.exports = {
             const waiting = this.day.waiting.length ? [{ key: 'waiting', label: this.t('Waiting for you'), items: this.day.waiting }] : [];
             return waiting.concat(this.day.groups);
         },
+        // the page's household is no more theirs: what is shown can be read, and a household has to be chosen first
+        mayWrite() { return this.day.notice !== 'unavailable'; },
         isEmpty() { return !this.itemGroups.length && !this.day.events.length; }
     },
     methods: {
@@ -159,9 +165,10 @@ module.exports = {
                 await this.load();
             } catch (error) { moqui.handleAjaxError(error); } finally { this.adding = false; }
         },
-        actionOf(item, key) { return item.actions.find((action) => action.key === key) || null; },
+        actionOf(item, key) { return this.mayWrite && item.actions.find((action) => action.key === key) || null; },
         // what is in the row's menu: all but Done and "I'll do it", which have buttons
         moreOf(item) {
+            if (!this.mayWrite) return [];
             return item.actions.filter((action) => !['done', 'take'].includes(action.key))
                 .concat(item.canSnooze ? [{ key: 'snooze', label: this.t('Not today') }] : []);
         },
@@ -169,22 +176,27 @@ module.exports = {
             if (!action.needsText) return this.send(item, action.key);
             this.$q.dialog({ title: item.title, message: action.label, prompt: { model: '', type: 'text' }, cancel: true }).onOk((text) => this.send(item, action.key, { text }));
         },
+        // One at a time. An Undo waits for the one on its way, as its notice closes when it is pressed. The focus is set once the buttons are on again.
         async send(item, actionKey, extra = {}) {
-            if (this.busy) return;
-            this.busy = true;
+            if (this.busy && !extra.undo) return;
+            this.sending++;
+            const sent = this.sent = this.sent.then(() => this.sendNow(item, actionKey, extra));
+            const next = await sent;
+            this.sending--;
+            await this.$nextTick();
+            if (next && !this.busy) this.focusOn(next);
+        },
+        // what to go to after it, null where it failed
+        async sendNow(item, actionKey, extra) {
             const order = this.itemGroups.flatMap((group) => group.items).concat(this.day.events).map((row) => row.id);
             const params = { itemKey: item.itemKey, itemAppKey: item.appKey || '', actionKey, title: item.title, ...extra };
             try {
                 const { json } = await moqui.request(this.path + '/act', { method: 'POST', params });
                 await this.load();
-                this.busy = false;
-                await this.$nextTick();
-                if (extra.undo) this.focusOn([item.id]);
-                else {
-                    this.focusOn(order.slice(order.indexOf(item.id) + 1));
-                    this.tell(json || {}, () => this.send(item, actionKey, { undo: 'Y' }));
-                }
-            } catch (error) { moqui.handleAjaxError(error); } finally { this.busy = false; }
+                if (extra.undo) return [item.id];
+                this.tell(json || {}, () => this.send(item, actionKey, { undo: 'Y' }));
+                return order.slice(order.indexOf(item.id) + 1);
+            } catch (error) { moqui.handleAjaxError(error); return null; }
         },
         tell({ message, canUndo }, undo) {
             if (!message) return;
@@ -200,6 +212,7 @@ module.exports = {
         }
     },
     created() {
+        this.sent = Promise.resolve();
         if (moqui.watch) moqui.watch.follow(this, this.path, () => this.load(), ['day']);
         this.load();
     }

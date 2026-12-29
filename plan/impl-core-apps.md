@@ -324,10 +324,17 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
 - What is put off without a part in it is kept in an entity of its own, `WorkEffortSnooze`. A row of `WorkEffortParty` would put the person on the work (P18).
 - "Household" has what others have to do, by name, and late to nobody but who has it. It is a view of what is shared, not of a person (P18).
 - Who sees a new thing is a choice of sentences in the form and not a link Change, so nothing typed is lost. Contacts and notes are only one's own until P20 and P19 have the household's (P18).
-- A push names no household. For who is in several it says no number of the day (null), the shell keeps the one it has, and the page asks for its own (P18).
+- A push names no household. For who is in several it names the numbers of the day that it cannot tell (`byPage`), the shell keeps those it has, and the page asks for its own. A null is
+  a count that failed, and nothing asks again for it (P18, its review).
+- The household is named beside the date in the page, the tray and the terminal. For who is in several the name is the way to another, as Your households in the account menu is, and the one
+  they go to is kept (`set#Household`). A link to the day of a household opens it for that page and changes no choice (P18, its review).
+- Under Today a write names the household wherever the page is of one, and none where none is chosen: one's own things are done there. Where the page's household is no more theirs
+  the day can be read, and has no action (P18, its review).
+- What was put off counts only until the person has a part in the work (P18, its review).
 - An account with no time zone takes that of the first household it opens, once, and keeps it as its own (P18).
 - A waiting invitation is not looked up by the address of an account: an address there is not proof of whose it is. Who is in no household is told to open the link (P18).
-- The avatar address is `/apps/userPhoto`, of the framework's apps root and added by BOSS, and one rule says whose photo is shown to whom (`Photos.js`). The old address under Commons is gone (P18).
+- The avatar address is `/apps/userPhoto`, of the framework's apps root and added by BOSS, and one rule says whose photo is shown to whom (`Photos.js`). The old address under Commons is gone (P18). A
+  client of a project is shown their own alone, and who left their household is no more shown to the business than before (P18, its review).
 - A topic is listed and set in the suite whose app registers it; one that both suites have in the page's own. The topics of messages come with HOME's Comms (P18).
 
 ## 5. Findings
@@ -912,9 +919,23 @@ Open after P17:
 | F166 | After leaving the only household a person came to the App List | To Today, which opens with none |
 | F167 | In the terminal's program mode (`moqui tui --agent`) `do <label>` in a menu of actions did the entry the menu stood on, not the one named | Open, of the framework |
 | F168 | The page and the panel of notices say that a sign-in code was made, but not by whom; the notice has it, and so has its mail | Open, below |
+| F172 | The photos of the business were shown to the clients of its projects, whom Commons is denied | Their own alone |
+| F173 | Who was in no household any more was taken for one of the business, and staff was shown their photo | Any place in a household, past ones too, keeps it from who works here |
+| F174 | Today did not say which household it is of, no button changed the choice for good, and the Join page opened the household chosen before | Its name beside the date, Your households in the account menu, and the household just joined |
+| F175 | A calendar of one's own that is published by a link, and a folder of one's own that is shared, said "only you see it" | "others see it too" |
+| F176 | With no household chosen every action of the tray and the terminal was refused | Done, as one's own |
+| F177 | "You are working on ..." was said of somebody else's task | "Working on it: ..." |
+| F178 | A phone number as phones fill it in (`+` and digits alone), and one with a group of one digit, was refused | The country codes of E.164 are known, and other marks are taken out |
+| F179 | What a person put off while it was anybody's stayed hidden once it was given to them, and what one only follows was not hidden by Not today | By the part a person has, else by `WorkEffortSnooze` |
+| F180 | A count that failed made every page ask again at each push, in BOSS too | Only the counts named in `byPage` are asked for |
+| F181 | An Undo pressed while another item was on its way was lost | It waits for it |
+| F182 | For a person of both suites a title on Today opened Commons of the business | HOME's own page, or plain text |
+| F183 | The terminal's header told a child how many are overdue | No number of it for a child |
+| F184 | HOME's Preferences named the Account for the time zone, and §1.5 of the design had the shell's parts on other roots | About you; the design has what is built. `g t` is Today, so `g h` is free for Chat |
 
-`HomeToday.spec.js` takes 4.4 s and the client's `TodayPage` 1.0 s; the budgets went up by that. The checks of the page were seen to fail with the focus and the child's color taken out. Looked at in a running server as
-Bob, Carol, Sam, a guest and a person in no household, at 390 px, wide and in the terminal. `ChildAccountWalk` reads the notice on Today's page.
+`HomeToday.spec.js` takes 5.1 s and the client's `TodayPage` 1.5 s, of which its review's checks are 0.7 s and 0.5 s; the budgets went up by that. The checks of the page were seen to fail with the focus and
+the child's color taken out, and those of the review with their rules taken out. Looked at in a running server as Bob, Carol, Sam, a guest and a person in no household, at 390 px and wide, and in the terminal as Carol alone; after
+the review again as Bob, Carol and Sam, with the way between BOSS and HOME by the app menu, and in the terminal as Bob and Sam. `ChildAccountWalk` reads the notice on Today's page.
 
 Open after P18:
 

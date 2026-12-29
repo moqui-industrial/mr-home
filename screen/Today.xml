@@ -17,7 +17,9 @@ along with this software (see the LICENSE.md file). If not, see
     child and a guest, and for who is in no household, who has their own things here. HOME's shell is declared here, as everybody of HOME may open this root. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Today" menu-image="sym_o_today" menu-image-type="icon">
-    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+    <!-- a write names the household wherever the page is of one. With none chosen the day in the tray and the terminal is of one's own things alone,
+        and what is done with them needs none -->
+    <parameter name="householdPartyId" required-on-write="!!householdPartyId"/>
 
     <always-actions>
         <set field="appRoot" value="Today"/>
@@ -63,9 +65,11 @@ along with this software (see the LICENSE.md file). If not, see
         <notification-topic topic="LocationOngoingReminder"/>
 
         <account-menu-item label="About you" icon="sym_o_person" screen="Today/Settings/You" sequence="5"/>
+        <!-- where one goes to another household, which stays the one that opens -->
+        <account-menu-item label="Your households" icon="sym_o_home" screen="Today/Settings/Households" sequence="7"/>
         <account-menu-item label="Preferences" icon="sym_o_tune" screen="Today/Settings/Preferences" sequence="10"/>
         <account-menu-item label="Sign-in and devices" icon="sym_o_manage_accounts" screen="Today/Settings/Account" sequence="20"/>
-        <keymap><key keys="g h" label="Today" screen="Today/Home"/></keymap>
+        <keymap><key keys="g t" label="Today" screen="Today/Home"/></keymap>
     </shell-providers>
 
     <widgets><subscreens-panel id="today-panel" type="popup"/></widgets>

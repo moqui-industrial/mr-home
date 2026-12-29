@@ -62,7 +62,8 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="get" noun="ShellCounts" allow-remote="false">
         <description>The counts of HOME's shell (its shell-suite's counts-service): Mantle's, with today and overdue of the household the page is
-            in. Those two are null where that is not known: in a push to who is in several households, and where they chose none.</description>
+            in. A push to who is in several households does not know it: byPage names the two, and the page asks for them. They are null where
+            the person chose no household, and where they could not be counted.</description>
         <in-parameters><parameter name="userId"/></in-parameters>
         <out-parameters><parameter name="counts" type="Map"/></out-parameters>
         <actions><script>counts = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').shellCounts(context)</script></actions>

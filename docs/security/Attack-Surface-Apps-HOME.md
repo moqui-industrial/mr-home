@@ -26,7 +26,8 @@ service asks for (`Access.js` of mr-mantle). A record of a household the person 
 `householdPartyId` of a request only chooses among the households the person is in now, read from their records
 (`HouseholdContext.js`). One that is not theirs gives none, and the page asks. The rest of the request is in that household's mode, or in none,
 so the row filters find that household's records alone. A write names the household its page was opened for, or is refused
-(`required-on-write` of the root's parameter). A transition of an app that is off for the person there is refused, though another
+(`required-on-write` of the root's parameter). Who is in several and chose none has the day of their own things alone in the tray and the terminal, in the
+mode of no household, and only there a write under Today names none. A transition of an app that is off for the person there is refused, though another
 household may have given them the app's group; the data of a screen (`actions`) is held by its services alone. What the service answers of permissions and apps is for showing and hiding.
 
 ## What a mounted screen leaves out
@@ -54,7 +55,7 @@ The App List offers Set up a household by the person's own grant of that page.
 - **What is done there** is a call of the owner's service in the person's own name, with authorization on: Mantle's for a task or an event, and `act#TodayItem` beside its today-source
   for another app's. The request gives a name of an action from a fixed list and the item, not a service.
 - **The counts.** `TodayServices.get#ShellCounts` counts for somebody else only when authorization is off, as the push does. The push names no household, so for a person in several
-  it gives no number for the day, and the page asks.
+  it gives no number for the day, and the page asks. A child is given no number of what is late.
 - **What is made.** `create#HomeTask` and `create#HomeEvent` make things in the household of the page or for oneself alone; a calendar that is asked for has to be among
   those the person may write to there, and a file goes where the drive's own service lets them. The line on Today makes a task that only its owner sees.
 - **Links.** `/apps/Today/openRecord` opens a record by its type and id where the person may see it, and a link by which nothing opens says no more than that.

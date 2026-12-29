@@ -1,10 +1,11 @@
 // Today of HOME (plan/design-core-apps.md §5; service/ironstone/home/Today.js): what of a household's and of one's own things is on whose day,
 // what is done there and taken back, the counts of the badge, and what a person says of themself. Bob and Carol Jones live with Sam, a child; Gus
-// is a guest there, Bob is in his mother's household too and works at Bob Jones Consulting, and Nell is in no household now.
+// is a guest there, Bob is in his mother's household too and works at Bob Jones Consulting, and Nell is in no household now. Ada has left the
+// Joneses, and Tess is a client of the business's projects.
 // Run: ./moq test mr-home --spec HomeToday
 const {id, make, rows, system, organization, person, joins, memberId, change, doing, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
-    .lib({prefix: "HTD", call, login, signedInAgo})
+    .lib({prefix: "HDY", call, login, signedInAgo})
 const WORK = "mantle.work.effort.WorkEffort"
 const PARTY = WORK + "Party"
 const HOME = "ironstone.home."
@@ -35,7 +36,7 @@ const act = (name, home, itemName, actionKey, more = {}) =>
         title: itemName,
         ...more
     })
-const own = title => title.replace(/^HTD_/, "")
+const own = title => title.replace(/^HDY_/, "")
 // "group: titles | group: titles", of the things of this spec
 const lines = ({groups, events, error}) =>
     error ||
@@ -68,12 +69,12 @@ const task = (name, ownerPartyId, whose, values) => {
 }
 const statusOf = name => rows(WORK, {workEffortId: id(name)})[0].statusId
 // the person's request to a path under /apps
-function page(name, path, mode = "") {
+function page(name, path, mode = "", post = null) {
     login(id(name), PASSWORD)
     try {
         const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml")
         if (mode) test.renderMode(mode)
-        return test.render("apps/" + path, mode ? {lastStandalone: "true"} : {}, "get")
+        return test.render("apps/" + path, post || (mode ? {lastStandalone: "true"} : {}), post ? "post" : "get")
     } finally {
         ec.message.clearErrors()
         for (const key of ["userOrgIds", "filterOrgIds", "activeOrgId", "filterOwnPartyId", "scopeMode"])
@@ -89,12 +90,14 @@ spec({
             organization("WORK", false)
             make("mantle.work.calendar.Calendar", {calendarId: id("JONES"), calendarName: "Jones", ownerPartyId: id("JONES")})
             change("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES"), calendarId: id("JONES"), timeZone: ZONE})
-            for (const name of ["BOB", "CAROL", "SAM", "GUS", "NELL"]) person(name, true)
+            for (const name of ["BOB", "CAROL", "SAM", "GUS", "NELL", "ADA", "TESS"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("BOB", "ELDER", "Member", "MEMBER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
             joins("GUS", "JONES", "Guest", "GUEST")
+            const householdMemberId = joins("ADA", "JONES", "Member", "MEMBER")
+            change("mantle.party.HouseholdMember", {householdMemberId, fromDate: at(-9), thruDate: at(-1)})
             // the household's people have its calendar by its group, and these by themselves
             for (const name of ["BOB", "CAROL", "SAM"])
                 make("mantle.work.calendar.CalendarShare", {
@@ -105,7 +108,8 @@ spec({
                 })
             for (const [userGroupId, name] of [
                 ["HOME_USERS", "NELL"],
-                ["BOSS_USERS", "BOB"]
+                ["BOSS_USERS", "BOB"],
+                ["BOSS_PROJECT_CLIENT", "TESS"]
             ])
                 make("moqui.security.UserGroupMember", {userGroupId, userId: id(name), fromDate: 0})
             task("LATE", id("JONES"), "CAROL", {estimatedCompletionDate: at(-3)})
@@ -113,22 +117,19 @@ spec({
             task("GIFT", id("CAROL"), null, {estimatedStartDate: at(-1)})
             task("JOB", id("WORK"), "BOB", {estimatedCompletionDate: at(0)})
             task("PLAN", id("NELL"), "NELL", {estimatedCompletionDate: at(0)})
-            const start = ec.l10n.format(ec.user.nowTimestamp, "yyyy-MM-dd")
+            // on today in every time zone, at whatever hour this runs
+            const dayAt = days => at(days).toISOString().slice(0, 10)
             make(WORK, {
                 workEffortId: id("FAIR"),
                 workEffortName: id("FAIR"),
                 workEffortTypeEnumId: "WetEvent",
                 statusId: "WeInPlanning",
                 ownerPartyId: id("CAROL"),
-                allDayStart: start,
-                allDayEnd: start
+                allDayStart: dayAt(-1),
+                allDayEnd: dayAt(2)
             })
             make("mantle.work.calendar.CalendarWorkEffort", {calendarId: id("JONES"), workEffortId: id("FAIR")})
         })
-    },
-    // for the client spec TodayPage: something late of the child's
-    cleanupSpec() {
-        system(() => task("ROOM", id("JONES"), "SAM", {estimatedCompletionDate: at(-3)}))
     }
 })
 
@@ -238,21 +239,28 @@ feature("an app's items come by its source and are done by its own service, and 
 
 feature("what is added on Today is only one's own, and from the + menu the household's where it was chosen", {
     when() {
-        const {workEffortId} = on("CAROL", "JONES", HOME + "TodayServices.add#TodayTask", {title: "HTD_SOCKS"})
+        const {workEffortId} = on("CAROL", "JONES", HOME + "TodayServices.add#TodayTask", {title: "HDY_SOCKS"})
         const seen = lines(day("BOB", "JONES", {view: "household"}))
         const make1 = (name, home, values) =>
-            on(name, home, HOME + "TodayServices.create#HomeTask", {title: "HTD_BINS", ...values})
+            on(name, home, HOME + "TodayServices.create#HomeTask", {title: "HDY_BINS", ...values})
         const given = make1("CAROL", "JONES", {audience: "household", assignToPartyId: id("SAM")})
         const events = under("CAROL", "JONES", () => {
-            const choices = ec.resource.script("component://mr-home/service/ironstone/home/Today.js").calendarChoices()
+            const choicesNow = () => ec.resource.script("component://mr-home/service/ironstone/home/Today.js").calendarChoices()
+            const seenBy = () => choicesNow()[1].text.replace(/^.*: /, "")
+            const [choices, before] = [choicesNow(), seenBy()]
+            // her own calendar, published by a link
+            const link = {calendarId: choices[1].key, permissionEnumId: "CalpView", publish: true}
+            sync("mantle.work.CalendarServices.share#Calendar", link)
+            const published = seenBy()
+            sync("mantle.work.CalendarServices.unshare#Calendar", {calendarId: link.calendarId, publish: true})
             const start = ec.l10n.format(at(2), "yyyy-MM-dd HH:mm")
             const made = sync(HOME + "TodayServices.create#HomeEvent", {
-                title: "HTD_WALK",
+                title: "HDY_WALK",
                 startDate: start,
                 calendarId: choices[0].key,
                 attendeePartyIds: [id("SAM")]
             })
-            return {first: choices[0].key, workEffortId: made.workEffortId}
+            return {first: choices[0].key, seen: [before, published, seenBy()].join(), workEffortId: made.workEffortId}
         })
         return {
             owner: rows(WORK, {workEffortId})[0].ownerPartyId,
@@ -266,17 +274,19 @@ feature("what is added on Today is only one's own, and from the + menu the house
                 .map(out => !!out.error)
                 .join(),
             firstCalendar: events.first,
+            seenBy: events.seen || events.error,
             coming: rows(PARTY, {workEffortId: events.workEffortId})
                 .map(row => row.partyId)
                 .join()
         }
     },
-    then({owner, seen, given, refused, firstCalendar, coming}) {
+    then({owner, seen, given, refused, firstCalendar, seenBy, coming}) {
         owner == id("CAROL")
         seen.includes("SOCKS") == false
         given == id("JONES") + id("SAM")
         refused == "true,true"
         firstCalendar == id("JONES")
+        seenBy == "only you see it,others see it too,only you see it"
         // who made it is on it as everybody is, by the calendar
         coming == id("SAM")
     }
@@ -286,7 +296,10 @@ feature("the badge counts the household of the page, and a push says nothing whe
     when() {
         const counts = (name, home) => on(name, home, HOME + "TodayServices.get#ShellCounts", {userId: id(name)}).counts
         const pushed = name => system(() => sync(HOME + "TodayServices.get#ShellCounts", {userId: id(name)})).counts
+        // something late of the child's, which the client spec TodayPage has too
+        system(() => task("ROOM", id("JONES"), "SAM", {estimatedCompletionDate: at(-3)}))
         return {
+            sam: counts("SAM", "JONES"),
             carol: counts("CAROL", "JONES"),
             carolPushed: pushed("CAROL"),
             bob: counts("BOB", "JONES"),
@@ -294,13 +307,16 @@ feature("the badge counts the household of the page, and a push says nothing whe
             nell: pushed("NELL")
         }
     },
-    then({carol, carolPushed, bob, bobPushed, nell}) {
+    then({sam, carol, carolPushed, bob, bobPushed, nell}) {
         // late and planned before, the all-day event, and what she added
         ;[carol.today, carol.overdue].join() == "4,1"
         ;[carolPushed.today, carolPushed.overdue].join() == "4,1"
+        // a child is not told how much is late
+        ;[sam.today, sam.overdue].join() == "2,0"
         bob.today == 1
         bobPushed.today == null
-        bobPushed.overdue == null
+        Array.from(bobPushed.byPage).join() == "today,overdue"
+        carolPushed.byPage == null
         typeof bobPushed.notifications == "number"
         nell.today == 1
     }
@@ -349,15 +365,22 @@ feature("a person says who they are, and an account with no time zone takes the 
                 .map(out => out.error)
                 .filter(Boolean)
         )
+        const emptied = read()
+        // as a phone fills it in, and as people write it
+        const phones = ["+18015550123", "+33 6 12 34 56 78", "+49 (0)30.901820", "(801) 555.0123", "+44", "call me"].map(phoneNumber => {
+            const {error} = contact({emailAddress: "", phoneNumber})
+            return error ? "refused" : read().phoneNumber.replace(/[-.]/g, " ")
+        })
         return {
             errors: errors.join(),
             after,
-            emptied: read(),
+            emptied,
+            phones: phones.join(),
             refused: !!store({firstName: " ", lastName: ""}).error,
             zone: (page("SAM", "Today/Home/day"), rows("moqui.security.UserAccount", {userId: id("SAM")})[0].timeZone)
         }
     },
-    then({errors, after, emptied, refused, zone}) {
+    then({errors, after, emptied, phones, refused, zone}) {
         errors == ""
         ;[after.firstName, after.birthDate, after.emailAddress, after.phoneNumber].join() == "Carol,1984-05-06,carol@example.com,+49 151-234567"
         // the address of the account is another
@@ -365,6 +388,7 @@ feature("a person says who they are, and an account with no time zone takes the 
         emptied.birthDate == null
         emptied.emailAddress == null
         emptied.phoneNumber == "555-0100"
+        phones == "+1 801 555 0123,+33 612345678,+49 30 901820,801 555 0123,refused,refused"
         emptied.firstName == "Carol"
         refused == true
         zone == ZONE
@@ -377,6 +401,15 @@ feature("a photo is shown to who lives with a person or works with them, and to 
         const errors = ["BOB", "CAROL"]
             .map(name => on(name, "JONES", "ironstone.commons.CommonsServices.upload#MyPhoto", {contentFile: photo()}).error)
             .filter(Boolean)
+        // of who has no page of Today
+        system(() => {
+            for (const name of ["ADA", "TESS"])
+                call("mantle.party.PartyServices.create#PartyContent", {
+                    partyId: id(name),
+                    partyContentTypeEnumId: "PcntFaceImage",
+                    contentFile: photo()
+                })
+        })
         const shown = (viewer, whose) => {
             if (viewer) login(id(viewer), PASSWORD)
             try {
@@ -395,15 +428,20 @@ feature("a photo is shown to who lives with a person or works with them, and to 
             ["CAROL", "CAROL"],
             ["GUS", "CAROL"],
             ["NELL", "BOB"],
+            ["TESS", "BOB"],
+            ["TESS", "TESS"],
             [null, "BOB"],
-            [null, "CAROL"]
+            [null, "TESS"],
+            [null, "CAROL"],
+            [null, "ADA"]
         ]
         return {errors: errors.join(), statuses: pairs.map(([viewer, whose]) => shown(viewer, whose)).join()}
     },
     then({errors, statuses}) {
         errors == ""
-        // the last two are asked by somebody of the business, where Bob works and Carol does not
-        statuses == "200,200,200,404,404,200,404"
+        // a client of a project sees their own alone. The last four are asked by somebody of the business, where Bob works and whose client Tess is;
+        // Carol is here for a household alone, as Ada was
+        statuses == "200,200,200,404,404,404,200,200,200,404,404"
     }
 })
 
@@ -416,19 +454,36 @@ feature("Today opens for whoever has HOME, in the tray and in the terminal too",
             // of two households none is chosen: the page asks, and the tray goes on
             bob: page("BOB", "Today/Settings/You.qvt"),
             tray: json("BOB", "Today/Panel/Today/day"),
+            // with none chosen what is done there is of one's own; with one, a request has to name it
+            added: page("BOB", "Today/Panel/Today/add", "", {title: "HDY_PEARS"}),
+            unnamed: page("CAROL", "Today/Panel/Today/add", "", {title: "HDY_PLUMS"}),
+            made: ["HDY_PEARS", "HDY_PLUMS"].flatMap(workEffortName => rows(WORK, {workEffortName})),
+            chosen: page("BOB", "Today/Settings/Households/openHousehold", "", {
+                toHouseholdPartyId: id("ELDER"),
+                householdPartyId: id("ELDER")
+            }),
+            bobsDay: json("BOB", "Today/Home/day"),
             tui: page("CAROL", "Today/DayTui", "tui"),
             // a guest has the page to leave by
             leaving: page("GUS", "Today/Settings/Leave", "html")
         }
     },
-    then({carol, nell, bob, tray, tui, leaving}) {
+    then({carol, nell, bob, tray, added, unnamed, made, chosen, bobsDay, tui, leaving}) {
         carol.householdName.startsWith("JONES") == true
         carol.notice == null
         ;[nell.notice, nell.hasHousehold, nell.canSetUp].join() == "none,false,false"
         String(bob.header("Location") || bob.header("X-Redirect-To") || bob.output).includes("Today/HouseholdChoice") == true
         tray.notice == "choose"
+        added.errorMessages.length == 0
+        unnamed.errorMessages.length == 1
+        made.map(row => row.workEffortName + row.ownerPartyId).join() == "HDY_PEARS" + id("BOB")
+        chosen.errorMessages.length == 0
+        const pears = lineOf(bobsDay, "PEARS")
+        // whose page Bob has in the business's Commons
+        /\/Commons\//.test(String(pears.url)) == false
+        ;[bobsDay.notice, bobsDay.householdName.startsWith("ELDER"), bobsDay.hasSeveral, carol.hasSeveral].join() == ",true,true,false"
         tui.errorMessages.length == 0
-        ;["HTD_LATE", "I'll do it", "Not today", "Anyone can do these"].every(text => tui.output.includes(text)) == true
+        ;["HDY_LATE", "I'll do it", "Not today", "Anyone can do these"].every(text => tui.output.includes(text)) == true
         leaving.output.includes("Leave this household") == true
     }
 })
