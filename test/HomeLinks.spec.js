@@ -327,12 +327,12 @@ feature("a route is a link only to a page that is there, of HOME, that the perso
     }
 })
 
-feature("each route of HOME says the household, but for the one that asks the record", {
+feature("each route of HOME says the household, but for those that ask the record", {
     when() {
         return {routes: rows("moqui.maps.MapRoute", {routeApp: "home"})}
     },
     then({routes}) {
         routes.length > 20
-        routes.filter(row => !row.urlTemplate.includes("householdPartyId={householdPartyId}")).map(row => row.routeKey).join() == "page.open"
+        routes.filter(row => !row.urlTemplate.includes("householdPartyId={householdPartyId}")).map(row => row.routeKey).sort().join() == "eventDetail,page.open,partyDetail"
     }
 })

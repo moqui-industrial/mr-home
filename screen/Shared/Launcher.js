@@ -3,11 +3,23 @@
 
 const HOME = "mr-home"
 const BOSS = "mr-boss"
+const TOOLS = "tools"
 const SET_UP = "component://mr-home/screen/Household/SetUp.xml"
 
+// Maps in HOME's group for who has an app of HOME and Maps, opened with HOME's map profile (data/HomeSetupData07MapProfile.xml); mapsUrl:
+// its map. Beside it stays the framework's own, as the business's, for who has an app of a business too
+function addMaps(items, mapsUrl) {
+    const at = items.findIndex(item => item.name === "maps" && item.component === TOOLS)
+    if (at < 0 || !items.some(item => item.component === HOME)) return
+    const ours = {...items[at], name: "HomeMaps", component: HOME, url: mapsUrl + "?profileId=HOME"}
+    if (items.some(item => item.component === BOSS)) items.push(ours)
+    else items[at] = ours
+}
+
 // items: the entries of the menu under /apps, changed in place; suites: the App List's appSuites; setUpUrl: the page where who runs the server
-// makes a household, offered to one who has no app of HOME
-function arrange(items, suites, setUpUrl) {
+// makes a household, offered to one who has no app of HOME; mapsUrl: the framework's map
+function arrange(items, suites, setUpUrl, mapsUrl) {
+    addMaps(items, mapsUrl)
     const mine = items.filter(item => item.component === HOME)
     const title = item => String(ec.resource.expand(item.title, "") || item.name)
     // HOME's Commons beside BOSS's says whose it is; its own pages have its bare name

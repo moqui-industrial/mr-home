@@ -17,7 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
     <actions-extend when="after">
         <script><![CDATA[
             ec.resource.script('component://mr-home/screen/Shared/Launcher.js').arrange(appItems, appSuites,
-                sri.buildUrl('/apps/Household/SetUp').url)
+                sri.buildUrl('/apps/Household/SetUp').url, sri.buildUrl('/apps/maps/Browse').url)
         ]]></script>
     </actions-extend>
 </screen-extend>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
+<!-- Where a record on a map opens in HOME (plan/design-core-apps.md §8.2): the route keys of Mantle's map adapters (docs/MapAdapters.md of
+    mr-mantle). An adapter's link has the record's key and no household, so each opens by the record alone, which enters the household
+    it is of (screen/Shared/OpenRecord.xml). facilityDetail and assetDetail have no row until Home & Auto has their pages: a link with
+    none is left out. -->
+<entity-facade-xml type="seed">
+    <moqui.maps.MapRoute mapRouteId="HOME_MAP_PARTY" routeKey="partyDetail" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Contact"
+            urlTemplate="/apps/Today/openRecord?recordEntityName=mantle.party.Party&amp;id={partyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MAP_EVENT" routeKey="eventDetail" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Event"
+            urlTemplate="/apps/Today/openRecord?recordEntityName=mantle.work.effort.WorkEffort&amp;id={workEffortId}"/>
+</entity-facade-xml>

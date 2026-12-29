@@ -76,7 +76,8 @@ const APPS = {
         ],
         words: {
             ownNotes: "My notes (only you, and who runs this server)",
-            taskUndo: "Undo" // takes a change of status back; a screen with no word for it does not offer it
+            taskUndo: "Undo", // takes a change of status back; a screen with no word for it does not offer it
+            eventMap: "View map" // where an event is, on the map; as taskUndo
         }
     },
     HomeComms: {

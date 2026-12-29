@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
+<!-- The map profile of HOME (plan/design-core-apps.md §8.1), which the App List opens Maps with for a household (screen/Shared/Launcher.js) and
+    the map dialog of HOME's pages is drawn with (screen/Shared/LocalMap.xml). It has no basemap of its own, so it is drawn over the server's
+    default profile, and none of the layers of a business. seed-initial, as an administrator may change it. -->
+<entity-facade-xml type="seed-initial">
+    <moqui.maps.MapProfile mapProfileId="HOME" profileName="Household" externalAccess="N" allowedOverrides="layers,extent,units"
+            description="For a household: the server's default basemap, with no layer of a business"/>
+</entity-facade-xml>
