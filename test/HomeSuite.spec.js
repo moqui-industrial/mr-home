@@ -30,7 +30,7 @@ spec({
             opens("HOME_COMMS", "component://mr-home/test/screen/HomeCommsTest.xml")
             organization("JONES", true)
             organization("WORK", false)
-            for (const name of ["BOB", "CAROL", "SAM", "FAY", "HAL"]) person(name, name === "BOB" || name === "HAL")
+            for (const name of ["BOB", "CAROL", "SAM", "FAY", "HAL"]) person(name, ["BOB", "SAM", "HAL"].includes(name))
             // Hal has the business's apps and HOME's Household, and no app that declares a shell of HOME
             for (const userGroupId of ["BOSS_USERS", "HOME_HOUSEHOLD"]) make("moqui.security.UserGroupMember", {userGroupId, userId: id("HAL"), fromDate: 0})
             joins("BOB", "JONES", "Member", "ORGANIZER")
@@ -132,6 +132,19 @@ feature("Preferences offer the apps of both suites to start in", {
         out.errorMessages.length == 0
         const options = out.output.slice(out.output.indexOf("startApp"))
         ["Commons", "Today", "Household"].filter(name => options.includes(`"${name}"`)).join() == "Commons,Today,Household"
+    }
+})
+
+feature("a child turns off what their own pages report, as anyone does", {
+    when: () =>
+        withConf("telemetry/client@level", "error", () => {
+            const saved = page("SAM", "Today/Settings/Preferences/saveReports", {level: "off", householdPartyId: id("JONES")}, "post")
+            const query = ec.entity.find("moqui.security.UserPreference").condition({userId: id("SAM"), preferenceKey: "telemetry.client.level"})
+            return {errors: saved.errorMessages.length, level: system(() => query.one())?.preferenceValue}
+        }),
+    then({errors, level}) {
+        errors == 0
+        level == "off"
     }
 })
 
