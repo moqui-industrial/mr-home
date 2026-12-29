@@ -358,7 +358,7 @@ along with this software (see the LICENSE.md file). If not, see
                                     <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!childSwitches.canSwitch &amp;&amp; childSwitches.isKept"
                                             text="An organizer of the household that keeps the sign-in of this account decides this, for every household it is in."/>
                                     <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!childSwitches.canSwitch &amp;&amp; !childSwitches.isKept"
-                                            text="No household keeps the sign-in of this account, so nobody changes this here."/>
+                                            text="No household keeps the sign-in of this account. An organizer of a household it is in can turn something off here, and nobody can turn anything on."/>
                                     <form-list name="ChildSwitches" list="switchList" skip-form="true" paginate="false">
                                         <field name="title"><default-field title="${person.isSelf ? 'You may use' : 'They may use'}"><display/></default-field></field>
                                         <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>

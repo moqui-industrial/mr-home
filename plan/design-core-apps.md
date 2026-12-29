@@ -662,7 +662,7 @@ without one, so a child without email has no way back today.
 
 - The household that made the account keeps the child's sign-in (`HouseholdMember.managesSignIn`), one household at a
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
-  household that kept it. The household that has it offers it to the others, the organizers there are told, and one of them agrees within
+  household that kept it or is a child there no more. With no other the account's switches are as at the start again (§4.7). The household that has it offers it to the others, the organizers there are told, and one of them agrees within
   seven days (`HouseholdServices.hand#SignInHelp`, `accept#SignInHelp`), each with a recent sign-in.
 - It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
@@ -740,12 +740,16 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
 - **MemberDetail** of a child has the switches of the guarded account (§11.2): links without an account, outside sites,
   outside mail, outside calls, and agents and captions around the child (`ChildAccount.js`). An organizer of the household that keeps the
   child's sign-in sets them, for every household the child is in; the other households' organizers and the child read them. Turning one on asks
-  for a recent sign-in, turning one off does not. Where no household keeps the sign-in nobody sets them.
+  for a recent sign-in, turning one off does not.
+- **While no household keeps the sign-in** an organizer of any household the child is in may turn a switch off, and nobody turns one on. As the last
+  household that kept it goes, the policy is as at the start again, and the child is told: who agreed to it looks after the child no more.
 - Links a child has made stay when the switch goes off. The child ends them in SharedOutside; the organizer's page says that and no more.
 - **Links of a child** are one switch: it sets the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in the household together, and stands in
   the place of that capability on the page. What counts is the policy, in each household the child is in, so it holds as the sign-in passes on.
 - **Who gives out a link** is asked the same for a file, a calendar, a call, a chat room and a live location (Mantle's `HouseholdShares.js`,
   `LinkHousehold.secas.xml`): in a household's request, and of a household's room, record's room or board in any request. A guest gives out none.
+  A later end of a live location's link is asked as a new one is. Who may give out none is shown the address of none in the household's room, and who may
+  says first who they are.
 - **What stays** as a switch goes off: links until they end, and mail accounts of other servers. The page says so, and that the child ends them.
 - **HouseholdSettings:** name, picture, address and its map location, language, time zone, units; "Who runs this server"
   (§3.8); the household's export (§15). Currency is Money's to set once books exist.
@@ -1358,7 +1362,7 @@ each child, and the child is told by whom and what it means.
   reads what the agent writes, that no safety check has seen it, and that words already sent cannot be called back.
 - For a child in two households the household that keeps the sign-in sets it, as the rest of the policy.
 - The page asks the bindings which models would answer now, and names the companies (`ModelPlaces.js`): the captions', the summary's, Assist's
-  and that of each agent that is a member of rooms. With none it says that who runs the server may set one up later.
+  and that of each agent that is a member of rooms, each with the model that stands in when it is not reached. With none it says that who runs the server may set one up later.
 - The child is told of each switch's change in the notice itself (`HouseholdAccessChanged`), by whom and what it means for them. Every other
   change of access is told without what it was.
 

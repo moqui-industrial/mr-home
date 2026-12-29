@@ -7,8 +7,9 @@ const {id, rows, open, system, organization, person, joins, memberId, as, change
     .script("component://mr-home/test/HomeSpecLib.js")
     .lib({prefix: "HCS", call, login, signedInAgo})
 const S = "ironstone.home.ChildAccountServices."
+const HOUSEHOLDS = "mantle.party.HouseholdServices."
 const LINK = "HOUSEHOLD_LINK_SHARE"
-const COMPANY = "hcs-company"
+const [HERE, COMPANY] = ["hcs-here", "hcs-company"]
 const KEYS = ["links", "sites", "mail", "calls", "agents"]
 const place = (name, home) => ({householdPartyId: id(home), householdMemberId: memberId(name, home)})
 const seen = (by, home = "JONES", name = "SAM") => as(by, S + "get#ChildSwitches", place(name, home))
@@ -32,19 +33,19 @@ const refusal = work => {
         return String(error.message)
     }
 }
-const policy = () => rows("moqui.agent.AgentUserPolicy", {userId: id("SAM")})[0] || {}
+const policy = (name = "SAM") => rows("moqui.agent.AgentUserPolicy", {userId: id(name)})[0] || {}
 const holdsLink = () =>
     open(
         rows("mantle.party.OrganizationPermission", {userId: id("SAM"), organizationPartyId: id("JONES"), userPermissionId: LINK})
     ).length > 0
 // the links of a child as the page of everybody's apps and access has them, and the child's own
-const grid = () =>
+const grid = (name = "SAM") =>
     Array.from(as("BOB", "ironstone.home.AccessServices.get#AccessGrid", {householdPartyId: id("JONES")}).memberList).find(
-        row => row.partyId === id("SAM")
+        row => row.partyId === id(name)
     ).capabilities[LINK].on
 const page = () => seen("BOB").switchList[0].on
-const told = () =>
-    rows("moqui.security.user.NotificationMessageUser", {userId: id("SAM")})
+const told = (name = "SAM") =>
+    rows("moqui.security.user.NotificationMessageUser", {userId: id(name)})
         .map(row => rows("moqui.security.user.NotificationMessage", {notificationMessageId: row.notificationMessageId})[0])
         .filter(row => row.topic === "HouseholdAccessChanged")
         .map(row => String(row.titleText || row.titleTemplate || ""))
@@ -55,14 +56,19 @@ spec({
         system(() => {
             organization("JONES", true)
             organization("SMITH", true)
-            for (const name of ["BOB", "CAROL", "ERIN", "SAM", "GUS"]) person(name, true)
+            for (const name of ["BOB", "CAROL", "ERIN", "SAM", "GUS", "KIM", "LEO", "TIM", "ZOE"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("ERIN", "SMITH", "Member", "ORGANIZER")
             joins("GUS", "JONES", "Guest", "GUEST")
             for (const home of ["JONES", "SMITH"]) joins("SAM", home, "Child", "CHILD")
+            for (const name of ["KIM", "LEO", "TIM"]) joins(name, "JONES", "Child", "CHILD")
+            for (const name of ["KIM", "LEO"]) joins(name, "SMITH", "Child", "CHILD")
+            joins("ZOE", "SMITH", "Member", "ORGANIZER")
+            joins("ZOE", "JONES", "Child", "CHILD")
             // the household that made the account
-            change("mantle.party.HouseholdMember", {householdMemberId: memberId("SAM", "JONES"), managesSignIn: "Y"})
+            for (const name of ["SAM", "KIM", "LEO", "TIM"])
+                change("mantle.party.HouseholdMember", {householdMemberId: memberId(name, "JONES"), managesSignIn: "Y"})
         })
     },
     cleanupSpec() {
@@ -72,7 +78,10 @@ spec({
                 ["LlmModel", "modelId"],
                 ["LlmEndpoint", "llmEndpointId"]
             ])
-                ec.entity.find("moqui.llm." + entity).condition(field, COMPANY).deleteAll()
+                ec.entity
+                    .find("moqui.llm." + entity)
+                    .condition(field, "in", [HERE, COMPANY])
+                    .deleteAll()
         })
     }
 })
@@ -161,7 +170,6 @@ feature("each of the others is its own, and the child is told of each change and
 
 feature("the policy stays as another household takes over the sign-in, whose organizers set it from then on", {
     when() {
-        const HOUSEHOLDS = "mantle.party.HouseholdServices."
         const at = home => ({organizationPartyId: id(home), householdMemberId: memberId("SAM", home)})
         const passed = [
             as("BOB", HOUSEHOLDS + "hand#SignInHelp", {...at("JONES"), offer: true}).error,
@@ -169,14 +177,18 @@ feature("the policy stays as another household takes over the sign-in, whose org
         ].join("")
         return {
             passed,
+            // Zoe organizes Smith too, and is a child in Jones: a child says it for nobody
+            zoe: [states(seen("ZOE", "SMITH")), turn("ZOE", "mail", false, {home: "SMITH"})],
             erin: states(seen("ERIN", "SMITH")),
             bob: turn("BOB", "mail", false),
             set: turn("ERIN", "mail", false, {home: "SMITH"}),
             after: states(seen("BOB"))
         }
     },
-    then({passed, erin, bob, set, after}) {
+    then({passed, zoe, erin, bob, set, after}) {
         passed == ""
+        zoe[0] == "links-= sites-= mail+= calls+= agents+="
+        zoe[1].includes("PERMISSION_DENIED") == true
         erin == "links- sites- mail+ calls+ agents+"
         bob.includes("ANOTHER_DECIDES") == true
         set == ""
@@ -187,17 +199,21 @@ feature("the policy stays as another household takes over the sign-in, whose org
 feature("the page says where the words go before agents and captions are turned on", {
     when() {
         turn("ERIN", "agents", false, {home: "SMITH"})
-        // summaries are made at a company; nothing is sent to it here
+        // summaries are made here, and by a company while the model here is not reached; nothing is sent to either
         system(() => {
-            store("moqui.llm.LlmEndpoint", {
-                llmEndpointId: COMPANY,
-                description: "Example Models",
-                protocol: "chat-completions",
-                baseUrl: "https://models.example.com/v1",
-                isLocal: "N"
+            for (const [key, description, baseUrl, isLocal] of [
+                [HERE, "Here", "http://127.0.0.1:9/v1", "Y"],
+                [COMPANY, "Example Models", "https://models.example.com/v1", "N"]
+            ]) {
+                store("moqui.llm.LlmEndpoint", {llmEndpointId: key, description, protocol: "chat-completions", baseUrl, isLocal})
+                store("moqui.llm.LlmModel", {modelId: key, llmEndpointId: key, providerModel: "example", tier: "fast"})
+            }
+            store("moqui.llm.LlmFeatureBinding", {
+                featureId: "summarize",
+                modelId: HERE,
+                fallbackModelId: COMPANY,
+                reasoningLevel: "none"
             })
-            store("moqui.llm.LlmModel", {modelId: COMPANY, llmEndpointId: COMPANY, providerModel: "example", tier: "fast"})
-            store("moqui.llm.LlmFeatureBinding", {featureId: "summarize", modelId: COMPANY, reasoningLevel: "none"})
         })
         login(id("ERIN"), PASSWORD)
         try {
@@ -205,21 +221,98 @@ feature("the page says where the words go before agents and captions are turned 
                 .makeTest()
                 .rootScreen("component://webroot/screen/webroot.xml")
                 .render("apps/Household/People/MemberDetail.tui", {...place("SAM", "SMITH"), lastStandalone: "true"})
-            return {text: String(output), errors: errorMessages.join()}
+            const text = String(output)
+            const namesCompany =
+                /What is written and said there goes to models on this server, and outside it to [^"]*Example Models \(models\.example\.com\)/.test(
+                    text
+                )
+            return {text, namesCompany, errors: errorMessages.join()}
         } finally {
             ec.message.clearAll()
             login("john.doe")
         }
     },
-    then({text, errors}) {
+    then({text, namesCompany, errors}) {
         errors == ""
         text.includes("cannot be called back, also when this is turned off again") == true
         // the company by its name and host
-        /What is written and said there goes [^.]* to [^"]*Example Models \(models\.example\.com\)/.test(text) == true
+        namesCompany == true
         text.includes("ends the links here in Household, under Shared outside") == true
         text.includes("It does not hold for the browser.") == true
         // the permission is there as the switch, and is no row of its own
         text.includes('"Links that work without an account"') == true
         text.includes('"share something by a link that works without an account"') == false
+    }
+})
+
+feature("everybody's access shows a child's links as the switch has them, whatever the permission says", {
+    when() {
+        const at = home => ({organizationPartyId: id(home), householdMemberId: memberId("KIM", home)})
+        const done = [
+            turn("BOB", "links", true, {name: "KIM"}),
+            as("BOB", HOUSEHOLDS + "hand#SignInHelp", {...at("JONES"), offer: true}).error,
+            as("ERIN", HOUSEHOLDS + "accept#SignInHelp", at("SMITH")).error,
+            turn("ERIN", "links", false, {home: "SMITH", name: "KIM"})
+        ].join("")
+        return {done, on: grid("KIM")}
+    },
+    then({done, on}) {
+        done == ""
+        on == false
+    }
+})
+
+feature("a child who is an adult in the one household is helped by the other, whose organizers set the switches", {
+    when() {
+        const on = turn("BOB", "agents", true, {name: "LEO"})
+        const grown = as("BOB", HOUSEHOLDS + "change#MemberKind", {
+            organizationPartyId: id("JONES"),
+            householdMemberId: memberId("LEO", "JONES"),
+            memberKindEnumId: "HmkMember",
+            householdBundleId: "HOME_MEMBER"
+        }).error
+        const before = states(seen("ERIN", "SMITH", "LEO"))
+        return {errors: [on, grown].join(""), before, off: turn("ERIN", "agents", false, {home: "SMITH", name: "LEO"})}
+    },
+    then({errors, before, off}) {
+        errors == ""
+        before == "links- sites+ mail- calls- agents+"
+        off == ""
+    }
+})
+
+feature("as the last household that kept the sign-in goes, the account is as at the start, and another one may only turn off", {
+    when() {
+        const at = {organizationPartyId: id("JONES"), householdMemberId: memberId("TIM", "JONES")}
+        const errors = [
+            turn("BOB", "agents", true, {name: "TIM"}),
+            turn("BOB", "sites", false, {name: "TIM"}),
+            as("BOB", HOUSEHOLDS + "end#Member", {...at, endReason: "Moved"}).error
+        ].join("")
+        const [row, notices] = [policy("TIM"), told("TIM")]
+        system(() => joins("TIM", "SMITH", "Child", "CHILD"))
+        const there = {home: "SMITH", name: "TIM"}
+        const seenThere = seen("ERIN", "SMITH", "TIM")
+        return {
+            errors,
+            row,
+            notices,
+            seenThere,
+            on: turn("ERIN", "mail", true, there),
+            off: turn("ERIN", "sites", false, there),
+            after: states(seen("ERIN", "SMITH", "TIM")),
+            told: told("TIM").length - notices.length
+        }
+    },
+    then(it) {
+        it.errors == ""
+        it.row.allowAgentsAround + it.row.allowOutsideSites == "NY"
+        it.notices.some(text => text.includes("No household keeps your sign-in now")) == true
+        it.seenThere.isKept == false
+        states(it.seenThere) == "links-= sites+ mail-= calls-= agents-="
+        it.on.includes("NOBODY_DECIDES") == true
+        it.off == ""
+        it.after == "links-= sites-= mail-= calls-= agents-="
+        it.told == 1
     }
 })

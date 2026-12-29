@@ -1,6 +1,6 @@
 // Where the words of a chat room or a call go when agents and captions may be there (plan/design-core-apps.md §11.2): to the models that are
 // bound now, on this server or at a company, which is named. Asked of the bindings, and nothing is sent to a model. CC0 plus patent grant.
-const {find, one, unique} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {find, one, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 
 // The name of an endpoint as a person knows it: its description and host, else what there is
 const hostOf = url => /^https?:\/\/(?:[^/?#@]*@)?([^/:?#]+)/i.exec(String(url || ""))?.[1] || null
@@ -20,6 +20,14 @@ function ofChat(options) {
         ec.logger.debug("No model for " + JSON.stringify(options) + ": " + error)
         return undefined
     }
+}
+// The models of a feature: the one that answers now, and the one that stands in when its endpoint is not reached
+const confOfBinding = (featureId, field) => ec.factory.getConfValue("llm-facade/bind[" + featureId + "]@" + field)
+function ofFeature(feature, localOnly = false, tier = null) {
+    const binding = one("moqui.llm.LlmFeatureBinding", {featureId: feature})
+    const fallbackId = binding?.fallbackModelId || confOfBinding(feature, "fallback")
+    const isLocal = localOnly || yes(binding?.localOnly ?? confOfBinding(feature, "local-only"))
+    return [ofChat({feature, tier, localOnly}), fallbackId ? ofChat({model: fallbackId, localOnly: isLocal}) : undefined]
 }
 function ofCaptions() {
     const {available, local, providerLabel} =
@@ -47,10 +55,12 @@ function places() {
         })
     const own = members
         .filter(row => !row.remoteEndpointId)
-        .map(({featureId, tier, localOnly}) =>
-            ofChat({feature: featureId || (tier ? null : "assist"), tier: tier || null, localOnly: localOnly === "Y"})
+        .flatMap(({featureId, tier, localOnly}) =>
+            featureId || !tier
+                ? ofFeature(featureId || "assist", localOnly === "Y", tier || null)
+                : [ofChat({tier, localOnly: localOnly === "Y"})]
         )
-    const all = [ofCaptions(), ofChat({feature: "assist"}), ofChat({feature: "summarize"}), ...own, ...remote]
+    const all = [ofCaptions(), ...ofFeature("assist"), ...ofFeature("summarize"), ...own, ...remote]
     return {isHere: all.includes(null), outsideList: unique(all.filter(Boolean)).sort()}
 }
 

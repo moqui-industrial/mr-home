@@ -130,7 +130,7 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   private one is no hit, no suggestion and in no count. A person of the household is found by their name alone, and nothing else of their document is answered: an address or a number that they told nobody at home finds nobody. Files come from the drives of the request.
   In a business's request no page of a household, no event in its calendar and no file of its drive is found, by who belongs to both either.
 - **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). So are links
-  into a call or a chat room and to a live location, in a household's request, and into a household's room in any request (mr-mantle's `LinkHousehold.secas.xml`). A member has the permission from the start, a guest never, and
+  into a call or a chat room and to a live location, a later end of that, and the address of a room's link, in a household's request, and into a household's room in any request (mr-mantle's `LinkHousehold.secas.xml`). A member has the permission from the start, a guest never, and
   for a child the policy of the account counts ([What a child is allowed](#what-a-child-is-allowed)). Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it ([Shared outside](#what-is-shared-outside-and-what-a-guest-reaches)). What a visitor may do with one is in mr-moqui's
   [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
@@ -195,7 +195,9 @@ A child's account is a guarded one of the framework ([Guarded accounts](https://
 every household and at work, is set by `ChildAccountServices.store#ChildSwitch` alone (`ChildAccount.js`), from MemberDetail:
 
 - **Who sets it.** `HOUSEHOLD_ACCESS_MANAGE` in the household that keeps the child's sign-in, for a child who is there now, never for oneself. An organizer of the child's other household and the child read the
-  switches, and nobody else is answered any. Where no household keeps the sign-in nobody sets them. When the sign-in passes on, the policy stays and the next household's organizers set it.
+  switches, and nobody else is answered any. When the sign-in passes on, the policy stays and the next household's organizers set it.
+- **With no household that keeps the sign-in.** As the last one goes the policy is as at the start again (`AccountPolicyServices.reset#AccountPolicy`). An organizer of any household of the child may turn a switch off, and nobody turns one on.
+- **An organizer with a guarded account**, a child of another household, sets none.
 - **Recent sign-in.** Asked for turning one on, and not for turning one off.
 - **Links** are the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in that household by one switch, so only an organizer who may give out links allows them. The policy decides.
 - **The child is told** of each change, by whom and what it means, in the application.
