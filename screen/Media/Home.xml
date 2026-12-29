@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Where Media opens (plan/design-media.md §1): the person's libraries, and for who manages one what of it wants an answer. No line here says what somebody else
+<!-- Where Media opens (plan/design-media.md §1): photos of theirs (HomePhotos.xml), the person's libraries, and for who manages one what of it wants an answer. No line here says what somebody else
     read, played or looked at. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Home" default-menu-index="1" menu-image="sym_o_home" menu-image-type="icon">
@@ -39,6 +39,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-list>
             </box-body-nopad></container-box>
         </widgets></section>
+        <dynamic-container id="MediaHomePhotos" transition="../HomePhotos"/>
         <container-box><box-header title="Libraries"/><box-body-nopad>
             <section name="LibrariesFound" condition="libraryList.length"><widgets>
                 <form-list name="HomeLibraries" list="libraryList" skip-form="true" paginate="false">

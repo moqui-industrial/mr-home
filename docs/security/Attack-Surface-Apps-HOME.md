@@ -154,7 +154,7 @@ household's own group, and with none that opens an app, as those have the people
 
 ## Media
 
-Its pages are those of the libraries: Home, Libraries with the steps that make one, a library with its folders and problems, and Settings. A page writes through a service of Mantle, which asks the right itself.
+Its pages are Home, Photos with one photo at its address, those of the libraries (Libraries with the steps that make one, a library with its folders and problems), and Settings. A page writes through a service of Mantle, which asks the right itself.
 
 - **One rule.** `MediaAccess.js` of mr-mantle says what a person may do with a library, an album, an item or a file: their own, and what a share gives them or the household in use. The row filters,
   the services, the address below and `get#DriveAccess` all ask it. An organizer has nothing of another person's library for being one, nor has who runs the server: the data tools of an administrator refuse every entity of Media (`generic-access`), and the drive of a library does not have its name. They do have the names of files that are kept in the database (`DbResource`), those of a library as any others. Who can read the server's disks and database by themself can read them there. What somebody read, played, rated or marked is found by
@@ -162,6 +162,10 @@ Its pages are those of the libraries: Home, Libraries with the steps that make o
   has a place there now, a guest to see alone.
 - **What a page of a library says.** Who sees it alone is told its name, kind and count of items, and what they may do. Its folders, their state and paths are for who adds to it, and who can see it, with what else
   opens its files, for who manages it. Problems opens for who manages it. Taken out and trash opens for who adds to it, who sees there only what they added, unless they manage it. A press on either acts on the file that the page showed, or not at all. A library that is not theirs is answered like one that is not there. A child makes libraries of their own.
+- **Photos.** The months with their counts, the filters and the photos on Home are of what the person sees, by one condition of the same rule in the find (`MediaScope.js`), and nothing says that there are others. The address of one photo, `/qapps/Media/Photos/View?mediaItemId=`, opens it for who may see it and says
+  the same of one that is not there, one that was removed and one that is not theirs. Its library and who added it are told to who sees that library, its path in the storage and who else can see it only to who adds to that library, and where it was taken as below. What is done with many photos is done with all of them or refused: the page asks before which of them the person may change.
+- **Adding photos** goes through the framework's uploads. The page names a library and never a folder; `target#MediaUpload` asks at the start and again before the file is put in its place whether the person adds to that library, takes photos and videos alone by their names, and replaces nothing. The parts come to an address that names no household, so the
+  library is then looked for in all households of the person. That the library had the same file is told of that library alone, and of one that was removed only to who may put it back.
 - **Folders to choose from** are read one level at a time: in a drive that the person manages in Files, or below the folder of an offer to the household, for who may connect it (`MEDIA_SOURCE_USE`).
 - **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and lives in the household when the library is the household's, and storage that was offered to the household
   while the offer is in effect. From then nobody has its files by the library, at any address, and who manages the library alone finds its items.

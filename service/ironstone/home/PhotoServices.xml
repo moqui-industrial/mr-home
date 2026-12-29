@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The photos and videos of Media as HOME's Photos and Media's Home show them (plan/design-media.md §1, §6); the bodies are Photos.js. None is remote, and none adds a right:
+    what a person sees and may do is answered by mantle.media's services as the person. A photo is as m-media-grid and m-media-viewer take it. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="PhotoMonths" allow-remote="false" read-only="true">
+        <description>The months of the photos that the page asks for, {id, count, version, label, year}.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="kind"><description>photo or video</description></parameter>
+            <parameter name="year"/>
+            <parameter name="addedByUserId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="groupList" type="List"/>
+            <parameter name="itemCount" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('months', context))</script></actions>
+    </service>
+    <service verb="get" noun="Photos" allow-remote="false" read-only="true">
+        <description>The photos of a month, from a place in it, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="kind"><description>photo or video</description></parameter>
+            <parameter name="year"/>
+            <parameter name="addedByUserId"/>
+            <parameter name="groupId" required="true"/>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="photoList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('photos', context))</script></actions>
+    </service>
+    <service verb="get" noun="PhotoChoices" allow-remote="false" read-only="true">
+        <description>By what the photos may be narrowed (libraryList, yearList, addedByList), and where the person may add some: uploadList, closedList of the libraries with no folder that takes files, and extensionList of the files that are taken.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="libraryList" type="List"/>
+            <parameter name="yearList" type="List"/>
+            <parameter name="addedByList" type="List"/>
+            <parameter name="uploadList" type="List"/>
+            <parameter name="closedList" type="List"/>
+            <parameter name="extensionList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('choices', context))</script></actions>
+    </service>
+    <service verb="get" noun="Photo" allow-remote="false" read-only="true">
+        <description>One photo with its details, in words, and where it is in the list that the page shows; failure for one that is not there and one that is not the person's to see alike.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="kind"><description>photo or video</description></parameter>
+            <parameter name="year"/>
+            <parameter name="addedByUserId"/>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"/>
+            <parameter name="photo" type="Map"/>
+            <parameter name="details" type="Map"/>
+            <parameter name="groupId"/>
+            <parameter name="itemIndex" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('photo', context))</script></actions>
+    </service>
+    <service verb="get" noun="PhotoRights" allow-remote="false" read-only="true">
+        <description>Of photos that were chosen, those that the person may change and take out of their library (changeIdList), put in the trash (trashIdList) and download (downloadList).</description>
+        <in-parameters>
+            <parameter name="idList" type="List" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="foundCount" type="Integer"/>
+            <parameter name="changeIdList" type="List"/>
+            <parameter name="trashIdList" type="List"/>
+            <parameter name="downloadList" type="List"><description>{id, title, url}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('rights', context))</script></actions>
+    </service>
+    <service verb="get" noun="PhotoHome" allow-remote="false" read-only="true">
+        <description>What Media's Home shows of photos: stripList, {key, title, photoList, query} of those added last, those of this day in other years and the favorites, each only where there are some.</description>
+        <out-parameters>
+            <parameter name="stripList" type="List"/>
+            <parameter name="mayAdd" type="Boolean"><description>Whether there is a library that the person may add photos to</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('home', context))</script></actions>
+    </service>
+    <service verb="change" noun="Photos" allow-remote="false">
+        <description>Do something with photos, 1000 at the most: all of them, or none with why not.</description>
+        <in-parameters>
+            <parameter name="idList" type="List"/>
+            <parameter name="action" required="true"><description>favorite, unfavorite, remove, putBack, trash, untrash, update (with fields of update#MediaItem) or takeBack (with fields.undoList)</description></parameter>
+            <parameter name="fields" type="Map"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="doneCount" type="Integer"/>
+            <parameter name="changedIdList" type="List"><description>Of favorites, those that were otherwise before</description></parameter>
+            <parameter name="undoList" type="List"><description>Of a change of days, what takeBack is given</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('change', context))</script></actions>
+    </service>
+</services>
