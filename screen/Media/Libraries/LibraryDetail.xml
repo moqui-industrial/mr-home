@@ -59,7 +59,7 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="removeFolder" method="post">
         <parameter name="folderId"/>
         <service-call name="mantle.media.MediaLibraryServices.remove#MediaSource" in-map="{mediaSourceId:folderId}"/>
-        <actions><if condition="!ec.message.hasError()"><message type="success">The folder is taken away from the library. Its files are where they were</message></if></actions>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The folder is disconnected from the library. Its files are where they were</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="connectAgain" method="post">
@@ -75,8 +75,11 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="endShare" method="post">
-        <service-call name="mantle.media.MediaAccessServices.end#MediaShare" in-map="{mediaShareId:mediaShareId}"/>
-        <actions><if condition="!ec.message.hasError()"><message type="success">They do not see the library any more</message></if></actions>
+        <service-call name="ironstone.home.MediaServices.end#LibraryShare" in-map="{mediaLibraryId:mediaLibraryId, mediaShareId:mediaShareId}" out-map="ended"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            const still = Array.from(ended.stillList)
+            ec.message.addMessage(still.length ? ec.resource.expand('This share has ended. ${still}', '', {still: still.join('. ')}) : ec.l10n.localize('They do not see the library any more'), still.length ? 'warning' : 'success')
+        ]]></script></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
 
@@ -92,7 +95,7 @@ along with this software (see the LICENSE.md file). If not, see
             audience = called.out?.audience || null
             isOpen = !!library && !library.closedDate
             manages = !!library?.manages && isOpen
-            hasProblems = Array.from(library?.attention || []).some(line => line.place === 'problems')
+            hasProblems = !!library?.hasProblems
             backgroundRun = null
             if (library?.adds && isOpen && folderList.length) {
                 // the page of the link stays by its library, and the links of the page name it
@@ -128,14 +131,14 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="libraryName"><default-field title="Name" required="true"><text-line size="40" maxlength="200"/></default-field></field>
                                 <field name="description"><default-field title="Description"><text-area rows="2" cols="40"/></default-field></field>
                                 <field name="mediaKindEnumId"><default-field title="What is in it" tooltip="Its folders are looked through again for other kinds of file. What is in the library stays"><drop-down><list-options list="kinds" key="${key}" text="${text}"/></drop-down></default-field></field>
-                                <field name="showLocation"><default-field title="Photos"><check><option key="Y" text="Show where they were taken to all who see the library"/></check></default-field></field>
+                                <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
                                 <field name="uploadSourceId"><conditional-field condition="uploadOptions.length &gt; 1" title="New files go to"><drop-down><list-options list="uploadOptions" key="${key}" text="${text}"/></drop-down></conditional-field>
                                     <default-field><ignored/></default-field></field>
                                 <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
                             </form-single>
                         </container-dialog>
                         <container-dialog id="CloseLibraryDialog" button-text="Close the library" icon="sym_o_archive" title="Close ${library.libraryName}" width="480" condition="manages">
-                            <label type="p" text="Nobody sees the library any more, and its folders are taken away from it. No file is touched."/>
+                            <label type="p" text="Nobody sees the library any more, and its folders are disconnected from it. No file is touched."/>
                             <label type="p" text="For 30 days you can open it again as it was. After that its albums, descriptions and everybody's place in its books and films are gone."/>
                             <link url="closeLibrary" link-type="hidden-form" btn-type="danger" text="Close it" parameter-map="{mediaLibraryId:library.mediaLibraryId}"/>
                         </container-dialog>
@@ -156,12 +159,13 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="../Problems" text="Look at them" icon="sym_o_rule" link-type="anchor-button" condition="hasProblems" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                 </box-body></container-box>
             </widgets></section>
+            <link url="../Removed" text="Taken out and trash" icon="sym_o_restore_from_trash" link-type="anchor-button" style="q-mb-sm" condition="library.adds &amp;&amp; isOpen" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
             <label type="p" style="text-caption m-muted q-mb-xs" condition="library.waitingText" text="${library.waitingText}"/>
             <label type="p" style="text-caption m-muted q-mb-xs" condition="library.helperText" text="${library.helperText}"/>
 
             <section name="LibraryFolders" condition="library.adds &amp;&amp; isOpen"><widgets>
                 <container-box><box-header title="Folders"/><box-body>
-                    <label type="p" style="m-muted" condition="!folderList.length" text="No folder is connected, so nothing is in the library."/>
+                    <label type="p" style="m-muted" condition="!folderList.length" text="${goneList.length ? 'No folder is connected now.' : 'No folder is connected, so nothing is in the library.'}"/>
                     <section-iterate name="Folders" list="folderList" entry="row"><widgets>
                         <container style="q-pb-md">
                             <container style="row items-center">
@@ -188,17 +192,17 @@ along with this software (see the LICENSE.md file). If not, see
                                 </form-single>
                                 <label type="p" style="text-caption m-muted q-mt-sm" text="Left out is, for example, Private or Scans/**/*.tif, each on a line. What is left out goes from the library, and its files stay where they are."/>
                             </container-dialog>
-                            <container-dialog id="RemoveFolderDialog" button-text="Take it away" icon="sym_o_link_off" title="Take ${row.placeText} away" width="480" condition="manages">
+                            <container-dialog id="RemoveFolderDialog" button-text="Disconnect" icon="sym_o_link_off" title="Disconnect ${row.placeText}" width="480" condition="manages">
                                 <label type="p" text="Nobody has its files by this library any more. No file is touched."/>
                                 <label type="p" text="For 30 days you can connect the folder again, and everything is as it was: albums, descriptions and everybody's place. After that it is gone."/>
-                                <link url="removeFolder" link-type="hidden-form" btn-type="danger" text="Take it away" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
+                                <link url="removeFolder" link-type="hidden-form" btn-type="danger" text="Disconnect it" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
                             </container-dialog>
                         </container>
                     </widgets></section-iterate>
                 </box-body></container-box>
             </widgets></section>
             <section name="FoldersGone" condition="goneList.length"><widgets>
-                <container-box><box-header title="Folders that were taken away"/><box-body-nopad>
+                <container-box><box-header title="Folders that are not connected any more"/><box-body-nopad>
                     <form-list name="GoneFolders" list="goneList" skip-form="true" paginate="false">
                         <field name="placeText"><default-field title="Folder"><display/></default-field></field>
                         <field name="stateNote"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
@@ -216,7 +220,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="mayText"><default-field title="What they can do"><display/></default-field></field>
                         <field name="untilText"><default-field title=""><display/></default-field></field>
                         <field name="end" align="right"><default-field title=""><link url="endShare" link-type="hidden-form-link" btn-type="danger" text="Stop sharing" style="m-touch" condition="canEnd"
-                                confirmation="Stop sharing ${library.libraryName} with ${plainName}? They do not see it from their next click on. A file that somebody saved stays with them." parameter-map="{mediaLibraryId:mediaLibraryId, mediaShareId:mediaShareId}"/></default-field></field>
+                                confirmation="Stop sharing ${library.libraryName} with ${plainName}? ${endText} A file that somebody saved stays with them." parameter-map="{mediaLibraryId:mediaLibraryId, mediaShareId:mediaShareId}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="withName"/><field-ref name="mayText"/><field-ref name="untilText"/><field-ref name="end"/></column></columns>
                     </form-list></widgets></section>
                     <section-iterate name="AudienceLines" list="Array.from(audience.lineList)" entry="line"><widgets>
@@ -226,7 +230,7 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section>
             <section name="LibraryViewer" condition="!library.manages"><widgets>
                 <container-box><box-header title="What you can do"/><box-body>
-                    <label type="p" text="${library.mayText}${library.level === 1 ? (library.mayDownload ? ', ' + ec.l10n.localize('and save its files') : ', ' + ec.l10n.localize('and not save its files')) : ''}."/>
+                    <label type="p" text="${library.mayText}${library.level === 1 ? (library.mayDownload ? ', ' + ec.l10n.localize(library.seesPlace ? 'and save its files' : 'and save copies that do not say where they were made') : ', ' + ec.l10n.localize('and not save its files')) : ''}."/>
                     <label type="p" style="text-caption m-muted q-mb-none" text="Who manages the library decides who can see it and where its files are. Nobody is told what you look at."/>
                 </box-body></container-box>
             </widgets></section>

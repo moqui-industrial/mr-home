@@ -30,6 +30,8 @@ What this release includes:
   `HOME_LAB_OPERATORS`, also from outside every household) has the backups with what is not in them, Back up now, what needs attention, the disks and the first steps of a new server, and is told in Today of a failed backup or a full disk.
 - Media's libraries, in the browser and the terminal: one's own or the household's, of photos, music, videos, books or some of everything, with their files in HOME, with full history if wanted, in a folder of Files
   or in one that who looks after the server offers. A library says where its folders are and whether they are there, who can see it, and what waits for an answer: files not found, edited or doubled, and an empty folder.
+  What was taken out, and the files in the trash, are on a page of their own, to put back or to delete for good.
+  A household from before Media: an organizer turns it on for each person in Household, Apps and access, and making libraries of the household on the person's page.
   Home Lab's Media storage has the server's disks, what is offered to which household, the small pictures and the media helper. Pages to look, listen, watch and read come next.
 - Maps, with a profile of HOME's: the place of a contact's address or of an event is chosen on the map, and a location is shared with the household, which says how many people see it and as of when. Nobody of a household searches addresses at a service
   outside the server unless its operator grants `MAPS_OUTSIDE_SEARCH`.

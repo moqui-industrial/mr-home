@@ -4,7 +4,7 @@
 // Run: ./moq test mr-home --spec HomeMedia
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HMD", call, login, signedInAgo})
 const {id, make, rows, system, organization, person, joins} = kit
-const {walk, has} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
+const {walk, has, hidden} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
 const {visit} = walk({...kit, login, logout, call, home: id("JONES")})
 const DISK = "runtime://tmp/spec-home-media"
 const [LIBS, LAB] = ["Media/Libraries/", "HomeLab/"]
@@ -46,6 +46,7 @@ feature("who looks after the server offers a folder of a disk by its name, and a
                     }).error,
                 name === "FAY" ? null : id("JONES")
             )
+        const markOf = go => hidden(go.page(LIBS + "AddLibrary/Summary"), "shownMark")
         const refused = code(offer("BOB"))
         const offered = offer("FAY") || ""
         const [{mediaSourceOfferId} = {}] = rows("mantle.media.MediaSourceOffer", {
@@ -59,7 +60,9 @@ feature("who looks after the server offers a folder of a disk by its name, and a
                 post("Where/where", {place: "offer:" + mediaSourceOfferId}),
                 post("Folder/folder", {chosenPath: ""}),
                 post("Who/who", {seenBy: "all"}),
-                post("Summary/make")
+                // what is made is what the summary showed
+                /changed since/.test(post("Summary/make", {shownMark: "of another answer"})) ? "" : "made what was not shown",
+                post("Summary/make", {shownMark: markOf(go)})
             ].join("")
         })
         at.films = libraryOf("HMD films").mediaLibraryId
@@ -68,7 +71,7 @@ feature("who looks after the server offers a folder of a disk by its name, and a
         visit("SAM", go => {
             go.post(LIBS + "AddLibrary/What/what", {libraryName: "HMD Sam's", mediaKindEnumId: "MlkBooks", whose: "household"})
             go.post(LIBS + "AddLibrary/Where/where", {place: "mine"})
-            go.post(LIBS + "AddLibrary/Summary/make")
+            go.post(LIBS + "AddLibrary/Summary/make", {shownMark: markOf(go)})
         })
         const {organizationPartyId, ownerUserId} = libraryOf("HMD Sam's")
         return {refused, offered, steps, isMade: !!at.films && !!at.source, sams: [organizationPartyId || "", ownerUserId].join()}
@@ -121,6 +124,49 @@ feature("who manages a library has its folder and who sees it, who sees it alone
         page == "HMD films,Video disk,Everyone in JONES HMD,Stop sharing"
         list == "HMD films,HMD Sam's"
         guest == true
+    }
+})
+
+feature("who manages a library is told who has no Media, and what else opens it to somebody whose share ends", {
+    when() {
+        const asBob = work =>
+            kit.doing(
+                "BOB",
+                () => {
+                    call("ironstone.home.ContextServices.get#HouseholdContext", {householdPartyId: id("JONES"), appKey: "Media"})
+                    return work()
+                },
+                0,
+                "Media"
+            )
+        const [{householdMemberId}] = rows("mantle.party.HouseholdMember", {partyId: id("CAROL")})
+        const switched = on =>
+            visit("BOB", go => go.post("Household/Access/switchApp", {householdMemberId, switchKey: "Media", on})).error || ""
+        const off = switched("N")
+        const {mediaShareId, lines, endText} = asBob(() => {
+            const {mediaShareId} = call("mantle.media.MediaAccessServices.share#Media", {
+                mediaLibraryId: at.films,
+                userId: id("CAROL")
+            })
+            const {audience} = call("ironstone.home.MediaServices.get#Library", {mediaLibraryId: at.films})
+            const {endText} = Array.from(audience.peopleList).find(row => row.mediaShareId === mediaShareId)
+            return {mediaShareId, endText, lines: Array.from(audience.lineList, line => line.text).join(" ")}
+        })
+        const {stillList} = asBob(() =>
+            call("ironstone.home.MediaServices.end#LibraryShare", {mediaLibraryId: at.films, mediaShareId})
+        )
+        return {
+            switched: off + switched("Y"),
+            told: has(lines, "Media is not turned on for"),
+            endText: has(endText, "sees it still, as everyone in", "do not see it"),
+            still: Array.from(stillList || []).length
+        }
+    },
+    then({switched, told, endText, still}) {
+        switched == ""
+        told == "Media is not turned on for"
+        endText == "sees it still, as everyone in"
+        still == 1
     }
 })
 

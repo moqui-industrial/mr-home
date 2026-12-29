@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Make a library, the step for one of the household: who can see it as it starts, and whether they are shown where photos were taken. -->
+<!-- Make a library, the step for one of the household: who can see it as it starts, and whether they are shown where things were made. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Who" default-menu-index="4" menu-image="sym_o_visibility" menu-image-type="icon"
         default-menu-include="ec.resource.script('component://mr-home/template/AddLibraryDraft.js').isHousehold()">
@@ -27,16 +27,18 @@ along with this software (see the LICENSE.md file). If not, see
         seenOptions = [{key: 'all', text: ec.resource.expand('Everyone in ${householdName}, children too. Guests do not', '', {householdName})},
             {key: 'me', text: ec.l10n.localize('Only me for now')}]
         values = {seenBy: draft.sharesWithAll ? (draft.sharesWithAll === 'Y' ? 'all' : 'me') : '', showLocation: draft.showLocation || 'N'}
-        hasPhotos = ['MlkPhotos', 'MlkMixed', 'MlkVideos'].includes(draft.mediaKindEnumId)
+        // what who is not shown the place has of films and sound is said beside the choice
+        hasHelper = ec.resource.script('component://mr-home/service/ironstone/home/Media.js').hasHelper()
     ]]></script></actions>
     <widgets>
         <section name="WhoStarted" condition="isStarted &amp;&amp; isHousehold"><widgets><container-box><box-header title="Who can see ${draft.libraryName}?"/><box-body>
             <form-single name="LibraryWho" transition="who" map="values">
                 <field name="seenBy"><default-field title="Who can see it?"><radio><list-options list="seenOptions" key="${key}" text="${text}"/></radio></default-field></field>
-                <field name="showLocation"><conditional-field condition="hasPhotos" title="Photos"><check><option key="Y" text="Show where they were taken to all who see the library"/></check></conditional-field>
-                    <default-field><hidden/></default-field></field>
+                <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
             </form-single>
-            <label type="p" style="text-caption m-muted" text="Who sees it can look at everything in it and save the files. You manage it: you connect folders, and add and take out. An organizer sees it when they are among those who can see it."/>
+            <label type="p" style="text-caption m-muted" condition="hasHelper" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has copies without it."/>
+            <label type="p" style="text-caption m-muted" condition="!hasHelper" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has photos without it, and films and most music do not play for them: this server has no media helper that takes the place out."/>
+            <label type="p" style="text-caption m-muted" text="Who sees it can look at what is in it and save it. You manage it: you connect folders, and add and take out. An organizer sees it when they are among those who can see it."/>
         </box-body></container-box></widgets><fail-widgets>
             <label type="p" text="Say first what the library is."/>
         </fail-widgets></section>

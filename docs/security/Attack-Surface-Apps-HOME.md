@@ -161,7 +161,7 @@ Its pages are those of the libraries: Home, Libraries with the steps that make o
   them alone, and is in no audit log. A share of one item, and an item in an album, count while who shared it or put it there may contribute to its library. A household's things are for who
   has a place there now, a guest to see alone.
 - **What a page of a library says.** Who sees it alone is told its name, kind and count of items, and what they may do. Its folders, their state and paths are for who adds to it, and who can see it, with what else
-  opens its files, for who manages it. Problems opens for who manages it. A library that is not theirs is answered like one that is not there. A child makes libraries of their own.
+  opens its files, for who manages it. Problems opens for who manages it. Taken out and trash opens for who adds to it, who sees there only what they added, unless they manage it. A press on either acts on the file that the page showed, or not at all. A library that is not theirs is answered like one that is not there. A child makes libraries of their own.
 - **Folders to choose from** are read one level at a time: in a drive that the person manages in Files, or below the folder of an offer to the household, for who may connect it (`MEDIA_SOURCE_USE`).
 - **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and storage that was offered to the household
   while the offer is in effect. From then nobody has its files by the library, at any address, and who manages the library alone finds its items.
@@ -299,7 +299,7 @@ the server's state, and nothing of a household, whose mode is entered only for i
   folder or account of somebody else is told, to an organizer neither. Mail and messages are summed with authorization off, by the asker's own user id
   alone. A count kept in the cache is read only after the drive was answered to the asker. The server's disks are for who looks after it.
 - **Media storage** (`HomeLab/MediaStorage`, `HomeLab/MediaOffer`) is for who runs the server, who needs no place in a household. A disk is shown by its name in the conf and never by its path. Of an offer they read its
-  name, the household, and how many files and bytes are in use, and of no library a name or a title. The folders below an offered one are not listed to them. That they can read the disks and the database by other
+  name, the household, and how many files and bytes are in use, and of no library a name or a title. The folders below an offered one are not listed to them, nor those in a drive that has an owner or members and is not theirs, and no folder in or around such a drive can be offered; an offer from before that drive opens nothing while it is there. That they can read the disks and the database by other
   means is said to people in Media's Settings. The household's own libraries on `HomeLab/Storage` are those that the asker has in Media.
 - **An app password** (`HomeLab/Sync`, and Commons' settings) belongs to the account, which knows no household: it opens what the person can sync at
   home and at work, and the page says so before one is made. One for contacts alone is offered. One for SFTP is refused under HOME's roots.

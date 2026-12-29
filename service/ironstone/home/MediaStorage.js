@@ -29,11 +29,13 @@ const rootOf = ({diskRoot, readOnly, available, totalBytes, availableBytes}) => 
 function offerOf(row) {
     const [stateText, stateColor] = !row.available
         ? ["Not available", "negative"]
-        : row.awayCount
-          ? ["Not all of it is found", "warning"]
-          : row.isConnected
-            ? ["Connected", "positive"]
-            : ["Not connected yet", "grey-7"]
+        : row.isSomebodys
+          ? ["Stopped", "negative"]
+          : row.awayCount
+            ? ["Not all of it is found", "warning"]
+            : row.isConnected
+              ? ["Connected", "positive"]
+              : ["Not connected yet", "grey-7"]
     return {
         ...row,
         stateText: L(stateText),
@@ -44,7 +46,13 @@ function offerOf(row) {
                   size: sizeText(row.fileBytes)
               })
             : "",
-        writeText: L(row.canWrite ? "The household may add files and take them out" : "Read only"),
+        writeText: L(
+            row.isSomebodys
+                ? "Somebody has a drive there now, so the household has nothing by this offer"
+                : row.canWrite
+                  ? "The household may add files and take them out"
+                  : "Read only"
+        ),
         untilText: row.thruDate ? dateText(toMillis(row.thruDate)) : L("No end")
     }
 }

@@ -60,7 +60,10 @@ along with this software (see the LICENSE.md file). If not, see
             <container-box><box-header title="Which folder of ${chosenPlace.name}?"/><box-body>
                 <section-include name="FolderChoice" location="component://mr-home/template/MediaParts.xml"/>
             </box-body></container-box>
-            <container-box condition="!browsed.failure"><box-header title="For whom?"/><box-body>
+            <container-box condition="!browsed.failure &amp;&amp; browsed.isSomebodys" type="warning"><box-header title="Not this folder"/><box-body>
+                <label type="p" style="q-mb-none" text="Somebody has a drive in this folder, or around it, so it cannot be offered. Choose another folder."/>
+            </box-body></container-box>
+            <container-box condition="!browsed.failure &amp;&amp; !browsed.isSomebodys"><box-header title="For whom?"/><box-body>
                 <form-single name="OfferFolder" transition="offer" map="values">
                     <field name="place"><default-field><hidden/></default-field></field>
                     <field name="chosenPath"><default-field><hidden/></default-field></field>

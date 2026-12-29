@@ -38,7 +38,8 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="whoseText"><default-field title="Whose"><display/></default-field></field>
                     <field name="mayText"><default-field title="You"><display/></default-field></field>
                     <field name="audienceText"><default-field title="Who can see it"><display/></default-field></field>
-                    <field name="attentionText"><default-field title="Needs an answer"><display style="text-negative"/></default-field></field>
+                    <field name="attentionText"><conditional-field condition="hasProblems" title="Needs an answer"><link url="../Problems" text="${attentionText}" link-type="anchor" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/></conditional-field>
+                        <default-field title="Needs an answer"><display style="text-negative"/></default-field></field>
                     <columns>
                         <column><field-ref name="libraryName"/><field-ref name="kindText"/></column>
                         <column><field-ref name="itemsText"/></column>
