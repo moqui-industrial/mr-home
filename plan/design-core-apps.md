@@ -176,7 +176,7 @@ Declared as `shell-providers` of the root named. The other files list their own 
 | Quick create | Comms | Message, Email, Call |
 | Today source | Household | Invitations and requests waiting for the viewer |
 | Today source | Home Lab | For operators only: a failed backup, storage nearly full |
-| Palette | Commons | People (`@`), Pages and files, Events, Records |
+| Palette | Commons | Records, People (`@`), Pages, Files, Events |
 | Palette | Comms | Mail, Chat |
 | Notification topics | Today | The existing `ChatterMention`, `RecordFollow`, `WorkItemChanged`, `WorkEffortReminder`, `EventInvitation`, `EventInvitationResponse`, `FileShare`, `AccountReminder`, `VaultMember`, `LocationShared` and its companions |
 | Notification topics | Household | Proposed `HouseholdJoined`, `HouseholdAccessChanged`, `HouseholdInvitation` |
@@ -190,6 +190,11 @@ The framework runs a provider as its app root, with that root's grant and entity
 therefore set by the root's `context-service` (HC-PROVIDER; HOME's is `ContextServices.enter#Provider`), and ends with the
 provider. A Today source is not run this way at all: Mantle calls it under the page that asked, so the suite filter keeps
 the two apart.
+
+`Today/Search` and the palette are BOSS's, over the search index of Mantle. In a household's request `HomeSearch.js` of Mantle says what is
+found, in place of the business's scopes: people by their names alone and contacts, tasks, events by the calendar they are in, pages and
+notes. An app that brings another kind of record adds its document there, with the clauses that show it, and as a `palette-type`. People,
+events and files' names are read as they are now; the rest is found once the index has it, which takes some seconds after a change.
 
 ### 1.6 Words, and parts a mounted screen leaves out
 

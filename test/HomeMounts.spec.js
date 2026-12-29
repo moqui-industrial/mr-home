@@ -107,10 +107,14 @@ feature("every part and word of HOME's policy is asked for by a screen", {
         }
         const policies = Policy().apps.map(app => Policy().policyOf(app))
         const names = new Set(policies.flatMap(({hide, words}) => [...hide, ...Object.keys(words)]))
-        // the words of the statuses are taken by the status of a row
-        const unknown = [...names].filter(name => !asked.has(name) && !/^We[A-Z]/.test(name))
-        const statuses = [...names].filter(name => /^We[A-Z]/.test(name))
-        const missing = statuses.filter(statusId => !ec.entity.find("moqui.basic.StatusItem").condition({statusId}).disableAuthz().one())
+        // the words of the statuses are taken by the status of a row, and those of the records that a search finds by their document
+        const unknown = [...names].filter(name => !asked.has(name) && !/^(We|Mantle)[A-Z]/.test(name))
+        const has = (entity, conditions) => !!ec.entity.find(entity).condition(conditions).disableAuthz().one()
+        const missing = [...names].filter(
+            name =>
+                (/^We[A-Z]/.test(name) && !has("moqui.basic.StatusItem", {statusId: name})) ||
+                (/^Mantle[A-Z]/.test(name) && !has("moqui.entity.document.DataDocument", {dataDocumentId: name}))
+        )
         return {size: names.size, unknown, missing}
     },
     then({size, unknown, missing}) {

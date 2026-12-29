@@ -25,6 +25,9 @@ along with this software (see the LICENSE.md file). If not, see
         <set field="appRoot" value="Today"/>
         <!-- the tray's day goes on where a household is still to be chosen, with one's own things and the way to choose -->
         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot, {withNone: true, withoutHousehold: ['Panel', 'DayTui']})</script>
+        <!-- what Search asks of the index -->
+        <set field="searchIndexName" value="mantle"/>
+        <set field="searchLinkSets" value="home"/>
     </always-actions>
 
     <!-- the stored links of mails, pushes and notices (page.open of data/HomeSetupData04Routes.xml) -->
@@ -32,6 +35,7 @@ along with this software (see the LICENSE.md file). If not, see
 
     <subscreens default-item="Home" always-use-full-path="true">
         <subscreens-item name="Notifications" location="component://mr-boss/screen/Commons/Notifications.xml" menu-index="2"/>
+        <subscreens-item name="Search" location="component://mr-boss/screen/Commons/Search.xml" menu-index="3" menu-include="true"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
     </subscreens>

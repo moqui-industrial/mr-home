@@ -25,11 +25,17 @@ const APPS = {
             "accountGit",
             "mailPreferences", // Preferences: mail's, which come with HOME's Comms
             "calendarHours", // Preferences: the days and hours somebody works
-            "topicsOfNoApp" // Notifications: the topics that no app of HOME registers
+            "topicsOfNoApp", // Notifications: the topics that no app of HOME registers
+            "searchSyntax" // Search: how to search one field of a record by its name
         ],
         words: {
             accountTitle: "Sign-in and devices",
             approvalsWaiting: "Waiting for you",
+            // Search: the kinds of things it finds, by the type of their document
+            MantleParty: "People and contacts",
+            MantleTask: "Tasks",
+            MantleEvent: "Events",
+            MantleWikiPage: "Pages and notes",
             notificationsPage: "All notifications",
             notificationsHelp:
                 "What waits for you, mentions and reminders come to Notifications, which the header counts; news comes to Updates. A daily digest sends what you have not read in one email, at the hour you choose, in your time zone.",

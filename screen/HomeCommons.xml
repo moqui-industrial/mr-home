@@ -56,6 +56,19 @@ along with this software (see the LICENSE.md file). If not, see
             <key keys="g n" label="Notes" screen="HomeCommons/Notes"/>
             <key keys="g k" label="Tasks" screen="HomeCommons/Tasks"/>
         </keymap>
+        <!-- what the search of the header finds, by BOSS's sources, whose services answer for the household of the page (mr-mantle HomeSearch.js): the
+            records by the search index, people and events as they are now. The lookup by an id is left out, as a home knows its things by
+            name. Mail and chat come with HOME's Comms -->
+        <palette-type doc-type="MantleParty"/>
+        <palette-type doc-type="MantleTask"/>
+        <palette-type doc-type="MantleEvent"/>
+        <palette-type doc-type="MantleWikiPage"/>
+        <palette-source group="Records" label="Records" icon="sym_o_search" service="ironstone.commons.PaletteServices.search#Records" sequence="10"/>
+        <palette-source group="People" label="People" icon="sym_o_person" prefix="@" service="ironstone.commons.PaletteServices.search#People" sequence="20"/>
+        <palette-source group="Pages" label="Pages" icon="sym_o_description" service="ironstone.commons.PaletteServices.search#Pages" sequence="40"/>
+        <palette-source group="Files" label="Files" icon="sym_o_folder" service="ironstone.commons.DriveServices.search#PaletteFiles" sequence="45"/>
+        <palette-source group="Events" label="Events" icon="sym_o_event" service="ironstone.commons.PaletteServices.search#Events" sequence="50"/>
+
         <!-- the screens that a file of a page or a message may be opened with (docs/ui/Qvt-Client.md of mr-moqui, "Openers of a file") -->
         <file-opener name="page" label="Make a page" icon="sym_o_article" screen="HomeCommons/PageImport"
                 extensions="docx,odt,rtf,epub,pptx,odp,html,htm,md,markdown,txt" dialog="true" sequence="20"/>

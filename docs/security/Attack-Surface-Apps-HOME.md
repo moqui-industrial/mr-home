@@ -90,6 +90,10 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   was shared with them. Previews, downloads and uploads name the household of their page. A new drive is a plain folder. The files of a
   household's record are read by the record, a picture and a PDF in the page; their versions, which are read from the drive of the records, are not there.
 - **Sharing.** With somebody of the household or with all of it, and nobody else (`HouseholdShares.js`). The people search of these pages finds the people of the household and its guests, and nobody to a guest.
+- **Search.** `Today/Search` and the palette of the header find by the rules of mr-mantle's `search/HomeSearch.js`: people and contacts, tasks, events and pages, with no other kind of record. For who lives in the household: its people, the contacts it shares, its tasks,
+  the events of its calendar, its pages, and the person's own of each. A guest finds what is their own or names them. The index is asked with that as its filter, and each hit is then read again and asked of the record's own rule, so a business's thing, another household's or another person's
+  private one is no hit, no suggestion and in no count. A person of the household is found by their name alone, and nothing else of their document is answered: an address or a number that they told nobody at home finds nobody. Files come from the drives of the request.
+  In a business's request no page of a household, no event in its calendar and no file of its drive is found, by who belongs to both either.
 - **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). A member has it from the start, and a
   child when an organizer gives it. Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
   [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
