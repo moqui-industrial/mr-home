@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The server, for who looks after it (plan/design-core-apps.md §10.4): backups first, as a household has nobody else to notice, with what is not in
+    them always in sight; what needs attention; the first steps of a new server; and links to the framework's System app for whom it opens. What a
+    person may read and do is theirs by the framework's own permissions; to anybody else the service answers nothing of it. A backup is
+    asked for by the framework's form and service, and the whole of its page is beside this one (Backups). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Backups and server" default-menu-index="5" menu-image="sym_o_backup" menu-image-type="icon">
+    <transition-include name="runBackup" location="component://tools/screen/System/Data/Backups.xml"/>
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+    <transition name="tickStep" method="post">
+        <service-call name="ironstone.home.HomeLabServices.store#FirstStep" in-map="{stepKey:stepKey, isDone:(isDone === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.HomeLabServices.get#Server', {},
+                ec.l10n.localize('The page could not be read.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script>
+            page = called.out || {}
+            backup = page.backup || null
+            backupNowValues = {operationKey: 'b-' + ec.user.randomString(24)}
+        </script>
+    </actions>
+    <widgets>
+        <label type="h5" text="Backups and server" style="q-mt-none"/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section name="ServerParts" condition="!failure"><widgets>
+            <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
+            <container-box><box-header title="Backups"/>
+                <box-toolbar>
+                    <container-dialog id="BackupNowDialog" button-text="Back up now" title="Back up now" type="primary" icon="sym_o_backup" condition="page.canRun">
+                        <label type="p" text="This makes one copy of the server's whole database, of everybody on it, and keeps it on this server with the others. Resource files, the .env file and the encryption key are not in it."/>
+                        <form-single name="HomeBackupNow" extends="component://tools/screen/System/Data/Backups.xml#BackupNow" transition="runBackup" map="backupNowValues" recent-auth="true">
+                            <field name="submitButton"><default-field title="Back up now"><submit/></default-field></field>
+                        </form-single>
+                    </container-dialog>
+                </box-toolbar>
+                <box-body>
+                    <label type="p" style="text-negative" condition="page.backupFailure" text="${page.backupFailure}"/>
+                    <section name="BackupState" condition="backup"><widgets>
+                        <label type="p" style="text-negative text-weight-medium" condition="backup.isWrong" text="${backup.text}"/>
+                        <label type="p" condition="!backup.isWrong" text="${backup.text}"/>
+                        <link url="/${backup.jobPlace.link}" text="Turn the daily backup on" icon="sym_o_play_arrow" style="m-touch" condition="backup.isPaused &amp;&amp; backup.jobPlace" parameter-map="backup.jobPlace.parameters"/>
+                        <label type="p" condition="backup.isPaused &amp;&amp; !backup.jobPlace" text="An administrator of the server turns it on: System, Operations, Jobs, the daily backup."/>
+                        <label type="p" condition="backup.runningText" text="${backup.runningText}"/>
+                        <form-single name="BackupFacts" map="backup">
+                            <field name="lastText"><default-field title="Last good one"><display/></default-field></field>
+                            <field name="holdsText"><default-field title="What it holds"><display/></default-field></field>
+                            <field name="mirrorText"><default-field title="A copy elsewhere"><display/></default-field></field>
+                        </form-single>
+                        <label type="p" style="m-muted" condition="page.holdReason" text="A backup cannot be asked for now: ${page.holdReason}"/>
+                        <label type="h6" text="Not in the backup"/>
+                        <form-list name="NotInBackup" list="Array.from(backup.notIncluded)" skip-form="true" paginate="false">
+                            <field name="title"><default-field title="What"><display/></default-field></field>
+                            <field name="text"><default-field title="What that means"><display/></default-field></field>
+                            <columns type="mobile"><column><field-ref name="title"/><field-ref name="text"/></column></columns>
+                        </form-list>
+                        <label type="p" style="q-mt-md" text="Nobody has tried here whether a backup can be brought back. Try it on another machine before you need it."/>
+                        <link url="https://github.com/moqui/mr-moqui/blob/master/docs/Run-Deploy.md#backups" url-type="plain" target-window="_blank" text="The steps to bring one back" icon="sym_o_menu_book" style="m-touch"/>
+                        <link url="../Backups" text="All about the backups" icon="sym_o_backup" style="m-touch"/>
+                    </widgets></section>
+                </box-body>
+            </container-box>
+
+            <container-box><box-header title="Needs attention"/><box-body-nopad>
+                <label type="p" style="q-pa-sm" condition="page.checksFailure" text="${page.checksFailure}"/>
+                <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!page.checksFailure &amp;&amp; !Array.from(page.attention).length" text="Nothing"/>
+                <form-list name="Attention" list="Array.from(page.attention)" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="What"><display/></default-field></field>
+                    <field name="stateText"><default-field title="Now"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                    <field name="message"><default-field title="Why"><display/></default-field></field>
+                    <field name="look"><default-field title=""><link url="/${place.link}" text="Look at it" icon="sym_o_build" style="m-touch text-no-wrap" condition="place" parameter-map="place.parameters"/></default-field></field>
+                    <columns type="mobile">
+                        <column><field-ref name="title"/><field-ref name="stateText"/><field-ref name="message"/><field-ref name="look"/></column>
+                    </columns>
+                </form-list>
+            </box-body-nopad></container-box>
+
+            <container-box><box-header title="First steps"/><box-body>
+                <section-iterate name="FirstSteps" list="Array.from(page.steps)" entry="step"><widgets>
+                    <container style="row items-center q-mb-sm">
+                        <status-chip text="${step.isDone ? 'Done' : 'To do'}" color="${step.isDone ? 'positive' : 'grey-7'}"/>
+                        <container style="col q-px-sm">
+                            <label type="span" text="${step.text}"/>
+                            <label type="p" style="text-caption m-muted q-mb-none" condition="step.note" text="${step.note}"/>
+                        </container>
+                        <link url="tickStep" link-type="hidden-form-link" text="${step.isDone ? 'Not done after all' : 'Tick it'}" icon="${step.isDone ? 'sym_o_undo' : 'sym_o_check'}" style="m-touch"
+                                condition="step.isByHand" parameter-map="{stepKey:step.stepKey, isDone:(step.isDone ? 'N' : 'Y')}"/>
+                    </container>
+                </widgets></section-iterate>
+            </box-body></container-box>
+
+            <section name="SystemLinks" condition="Array.from(page.systemList).length"><widgets>
+                <container-box><box-header title="System"/><box-body>
+                    <label type="p" style="m-muted" text="The framework's own pages for an administrator of the server."/>
+                    <section-iterate name="SystemLink" list="Array.from(page.systemList)" entry="place"><widgets>
+                        <link url="/${place.link}" text="${place.title}" icon="${place.icon}" style="m-touch"/>
+                    </widgets></section-iterate>
+                </box-body></container-box>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

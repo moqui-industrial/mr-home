@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The Home Lab app (plan/design-core-apps.md §10, §12.3); the bodies are HomeLab.js. A person's own devices, whether what they use on this server works,
+    and for who looks after the server its backups, checks and first steps. None is remote, and none adds a right: a reason, a place or a
+    backup is answered by the framework's own service as the person. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="ServiceStatus" allow-remote="false" read-only="true">
+        <description>Whether the services of this server work, in a home's words: lines, each {serviceKey, title, state, stateText, stateColor, checkedText,
+            meanwhileText, lastText, reasons, place, asksFor}. lastText, when the last good backup was, is answered to an organizer of the household in use and to who looks
+            after the server; reasons and place (a page of the framework's System app) to the latter alone, each as far as they may read the check, and
+            asksFor says that the reason is an administrator's.</description>
+        <out-parameters>
+            <parameter name="lines" type="List"/>
+            <parameter name="isOperator" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('serviceStatus', context))</script></actions>
+    </service>
+
+    <service verb="get" noun="Devices" allow-remote="false" read-only="true">
+        <description>For the signed-in person's own phones and computers: the kind of the device that asks (app, android, apple or computer), this
+            server's address and its QR code, the address of their files, and deviceList, the apps signed in with a key of their own and the app
+            passwords: {loginKey, grantId, appPasswordId, name, forText, usedText, mapsText, isCurrent}. Nobody else has a list of them.</description>
+        <out-parameters>
+            <parameter name="deviceKind"/>
+            <parameter name="deviceName"/>
+            <parameter name="serverUrl"/>
+            <parameter name="qrSvg"/>
+            <parameter name="filesUrl"/>
+            <parameter name="syncs" type="Boolean"/>
+            <parameter name="deviceList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('devices', context))</script></actions>
+    </service>
+    <service verb="end" noun="Device" allow-remote="false">
+        <description>Signs one of the person's own apps out, by its loginKey, or ends one of their app passwords. madeNames names the keys that were
+            made on the app for something else and go on.</description>
+        <in-parameters>
+            <parameter name="loginKey"/>
+            <parameter name="grantId"/>
+            <parameter name="appPasswordId"/>
+        </in-parameters>
+        <out-parameters><parameter name="madeNames"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('endDevice', context))</script></actions>
+    </service>
+
+    <service verb="get" noun="Server" allow-remote="false" read-only="true">
+        <description>The page of who looks after the server: the backups in words with what is not in them, what needs attention, the first steps of a new
+            server, and links to the framework's System app for whom it opens. Each part is as far as the person's own permission goes. Refuses
+            who has none of them (PERMISSION_DENIED).</description>
+        <out-parameters>
+            <parameter name="backup" type="Map"/>
+            <parameter name="backupFailure"/>
+            <parameter name="canRun" type="Boolean"/>
+            <parameter name="holdReason"/>
+            <parameter name="attention" type="List"/>
+            <parameter name="checksFailure"/>
+            <parameter name="steps" type="List"/>
+            <parameter name="systemList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('server', context))</script></actions>
+    </service>
+    <service verb="store" noun="FirstStep" allow-remote="false">
+        <description>Ticks one of the two first steps that nobody but a person can know, keysKept or twoKnow, or takes the tick away. It is the server's, for
+            all who look after it, with who ticked it and when. Refuses who does not look after the server.</description>
+        <in-parameters>
+            <parameter name="stepKey" required="true"/>
+            <parameter name="isDone" type="Boolean" default="false"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('storeFirstStep', context)</script></actions>
+    </service>
+
+    <service verb="get" noun="TodayItems" allow-remote="false" read-only="true">
+        <description>The today-source of Home Lab, for who looks after the server and nobody else: a backup that did not go well or is too old, and a disk
+            that is nearly full. Each is seen to on Home Lab's page, so there is no act#TodayItem.</description>
+        <in-parameters>
+            <parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/>
+            <parameter name="householdPartyId"/>
+        </in-parameters>
+        <out-parameters><parameter name="items" type="List"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('todayItems', context))</script></actions>
+    </service>
+</services>

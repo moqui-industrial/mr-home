@@ -12,10 +12,11 @@ is remote.
 | --- | --- | --- |
 | `/qapps/Today` | `HOME_USERS` | the same, for whoever is or was in a household; it opens with no household too |
 | `/qapps/HomeCommons` | `HOME_COMMONS` | the same, for whom an organizer has turned the app on, a child and a guest too |
+| `/qapps/HomeLab` | `HOME_LAB` | as Today, for a member or a child, not a guest |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
 | `/qapps/Household/SetUp` alone | `ADMIN` | as Household, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
 
-`data/HomeSetupData01Access.xml` also has the grants of `HomeComms` and `HomeLab`, whose screens are
+`data/HomeSetupData01Access.xml` also has the grants of `HomeComms`, whose screens are
 not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
 opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household.
 
@@ -157,6 +158,24 @@ drive only of those they choose; when an organizer ends the place, nothing is co
 book, room, pages and audience, what they shared with the household, and what its people shared with them by name: drives, files, calendars and contact
 books, but between two who also work for one business here or are in another household together. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
 an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of these things without a place.
+
+## Home Lab
+
+`HOME_LAB` opens the pages and no more; who looks after the server is told by the framework's own permissions, which no place in a household gives.
+
+- **Whether it works** (`HomeLab/Status`) is the framework's `ServiceStatusServices.get#ServiceStatus`, the same for whoever is signed in: a closed list
+  with a state and times ([Attack-Surface-Admin](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Admin.md)). When the last
+  backup was is shown to an organizer of the household and to who looks after the server. A reason comes from `get#Readiness` called as the
+  person, so somebody without the check's permission has none, and `HOME_LAB_OPERATORS` is told to ask an administrator about the protocols.
+- **Backups and server** (`HomeLab/Server`, `HomeLab/Backups`) opens for whoever has the app, and its services refuse who holds none of
+  `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW` and `ADMIN_BACKUP_RUN`. Each part is asked as the person. Backing up is the framework's `run#Backup`
+  with its permission, reason and recent sign-in; nothing is brought back or downloaded here. Links to System are for whom their own grant opens it.
+  The two steps ticked by hand are written with authorization off after that check, by a fixed list of two keys.
+- **My devices** (`HomeLab/Devices`) lists the asker's own apps and app passwords, and ends one by the framework's services, which take one's own alone.
+  Nobody in the household, an organizer included, has a list of another's. Without an address in the conf the page shows the one the request came to,
+  to that person only; it is stored nowhere and in no mail.
+- **An app password** (`HomeLab/Sync`, and Commons' settings) belongs to the account, which knows no household: it opens what the person can sync at
+  home and at work, and the page says so before one is made. One for contacts alone is offered. One for SFTP is refused under HOME's roots.
 
 ## The user groups
 

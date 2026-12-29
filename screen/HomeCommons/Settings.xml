@@ -20,7 +20,9 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Index" menu-title="All settings" location="component://mr-home/screen/HomeCommons/Settings/Index.xml" menu-include="false"/>
         <subscreens-item name="Calendars" location="component://mr-boss/screen/Commons/Settings/Calendars.xml" menu-index="1"/>
         <subscreens-item name="ContactBooks" location="component://mr-boss/screen/Commons/Settings/ContactBooks.xml" menu-index="2"/>
-        <subscreens-item name="Sync" menu-title="Phones and computers" location="component://mr-boss/screen/Commons/Settings/Sync.xml" menu-index="3"/>
+        <!-- in the menu of who has no Home Lab in this household, whose page has it and more -->
+        <subscreens-item name="Sync" menu-title="Phones and computers" location="component://mr-boss/screen/Commons/Settings/Sync.xml" menu-index="3"
+                menu-include="!Array.from(ec.context.get('householdContext')?.apps || []).includes('HomeLab')"/>
     </subscreens>
     <widgets><subscreens-active/></widgets>
 </screen>

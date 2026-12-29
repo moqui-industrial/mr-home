@@ -15,6 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- The settings of HOME's Commons, a card for each page. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="All settings" default-menu-include="false" server-static="qvt">
+    <actions><set field="hasHomeLab" from="Array.from(householdContext?.apps || []).includes('HomeLab')"/></actions>
     <widgets>
         <label type="h5" text="Settings" style="q-mt-none q-mb-sm"/>
         <container-row>
@@ -28,7 +29,8 @@ along with this software (see the LICENSE.md file). If not, see
             </box-body></container-box></row-col>
             <row-col md="4" sm="6"><container-box><box-header title="Phones and computers"/><box-body>
                 <label type="p" text="See your calendars, tasks, contacts and files in the apps of a phone or a computer." style="m-muted"/>
-                <link url="../Sync" text="Phones and computers" icon="sym_o_sync"/>
+                <link url="//HomeLab/Devices" text="My devices, in Home Lab" icon="sym_o_devices" condition="hasHomeLab"/>
+                <link url="../Sync" text="Phones and computers" icon="sym_o_sync" condition="!hasHomeLab"/>
             </box-body></container-box></row-col>
             <row-col md="4" sm="6"><container-box><box-header title="Preferences"/><box-body>
                 <label type="p" text="How the calendar opens, how long a new event is, and when you are reminded." style="m-muted"/>

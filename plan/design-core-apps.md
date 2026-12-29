@@ -1140,12 +1140,16 @@ Landing on a phone; the first card depends on the device that opens it.
 | --- | --- | --- |
 | This phone or computer | The Android app or desktop client, with this server's address filled in or shown as a QR code | [Desktop](../../../../../docs/ui/Desktop-Client.md), [Mobile](../../../../../docs/ui/Mobile-Client.md) |
 | Calendar, tasks and contacts | Steps by device; makes an app password for that device with scope `dav`, or `carddav` for contacts alone, shown once | BOSS `Commons/Settings/Sync`; [Sync](../../../../../docs/interfaces/Sync.md) |
-| Files as a folder | The WebDAV address and steps; SFTP under More options | the same |
+| Files as a folder | The WebDAV address and steps; no SFTP, which a home has no use for | the same |
 | Music, books and photos on other apps | Media's own page | [Media](design-media.md) |
 | My apps and devices | Devices signed in with a key of their own, app passwords with last use, and offline maps on each; Sign out ends one | `get#UserAppPasswords`, `get#UserDeviceKeys`, `/qapps/clientDevices` |
 
 - **Context passed to Sync:** `appRoot` `HomeLab`, `householdPartyId`, `mountPolicy` with the guides reordered: phone
-  first, git and ssh left out.
+  first, git and ssh left out, and a password for SFTP refused when it is asked for all the same. The policy also has the
+  page's title, what a password opens, and the choice of contacts alone, which BOSS's own page does not offer.
+- The address is the conf's. Where nobody set one (it is this machine's own name for itself) it is the one the person's page is
+  open at, and there is no QR code of an address that no other device can open.
+- Commons' settings lead here, and keep Sync itself for who has no Home Lab, as a guest.
 - One password for one device. Making it needs a recent sign-in. An app password opens everything the person can sync,
   with no household or folder scope, and the page says so before making one.
 - The Android app [syncs contacts](../../../../../docs/interfaces/Sync.md#the-phones-contacts-sync) both ways itself and
@@ -1172,9 +1176,15 @@ calendar; changes wait until it works again".
 
 `org.moqui.admin.ReadinessServices.get#Readiness` answers only the checks its caller may read, and a member may read
 none of these, whatever a mark on the provider said, since each provider's own service asks again. HC-LAB is a second,
-deliberately small answer: a closed list of services, each with one of the four states and the time it was checked, and
-for backups the last success. No reason, host, path, count or name. Mail that has a server set is "Set up", not
-"Working".
+deliberately small answer (`org.moqui.admin.ServiceStatusServices.get#ServiceStatus`): a closed list of services, each
+with one of the four states and the time it was checked, and for backups the last success. No reason, host, path, count or
+name. The server asks the checks for itself and keeps the answer for a minute. Mail that has a server set is "Set up", not
+"Working": its state is not known, and that it is set up is said beside it. Backups are "Working" only while the last one is
+no older than its check allows and another is planned; a database on another server is "Not known".
+
+The time of the last backup is told to an organizer and an operator, the reasons to an operator, by `get#Readiness` as that
+person. The two lines that rest on `admin.protocols` need `ADMIN_CONNECTION_VIEW`, which `HOME_LAB_OPERATORS` does not have:
+there the page says that an administrator sees why.
 
 **Storage** shows the person's own use by app against their quota (`get#DriveUsage` exists for a drive), then the
 household drive, then shared libraries. "Nearly full" is a sentence with the largest folders of one's own.
@@ -1197,8 +1207,11 @@ household drive, then shared libraries. "Nearly full" is a sentence with the lar
   BOSS Admin.
 - **Reading the state away from home** is not offered. The failure alert of the backup job
   (`database-backup@alert-webhook`) is the operator's to set.
-- **First steps** for a new server, as a checklist that ticks itself: HTTPS works, mail goes out, backups run, a copy
-  leaves the machine, keys are kept elsewhere, two people know where. The last two are ticked by hand.
+- **First steps** for a new server, as a checklist that ticks itself: HTTPS works, a mail server is set, backups run, a copy
+  leaves the machine, keys are kept elsewhere, two people know where. The last two are ticked by hand, once for the server:
+  a preference of the group `HOME_LAB_OPERATORS` with who and when, in the audit log.
+- **Today** tells an operator of a backup that did not go well or is too old, and of a disk past the conf's `resource-watch`
+  thresholds. A backup that nobody turned on is on this page, not on each day.
 
 ## 11. Child Assist
 
@@ -1357,7 +1370,7 @@ row that disagrees.
 | `ironstone.home.ContextServices` | `get#HouseholdContext`, `set#Household` |
 | `ironstone.home.AccessServices` | `store#MemberApp`, `store#MemberCapability`, `update#RootGroups`, `get#AccessGrid` |
 | `ironstone.home.TodayServices` | `get#TodayView`, `act#TodayItem`, `add#TodayTask`, `snooze#TodayItem` |
-| `ironstone.home.HomeLabServices` | `get#ServiceStatus`, `get#StorageUse`, `get#TodayItems` |
+| `ironstone.home.HomeLabServices` | `get#ServiceStatus`, `get#Devices`, `end#Device`, `get#Server`, `store#FirstStep`, `get#TodayItems`; later `get#StorageUse` |
 | `ironstone.home.CommsServices` | `check#ChatTarget`, `check#CallTarget`, `find#Recipients` |
 
 Every household service takes `householdPartyId`, checks with `hasIn`, and answers a record of another household as one
@@ -1536,7 +1549,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | Built: `get#UserTodayItems` has no parameter for the scope. It is the request's: the household in use and the person's own work of no organization, or with none in use their own alone (§5.1). A household calendar's events come by the calendar, and tasks of purposes that have a source are left out; fields of §5.2. `HouseholdToday.js` has a home's day, and `WorkScope.js` what is on it for the page and the badge |
 | HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them. Built: `HouseholdTasks.js` |
 | HC-OFFLINE | Today's last answer kept on a device | store of the clients | framework (moqui-client) | Today, `next` | `get#TodayView`'s answer kept with its time, read only, as the chat and mail answers are; uses the kept answers of `HK-APPOFFLINE`; an act waits in the outbox only if its owner's service takes a client reference |
-| HC-LAB | A small service status that any member may read | service | framework | Home Lab | A closed list of services; state and time only (§10.3) |
+| HC-LAB | A small service status that any member may read | service | framework | Home Lab | Built: `ServiceStatusServices.get#ServiceStatus`. A closed list of services; state and time only (§10.3) |
 | HC-MAPS | Household addresses, routes and layers | service rule, seed data | Mantle, HOME | Maps | The adapter takes `HOUSEHOLD_SETTINGS_MANAGE` for a household's own address; `MapRoute` rows; HOME's profile |
 | HC-GEOCODER | Outside address search apart from the rest of Maps | permission | framework | Maps | `MAPS_OUTSIDE_SEARCH`, asked where an outside provider is chosen; an artifact split has no effect below an inherited grant. Granted to `ADMIN` and `BOSS_USERS`, not to `MAPS_USERS` |
 | HC-ADMINVIEW | Household rows out of a business administrator's view of every organization | filters, service rule | Mantle; bindings in mr-marble and mr-three | every HOME app | §3.8. Rows of `MANTLE_PRIVATE_CONTACT`, and the same condition for services where `ids` is null. Before the first household record of each kind is stored; a spec names each kind |

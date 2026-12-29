@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Whether what people use on this server works (plan/design-core-apps.md §10.3): a line a service, in plain words, with when it was looked at and what
+    to do meanwhile. Nothing records when something broke. The reasons, and a link to where it is set right, are for who looks after the server. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Is it working?" default-menu-index="2" menu-image="sym_o_monitor_heart" menu-image-type="icon">
+    <actions>
+        <service-call name="ironstone.home.HomeLabServices.get#ServiceStatus" out-map="context"/>
+        <set field="whyLines" from="isOperator ? Array.from(lines).filter(line =&gt; Array.from(line.reasons).length || line.asksFor) : []"/>
+    </actions>
+    <widgets>
+        <label type="h5" text="Is it working?" style="q-mt-none"/>
+        <container-box><box-header title="Services"/><box-body-nopad>
+            <form-list name="ServiceLines" list="lines" skip-form="true" paginate="false">
+                <field name="title"><default-field title="What"><display/></default-field></field>
+                <field name="stateText"><default-field title="Now"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                <field name="meanwhileText"><default-field title="Meanwhile"><display/></default-field></field>
+                <field name="lastText"><default-field title=""><display/></default-field></field>
+                <field name="checkedText"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                <columns>
+                    <column><field-ref name="title"/></column>
+                    <column><field-ref name="stateText"/><field-ref name="checkedText"/></column>
+                    <column><field-ref name="meanwhileText"/><field-ref name="lastText"/></column>
+                </columns>
+                <columns type="mobile">
+                    <!-- one column, so that the state is never one that a narrow page leaves out -->
+                    <column><field-ref name="title"/><field-ref name="stateText"/><field-ref name="meanwhileText"/><field-ref name="lastText"/><field-ref name="checkedText"/></column>
+                </columns>
+            </form-list>
+        </box-body-nopad></container-box>
+        <label type="p" condition="!isOperator" style="m-muted" text="If something does not work, tell who looks after the server: they see why."/>
+
+        <!-- for who looks after the server -->
+        <section name="WhyLines" condition="isOperator"><widgets>
+            <container-box><box-header title="Why, for you who look after the server"/><box-body>
+                <label type="p" condition="!whyLines.length" text="Everything works."/>
+                <section-iterate name="WhyLine" list="whyLines" entry="line"><widgets>
+                    <label type="p" style="text-weight-medium q-mb-none" text="${line.title}"/>
+                    <section-iterate name="WhyReason" list="Array.from(line.reasons)" entry="reason"><widgets>
+                        <label type="p" style="q-mb-none" text="${reason}"/>
+                    </widgets></section-iterate>
+                    <label type="p" condition="line.asksFor" text="Why is for an administrator of the server to see: ask one, or look at System, Mail and protocols, as one."/>
+                    <link url="/${line.place.link}" text="Look at it in System" icon="sym_o_build" style="m-touch" condition="line.place" parameter-map="line.place.parameters"/>
+                    <container style="q-mb-md"/>
+                </widgets></section-iterate>
+                <link url="../Server" text="Backups and server" icon="sym_o_backup" style="m-touch"/>
+            </box-body></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

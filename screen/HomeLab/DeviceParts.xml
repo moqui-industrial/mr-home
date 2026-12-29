@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Parts of Home Lab's Devices, by section-include, with serverUrl and qrSvg of get#Devices in the context: ServerAddress, the address to copy, and
+    ServerCode, its picture for the camera of a phone. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <widgets>
+        <section name="ServerAddress" condition="serverUrl"><widgets><render-mode>
+            <text type="qvt"><![CDATA[<q-input readonly outlined dense style="max-width:480px" model-value="${WebUtilities.encodeHtml(serverUrl)}" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('This server\'s address'))}"><template v-slot:append><q-btn flat round dense icon="sym_o_content_copy" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('Copy the address'))}" @click="$event.currentTarget.ownerDocument.defaultView.navigator.clipboard.writeText('${WebUtilities.encodeHtmlJsSafe(serverUrl)}').then(() => $q.notify({message: $t('Copied'), type: 'positive', timeout: 1200}))"></q-btn></template></q-input>]]></text>
+            <text type="html"><![CDATA[<p>${WebUtilities.encodeHtml(serverUrl)}</p>]]></text>
+            <text type="tui">${JSON.stringify({t: 'text', text: serverUrl})}</text>
+        </render-mode></widgets></section>
+        <!-- no picture in a terminal: the address is above it -->
+        <section name="ServerCode" condition="qrSvg"><widgets><render-mode>
+            <text type="qvt,html"><![CDATA[<div class="bg-white q-pa-xs q-mt-sm" style="display:inline-block">${qrSvg}</div>]]></text>
+        </render-mode></widgets></section>
+    </widgets>
+</screen>

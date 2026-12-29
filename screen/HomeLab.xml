@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- IronStone HOME's Home Lab (plan/design-core-apps.md §10): what a person has on their phones and computers, whether what they use works, and for
+    who looks after the server its backups and checks. It is in everybody's launcher but a guest's, and opened by HOME_LAB
+    (data/HomeSetupData01Access.xml), which opens navigation alone. Who looks after the server is no matter of a household: HOME_LAB_OPERATORS, or
+    the framework's ADMIN. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Home Lab" menu-image="sym_o_dns" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="HomeLab"/>
+        <!-- the framework's Backups is shown here, with nothing of the instance administrator's part and no place of System's -->
+        <set field="adminMount" from="({routes: {}, hide: []})"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="Devices" always-use-full-path="true">
+        <subscreens-item name="Devices" menu-index="1" location="component://mr-home/screen/HomeLab/Devices.xml"/>
+        <subscreens-item name="Status" menu-index="2" location="component://mr-home/screen/HomeLab/Status.xml"/>
+        <!-- not in the menu of who may read none of it; the services decide -->
+        <subscreens-item name="Server" menu-index="5" location="component://mr-home/screen/HomeLab/Server.xml"
+                menu-include="ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').isOperator()"/>
+        <subscreens-item name="Backups" location="component://mr-home/screen/HomeLab/Backups.xml" menu-include="false"/>
+        <!-- the addresses, steps and passwords for the calendar, contacts and files of a phone: BOSS's page, in HOME's words -->
+        <subscreens-item name="Sync" menu-title="Phones and computers" location="component://mr-boss/screen/Commons/Settings/Sync.xml" menu-include="false"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <today-source service="ironstone.home.HomeLabServices.get#TodayItems" label="Home Lab"/>
+    </shell-providers>
+
+    <widgets><subscreens-panel id="home-lab-panel" type="popup"/></widgets>
+</screen>

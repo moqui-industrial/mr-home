@@ -16,6 +16,15 @@ const EVERYWHERE = {
     ],
     words: {...HOME_WORDS, organization: "Household"}
 }
+// Sync, the addresses and passwords of phones and computers, under Home Lab and, for who has none, Commons' settings. A password is one of an
+// account, which knows no household: it opens what the person has at work too
+const SYNC_WORDS = {
+    syncTitle: "Phones and computers",
+    syncOpens:
+        "This password opens all that you can sync here: what is yours and what your households share, and if you also work on this server, your calendars, contacts and files of work too.",
+    syncListed: "A device gets all of these, and in a folder all your drives, from home and from work alike.",
+    syncContacts: "Contacts alone" // offered beside all of it only where there is this word
+}
 // By the route of the root (service/ironstone/home/Apps.js)
 const APPS = {
     Today: {
@@ -81,6 +90,7 @@ const APPS = {
             "syncShell"
         ],
         words: {
+            ...SYNC_WORDS,
             ownNotes: "My notes (only you, and who runs this server)",
             taskUndo: "Undo", // takes a change of status back; a screen with no word for it does not offer it
             eventMap: "View map" // where an event is, on the map; as taskUndo
@@ -104,7 +114,8 @@ const APPS = {
         }
     },
     HomeLab: {
-        hide: ["syncShell"] // Sync: SFTP; the steps for a phone come first
+        hide: ["syncShell"], // Sync: SFTP; the steps for a phone come first
+        words: SYNC_WORDS
     }
 }
 

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A person's own phones and computers (plan/design-core-apps.md §10.2): how to get this on the device that opens the page, the calendar, contacts
+    and files of a phone, and what is signed in, each with the way to end it. The household sees no list of anybody's. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="My devices" default-menu-index="1" menu-image="sym_o_devices" menu-image-type="icon">
+    <transition name="endDevice" method="post">
+        <service-call name="ironstone.home.HomeLabServices.end#Device" in-map="{loginKey:loginKey, grantId:grantId, appPasswordId:appPasswordId}" out-map="ended"/>
+        <actions><if condition="!ec.message.hasError()">
+            <message type="success">Signed out</message>
+            <if condition="ended.madeNames"><message>What was made on it for something else goes on: ${ended.madeNames}. End each of them here too if you no longer use it.</message></if>
+        </if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions><service-call name="ironstone.home.HomeLabServices.get#Devices" out-map="context"/></actions>
+    <widgets>
+        <label type="h5" text="My devices" style="q-mt-none"/>
+        <!-- the device that opens the page -->
+        <section name="InTheApp" condition="deviceKind === 'app'"><widgets>
+            <container-box><box-header title="${deviceName || ec.l10n.localize('This device')}"/><box-body>
+                <label type="p" text="You are in the app, which is signed in on this device alone."/>
+                <label type="p" style="m-muted" text="On Android the app can keep the phone's contacts and yours here the same: turn that on in the app's own settings."/>
+            </box-body></container-box>
+        </widgets></section>
+        <section name="OnAndroid" condition="deviceKind === 'android'"><widgets>
+            <container-box><box-header title="This phone"/><box-body>
+                <label type="p" text="The Android app shows messages and calls as they come, and can keep the phone's contacts and yours here the same."/>
+                <label type="p" text="1. Get the app MR Moqui, the file that ends in android.apk, and let the phone install it."/>
+                <link url="https://github.com/moqui/mr-moqui/releases" url-type="plain" target-window="_blank" text="github.com/moqui/mr-moqui/releases" icon="sym_o_download" style="m-touch"/>
+                <label type="p" text="2. Open it, give it this server's address, and sign in as you do here:"/>
+                <section-include name="ServerAddress" location="component://mr-home/screen/HomeLab/DeviceParts.xml"/>
+            </box-body></container-box>
+        </widgets></section>
+        <section name="OnApple" condition="deviceKind === 'apple'"><widgets>
+            <container-box><box-header title="This iPhone or iPad"/><box-body>
+                <label type="p" text="There is no app for it. Use these pages in the browser, and the device's own calendar, reminders and contacts with yours."/>
+                <link url="../Sync" text="Set up calendar and contacts" icon="sym_o_sync" btn-type="primary" style="m-touch"/>
+            </box-body></container-box>
+        </widgets></section>
+        <section name="OnComputer" condition="deviceKind === 'computer'"><widgets>
+            <container-box><box-header title="This computer, and your phone"/><box-body>
+                <label type="p" text="These pages are all you need. The app MR Moqui, for a computer or an Android phone, also shows messages and calls as they come."/>
+                <link url="https://github.com/moqui/mr-moqui/releases" url-type="plain" target-window="_blank" text="github.com/moqui/mr-moqui/releases" icon="sym_o_download" style="m-touch"/>
+                <label type="p" text="It asks for this server's address:"/>
+                <section-include name="ServerAddress" location="component://mr-home/screen/HomeLab/DeviceParts.xml"/>
+                <label type="p" style="q-mt-sm" condition="qrSvg" text="On a phone, scan it with the camera to open these pages there:"/>
+                <section-include name="ServerCode" location="component://mr-home/screen/HomeLab/DeviceParts.xml"/>
+            </box-body></container-box>
+        </widgets></section>
+
+        <container-row>
+            <row-col md="6" sm="12"><container-box><box-header title="Calendar, tasks and contacts"/><box-body>
+                <label type="p" condition="syncs" text="See and change yours in the apps a phone or computer has already. Each device gets a password of its own, which you can end when it is lost."/>
+                <label type="p" condition="!syncs" text="This server does not offer them to other apps."/>
+                <link url="../Sync" text="Set up a device" icon="sym_o_sync" style="m-touch" condition="syncs"/>
+            </box-body></container-box></row-col>
+            <row-col md="6" sm="12"><container-box><box-header title="Files as a folder"/><box-body>
+                <label type="p" condition="syncs" text="Your files, the household's and those shared with you, as a folder beside the others of a device. Its address:"/>
+                <label type="p" style="text-weight-medium m-wrap-anywhere" condition="syncs" text="${filesUrl}"/>
+                <label type="p" condition="!syncs" text="This server does not offer them to other apps."/>
+                <link url="../Sync" text="Steps and a password" icon="sym_o_folder_managed" style="m-touch" condition="syncs"/>
+            </box-body></container-box></row-col>
+        </container-row>
+
+        <container-box><box-header title="My apps and devices"/><box-body-nopad>
+            <form-list name="OwnDevices" list="deviceList" skip-form="true" paginate="false">
+                <field name="name"><default-field title="App or device"><display/></default-field></field>
+                <field name="forText"><default-field title="For"><display/></default-field></field>
+                <field name="usedText"><default-field title="Last used"><display/></default-field></field>
+                <field name="mapsText"><default-field title="Offline maps"><display/></default-field></field>
+                <field name="endIt" align="right"><default-field title="">
+                    <link url="endDevice" link-type="hidden-form-link" text="Sign out" icon="sym_o_logout" style="m-touch" condition="isCurrent"
+                            confirmation="Sign out of this app? You are using it now." parameter-map="{loginKey:loginKey, grantId:grantId}"/>
+                    <link url="endDevice" link-type="hidden-form-link" text="Sign out" icon="sym_o_logout" style="m-touch" condition="!isCurrent"
+                            confirmation="Sign out ${name}? It has to be set up again to go on."
+                            parameter-map="{loginKey:loginKey, grantId:grantId, appPasswordId:appPasswordId}"/>
+                </default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="name"/><field-ref name="forText"/><field-ref name="mapsText"/></column>
+                    <column><field-ref name="usedText"/><field-ref name="endIt"/></column>
+                </columns>
+            </form-list>
+            <section name="NoOwnDevices" condition="!deviceList.length"><widgets>
+                <label type="p" text="Nothing but the browser yet." style="m-muted q-pa-sm q-mb-none"/>
+            </widgets></section>
+        </box-body-nopad></container-box>
+        <link url="//Today/Settings/Account" text="Browsers, password and second step" icon="sym_o_manage_accounts" style="m-touch"/>
+    </widgets>
+</screen>
