@@ -167,7 +167,9 @@ The records and the access rule are there; no page of Media is yet.
   `MediaItemServices.open#MediaFile` says at each request, a request for a part too, what is theirs in any household of theirs. What is not there, what is not theirs and what they may not have in that form are all 404. Another revision than
   the file has is 409, and only for who may see it, also when the file was changed in its storage and not yet scanned. `size` (320, 960 or 2048) asks for a smaller picture; one whose turn has not come is 503, to be asked for again. The original of a photo and `download=true` take the right to download; sound, films and books are played or
   read from the original without it, so that right does not keep anybody from the bytes of what they may play.
-- **Where a photo was taken.** Who is not to see it is sent a copy without metadata, and nothing when none can be made. A video, and sound but MP3, has none yet and is refused them as an original.
+- **Where a photo was taken.** Who is not to see it is sent a copy without metadata, and nothing when none can be made. So with a video, and sound but MP3: the media helper copies its
+  picture and sound without the rest and reads the copy again ([A copy without metadata](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/Media-Helper.md#a-copy-without-metadata)). Until it is there the answer is 503, and
+  404 with `NO_COPY_WITHOUT_PLACE` where none can be made, only for who may play the file. What is seen and heard, and the file's name, are as they were.
   The place itself is a record of its own (`MediaItemPlace`), which no find of a user has and `MediaItemServices.get#MediaPlaces` answers to who may see it.
 - **What stays in a browser.** An answer is kept by the browser it went to for up to `resource-facade@pinned-max-age`, also when the share ended meanwhile; the next request to the server is refused.
 - **The same file in Files, WebDAV and SFTP.** These send the original, so a share opens a file at its path there only when it gives the download and the place. It gives sight of that file and its versions, and nothing of its folder,
