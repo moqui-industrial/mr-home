@@ -44,6 +44,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="LeaveHousehold" condition="isGrownUp &amp;&amp; !failure"><widgets>
             <label type="p" text="Your account, private notes, files, mail and chats stay yours. The household's drive, calendar, contacts, room and pages close for you."/>
             <label type="p" text="What you shared with the household is shared no more. Your open tasks there need someone else. What you did stays in the history with your name."/>
+            <label type="p" text="Your own media libraries and albums go with you. The household's media libraries stay, with what you added to them."/>
             <section name="LeavingAnswers" condition="items.length"><widgets>
             <form-list name="LeavingItems" list="items" transition="leave" multi="true" paginate="false">
                 <field name="answerKey"><default-field><hidden/></default-field></field>

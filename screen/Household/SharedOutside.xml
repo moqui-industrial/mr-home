@@ -67,6 +67,7 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" style="text-caption m-muted q-mb-none" text="What reaches people who have no place in ${householdName}. Each person has their own here."/>
             <label type="p" style="text-caption m-muted q-mb-none" condition="organizes"
                     text="You organize the household, so what is shared of its files, calendars and chat room is here too. What another person shares of their own nobody is shown, nor that there is anything."/>
+            <label type="p" style="text-caption m-muted q-mb-none" condition="organizes" text="The household's media libraries open for nobody but its people and guests."/>
         </container>
         <label type="p" style="text-negative" condition="failure" text="${failure}"/>
         <section-iterate name="ShareNotes" list="notes" entry="note"><widgets>

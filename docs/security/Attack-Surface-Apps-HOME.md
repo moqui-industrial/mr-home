@@ -156,10 +156,10 @@ household's own group, and with none that opens an app, as those have the people
 The records and the access rule are there; no page of Media is yet.
 
 - **One rule.** `MediaAccess.js` of mr-mantle says what a person may do with a library, an album, an item or a file: their own, and what a share gives them or the household in use. The row filters,
-  the services, the address below and `get#DriveAccess` all ask it. An organizer has nothing of another person's library for being one, nor has who runs the server. What somebody read, played, rated or marked is found by
+  the services, the address below and `get#DriveAccess` all ask it. An organizer has nothing of another person's library for being one, nor has who runs the server: the data tools of an administrator refuse every entity of Media too (`generic-access`). Who can read the server's disks and database by themself can read them there. What somebody read, played, rated or marked is found by
   them alone, and is in no audit log. A share of one item, and an item in an album, count while who shared it or put it there may contribute to its library. A household's things are for who
   has a place there now, a guest to see alone.
-- **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and storage that was offered to the household
+- **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and lives in the household when the library is the household's, and storage that was offered to the household
   while the offer is in effect. From then nobody has its files by the library, at any address, and who manages the library alone finds its items.
 - **What a find has.** Who only sees a library finds its items, and the creators, series and tags of those. Files and sources, with their paths and messages, are for who contributes to it. A sharing service
   tells a contributor of the people of the household, and of others only that there are some.
@@ -173,6 +173,14 @@ The records and the access rule are there; no page of Media is yet.
 - **The same file in Files, WebDAV and SFTP.** These send the original, so a share opens a file at its path there only when it gives the download and the place. It gives sight of that file and its versions, and nothing of its folder,
   the drive or a clone. A drive made for a household's library has no owner and no members, so no list of drives has it.
 - **Sharing** is in a household's request, with its people or all of it, also where a service shares with authorization disabled. With a guest, or by one, it takes `MEDIA_SHARE_OUTSIDE`. Whoever shares names nobody they could not share a file with.
+  A guest is invited to a library or an album (`party/HouseholdInvited.js`) by who manages it and has that permission, asked again as it is given; they see it, without the originals and without places.
+- **When a place ends** (`media/MediaPeople.js`, by `follow#HouseholdPeople`, in the transaction of the end): what the household's libraries gave the person, by a share of the library or of one item, the items of these
+  that they shared, the shares of their own libraries and albums with the whole household, and what its people shared with them by name, as with files. A folder they connected from a drive of their own is disconnected. Each next request,
+  at `/apps/mediaFile`, in Files, WebDAV and SFTP, is refused. A download or a film that is being sent goes on to the end of that one answer, and a file that is open over SFTP until it is closed.
+  A library that nobody of the household manages any more gets an organizer as its manager. Ending the last share of who manages one by hand does not.
+- **Who is told what.** An organizer is told of a guest's shares of the household's libraries, and of an album or a library of a person's own nobody but them and who shared it. Before somebody leaves, they alone are told which folders of theirs are in the
+  household's libraries (`find#LeavingFolders`), and may leave copies. Who manages a library is told the name of who took a folder along, how many files and until when its items are kept, and no name of a file.
+- **Children.** An organizer sees and sets whether a child has the app and what they may do in the household's libraries. Whether a child has a library, what is in it and what they read, hear or watch is answered to no adult.
 
 ## An invitation
 
@@ -233,7 +241,7 @@ every household and at work, is set by `ChildAccountServices.store#ChildSwitch` 
 request of that household alone, and nobody who is a guest there. In a business's request there is nothing.
 
 - **Links, and what is shared by name with somebody from outside.** Each person is answered their own, a child too. An organizer is answered also what is
-  shared of the household's own drive, calendars and chat room. That another person shares something of their own is told to nobody: not its name, not how many, not that there is any. The
+  shared of the household's own drive, calendars and chat room. Of Media it is one's own libraries and albums. That another person shares something of their own is told to nobody: not its name, not how many, not that there is any. The
   secret of a link is in no answer.
 - **What a guest reaches.** An organizer is answered what is the household's; anybody there what they gave the guest or what is theirs. The page says in
   general words that what another person gave is not shown, whether there is any or not.
@@ -256,7 +264,7 @@ refused without saying so. The apps and rights are for the person and for the or
 Nothing, not the page and not the answer of a service, tells an organizer of a last sign-in, a device, a message, a file, a place or that somebody keeps something private; the
 pages say in general words that people may. Before somebody leaves, an app names to them alone what of theirs it holds there
 (`define#LeavingItems`); an organizer who ends their place is not told that there was any. Commons names the files and drives they share with everyone there, and leaves a copy in the household's
-drive only of those they choose; when an organizer ends the place, nothing is copied (`LeavingFiles.js`).
+drive only of those they choose; when an organizer ends the place, nothing is copied (`LeavingFiles.js`). Media names the folders of their own that they connected to the household's libraries, in the same way (`LeavingMedia.js`).
 
 ## Leaving, and what ends with a place
 

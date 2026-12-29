@@ -128,6 +128,8 @@ along with this software (see the LICENSE.md file). If not, see
             isChild = person?.memberKindEnumId === 'HmkChild'
             // whose a child's vault is, said to who turns it on, and to the child once they have it
             childVault = isChild && permissionList.some(row => row.userPermissionId === 'HOUSEHOLD_VAULT_USE' && (row.on || !person.isSelf))
+            // and a child's own things in Media, once the app is there for them
+            childMedia = isChild && appList.some(row => row.appKey === 'Media' && (row.on || !person.isSelf))
             howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
             showsAccess = !!person && (person.isSelf || person.organizes)
             isGuest = person?.memberKindEnumId === 'HmkGuest' && !person.isSelf
@@ -206,6 +208,7 @@ along with this software (see the LICENSE.md file). If not, see
                         </container-dialog>
                         <container-dialog id="EndPlaceDialog" button-text="End their place" icon="sym_o_person_remove" title="End ${person.name}'s place in ${householdName}" width="480" condition="person.canEnd">
                             <label type="p" text="Everything of the household closes for them now. Their account and their private things stay theirs. Open tasks of theirs need someone."/>
+                            <label type="p" condition="!isGuest" text="A folder of their own that is connected to a media library of the household goes with them. To keep what is in it, have copies added to the library first. What it was to the library is kept for 30 days."/>
                             <form-single name="EndPlace" transition="endPlace">
                                 <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
                                 <field name="endReason"><default-field title="Why? They are shown this."><text-line size="50" maxlength="250"/></default-field></field>
@@ -332,6 +335,12 @@ along with this software (see the LICENSE.md file). If not, see
                                 </default-field></field>
                                 <columns type="mobile"><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="on"/></column></columns>
                             </form-list>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="childMedia &amp;&amp; !person.isSelf"
+                                    text="${person.name} may keep libraries and albums of their own in Media. Nobody is shown them, nor whether there are any, nor what ${person.name} reads, hears and watches."/>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="childMedia &amp;&amp; !person.isSelf"
+                                    text="To keep some films or books from ${person.name}, have these in a library that is shared with chosen people."/>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="childMedia &amp;&amp; person.isSelf"
+                                    text="In Media your own libraries and albums, and what you read, hear and watch, are yours alone. Who organizes the household is not shown them."/>
                         </box-body-nopad></container-box>
                         <container-box condition="permissionList.length"><box-header title="${person.isSelf ? 'What you can do' : 'What they can do'}"/><box-body-nopad>
                             <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.hasAccount" text="This waits for their sign-in."/>
