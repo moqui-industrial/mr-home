@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of Photos (List.xml, Photos.qvue): the months, and the photos of the one that is chosen as a list, with the same filters. Each opens in ViewTui.xml. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Photos" default-menu-include="false">
+    <parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="kind"/><parameter name="year"/><parameter name="addedByUserId"/>
+    <parameter name="groupId"/><parameter name="pageIndex"/>
+
+    <transition name="favorite" method="post">
+        <parameter name="mediaItemId"/><parameter name="isFavorite"/>
+        <service-call name="ironstone.home.PhotoServices.change#Photos" in-map="{action:(isFavorite === 'Y' ? 'favorite' : 'unfavorite'), idList:[mediaItemId]}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <service-call name="ironstone.home.PhotoServices.get#PhotoChoices" in-map="{mediaLibraryId:mediaLibraryId}" out-map="choices"/>
+        <service-call name="ironstone.home.PhotoServices.get#PhotoMonths" in-map="{mediaLibraryId, favorites, kind, year, addedByUserId}" out-map="found"/>
+        <script><![CDATA[
+            const MOST = 50
+            const L = words => ec.l10n.localize(words)
+            filters = {mediaLibraryId: mediaLibraryId || null, favorites: favorites || null, kind: kind || null, year: year || null, addedByUserId: addedByUserId || null}
+            const all = text => [{key: '', text: L(text)}]
+            libraryOptions = all('All libraries').concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
+            yearOptions = all('All years').concat(Array.from(choices.yearList, one => ({key: one, text: one})))
+            personOptions = all('Anybody').concat(Array.from(choices.addedByList, row => ({key: row.userId, text: row.name})))
+            monthList = Array.from(found.groupList)
+            month = monthList.find(row => row.id === groupId) || null
+            const page = Math.max(0, Number(pageIndex) || 0)
+            photoList = month ? Array.from(ec.service.sync().name('ironstone.home.PhotoServices.get#Photos').parameters({...filters, groupId, from: page * MOST, count: MOST}).call().photoList) : []
+            lastPage = month ? Math.max(0, Math.ceil(month.count / MOST) - 1) : 0
+            pageNow = page
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="h5" text="Photos"/>
+        <form-single name="PhotosFilter" transition=".">
+            <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+            <field name="kind"><default-field title="What"><drop-down><option key="" text="Photos and videos"/><option key="photo" text="Photos"/><option key="video" text="Videos"/></drop-down></default-field></field>
+            <field name="year"><default-field title="Year"><drop-down><list-options list="yearOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+            <field name="addedByUserId"><default-field title="Added by"><drop-down><list-options list="personOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+            <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Photos"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
+            <field name="showButton"><default-field title="Show"><submit/></default-field></field>
+        </form-single>
+        <label type="p" condition="!monthList.length" text="No photo here is like that."/>
+        <section name="MonthsShown" condition="monthList.length &amp;&amp; !month"><widgets>
+            <form-list name="PhotoMonths" list="monthList" skip-form="true" paginate="false" row-open-field="label">
+                <field name="label"><default-field title="Month"><link url="." text="${label}" link-type="anchor" parameter-map="{...filters, groupId:id}"/></default-field></field>
+                <field name="count"><default-field title="Photos and videos"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="MonthShown" condition="month"><widgets>
+            <label type="h6" text="${month.label}"/>
+            <link url="." text="All months" link-type="anchor" parameter-map="{...filters, groupId:null, pageIndex:null}"/>
+            <form-list name="PhotoRows" list="photoList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="What"><link url="../ViewTui" text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                <field name="line"><default-field title="When"><display/></default-field></field>
+                <field name="kindText"><default-field title="Of"><label text="${typeof duration === 'undefined' ? ec.l10n.localize('Photo') : ec.l10n.localize('Video')}"/></default-field></field>
+                <field name="acts"><default-field title="">
+                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...filters, groupId:groupId, pageIndex:pageIndex, mediaItemId:id, isFavorite:'Y'}"/>
+                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="isFavorite" parameter-map="{...filters, groupId:groupId, pageIndex:pageIndex, mediaItemId:id, isFavorite:'N'}"/>
+                </default-field></field>
+            </form-list>
+            <container>
+                <link url="." text="Newer##Photos" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, groupId:groupId, pageIndex:pageNow - 1}"/>
+                <link url="." text="Older##Photos" link-type="anchor" condition="pageNow &lt; lastPage" parameter-map="{...filters, groupId:groupId, pageIndex:pageNow + 1}"/>
+            </container>
+        </widgets></section>
+    </widgets>
+</screen>

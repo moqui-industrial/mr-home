@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Media's Photos (plan/design-media.md §2, §6): the photos and videos of all libraries that the person sees, by month, and one of them at full size. List is the page, and View the address
+    of one photo, which opens it over the page. What both read and do goes through the JSON transitions here, each a service of ironstone.home.PhotoServices. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Photos" default-menu-index="2" menu-image="sym_o_photo_library" menu-image-type="icon">
+    <transition name="months" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="kind"/><parameter name="year"/><parameter name="addedByUserId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PhotoMonths').parameters({mediaLibraryId, favorites, kind, year, addedByUserId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="photos" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="kind"/><parameter name="year"/><parameter name="addedByUserId"/><parameter name="groupId"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#Photos').parameters({mediaLibraryId, favorites, kind, year, addedByUserId, groupId, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="choices" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PhotoChoices').parameters({mediaLibraryId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="photo" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="kind"/><parameter name="year"/><parameter name="addedByUserId"/><parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#Photo').parameters({mediaLibraryId, favorites, kind, year, addedByUserId, mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what was chosen may be more than an address holds: a post that changes nothing -->
+    <transition name="rights" method="post">
+        <parameter name="idsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PhotoRights').parameters({idList: JSON.parse(idsJson || '[]')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="change" method="post">
+        <parameter name="action"/><parameter name="idsJson"/><parameter name="fieldsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.change#Photos').parameters({action, idList: JSON.parse(idsJson || '[]'), fields: JSON.parse(fieldsJson || '{}')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- where moqui.uploads begins the upload of a file (docs/data/Uploads.md of mr-moqui): the library is what the page says, and the folder in it Mantle's to choose -->
+    <transition name="uploadStart" method="post">
+        <parameter name="mediaLibraryId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('org.moqui.resource.UploadServices.start#Upload').parameters({uploadId, uploadGroupId, fileName, relativePath, totalSize, contentType, modifiedDate,
+                isContinued: isContinued === 'true', target: {mediaLibraryId}, targetServiceName: 'mantle.media.MediaItemServices.target#MediaUpload',
+                writtenServiceName: 'mantle.media.MediaItemServices.written#MediaUpload'}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="settleCopies" method="post">
+        <parameter name="copiesJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('mantle.media.MediaItemServices.settle#MediaCopies').parameters({copyList: JSON.parse(copiesJson || '[]')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <subscreens default-item="List"/>
+    <widgets><subscreens-active/></widgets>
+</screen>
