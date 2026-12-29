@@ -172,12 +172,14 @@ function act(p) {
     return {canUndo: !undo && !!canUndo, message: message || null}
 }
 // add#TodayTask: a line for today that only the person sees. It is planned for today and due on no day, so tomorrow it is from earlier and not late.
+// It is given to them, as a private task made elsewhere is: their phone lists what they are on
 function addTask({title}) {
     const words = text(title)
     if (!words) denied("TITLE_REQUIRED", "Write what you want to do")
     const {workEffortId} = call(TASKS + "create#SimpleTask", {
         workEffortName: words,
         ownerPartyId: me(),
+        assignToPartyId: me(),
         estimatedStartDate: dayKey(now())
     })
     return {itemKey: ENTITY + ":" + workEffortId, workEffortId}

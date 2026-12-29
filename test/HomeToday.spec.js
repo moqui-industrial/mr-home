@@ -264,6 +264,9 @@ feature("what is added on Today is only one's own, and from the + menu the house
         })
         return {
             owner: rows(WORK, {workEffortId})[0].ownerPartyId,
+            assignees: rows(PARTY, {workEffortId})
+                .map(row => row.partyId)
+                .join(),
             seen,
             given:
                 rows(WORK, {workEffortId: given.workEffortId})[0].ownerPartyId +
@@ -280,8 +283,10 @@ feature("what is added on Today is only one's own, and from the + menu the house
                 .join()
         }
     },
-    then({owner, seen, given, refused, firstCalendar, seenBy, coming}) {
+    then({owner, assignees, seen, given, refused, firstCalendar, seenBy, coming}) {
         owner == id("CAROL")
+        // whom the phone's task list goes by
+        assignees == id("CAROL")
         seen.includes("SOCKS") == false
         given == id("JONES") + id("SAM")
         refused == "true,true"
