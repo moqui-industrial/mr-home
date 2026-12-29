@@ -25,6 +25,10 @@ const DATED_BY = {
     MtsFile: "By the time of the file, as nothing else says it",
     MtsPerson: "Set by a person"
 }
+const datedBy = ({takenSourceEnumId, isZoneAssumed}) =>
+    isZoneAssumed
+        ? "The camera said so, and not in which time zone: that was assumed"
+        : DATED_BY[takenSourceEnumId] || DATED_BY.MtsFile
 const monthText = groupId => (groupId === NO_DATE ? L("No date") : inUtc(groupId + "-01T00:00:00Z", "MMMM yyyy"))
 
 // ----- an item for the grid and the viewer -----
@@ -57,7 +61,9 @@ function photoOf(row) {
         video: videoFile ? address(videoFile) : null,
         motion: motionFile ? address(motionFile) : null,
         download: originalFile ? address(originalFile, "&download=true") : null,
-        problem: problemOf(row)
+        problem: problemOf(row),
+        // for who may take it away: what was shown, which goes along when it is
+        shownList: row.shownList
     }
 }
 
@@ -146,7 +152,7 @@ function photo({mediaItemId, ...parameters}) {
             title: item.title,
             description: item.description,
             whenText: whenText(item),
-            whenNote: item.takenDay ? L(DATED_BY[item.takenSourceEnumId] || DATED_BY.MtsFile) : null,
+            whenNote: item.takenDay ? L(datedBy(item)) : null,
             takenDay: item.takenDay,
             takenTime: item.takenLocal ? String(item.takenLocal).slice(11, 16) : null,
             placeText: out.seesPlace ? placeText(item.mediaItemId) : null,
@@ -219,21 +225,37 @@ function home() {
 }
 
 // ----- what is done -----
-// change#Photos: how many were changed, with what the page sends to take it back
+// change#Photos: how many were changed, with what the page sends to take it back (undoList). What is another now than that change left it stays then (leftCount)
 function change({idList, action, fields}) {
     const ids = {mediaItemIdList: Array.from(idList || [])}
     const given = fields || {}
+    // what the page showed goes along, so that one that it showed otherwise is not taken away
+    const asShown = {...ids, shownList: given.shownList ? Array.from(given.shownList) : null}
+    const backList = Array.from(given.undoList || [])
     const acts = {
-        favorite: () => marked(ids, true),
-        unfavorite: () => marked(ids, false),
-        remove: () => ({doneCount: call(ITEMS + "remove#MediaItem", ids).removedCount}),
-        putBack: () => ({doneCount: call(ITEMS + "restore#MediaItem", ids).restoredCount}),
-        trash: () => ({doneCount: call(ITEMS + "trash#MediaOriginal", ids).trashedCount}),
-        untrash: () => ({doneCount: call(ITEMS + "restore#MediaOriginal", ids).restoredCount}),
-        // the days as they were
-        takeBack: () => ({
-            doneCount: call(ITEMS + "update#MediaItem", {backList: Array.from(given.undoList || [])}).changedCount
-        }),
+        favorite: () => marked({...ids, isUndo: given.isUndo === true}, true),
+        unfavorite: () => marked({...ids, isUndo: given.isUndo === true}, false),
+        remove: () => {
+            const {removedCount, undoList} = call(ITEMS + "remove#MediaItem", asShown)
+            return {doneCount: removedCount, undoList}
+        },
+        putBack: () => {
+            const {restoredCount, leftCount} = call(ITEMS + "restore#MediaItem", {backList})
+            return {doneCount: restoredCount, leftCount}
+        },
+        trash: () => {
+            const {trashedCount, undoList} = call(ITEMS + "trash#MediaOriginal", asShown)
+            return {doneCount: trashedCount, undoList}
+        },
+        untrash: () => {
+            const {restoredCount, leftCount} = call(ITEMS + "restore#MediaOriginal", {backList})
+            return {doneCount: restoredCount, leftCount}
+        },
+        // the days and words as they were
+        takeBack: () => {
+            const {changedCount, leftCount} = call(ITEMS + "update#MediaItem", {backList})
+            return {doneCount: changedCount, leftCount}
+        },
         update: () => {
             const names = ["title", "description", "takenDay", "takenTime", "shiftMinutes", "fileFieldList"]
             const values = Object.fromEntries(names.filter(name => given[name] !== undefined).map(name => [name, given[name]]))
@@ -245,8 +267,8 @@ function change({idList, action, fields}) {
     return acts[action]()
 }
 function marked(ids, isFavorite) {
-    const {changedIdList} = call(ITEMS + "set#MediaItemUser", {...ids, isFavorite})
-    return {changedIdList, doneCount: changedIdList.length}
+    const {changedIdList, leftCount} = call(ITEMS + "set#MediaItemUser", {...ids, isFavorite})
+    return {changedIdList, leftCount, doneCount: changedIdList.length}
 }
 
 const operations = {months, photos, choices, photo, rights, home, change}

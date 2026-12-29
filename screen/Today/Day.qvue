@@ -201,7 +201,7 @@ module.exports = {
         tell({ message, canUndo }, undo) {
             if (!message) return;
             this.$q.notify({ type: 'positive', message, timeout: canUndo ? UNDO_MS : 4000, group: false,
-                actions: canUndo ? [{ label: this.t('Undo'), color: 'white', noCaps: true, handler: undo }] : [] });
+                actions: canUndo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] });
         },
         // the first of the items that is still there, else the line to add one
         focusOn(ids) {

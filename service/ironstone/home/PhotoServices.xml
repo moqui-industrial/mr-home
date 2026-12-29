@@ -106,13 +106,15 @@ along with this software (see the LICENSE.md file). If not, see
         <description>Do something with photos, 1000 at the most: all of them, or none with why not.</description>
         <in-parameters>
             <parameter name="idList" type="List"/>
-            <parameter name="action" required="true"><description>favorite, unfavorite, remove, putBack, trash, untrash, update (with fields of update#MediaItem) or takeBack (with fields.undoList)</description></parameter>
+            <parameter name="action" required="true"><description>favorite or unfavorite (with fields.isUndo what is not seen any more is left out), remove or trash (with fields.shownList, the
+                shownList of the photos as the page had them), update (with fields of update#MediaItem), and with fields.undoList of these putBack, untrash or takeBack</description></parameter>
             <parameter name="fields" type="Map"/>
         </in-parameters>
         <out-parameters>
             <parameter name="doneCount" type="Integer"/>
             <parameter name="changedIdList" type="List"><description>Of favorites, those that were otherwise before</description></parameter>
-            <parameter name="undoList" type="List"><description>Of a change of days, what takeBack is given</description></parameter>
+            <parameter name="undoList" type="List"><description>What takeBack, putBack or untrash is given</description></parameter>
+            <parameter name="leftCount" type="Integer"><description>Of what is taken back, those that somebody changed since, or that are gone: they stay as they are</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('change', context))</script></actions>
     </service>

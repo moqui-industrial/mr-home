@@ -119,9 +119,14 @@ feature("a person is told what they may do with those they chose, and takes back
             const count = () => go.json(PHOTOS + "months").itemCount
             const dayOf = name => go.json(PHOTOS + "photo", {mediaItemId: id(name)}).details.takenDay
             const out = {}
-            change("remove", ids("LAKE", "BOAT"))
+            const shownList = Array.from(go.json(PHOTOS + "photos", {groupId: "2026-07", from: 0, count: 10}).photoList).flatMap(
+                row => Array.from(row.shownList)
+            )
+            const other = shownList.map(file => ({...file, revision: "another"}))
+            out.stale = !!change("remove", ids("LAKE", "BOAT"), {shownList: other}).error && count()
+            const removed = change("remove", ids("LAKE", "BOAT"), {shownList})
             out.left = count()
-            change("putBack", ids("LAKE", "BOAT"))
+            change("putBack", "[]", {undoList: removed.undoList})
             out.back = count()
             const {undoList} = change("update", ids("LAKE", "BOAT"), {shiftMinutes: 1440})
             out.moved = [dayOf("LAKE"), dayOf("BOAT")]
@@ -134,7 +139,7 @@ feature("a person is told what they may do with those they chose, and takes back
     then({rights, done, refused}) {
         rights.foundCount == 1
         rights.changeIdList.concat(rights.trashIdList) == []
-        done.left == 1 && done.back == 3
+        done.stale == 3 && done.left == 1 && done.back == 3
         done.moved == ["2026-07-05", "2026-07-02"]
         done.days == ["2026-07-04", "2026-07-01"]
         !!refused.error
