@@ -949,7 +949,8 @@ Open after P18:
 ### T1: what comes after the client telemetry
 
 Not a phase of this plan: the follow-ups of the merged client telemetry that the owner decided on December 28, 2026. They are in mr-moqui
-([Client events](../../../../../docs/tools/Monitoring.md#client-events)), with the setting in BOSS's `Commons/Settings/Preferences.xml`, which HOME mounts, and its words in mr-l10n.
+([Client events](../../../../../docs/tools/Monitoring.md#client-events)): the setting is the framework's page `webroot/screen/webroot/apps/ReportsOfUse.xml`, in the account menu of everyone who is
+measured, and BOSS's `Commons/Settings/Preferences.xml`, which HOME mounts, includes its form. Its words are in mr-l10n.
 
 Decided: the account of a child is measured as anyone's and has the same setting. A person's own `off` ends browser tracing for them too and deletes what was sent: the
 server deletes by the user, in whatever browser it was, and each browser and phone asks for its token's records as well. A level that an administrator lowers deletes nothing. The client datasets
@@ -960,6 +961,19 @@ and `cases` leave out groups of fewer than 5 people, by a keyed digest of the pe
 | F169 | A form of a screen posts past `moqui.request`, so the page does not apply a preference that its own save set (`X-Moqui-Preferences`), as the shell's comment says it does | The page learns it from the answer to its next batch (`WebrootRum.js`). The form itself (`submitGo` of `WebrootVue.qvt.js`) is as before |
 | F170 | A record of an Android app names no user, so the deletion by the user misses it | The app keeps a token for each account and asks by it when it next comes to the front |
 | F171 | The hourly totals of client events are summed up to days, which stay 730 days and not 90 | The documentation says so |
+| F185 | The clients of a project, who may not open Commons, and users of MARBLE alone were measured and had no page with the setting | A page of the framework's for every user, opened by the account menu while the server offers a choice |
+| F186 | With browser tracing on, the choice of crashes said that it was all, and no choice named the script errors or the recorded visits | The setting says what tracing sends beside each choice but nothing, and the recordings where they are on |
+| F187 | A server that traces browsers with the client level off, which is the default, offered nobody a choice | It offers the tracing or nothing. The setting is hidden only where the server collects neither |
+| F188 | Counting people left the crash panel of the Client experience dashboard empty for good: the Android shell's records name nobody | The panel is gone, and the documentation points to Monitor › Errors and the regressions. The dataset stays for an app that sends its users |
+| F189 | A phone's deletion request counted as taken when the server had failed to delete, and nothing else can delete its records | The server refuses the request (`failed`), so the app asks again |
+| F190 | On PostgreSQL a person's deletion ran in the service's transaction, so one failure took back all of it | Each batch has a transaction of its own |
+| F191 | The server's client events of a person's work went to an outside collector too, where `off` deletes nothing | They stay in the server's own search |
+| F192 | On OpenSearch the records of the last second were not found by the deletion | The index is refreshed first |
+| F193 | The regression search left out with the level off, and the rule that only the person sets the level, had no check | `monitor_client_regressions.rs` and `monitor_rum.rs` have one each |
+| F194 | The Android app had not compiled since December 25: `ScreenShare.kt` read a number from an intent that may be none | It compiles, and the tests of the telemetry's rules pass in Gradle |
+
+For the owner: whether crashes of the Android app are to be shown in groups after all, with the phone's deletion token counted as the person (`minGroupField`), as the regressions
+count it. The decision that a record with no user is nobody's leaves them out.
 
 Open: the Android app on a phone (`plans/Testing-Needed.md` of mr-moqui). `submitGo` applying the header of the answer, by who next works in the shell.
 
