@@ -142,6 +142,17 @@ spec({
                 emailAddress: "drafting.desk@example.com",
                 emailContactMechPurposeId: "EmailPrimary"
             })
+            // whom Bob finds at work: Fay of his business, a customer and a supplier's contact; and Lee, whom he shares only the server with
+            for (const name of ["FAY", "CUS", "SUP"]) person(name)
+            for (const name of ["FAY", "CUS", "SUP", "LEE"]) change("mantle.party.Person", {partyId: id(name), lastName: "Linden"})
+            for (const [name, roleTypeId] of [["FAY", "Employee"], ["CUS", "Customer"], ["SUP", "Contact"], ["LEE", "Account"]])
+                make("mantle.party.PartyRole", {partyId: id(name), roleTypeId})
+            make("mantle.party.PartyRelationship", {
+                relationshipTypeEnumId: "PrtEmployee",
+                fromPartyId: id("FAY"),
+                toPartyId: id("WORKS"),
+                fromDate: 0
+            })
             // the ones who are here by the household are its own, as Household.js makes them
             for (const name of ["CAROL", "SAM", "GUS"]) change("mantle.party.Party", {partyId: id(name), ownerPartyId: HOME})
         })
@@ -354,6 +365,34 @@ feature("BOSS's palette sources find at work nothing of the household's, for who
         pages == "method"
         events == "audit,lunch"
         files == "juniper-bob.txt"
+    }
+})
+
+feature("at work people are found as before, but for those who are here by a household alone", {
+    when() {
+        const names = found => ["CUS", "FAY", "LEE", "SUP"].filter(name => JSON.stringify(found).includes(name + " Linden")).join()
+        const asked = (service, parameters) => names(atWork("BOB", "ironstone.commons." + service, parameters))
+        const picked = path => names(page("BOB", "apps/Commons/" + path, {term: "Linden"}))
+        return {
+            // as many as there are, so that nobody's place is taken
+            palette: asked("PaletteServices.search#People", {text: "Linden", limit: 3}),
+            attendees: asked("CalendarServices.search#Attendees", {term: "Linden"}),
+            directory: asked("ContactServices.find#ContactRows", {scope: "directory", text: "Linden"}),
+            parties: picked("QuickCreate/searchParties"),
+            customers: picked("Requests/List/customerSearch"),
+            assignees: ["FAY", "LEE"].filter(name => {
+                const {optionList} = atWork("BOB", "ironstone.commons.TaskServices.search#Assignees", {term: id(name)})
+                return Array.from(optionList || []).some(option => option.value === id(name))
+            })
+        }
+    },
+    then({palette, attendees, directory, parties, customers, assignees}) {
+        palette == "CUS,FAY,SUP"
+        attendees == palette
+        directory == palette
+        parties == palette
+        customers == palette
+        assignees == ["FAY"]
     }
 })
 
