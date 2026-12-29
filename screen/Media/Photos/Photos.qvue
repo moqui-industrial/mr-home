@@ -174,25 +174,21 @@ const MOST_DOWNLOADS = 100;
 const FILTERS = ['mediaLibraryId', 'favorites', 'kind', 'year', 'addedByUserId'];
 const MINUTES = { minutes: 1, hours: 60, days: 1440 };
 // What the libraries had already of what was added, until the person says what becomes of it: files go on being sent while other pages are open. It is there after a
-// reload too, kept with the drafts of the shell: sealed, for this person alone, and gone when they sign out
+// reload too, kept with the drafts of the shell: for this person alone, and gone when they sign out. A title is kept only where they are sealed
 const kept = moqui.homePhotoCopies || (moqui.homePhotoCopies = Vue.reactive({ list: [], isRead: false }));
 const COPIES = 'home.photos.copies', MOST_COPIES = 1000;
 const keepCopies = (list) => {
     kept.list = list.slice(-MOST_COPIES);
-    if (moqui.drafts) moqui.drafts.put(COPIES, kept.list.length ? JSON.stringify(kept.list) : '');
+    if (!moqui.drafts) return;
+    const isSealed = moqui.drafts.host() || moqui.draftSeal.able();
+    moqui.drafts.put(COPIES, kept.list.length ? JSON.stringify(isSealed ? kept.list : kept.list.map((copy) => Object.assign({}, copy, { title: null }))) : '');
 };
 async function readCopies() {
     if (kept.isRead || !moqui.drafts) return;
     kept.isRead = true;
-    let text = null;
-    if (moqui.drafts.host()) { await moqui.drafts.ready(); text = moqui.drafts.get(COPIES); }
-    else {
-        const storage = moqui.drafts.local(), key = moqui.scopedKey(COPIES), sealed = storage && moqui.keepsUnsent() ? storage.getItem(key) : null;
-        if (!sealed) return;
-        try { text = await moqui.openUnsent(sealed); } catch (error) { if (error && error.notThisKey) storage.removeItem(key); }
-    }
+    await moqui.drafts.ready();
     let list = [];
-    try { list = JSON.parse(text || '[]'); } catch (error) { /* none */ }
+    try { list = JSON.parse(moqui.drafts.get(COPIES) || '[]'); } catch (error) { /* none */ }
     const isNew = (copy) => !kept.list.some((one) => one.mediaItemId === copy.mediaItemId);
     if (Array.isArray(list) && list.some(isNew)) keepCopies(list.filter(isNew).concat(kept.list));
 }
@@ -241,9 +237,9 @@ module.exports = {
             const t = this.t, there = this.copies.filter((copy) => !copy.isRemoved), removed = this.copies.filter((copy) => copy.isRemoved);
             const notes = [];
             if (there.length) notes.push({ key: 'there', copies: there, yes: there.length === 1 ? t('Put the new copy in the trash') : t('Put the new copies in the trash'), no: t('Keep both'),
-                text: there.length === 1 ? t('{title} was in the library already.', { title: there[0].title }) : t('{count} of the new photos were in the library already.', { count: there.length }) });
+                text: there.length === 1 ? (there[0].title ? t('{title} was in the library already.', { title: there[0].title }) : t('One of the new photos was in the library already.')) : t('{count} of the new photos were in the library already.', { count: there.length }) });
             if (removed.length) notes.push({ key: 'removed', copies: removed, yes: t('Put back as it was'), no: t('Keep as new'),
-                text: removed.length === 1 ? t('{title} was in the library before, and was removed.', { title: removed[0].title }) : t('{count} of the new photos were in the library before, and were removed.', { count: removed.length }) });
+                text: removed.length === 1 ? (removed[0].title ? t('{title} was in the library before, and was removed.', { title: removed[0].title }) : t('One of the new photos was in the library before, and was removed.')) : t('{count} of the new photos were in the library before, and were removed.', { count: removed.length }) });
             return notes;
         }
     },
@@ -301,13 +297,11 @@ module.exports = {
         shellRefresh() { return this.refresh(); },
 
         // ---- the address ----
-        parametersOf(isOpen) {
+        parametersOf() {
             const now = Object.assign({}, this.$root.currentParameters);
             FILTERS.forEach((name) => { if (this.filter[name]) now[name] = this.filter[name]; else delete now[name]; });
-            if (isOpen && this.shown) now.mediaItemId = this.shown.id; else delete now.mediaItemId;
             return now;
         },
-        closeAll() { this.editing.isOpen = false; this.shown = null; },
         narrow(change) {
             this.filter = Object.assign({}, this.filter, change);
             this.address.sync();
@@ -319,16 +313,22 @@ module.exports = {
         // ---- the viewer ----
         open(item) { this.shown = item; },
         onClosed(item) { if (item && this.$refs.grid) this.$refs.grid.focusItem(item); },
-        // the photo of the address, over the page: it says the same of one that is not there and one that is not theirs
+        // The photo of the address, over the page: it says the same of one that is not there and one that is not theirs. An answer that comes when the address asks for
+        // it no more, as after Back, is dropped
         async openAsked(mediaItemId) {
             try {
                 const { photo, details, failure, groupId, itemIndex } = await this.get('photo', this.asked({ mediaItemId }));
-                if (!photo) { this.failure = failure || this.t('This photo is not available to you.'); this.address.sync(); return; }
+                if (this.isGone || !this.address.asks(mediaItemId)) return;
+                if (!photo) { this.failure = failure || this.t('This photo is not available to you.'); return; }
                 this.place = groupId ? { photo, groupId, itemIndex } : null;
                 this.its = details;
                 this.shown = photo;
                 this.located();
-            } catch (error) { moqui.handleAjaxError(error); }
+            } catch (error) {
+                if (this.address.asks(mediaItemId)) moqui.handleAjaxError(error);
+                // the address stays, for another try
+                throw error;
+            }
         },
         onLoaded() { this.isLoaded = true; this.located(); },
         located() {
@@ -404,15 +404,19 @@ module.exports = {
             if (!list.length) return null;
             const isShown = (part) => this.shown && part.some((one) => (one.mediaItemId || one) === this.shown.id);
             return () => this.run(async () => {
-                const done = await this.change(action, list, fieldsOf || ((undoList) => ({ undoList })));
-                if (after) await after(done);
-                if (isShown(done.doneList)) await this.renew(); else await this.refresh();
-                if (done.leftCount) this.tell(this.countText(done.leftCount, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning');
+                let done;
+                try { done = await this.change(action, list, fieldsOf || ((undoList) => ({ undoList }))); }
+                catch (error) { done = { doneList: [], leftCount: 0, changedIdList: [], error }; }
+                // offered again at once, for all or for the rest, whatever becomes of the page's own look
                 if (done.error) {
                     const rest = list.slice(done.doneList.length);
                     moqui.handleAjaxError(done.error);
                     this.tell(this.countText(rest.length, 'One is not taken back yet', '{count} are not taken back yet'), 'warning', this.undoBy(action, rest, fieldsOf, after));
                 }
+                if (!done.doneList.length) return;
+                if (after) await after(done);
+                if (isShown(done.doneList)) await this.renew(); else await this.refresh();
+                if (done.leftCount) this.tell(this.countText(done.leftCount, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning');
             });
         },
         countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
@@ -648,10 +652,10 @@ module.exports = {
         // of each photo what it was when it was shown, for what is taken away
         this.shownLists = new Map();
         const { mediaItemId } = this.$root.currentParameters || {};
-        this.address = moqui.layerAddress({ shell: this.$root, name: 'mediaItemId', params: (isOpen) => this.parametersOf(isOpen), shown: () => this.shown && this.shown.id, close: () => this.closeAll(),
-            open: (id) => this.openAsked(id), isDirect: !!mediaItemId });
+        this.address = moqui.layerAddress({ shell: this.$root, name: 'mediaItemId', params: () => this.parametersOf(), shown: () => this.shown && this.shown.id, close: () => { this.shown = null; },
+            open: (id) => this.openAsked(id), layer: '.m-media-viewer', asked: mediaItemId });
         readCopies();
-        if (mediaItemId) this.openAsked(mediaItemId);
+        if (mediaItemId) this.address.open(mediaItemId);
         if (moqui.uploads) this.unwatch = moqui.uploads.watch((item) => this.onUploaded(item));
         // what somebody else added, and the pictures and days of what is still read
         if (moqui.watch) moqui.watch.follow(this, this.base, () => this.refreshSoon(500), ['months']);
