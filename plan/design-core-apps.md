@@ -1291,8 +1291,9 @@ framework:
   reliably who wrote it, so while any child has an account the server embeds **nothing** with an outside model, a
   business's records included. Outside models are off for this as shipped;
 - makes no link that works without an account, unless the account's policy allows it;
-- opens a link to an outside site from a HOME page only after a page that shows the full address and says that it leaves
-  HOME; with the policy's `allowOutsideSites` off, the address is shown as text. This covers HOME's own links. HOME does
+- opens a link to an outside site from a HOME page only after a dialog that shows the full address and says that it leaves
+  this site ([Links to other sites](../../../../../docs/ai/Guarded-Accounts.md#links-to-other-sites)); with the policy's
+  `allowOutsideSites` off, the address is shown as text. This covers HOME's own links. HOME does
   not control the child's browser, and the setting says so;
 - adds no outside mail account, unless the policy allows it. Calls and texts to outside numbers, and forwards and transfers to
   them, need the policy's `allowOutsideCalls` beside what an administrator allows an account; an emergency number is never refused;
