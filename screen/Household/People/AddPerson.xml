@@ -12,8 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Add a person to the household in steps (plan/design-core-apps.md §4.3): who they are and what they will be, how they will sign in, and one
-    summary before anything is made. The steps are in AddPerson/, the answers in the session (template/AddPersonDraft.js). -->
+<!-- Add a person to the household in steps (plan/design-core-apps.md §4.3): who they are and what they will be, what a guest is invited to, how they will sign in,
+    and one summary before anything is made. The steps are in AddPerson/, the answers in the session (template/AddPersonDraft.js). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Add a person" default-menu-include="false">
     <subscreens default-item="Who"/>

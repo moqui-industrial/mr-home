@@ -605,8 +605,8 @@ The Household app is for organizers most of the time, and for everyone when they
 
 ### 4.3 AddPerson and JoinHousehold
 
-**AddPerson** asks who the person is, what they will be (member, child, guest) and how they will sign in, then shows one
-summary: "Adds a child, Sam (example), to Jones Household with Today, Commons, Comms, Media, Maps, Projects, Chores,
+**AddPerson** asks who the person is, what they will be (member, child, guest), of a guest what they are invited to and until when,
+and how they will sign in, then shows one summary: "Adds a child, Sam (example), to Jones Household with Today, Commons, Comms, Media, Maps, Projects, Chores,
 Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depends on the kind:
 
 | How | For | What happens |
@@ -615,6 +615,13 @@ Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depe
 | By email | Adults and guests | The mail has the link |
 | By a link or code you hand over | Anyone, also with no email | The link and its QR code are shown to who invites. They work once and end in 7 days, 1 day for a child. A new one ends the one before |
 | Someone who already has an account here | Anyone | The same link; they sign in and accept. The organizer is never told whether an email address has an account |
+
+**What a guest is invited to** is a choice among what the inviter owns or manages: chat rooms they moderate that only people of the household
+are in, drives they manage with the folders and files in them, calendars they manage, events they may change, and the household's open
+tasks. The household's own drive is never given as a whole, and a private task not at all. "Invite somebody from outside" beside the
+people of an event, and in the sharing of a file or folder, comes here with it chosen. As the guest is in, each thing is given by its own service as
+the inviter, whose right to it is asked again. One that fails keeps neither the others nor the guest out; both of them are shown it. A
+guest's last day is optional.
 
 Existing invitations cannot serve this: `invite#User` in
 [IdentityServices.xml](../../mr-mantle/service/mantle/party/IdentityServices.xml) requires an email address, at least
@@ -625,7 +632,7 @@ Inviting, sending again and showing the link each need a recent sign-in, and wha
 accepted. Who runs the server invites the first organizer of a household that nobody was in yet. An invitation for somebody who is
 there is over when they become another kind of person, start from another bundle, leave, or have an account by other means: they are invited again.
 
-**JoinHousehold** (`/h/<token>`) says who invites, to which household, as what, and which apps and rights come with it,
+**JoinHousehold** (`/h/<token>`) says who invites, to which household, as what, which apps and rights come with it, and what a guest is invited to and until when,
 before anything is accepted. Then: sign in with an existing account, or make one (username, password, and an email
 address where the link was not mailed to one; it is optional, with a line for adults on what it is for). The name is the one of the invitation. Both ways are always
 there, so the page does not say whether somebody has an account. An existing account keeps its own person and takes the place that was made for
@@ -696,6 +703,8 @@ Self, or ended by an organizer with a reason that the person is shown.
 | Root groups | End when no other household of the person has the app on |
 | Things they own and shared with the household | The share ends unless they choose to leave a copy: files go to the household drive, a calendar event stays, a recipe or household page is the household's already |
 | What people of the household shared with them by name | Ends, but between two who also work for one business here or are in another household together. What they shared with one person stays, and is theirs to end |
+| A live location that its people share with them by name | Ends, with the same exception; of a guest, theirs to its people too |
+| A guest's rooms and events | The rooms that the household's people took them into, and their part in its events and its people's, end, with the same exception. A room they made and a conversation of two stay |
 | Open tasks and chores of the household | Unassigned, and listed for the organizers as "Needs someone" |
 | Their private records that belong to the household's books or plans (a private account, a private goal) | Each app answers what it has through one hook and what the choices are; Money's file decides for accounts. Leaving waits until each is answered, or an organizer ends the membership with the default each app names. The organizer is not told whether there were any |
 | Their account, private notes, files, mail, chats | Stay theirs. With no household left they keep Today, their settings and an export |
@@ -1355,13 +1364,13 @@ which holds writes as it holds finds ([rules](../../../../../plans/Security-Revi
 | Entity | Fields that matter | Filter rule |
 | --- | --- | --- |
 | `mantle.party.HouseholdProfile` | `organizationPartyId` (key); `audienceUserGroupId`, `timeZone`, `locale`, `unitSystemEnumId`, `pictureLocation`, `driveId`, `calendarId`, `contactBookId`, `wikiSpaceId`, `chatRoomId`, `setUpDate`, `closedDate` | its organization |
-| `mantle.party.HouseholdMember` | `householdMemberId`; `organizationPartyId`, `partyId`, `memberKindEnumId` (`HmkMember`, `HmkChild`, `HmkGuest`), `householdBundleId`, `partyRelationshipId`, `managesSignIn`, `fromDate`, `thruDate`, `endReason`, `endedByUserId` | its organization; also the person's own rows |
+| `mantle.party.HouseholdMember` | `householdMemberId`; `organizationPartyId`, `partyId`, `memberKindEnumId` (`HmkMember`, `HmkChild`, `HmkGuest`), `householdBundleId`, `partyRelationshipId`, `managesSignIn`, `untilDate` (when a guest's place is to end by itself), `fromDate`, `thruDate`, `endReason`, `endedByUserId` | its organization; also the person's own rows |
 | `mantle.party.HouseholdMemberApp` | `householdMemberAppId`; `householdMemberId`, `appKey`, `fromDate`, `thruDate`, `isAdjustment` | through the member |
 | `mantle.party.OrganizationPermission` | `organizationPermissionId`; `organizationPartyId`, `userId`, `partyId` (whose account it was as it was given; every writer fills it, as what a person has is read by it), `userPermissionId`, `fromDate`, `thruDate`, `householdBundleId` (empty for an adjustment), `grantedByUserId`, `endedByUserId`, `endedWithAccount` (Y where it ended only as the account became another's) | its organization; also the user's own rows |
 | `mantle.party.HouseholdBundle` | `householdBundleId`; `memberKindEnumId`, `description`, `isExtra` (Money manager), `sequenceNum`. HOME seeds the rows; Mantle names none | none: shared setup data, no household's |
 | `mantle.party.HouseholdBundlePermission`, `HouseholdBundleApp` | the bundle and a permission; the bundle and an app key, with `on` or `can` | none |
-| `mantle.party.HouseholdInvitation` | `householdInvitationId`; `organizationPartyId`, `partyId`, `firstName`, `lastName`, `memberKindEnumId`, `householdBundleId`, `emailAddress` (optional), `message`, `tokenHash`, `expireDate`, `statusId`, `inviterUserId`, `sentDate`, `sendCount`, `mailSent`, `linkShownDate`, `confirmingOrganizationId`, `confirmedByUserId`, `acceptedUserId`, `acceptedDate`, `acceptVisitId`, `revokedDate`, `revokedByUserId`, `operationKey` | its organization; the confirming household reads it through the service |
-| `mantle.party.HouseholdInvitationShare` | an invitation and one thing a guest is invited to (`recordEntityName`, `recordId`, permission) | through the invitation |
+| `mantle.party.HouseholdInvitation` | `householdInvitationId`; `organizationPartyId`, `partyId`, `firstName`, `lastName`, `memberKindEnumId`, `householdBundleId`, `emailAddress` (optional), `message`, `untilDate`, `tokenHash`, `expireDate`, `statusId`, `inviterUserId`, `sentDate`, `sendCount`, `mailSent`, `linkShownDate`, `confirmingOrganizationId`, `confirmedByUserId`, `acceptedUserId`, `acceptedDate`, `acceptVisitId`, `revokedDate`, `revokedByUserId`, `operationKey` | its organization; the confirming household reads it through the service |
+| `mantle.party.HouseholdInvitationShare` | an invitation and one thing a guest is invited to (`recordEntityName`, `recordId`, `path` of a folder or file in the drive, permission), and `givenDate`, when they got it | through the invitation |
 | `mantle.party.RecordAudienceParty` | `recordAudiencePartyId`; `recordEntityName`, `recordId`, `partyId`, `organizationPartyId`, `permissionEnumId`, `fromDate`, `thruDate`; index on entity and record, and on party | its organization, which the service copies from the record; also the person's own rows |
 | `moqui.agent.AgentUserPolicy` (framework) | `userId`; `disabled`, `allowLinks`, `allowOutsideSites` (on at the start), `allowOutsideMail`, `allowOutsideCalls`, `allowAgentsAround`, `setByUserId`, `setDate`; later the activities of §11.3 | none in the framework; HOME's service scopes it to the household that keeps the child's sign-in |
 
@@ -1446,7 +1455,8 @@ Today with what they were invited to, the rooms, files, events, projects, chores
 their own account settings. Not: the household's people beyond those in the same shared thing, its address, search
 beyond their shares, a household place on a map, Home Lab, Household. An account that is only a guest reaches no records
 drive today, so seeing a project's chosen files needs `HP-GUEST`. An invitation has an end date by default for a project
-or a course, and none for a room.
+or a course, and none for a room. Built: whoever invites may give the guest's last day, in the household's time zone and none by default. After it
+a job ends the place within a quarter of an hour, with all that ends as an organizer ends it.
 
 ### 13.4 Direct requests
 

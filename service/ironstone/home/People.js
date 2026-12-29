@@ -87,6 +87,8 @@ function addPerson(p) {
         emailAddress: how === "email" ? p.emailAddress : null,
         message: p.message,
         operationKey: p.operationKey,
+        thingList: Array.from(p.thingKeyList || []).map(thingKey => ({thingKey, mayEdit: yes(p.mayEdit)})),
+        untilDay: p.untilDay,
         baseUrl
     })
     const name = place

@@ -12,16 +12,22 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Add a person, step 3: one summary, and then they are added or invited (ironstone.home.PeopleServices.add#Person). A link to hand over is
+<!-- Add a person, the last step: one summary, and then they are added or invited (ironstone.home.PeopleServices.add#Person). A link to hand over is
     shown once, on Invitations. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Summary" default-menu-index="3" menu-image="sym_o_task_alt" menu-image-type="icon">
+        default-menu-title="Summary" default-menu-index="4" menu-image="sym_o_task_alt" menu-image-type="icon">
     <transition name="add" method="post">
         <actions>
             <if condition="!chosen || !draft.how"><return error="true" message="Say first who it is."/></if>
+            <script>
+                isGuest = chosen.memberKindEnumId === 'HmkGuest'
+                thingKeys = isGuest ? ec.resource.script('component://mr-home/template/AddPersonDraft.js').keysOf(draft.thingKeys) : []
+                untilDay = isGuest ? draft.untilDay || null : null
+            </script>
             <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
             <service-call name="ironstone.home.PeopleServices.add#Person" out-map="added" in-map="{householdPartyId:householdPartyId, firstName:draft.firstName, lastName:draft.lastName,
-                    householdBundleId:draft.householdBundleId, how:draft.how, emailAddress:draft.emailAddress, message:draft.message, operationKey:draft.operationKey, baseUrl:baseUrl}"/>
+                    householdBundleId:draft.householdBundleId, how:draft.how, emailAddress:draft.emailAddress, message:draft.message, operationKey:draft.operationKey, baseUrl:baseUrl,
+                    thingKeyList:thingKeys, mayEdit:(draft.mayEdit === 'Y'), untilDay:untilDay}"/>
             <if condition="!ec.message.hasError()"><script><![CDATA[
                 ec.resource.script('component://mr-home/template/AddPersonDraft.js').forget()
                 ec.resource.script('component://mr-home/template/Shown.js').keepLink(added.householdInvitationId, added.link)
@@ -37,10 +43,13 @@ along with this software (see the LICENSE.md file). If not, see
     <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
 
     <actions><script><![CDATA[
-        const {permissionText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+        const {permissionText, thingText, lastDayText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
         ready = !!chosen && !!draft.how
         summaryText = signInText = ''
         mayList = []
+        thingRows = []
+        untilText = ''
+        missingText = ''
         if (ready) {
             const words = {name: [draft.firstName, draft.lastName].filter(Boolean).join(' '), householdName, apps: chosen.appText, address: draft.emailAddress}
             const say = text => ec.resource.expand(text, '', words)
@@ -53,6 +62,15 @@ along with this software (see the LICENSE.md file). If not, see
                 email: 'The link goes to ${address}. ${name} chooses the password.',
                 link: 'You get a link to hand over. ${name} chooses the password.'
             }[draft.how])
+            const keys = chosen.memberKindEnumId === 'HmkGuest' ? ec.resource.script('component://mr-home/template/AddPersonDraft.js').keysOf(draft.thingKeys) : []
+            if (keys.length) {
+                const found = ec.service.sync().name('mantle.party.HouseholdInvitationServices.find#InvitationThings')
+                    .parameters({organizationPartyId: householdPartyId, thingKeyList: keys}).call()
+                thingRows = Array.from(found?.thingList || []).map(thing => ({thingText: thingText({...thing, mayEdit: thing.canEdit && draft.mayEdit === 'Y'})}))
+                if (thingRows.length < keys.length) missingText = ec.l10n.localize('Something you chose is not yours to share any more. Go back and choose again.')
+            }
+            if (chosen.memberKindEnumId === 'HmkGuest' && draft.untilDay)
+                untilText = ec.resource.expand('They are a guest until ${day}.', '', {day: lastDayText(draft.untilDay)})
             mayList = Array.from(chosen.permissions).map(id => ({mayText: permissionText(id)}))
         }
     ]]></script></actions>
@@ -61,6 +79,12 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="AddReview" condition="ready"><widgets><container-box><box-header title="Is this right?"/><box-body>
             <label type="p" style="text-subtitle1" text="${summaryText}"/>
             <label type="p" text="${signInText}"/>
+            <section name="AddThings" condition="thingRows.length"><widgets>
+                <label type="p" style="q-mb-none" text="They are invited to:"/>
+                <section-iterate name="AddThingList" list="thingRows" entry="row"><widgets><container><label type="span" text="- ${row.thingText}"/></container></widgets></section-iterate>
+            </widgets></section>
+            <label type="p" style="text-negative" condition="missingText" text="${missingText}"/>
+            <label type="p" condition="untilText" text="${untilText}"/>
             <section name="AddMay" condition="mayList.length"><widgets>
                 <label type="p" style="q-mb-none" text="They can also:"/>
                 <section-iterate name="AddMayList" list="mayList" entry="may"><widgets><container><label type="span" text="- ${may.mayText}"/></container></widgets></section-iterate>

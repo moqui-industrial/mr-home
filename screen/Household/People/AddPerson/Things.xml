@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add a person, the step of a guest: what they are invited to, of who invites or theirs to manage, and until when they stay
+    (mantle.party.HouseholdInvitationServices.find#InvitationThings). Who adds a member or a child is not shown it. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Invited to" default-menu-index="2" menu-image="sym_o_share" menu-image-type="icon"
+        default-menu-include="ec.resource.script('component://mr-home/template/AddPersonDraft.js').isGuest()">
+    <transition name="things" method="post">
+        <actions><script><![CDATA[
+            const store = ec.resource.script('component://mr-home/template/AddPersonDraft.js')
+            store.write(householdPartyId, {thingKeys: store.keysOf(thingKeys).join(','), mayEdit: mayEdit === 'Y' ? 'Y' : 'N', untilDay: untilDay || ''})
+        ]]></script></actions>
+        <default-response url="../SignIn"/><error-response url="."/>
+    </transition>
+    <!-- the things with a word in their name, or the first of each kind; and those chosen already, whose keys are the term as the page opens -->
+    <transition name="findThings" method="get" read-only="true">
+        <actions><script><![CDATA[
+            const {keysOf} = ec.resource.script('component://mr-home/template/AddPersonDraft.js')
+            const isKey = key => /^(room|drive|calendar|event|task):/.test(key)
+            const asked = keysOf(term).every(isKey) ? keysOf(term) : []
+            const find = values => Array.from(ec.service.sync().name('mantle.party.HouseholdInvitationServices.find#InvitationThings')
+                .parameters({organizationPartyId: householdPartyId, ...values}).call()?.thingList || [])
+            const found = asked.length ? find({thingKeyList: asked}) : find({term})
+            const {thingText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            ec.web.sendJsonResponse(found.map(thing => ({value: thing.thingKey, label: thingText(thing)})))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <actions><script><![CDATA[
+        const thingKeyList = ec.resource.script('component://mr-home/template/AddPersonDraft.js').keysOf(draft.thingKeys)
+        const {thingText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+        values = {...draft, thingKeys: thingKeyList}
+        // the names of those chosen before, for a terminal too
+        chosenThings = !thingKeyList.length ? [] : Array.from(ec.service.sync().name('mantle.party.HouseholdInvitationServices.find#InvitationThings')
+            .parameters({organizationPartyId: householdPartyId, thingKeyList}).call()?.thingList || []).map(thing => ({key: thing.thingKey, text: thingText(thing)}))
+    ]]></script></actions>
+    <widgets>
+        <section name="GuestThings" condition="chosen"><widgets><container-box><box-header title="What do you invite ${draft.firstName} to?"/><box-body>
+            <form-single name="PersonThings" transition="things" map="values">
+                <field name="thingKeys"><default-field title="Rooms, folders, files, calendars, events and tasks">
+                    <drop-down allow-multiple="true" allow-empty="true"><list-options list="chosenThings" key="${key}" text="${text}"/><dynamic-options transition="findThings" server-search="true" min-length="0"/></drop-down>
+                </default-field></field>
+                <field name="mayEdit"><default-field title="Files and calendars"><check><option key="Y" text="They may change them too"/></check></default-field></field>
+                <field name="untilDay"><default-field title="Until (optional)"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+            </form-single>
+            <label type="p" style="text-caption m-muted" text="You can invite a guest to what is yours or yours to manage. They see nothing else of the household. All of it ends with their time as a guest."/>
+        </box-body></container-box></widgets><fail-widgets>
+            <label type="p" text="Say first who it is."/>
+        </fail-widgets></section>
+    </widgets>
+</screen>

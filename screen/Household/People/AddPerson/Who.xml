@@ -12,21 +12,35 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Add a person, step 1: who they are, and what they will be in the household. -->
+<!-- Add a person, step 1: who they are, and what they will be in the household. The page of an event or a file (inviteOutside of HomeCommons.xml) gives its key
+    as thing: a guest is then invited to it. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Who" default-menu-index="1" menu-image="sym_o_person" menu-image-type="icon">
+    <parameter name="thing"/>
     <transition name="who" method="post">
         <actions>
             <if condition="!String(firstName || '').trim()"><return error="true" message="Give their name"/></if>
             <if condition="!options.some(option =&gt; option.householdBundleId === householdBundleId)"><return error="true" message="Say what they will be"/></if>
-            <script>ec.resource.script('component://mr-home/template/AddPersonDraft.js').write(householdPartyId, {firstName, lastName, householdBundleId})</script>
+            <script><![CDATA[
+                const {memberKindEnumId} = options.find(option => option.householdBundleId === householdBundleId)
+                isGuest = memberKindEnumId === 'HmkGuest'
+                ec.resource.script('component://mr-home/template/AddPersonDraft.js')
+                    .write(householdPartyId, {firstName, lastName, householdBundleId, memberKindEnumId, thingKeys: String(thing || '').trim() || undefined})
+            ]]></script>
         </actions>
+        <conditional-response url="../Things"><condition><expression>isGuest</expression></condition></conditional-response>
         <default-response url="../SignIn"/><error-response url="."/>
     </transition>
-    <actions><set field="values" from="Object.assign({householdBundleId: options.length === 1 ? options[0].householdBundleId : ''}, draft)"/></actions>
+    <actions><script><![CDATA[
+        const guest = options.find(option => option.memberKindEnumId === 'HmkGuest')
+        const first = options.length === 1 ? options[0] : null
+        values = {householdBundleId: first?.householdBundleId || '', ...draft, thing: thing || ''}
+        if (thing && guest) values.householdBundleId = guest.householdBundleId
+    ]]></script></actions>
     <widgets>
         <container-box><box-header title="Who is it?"/><box-body>
             <form-single name="PersonWho" transition="who" map="values" focus-field="firstName">
+                <field name="thing"><default-field><hidden/></default-field></field>
                 <field name="firstName"><default-field title="First name"><text-line size="25"/></default-field></field>
                 <field name="lastName"><default-field title="Last name"><text-line size="25"/></default-field></field>
                 <field name="householdBundleId"><default-field title="What will they be?"><radio><list-options list="options" key="${householdBundleId}" text="${text}"/></radio></default-field></field>

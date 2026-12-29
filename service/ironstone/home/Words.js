@@ -27,6 +27,18 @@ function permissionText(userPermissionId) {
 }
 // What somebody is in a household, of a row of find#Members
 const kinds = {HmkMember: "Member", HmkChild: "Child", HmkGuest: "Guest"}
-const kindText = member => ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])
 
-;({permissionText, inOrder, kindText})
+// One thing a guest is invited to: "Folder: Trip (Household)"
+function thingText({typeText, name, whereText, mayEdit}) {
+    const what = (typeText ? typeText + ": " : "") + name + (whereText ? " (" + whereText + ")" : "")
+    return mayEdit ? ec.resource.expand("${what}, to change too", "", {what}) : what
+}
+
+// A day of a service (yyyy-MM-dd) as the pages show it
+const lastDayText = day => (day ? ec.l10n.format(ec.l10n.parseDate(day, "yyyy-MM-dd"), "MMM d, yyyy") : "")
+function kindText(member) {
+    if (member.untilDay) return ec.resource.expand("Guest until ${day}", "", {day: lastDayText(member.untilDay)})
+    return ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])
+}
+
+;({permissionText, inOrder, kindText, thingText, lastDayText})

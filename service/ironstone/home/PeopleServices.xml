@@ -48,6 +48,9 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="how" required="true"/>
             <parameter name="emailAddress"/>
             <parameter name="message"/>
+            <parameter name="thingKeyList" type="List"><description>What a guest is invited to, by the keys of find#InvitationThings</description></parameter>
+            <parameter name="mayEdit" type="Boolean" default="false"><description>They may change those files and calendars</description></parameter>
+            <parameter name="untilDay"><description>The last day of a guest, yyyy-MM-dd</description></parameter>
             <parameter name="operationKey"/>
         </in-parameters>
         <out-parameters><parameter name="householdMemberId"/></out-parameters>

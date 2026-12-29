@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- An invitation to a household, for who has its link, /h/<token> (plan/design-core-apps.md §4.3): the token route h of MoquiConf.xml
     renders it in the public shell after mantle.party.HouseholdInvitationServices.check#InvitationToken. It says who invites whom,
-    where, as what and with what, and then: join with the account that is signed in, sign in, or make an account. Every link that is not open,
+    where, as what and with what, and what a guest is invited to, and then: join with the account that is signed in, sign in, or make an account. Every link that is not open,
     used, ended, run out, replaced or unknown, reads the same. Each transition passes the route's token to a service that checks it again,
     and nothing of the request names the household or what is given. Joining, making an account, signing in and out are POSTs: a link
     that somebody opens does none of it. history="false" and the sign-in's return path in the session keep the token out of the history
@@ -64,16 +64,22 @@ along with this software (see the LICENSE.md file). If not, see
             mode = summary.signedInMode || 'signedOut'
             invitedText = appText = endsText = signedInText = ''
             mayList = []
+            thingRows = []
+            untilText = missedText = ''
+            if (step === 'done' && summary.missedCount > 0)
+                missedText = words('Something you were invited to could not be opened for you. Ask ${inviterName} to share it again.')
             if (step === 'invitation') {
                 invitedText = words(summary.isOrganizer ? '${inviterName} invites ${invitedName} to be an organizer of ${householdName}.' :
                     isChild ? '${inviterName} invites ${invitedName} to ${householdName}, as a child.' :
                     summary.memberKindEnumId === 'HmkGuest' ? '${inviterName} invites ${invitedName} to ${householdName}, as a guest.' :
                     '${inviterName} invites ${invitedName} to be a member of ${householdName}.')
                 const apps = ec.resource.script('component://mr-home/service/ironstone/home/Apps.js')
-                const {permissionText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+                const {permissionText, thingText, lastDayText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
                 const keys = Array.from(summary.appKeys || [])
                 appText = apps.APPS.filter((app) => keys.includes(app.key)).map((app) => apps.titleOf(app.key)).join(', ')
                 mayList = Array.from(summary.userPermissionIds || []).map((id) => ({mayText: permissionText(id)}))
+                thingRows = Array.from(summary.thingList || []).map(thing => ({thingText: thingText(thing)}))
+                if (summary.untilDay) untilText = ec.resource.expand('You are a guest until ${day}.', '', {day: lastDayText(summary.untilDay)})
                 endsText = ec.l10n.format(new Date(Number(summary.expireDate)), 'MMM d, yyyy HH:mm')
                 signedInText = words({
                     accept: 'You are signed in as ${signedInName}.',
@@ -97,6 +103,13 @@ along with this software (see the LICENSE.md file). If not, see
                 <label text="${invitedText}" type="p"/>
                 <label text="${summary.personalMessage}" type="p" condition="summary.personalMessage" style="text-italic"/>
                 <label text="You can use: ${appText}" type="p" condition="appText"/>
+                <section name="Things" condition="thingRows.length"><widgets>
+                    <label text="You are invited to:" type="p" style="q-mb-none"/>
+                    <section-iterate name="ThingList" list="thingRows" entry="row"><widgets>
+                        <container><label text="- ${row.thingText}" type="span"/></container>
+                    </widgets></section-iterate>
+                </widgets></section>
+                <label text="${untilText}" type="p" condition="untilText"/>
                 <section name="May" condition="mayList.length"><widgets>
                     <label text="You can also:" type="p" style="q-mb-none"/>
                     <section-iterate name="MayList" list="mayList" entry="may"><widgets>
@@ -149,6 +162,7 @@ along with this software (see the LICENSE.md file). If not, see
 
             <section name="Done" condition="step === 'done'"><widgets>
                 <label text="You are in ${summary.householdName}" type="h5"/>
+                <label text="${missedText}" type="p" condition="missedText"/>
                 <label text="Sign in with the username and password you chose." type="p" condition="!ec.user.userId"/>
                 <link url="${ec.user.userId ? todayPath : '/Login'}" url-type="plain" text="${ec.user.userId ? 'Open Today' : 'Sign in'}" btn-type="primary"/>
             </widgets></section>

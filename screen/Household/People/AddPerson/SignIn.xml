@@ -12,9 +12,9 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Add a person, step 2: how they will sign in, which depends on what they will be. -->
+<!-- Add a person, the step after who they are and what a guest is invited to: how they will sign in, which depends on what they will be. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Sign-in" default-menu-index="2" menu-image="sym_o_key" menu-image-type="icon">
+        default-menu-title="Sign-in" default-menu-index="3" menu-image="sym_o_key" menu-image-type="icon">
     <transition name="signIn" method="post">
         <actions>
             <if condition="!['none', 'email', 'link'].includes(how)"><return error="true" message="Say how they will sign in"/></if>
@@ -25,6 +25,8 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <actions><script><![CDATA[
         const kind = chosen?.memberKindEnumId
+        // a terminal goes to the step that was next before Who was saved, past a guest's Things
+        asksThings = ec.resource.script('component://mr-home/template/AddPersonDraft.js').asksThings()
         howOptions = [
             {key: 'link', text: ec.l10n.localize(kind === 'HmkChild' ? 'By a link you hand over. It works for a day.' : 'By a link you hand over. It works for a week.')},
             {key: 'email', text: ec.l10n.localize('By email')},
@@ -34,7 +36,7 @@ along with this software (see the LICENSE.md file). If not, see
         values = Object.assign({}, draft, {how: howOptions.some(({key}) => key === draft.how) ? draft.how : howOptions[0].key})
     ]]></script></actions>
     <widgets>
-        <section name="SignInHow" condition="chosen"><widgets><container-box><box-header title="How will ${draft.firstName} sign in?"/><box-body>
+        <section name="SignInHow" condition="chosen &amp;&amp; !asksThings"><widgets><container-box><box-header title="How will ${draft.firstName} sign in?"/><box-body>
             <form-single name="PersonSignIn" transition="signIn" map="values">
                 <field name="how"><default-field title="Sign-in"><radio><list-options list="howOptions" key="${key}" text="${text}"/></radio></default-field></field>
                 <field name="emailAddress"><conditional-field condition="mayMail" title="Email address, for the mail"><text-line size="40" input-type="email"/></conditional-field>
@@ -43,7 +45,9 @@ along with this software (see the LICENSE.md file). If not, see
             </form-single>
             <label type="p" style="text-caption m-muted" text="Somebody who has an account on this server uses the same link and joins with it."/>
         </box-body></container-box></widgets><fail-widgets>
-            <label type="p" text="Say first who it is."/>
+            <label type="p" text="Say first who it is." condition="!asksThings"/>
+            <label type="p" text="Say first what you invite them to." condition="asksThings"/>
+            <link url="../Things" text="Invited to" icon="sym_o_share" link-type="anchor-button" condition="asksThings"/>
         </fail-widgets></section>
     </widgets>
 </screen>

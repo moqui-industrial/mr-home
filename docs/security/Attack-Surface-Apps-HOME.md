@@ -128,6 +128,11 @@ for one use and seven days, a child's one day.
   failed sign-ins does not count), they are still there and may still give all of it as the bundle is now, and the household is in use.
   One for a person who is there already is over when their kind or bundle there has changed. So an organizer's rights and the money go
   no further than who gives them has them on that day.
+- **What a guest is invited to** (`party/HouseholdInvited.js`). Only what the inviter owns or manages, by the answer of the service that owns it, in the
+  household's request: a room they moderate that only people of the household are in, a drive they manage or something in it, a calendar they manage,
+  an event they may change, an open task of the household. Anything else is refused as one that is not there. The household's drive is never
+  given as a whole. Once the guest is in, each thing is given in a login of the inviter and asked again then, so nobody passes on what they lost since. The
+  page names only what would still be given, and the list of invitations names a thing to who could give it alone. To be a guest gives nothing of the household by itself.
 - **What the page says.** A link that is used, ended, run out, replaced, unknown or no longer given answers one sentence, the
   same for all. That it was accepted is told to the account and the session that accepted alone. It does not tell whether an address or a person has an account: an address
   that another account has is left out of the new one, and the page says before that this is so. A username that is taken is
@@ -164,6 +169,11 @@ drive only of those they choose; when an organizer ends the place, nothing is co
 book, room, pages and audience, what they shared with the household, and what its people shared with them by name: drives, files, calendars and contact
 books, but between two who also work for one business here or are in another household together. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
 an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of these things without a place.
+
+The live locations that its people shared with them by name end too. With a guest's place also end the rooms its people took them into,
+their part in its events and those of its people, and the live locations they showed to its people by name, with the same exception. The household's open tasks pass on from whoever leaves. A room
+the guest made, and a conversation of two, are theirs and stay. The shares of a location end right after the rest is committed, each on
+its own. A guest with a last day (`untilDate`) is ended by the job `end_PastHouseholdGuests`, every quarter of an hour, and their link gives nothing after it.
 
 ## Home Lab
 

@@ -23,7 +23,7 @@ along with this software (see the LICENSE.md file). If not, see
                 {organizationPartyId:householdPartyId}, ec.l10n.localize('The people of this household are not shown to you.'))"/>
         <set field="failure" from="called.failure"/>
         <script><![CDATA[
-            const {kindText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            const {kindText, lastDayText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
             const holds = Array.from(capabilities || [])
             isOrganizer = holds.includes('HOUSEHOLD_ACCESS_MANAGE')
             canAdd = ['HOUSEHOLD_MEMBER_MANAGE', 'HOUSEHOLD_GUEST_INVITE'].some(id => holds.includes(id))
@@ -33,7 +33,8 @@ along with this software (see the LICENSE.md file). If not, see
                 personName: member.isSelf ? ec.resource.expand('${name} (you)', '', {name: member.name}) : member.name,
                 kindText: kindText(member),
                 signInText: member.hasAccount ? '' : ec.l10n.localize('No sign-in'),
-                invitedText: member.invitedByName ? ec.resource.expand('Invited by ${name}', '', {name: member.invitedByName}) : '',
+                invitedText: [member.invitedByName ? ec.resource.expand('Invited by ${name}', '', {name: member.invitedByName}) : '',
+                    member.untilDay ? ec.resource.expand('until ${day}', '', {day: lastDayText(member.untilDay)}) : ''].filter(Boolean).join(', '),
                 guest: member.memberKindEnumId === 'HmkGuest'
             }))
             people = all.filter(member => !member.guest)

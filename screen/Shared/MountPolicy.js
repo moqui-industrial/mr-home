@@ -95,6 +95,7 @@ const APPS = {
             ownNotes: "My notes (only you, and who runs this server)",
             taskUndo: "Undo", // takes a change of status back; a screen with no word for it does not offer it
             eventMap: "View map", // where an event is, on the map; as taskUndo
+            inviteOutside: "Invite somebody from outside", // a guest, to an event or a file; as taskUndo, and only for who may invite one
             // Vault: whose it is, for a child and who organizes alike, and what is said of a password that nobody can find again
             vaultNote:
                 "A vault opens only for you and the people you share it with. Who organizes the household cannot open anybody's vault, not a child's either, and cannot help when its passphrase and recovery code are lost.",
@@ -129,5 +130,14 @@ const policyOf = appKey => ({
     hide: [...EVERYWHERE.hide, ...(APPS[appKey]?.hide || [])],
     words: {...EVERYWHERE.words, ...APPS[appKey]?.words}
 })
+// The policy for who may do these things in the household
+function policyFor(appKey, capabilities) {
+    const policy = policyOf(appKey)
+    const mayInvite = ["HOUSEHOLD_MEMBER_MANAGE", "HOUSEHOLD_GUEST_INVITE"].some(id =>
+        Array.from(capabilities || []).includes(id)
+    )
+    if (!mayInvite) delete policy.words.inviteOutside
+    return policy
+}
 
-;({apps: Object.keys(APPS), policyOf})
+;({apps: Object.keys(APPS), policyOf, policyFor})

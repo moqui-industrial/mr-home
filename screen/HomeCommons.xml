@@ -24,6 +24,13 @@ along with this software (see the LICENSE.md file). If not, see
         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
     </always-actions>
 
+    <!-- From the page of an event or a file to the invitation of a guest to it (§4.3), by the key of the thing (HouseholdInvited.js of Mantle), where
+        MountPolicy has the word inviteOutside. It checks nothing: the steps and services of the invitation ask whether the thing is theirs. -->
+    <transition name="inviteOutside" method="get" read-only="true">
+        <parameter name="thing"/>
+        <default-response url="//Household/People/AddPerson/Who"><parameter name="thing"/></default-response>
+    </transition>
+
     <subscreens default-item="Calendar" always-use-full-path="true">
         <subscreens-item name="Calendar" menu-index="1" location="component://mr-boss/screen/Commons/Calendar.xml"/>
         <subscreens-item name="Contacts" menu-index="2" location="component://mr-boss/screen/Commons/Contacts.xml"/>
