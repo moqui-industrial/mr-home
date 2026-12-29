@@ -233,4 +233,4 @@ function storageUse() {
         disks: isOperator() ? disks() : []
     }
 }
-;({storageUse})
+;({storageUse, count})

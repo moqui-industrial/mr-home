@@ -174,6 +174,31 @@ feature("what is nearly full or full says so, by what the quota counts", {
     }
 })
 
+feature("the recordings of one's calls count with one's files, and past the time for counting a drive is not said to be whole", {
+    when() {
+        const driveId = personal("BOB")
+        const limit = quota => system(() => change(DRIVE, {driveId, ...quota}))
+        system(() => {
+            make("moqui.call.CallRecording", {callRecordingId: id("TAPE"), ownerUserId: id("BOB")})
+            make("moqui.call.CallRecordingSegment", {callRecordingId: id("TAPE"), byteSize: 6144})
+        })
+        limit({quotaBytes: 10240, quotaFiles: null})
+        const bob = storage("BOB")
+        limit({quotaBytes: null})
+        // with no time left only what is at the top is counted
+        const {count} = ec.resource.script("component://mr-home/service/ironstone/home/HomeLabStorage.js")
+        const {drive} = lab("BOB", FILES + "get#DriveAccess", {driveId})
+        const {bytes, isWhole} = system(() => count(drive, Date.now() - 1))
+        return {bob, short: [bytes, isWhole]}
+    },
+    then({bob, short}) {
+        bob.use == ["My files: 3.5 KB", "Recordings of my calls: 6.0 KB"]
+        bob.quotaText == "Your files and recordings take 9.5 KB of the 10.0 KB you may have."
+        bob.warnings == ["Your files are nearly full: 9.5 KB of 10.0 KB."]
+        short == [512, false]
+    }
+})
+
 feature("a count that is kept is answered to who has the drive, and a quick one is made anew", {
     when() {
         const cache = ec.cache.getCache("ironstone.home.storage")
