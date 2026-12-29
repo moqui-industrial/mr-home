@@ -107,7 +107,7 @@ for its own. `yes`: in the bundle; `add`: not in it, an organizer can add it; `n
 | `HOUSEHOLD_MEMBER_MANAGE` | Add, invite and end people | yes | add | no | no |
 | `HOUSEHOLD_ACCESS_MANAGE` | Turn apps and capabilities on or off for a person, and have a sign-in code made for a child whose sign-in the household keeps; this is what makes someone an **organizer** | yes | no | no | no |
 | `HOUSEHOLD_GUEST_INVITE` | Invite a guest to something they own or manage | yes | yes | add | no |
-| `HOUSEHOLD_LINK_SHARE` | Make a link that works without an account: a file, a calendar, a room | yes | yes | add | no |
+| `HOUSEHOLD_LINK_SHARE` | Make a link that works without an account: a file, a calendar, a call, a room, a live location | yes | yes | add | no |
 | `HOUSEHOLD_CONTACTS_EDIT` | Change the household contact book | yes | yes | yes | no |
 | `HOUSEHOLD_VAULT_USE` | Keep passwords and codes in a vault, in the household's apps | yes | yes | add | no |
 | `HOUSEHOLD_ASSIST_MANAGE` | Set the Child Assist policy; has no effect until §11 is built and verified | yes | add | no | no |
@@ -728,7 +728,14 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   reaches, and calendars published or subscribed. Everyone sees and ends their own; an organizer sees and ends those on
   the household's own drive, calendars and pages, not those a member made from private things (it says so).
 - **MemberDetail** of a child has the switches of the guarded account (§11.2): links without an account, outside sites,
-  outside mail, outside calls, and agents and captions around the child.
+  outside mail, outside calls, and agents and captions around the child (`ChildAccount.js`). An organizer of the household that keeps the
+  child's sign-in sets them, for every household the child is in; the other households' organizers and the child read them. Turning one on asks
+  for a recent sign-in, turning one off does not. Where no household keeps the sign-in nobody sets them.
+- **Links of a child** are one switch: it sets the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in the household together, and stands in
+  the place of that capability on the page. What counts is the policy, in each household the child is in, so it holds as the sign-in passes on.
+- **Who gives out a link** is asked the same for a file, a calendar, a call, a chat room and a live location (Mantle's `HouseholdShares.js`,
+  `LinkHousehold.secas.xml`): in a household's request, and of a household's room, record's room or board in any request. A guest gives out none.
+- **What stays** as a switch goes off: links until they end, and mail accounts of other servers. The page says so, and that the child ends them.
 - **HouseholdSettings:** name, picture, address and its map location, language, time zone, units; "Who runs this server"
   (§3.8); the household's export (§15). Currency is Money's to set once books exist.
 - **SetUp** has two parts at one address. The server's administrator: 1 name the household, 2 the first organizer (yourself or someone
@@ -1316,6 +1323,10 @@ each child, and the child is told by whom and what it means.
 - Before the switch goes on, the page says where the words go (this server or a named company), that the child also
   reads what the agent writes, that no safety check has seen it, and that words already sent cannot be called back.
 - For a child in two households the household that keeps the sign-in sets it, as the rest of the policy.
+- The page asks the bindings which models would answer now, and names the companies (`ModelPlaces.js`): the captions', the summary's, Assist's
+  and that of each agent that is a member of rooms. With none it says that who runs the server may set one up later.
+- The child is told of each switch's change in the notice itself (`HouseholdAccessChanged`), by whom and what it means for them. Every other
+  change of access is told without what it was.
 
 ### 11.3 The policy, and what must be enforced (HC-ASSIST, later)
 
@@ -1403,6 +1414,7 @@ row that disagrees.
 | `mantle.party.HouseholdServices`, by `HouseholdSignIn.js` | `issue#SignInCode`, `end#SignInCode`, `hand#SignInHelp`, `accept#SignInHelp`; making, redeeming and ending the code itself is the framework's (HC-RECOVER) |
 | `ironstone.home.ContextServices` | `get#HouseholdContext`, `set#Household` |
 | `ironstone.home.AccessServices` | `store#MemberApp`, `store#MemberCapability`, `update#RootGroups`, `get#AccessGrid` |
+| `ironstone.home.ChildAccountServices` | `get#ChildSwitches`, `store#ChildSwitch` |
 | `ironstone.home.TodayServices` | `get#TodayView`, `act#TodayItem`, `add#TodayTask`, `snooze#TodayItem` |
 | `ironstone.home.HomeLabServices` | `get#ServiceStatus`, `get#Devices`, `end#Device`, `get#Server`, `store#FirstStep`, `get#TodayItems`, `get#StorageUse` |
 | `ironstone.home.CommsServices` | `check#ChatTarget`, `check#CallTarget`, `find#Recipients` |

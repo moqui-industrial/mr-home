@@ -13,7 +13,7 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- One person of the household, or with no householdMemberId oneself (plan/design-core-apps.md §4.2, §4.4, §4.5): About, the apps, what they can do, and
-    for an organizer the help for a child to sign in, a change of what they are, and the end of their place. A person has their own page in
+    for an organizer the help for a child to sign in, what is allowed to a child from outside (ChildAccount.js), a change of what they are, and the end of their place. A person has their own page in
     the same form, with what the others see of them and the way to leave. People.js getPerson says what is shown and may be done; each
     service checks for itself. A sign-in code is shown once, to who made it. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
@@ -27,6 +27,11 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="switchCapability" method="post">
         <service-call name="ironstone.home.AccessServices.store#MemberCapability"
                 in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, userPermissionId:userPermissionId, on:(on === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="switchChild" method="post">
+        <service-call name="ironstone.home.ChildAccountServices.store#ChildSwitch"
+                in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId, switchKey:switchKey, on:(on === 'Y')}"/>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="rename" method="post">
@@ -114,6 +119,12 @@ along with this software (see the LICENSE.md file). If not, see
             childVault = isChild && permissionList.some(row => row.userPermissionId === 'HOUSEHOLD_VAULT_USE' && (row.on || !person.isSelf))
             howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
             showsAccess = !!person && (person.isSelf || person.organizes)
+            childSwitches = {}
+            if (isChild && showsAccess) childSwitches = ec.service.sync().name('ironstone.home.ChildAccountServices.get#ChildSwitches')
+                .parameters({householdPartyId, householdMemberId: person.householdMemberId}).call() || {}
+            switchList = Array.from(childSwitches.switchList || [])
+            agentLines = Array.from(childSwitches.agentLines || [])
+            agentsOn = switchList.some(row => row.saysFirst === false && row.switchKey === 'agents')
         ]]></script>
     </actions>
     <widgets>
@@ -282,6 +293,49 @@ along with this software (see the LICENSE.md file). If not, see
                             <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="childVault &amp;&amp; person.isSelf"
                                     text="Your vault opens for you alone. Who organizes the household cannot open it, and cannot help when its passphrase and recovery code are lost."/>
                         </box-body-nopad></container-box>
+                        <section name="ChildAccount" condition="isChild"><widgets>
+                            <container-box><box-header title="Links, the outside and AI"/><box-body-nopad>
+                                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!switchList.length" text="This waits for their sign-in."/>
+                                <section name="ChildSwitchesShown" condition="switchList.length"><widgets>
+                                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!childSwitches.canSwitch &amp;&amp; childSwitches.isKept"
+                                            text="An organizer of the household that keeps the sign-in of this account decides this, for every household it is in."/>
+                                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!childSwitches.canSwitch &amp;&amp; !childSwitches.isKept"
+                                            text="No household keeps the sign-in of this account, so nobody changes this here."/>
+                                    <form-list name="ChildSwitches" list="switchList" skip-form="true" paginate="false">
+                                        <field name="title"><default-field title="${person.isSelf ? 'You may use' : 'They may use'}"><display/></default-field></field>
+                                        <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                                        <field name="on"><default-field title="On##Switch">
+                                            <link url="switchChild" link-type="hidden-form-link" text="${stateText}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch" condition="canSwitch &amp;&amp; !saysFirst"
+                                                    recent-auth="${!on}" parameter-map="{householdMemberId:person.householdMemberId, switchKey:switchKey, on:(on ? 'N' : 'Y')}"/>
+                                            <container-dialog id="AgentsAroundDialog" button-text="${stateText}" icon="sym_o_toggle_off" button-style="m-touch text-primary" title="AI agents and captions around ${person.name}" width="560" condition="canSwitch &amp;&amp; saysFirst">
+                                                <section-iterate name="AgentsAroundLines" list="agentLines" entry="line"><widgets>
+                                                    <label type="p" text="${line}"/>
+                                                </widgets></section-iterate>
+                                                <link url="switchChild" link-type="hidden-form" btn-type="primary" text="Turn on" style="m-touch" recent-auth="true"
+                                                        parameter-map="{householdMemberId:person.householdMemberId, switchKey:switchKey, on:'Y'}"/>
+                                            </container-dialog>
+                                            <label text="${stateText}" condition="!canSwitch"/>
+                                        </default-field></field>
+                                        <columns type="mobile"><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="on"/></column></columns>
+                                    </form-list>
+                                    <section name="AgentsAroundYou" condition="person.isSelf &amp;&amp; agentsOn"><widgets>
+                                        <container style="q-px-sm q-pt-sm">
+                                            <label type="p" style="q-mb-xs text-weight-medium" text="AI agents and captions around you"/>
+                                            <section-iterate name="AgentsAroundYouLines" list="agentLines" entry="line"><widgets>
+                                                <label type="p" style="text-caption q-mb-xs" text="${line}"/>
+                                            </widgets></section-iterate>
+                                        </container>
+                                    </widgets></section>
+                                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="The switch for other sites is for the links on HOME's pages: a page shows first where each leads, and with it off the address is text. It does not hold for the browser. An emergency number can always be called."/>
+                                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf"
+                                            text="What was made stays when something is off: links until they end, and mail accounts, which go on receiving. ${person.name} ends them where they were made, as links to files in Commons under Files, Shares."/>
+                                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="person.isSelf"
+                                            text="What you made stays when something is off, until you end it where you made it, as links to files in Commons under Files, Shares."/>
+                                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf"
+                                            text="Whatever is on here, somebody can copy words of ${person.name} into a request of their own to an AI, and an adult's own agent may read what ${person.name} shares with the household."/>
+                                </widgets></section>
+                            </box-body-nopad></container-box>
+                        </widgets></section>
                     </widgets></section>
                 </row-col>
             </container-row>

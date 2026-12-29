@@ -9,6 +9,7 @@ const access = ec.resource.script("component://mr-mantle/service/mantle/Access.j
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const household = ec.resource.script("component://mr-mantle/service/mantle/party/Household.js")
 const invitations = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdInvitations.js")
+const childAccount = ec.resource.script("component://mr-home/service/ironstone/home/ChildAccount.js")
 const {text, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {one, rows, active, denied, call} = lib
 const HOUSEHOLDS = "mantle.party.HouseholdServices."
@@ -247,7 +248,10 @@ function getPerson({householdPartyId, householdMemberId}) {
         },
         about: isSelf ? {...about, accountEmailAddress: ownAccount()?.emailAddress || null} : about,
         appList: apps,
-        permissionList: permissions,
+        // a child's links are among the switches of their account (ChildAccount.js)
+        permissionList: permissions.filter(
+            row => member.memberKindEnumId !== childAccount.CHILD || row.userPermissionId !== childAccount.LINK
+        ),
         signInHelp,
         changeList: organizes ? changeOptions(member, {apps, permissions}, signInHelp, hasInvitation) : []
     }

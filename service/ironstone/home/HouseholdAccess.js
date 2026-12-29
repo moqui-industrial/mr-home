@@ -15,6 +15,7 @@ const {APPS, GUESTS, CHILDREN, STAFF_GROUPS, GROUPS, appOf, titleOf, neededBy} =
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
+const childAccount = () => ec.resource.script("component://mr-home/service/ironstone/home/ChildAccount.js")
 const {text, yes: truthy, nowMillis} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {find, one, rows, active, ms, denied, call, uncheckedCall} = lib
 
@@ -218,12 +219,14 @@ function storeApp(p) {
     }
     call(HOUSEHOLDS + "store#MemberApps", {...inHousehold(p), appList: [{appKey: app.key, on: truthy(p.on)}]})
 }
-// store#MemberCapability: Mantle's store#MemberPermissions for one (Household.js storePermissions)
-const storeCapability = p =>
-    call(HOUSEHOLDS + "store#MemberPermissions", {
-        ...inHousehold(p),
-        permissionList: [{userPermissionId: text(p.userPermissionId), on: truthy(p.on)}]
-    })
+// store#MemberCapability: Mantle's store#MemberPermissions for one (Household.js storePermissions). A child's links are a switch of their account
+function storeCapability(p) {
+    const {LINK, LINKS, store} = childAccount()
+    const userPermissionId = text(p.userPermissionId)
+    if (userPermissionId === LINK && one(MEMBER, {householdMemberId: p.householdMemberId})?.memberKindEnumId === CHILD)
+        return store({...p, switchKey: LINKS})
+    call(HOUSEHOLDS + "store#MemberPermissions", {...inHousehold(p), permissionList: [{userPermissionId, on: truthy(p.on)}]})
+}
 // get#AccessGrid: the household's people by app and capability, for who organizes it. An app or capability that a person's kind never
 // has is not in their maps; the ones that differ from their bundle are counted, so the page can say who differs.
 function accessGrid(p) {
@@ -240,6 +243,12 @@ function accessGrid(p) {
         })
         const apps = byKey(appList, "appKey")
         const capabilities = member.hasAccount ? byKey(permissionList, "userPermissionId") : {}
+        const {LINK, linksOn} = childAccount()
+        // a child's links as their own page has them
+        if (member.memberKindEnumId === CHILD && capabilities[LINK]) {
+            const on = linksOn(member.partyId)
+            capabilities[LINK] = {...capabilities[LINK], on, differs: on !== capabilities[LINK].fromBundle}
+        }
         for (const app of APPS) if (apps[app.key]) apps[app.key].needed = neededBy(member, app)
         const differCount = [apps, capabilities].flatMap(map => Object.values(map)).filter(state => state.differs).length
         return {...member, bundleName: one("mantle.party.HouseholdBundle", {householdBundleId: member.householdBundleId})?.description, apps, capabilities, differCount}

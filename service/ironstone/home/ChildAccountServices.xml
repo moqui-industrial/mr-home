@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What is allowed to a child's account from outside and around it (plan/design-core-apps.md §4.7, §11.2); the body is ChildAccount.js. Neither is remote. A
+    refusal is an error "CODE: message". -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="ChildSwitches" allow-remote="false" read-only="true">
+        <description>The switches of a child of the household, the caller's own with no householdMemberId: for an organizer of a household the child
+            is in, and for the child. Empty for anybody else, for who is no child there, and for a child with no account.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="switchList" type="List"><description>[{switchKey, title, note, on, stateText, canSwitch, saysFirst}]; saysFirst: agentLines are
+                said before it goes on</description></parameter>
+            <parameter name="canSwitch" type="Boolean"><description>The caller organizes the household that keeps the child's sign-in</description></parameter>
+            <parameter name="isKept" type="Boolean"><description>Some household keeps it</description></parameter>
+            <parameter name="agentLines" type="List"><description>What agents and captions around the child mean, with where the words go now: for who
+                may turn it on, and for the child while it is on</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/ChildAccount.js').switches(context))</script></actions>
+    </service>
+    <service verb="store" noun="ChildSwitch" allow-remote="false">
+        <description>Turn one of them on or off (switchKey links, sites, mail, calls or agents), by who organizes (HOUSEHOLD_ACCESS_MANAGE) the household that
+            keeps the child's sign-in, never for oneself. Turning one on asks for a recent sign-in. links is the household's
+            HOUSEHOLD_LINK_SHARE and the account's allowLinks together, so the caller needs that permission to give it. The child is told by whom
+            and what it means. What was made while one was on stays.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId" required="true"/>
+            <parameter name="switchKey" required="true"/>
+            <parameter name="on" type="Boolean" required="true"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/ChildAccount.js').store(context)</script></actions>
+    </service>
+</services>

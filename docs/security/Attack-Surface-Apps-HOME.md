@@ -97,8 +97,9 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   the events of its calendar, its pages, and the person's own of each. A guest finds what is their own or names them. The index is asked with that as its filter, and each hit is then read again and asked of the record's own rule, so a business's thing, another household's or another person's
   private one is no hit, no suggestion and in no count. A person of the household is found by their name alone, and nothing else of their document is answered: an address or a number that they told nobody at home finds nobody. Files come from the drives of the request.
   In a business's request no page of a household, no event in its calendar and no file of its drive is found, by who belongs to both either.
-- **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). A member has it from the start, and a
-  child when an organizer gives it, for whom the framework's policy (`moqui.agent.AgentUserPolicy.allowLinks`, [Guarded accounts](https://github.com/moqui/mr-moqui/blob/master/docs/ai/Guarded-Accounts.md#what-it-is-allowed)) must allow it too. Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
+- **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). So are links
+  into a call or a chat room and to a live location, in a household's request, and into a household's room in any request (mr-mantle's `LinkHousehold.secas.xml`). A member has the permission from the start, a guest never, and
+  for a child the policy of the account counts ([What a child is allowed](#what-a-child-is-allowed)). Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
   [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
   WebDAV: it is of no household.
@@ -153,6 +154,19 @@ for one use and seven days, a child's one day.
 somebody they invite as its first organizer. While it waits for that person they may invite again or end the invitation. Once
 somebody is in it, who runs the server has no more say in it than their own place gives. The first organizer goes on there: what the household shares
 (its drive, calendar, contact book, chat room and pages) is made as them, for the household's people alone.
+
+## What a child is allowed
+
+A child's account is a guarded one of the framework ([Guarded accounts](https://github.com/moqui/mr-moqui/blob/master/docs/ai/Guarded-Accounts.md#what-it-is-allowed)). Its policy, one for the account in
+every household and at work, is set by `ChildAccountServices.store#ChildSwitch` alone (`ChildAccount.js`), from MemberDetail:
+
+- **Who sets it.** `HOUSEHOLD_ACCESS_MANAGE` in the household that keeps the child's sign-in, for a child who is there now, never for oneself. An organizer of the child's other household and the child read the
+  switches, and nobody else is answered any. Where no household keeps the sign-in nobody sets them. When the sign-in passes on, the policy stays and the next household's organizers set it.
+- **Recent sign-in.** Asked for turning one on, and not for turning one off.
+- **Links** are the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in that household by one switch, so only an organizer who may give out links allows them. The policy decides.
+- **The child is told** of each change, by whom and what it means, in the application.
+- **What stays.** Links and mail accounts that were made while they were allowed go on when a switch goes off. The page says so.
+- **Outside sites** are the links on HOME's own pages. The child's browser is not controlled, and the switch says so.
 
 ## What is shown of a person
 
