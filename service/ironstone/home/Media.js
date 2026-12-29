@@ -7,6 +7,7 @@ const {read} = ec.resource.script("component://framework/service/org/moqui/admin
 const {toMillis, nowMillis} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {sizeText} = ec.resource.script("component://mr-boss/service/ironstone/commons/TerminalFile.js")
 const {momentText} = ec.resource.script("component://mr-home/service/ironstone/home/HomeLab.js")
+const {revisionOf} = ec.resource.script("component://mr-mantle/service/mantle/media/MediaBytes.js")
 const LIBRARIES = "mantle.media.MediaLibraryServices."
 const FILES = "org.moqui.resource.FileServices."
 const [VIEW, CONTRIBUTE, MANAGE] = [1, 2, 3]
@@ -298,7 +299,7 @@ const pictured = file => ({
     picture:
         ["MitPhoto", "MitVideo"].includes(file.itemTypeEnumId) ||
         /\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?|bmp)$/i.test(file.path)
-            ? {mediaFileId: file.mediaFileId, revision: file.contentTag, size: 320}
+            ? {mediaFileId: file.mediaFileId, revision: revisionOf(file), size: 320}
             : null
 })
 function problems({mediaLibraryId}) {
