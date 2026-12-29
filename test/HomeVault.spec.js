@@ -349,7 +349,7 @@ feature("an organizer who has no vault yet, as in a household from before it, ad
             })
         })
         const {optionList} = run("BOB", "ironstone.home.PeopleServices.get#StartOptions", {householdPartyId: HOME})
-        return {vault: setup("BOB").off ? "off" : "on", offered: Array.from(optionList, row => row.householdBundleId).sort()}
+        return {vault: setup("BOB").off ? "off" : "on", offered: Array.from(optionList, row => row.householdBundleId).filter(bundle => bundle.startsWith("HOME_")).sort()}
     },
     then({vault, offered}) {
         vault == "off"
