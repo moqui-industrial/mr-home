@@ -96,6 +96,7 @@ along with this software (see the LICENSE.md file). If not, see
             <container-box><box-header title="Media helper"/><box-body>
                 <status-chip text="${page.helper.stateText}" color="${page.helper.stateColor}"/>
                 <label type="p" style="q-mt-sm q-mb-none" condition="page.helper.isReady" text="It reads how long videos and music are, makes the pictures of videos, and converts what a browser cannot play."/>
+                <label type="p" style="q-mt-sm q-mb-none" condition="page.helper.isOld" text="It is too old to take out where films and music were made, so these do not play for who is not shown that. Put the media helper that came with this version of the server in its place, and start the server again."/>
                 <label type="p" style="q-mt-sm q-mb-none" condition="!page.helper.isReady" text="Without it this server does not read how long videos and music are, makes no picture of a video, and converts nothing: what a browser cannot play has to be saved and opened with another program. Photos and books need no helper."/>
             </box-body></container-box>
 

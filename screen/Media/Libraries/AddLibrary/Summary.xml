@@ -20,7 +20,9 @@ along with this software (see the LICENSE.md file). If not, see
             <if condition="!isStarted || !draft.place"><return error="true" message="Say first what the library is."/></if>
             <!-- what is made is what was shown: another page, or another window, may have changed an answer since -->
             <set field="summary" from="ec.resource.script('component://mr-home/service/ironstone/home/Media.js').summaryOf(draft, {householdPartyId:householdPartyId, householdName:householdName, isHousehold:isHousehold})"/>
-            <if condition="!summary.isReady || summary.mark !== shownMark"><return error="true" message="An answer has changed since this was shown, so nothing was made. Look at it again"/></if>
+            <!-- no error, with which the page would stay as it was shown and its mark refused again: the answer is this page anew -->
+            <set field="isChanged" from="!summary.isReady || summary.mark !== shownMark"/>
+            <if condition="isChanged"><return type="warning" message="An answer has changed since this was shown, so nothing was made. Look at it again"/></if>
             <service-call name="ironstone.home.MediaServices.create#Library" out-map="made" in-map="{householdPartyId:householdPartyId, libraryName:draft.libraryName, mediaKindEnumId:draft.mediaKindEnumId,
                     whose:(isHousehold ? 'household' : 'mine'), place:draft.place, path:draft.path, sharesWithAll:(isHousehold &amp;&amp; draft.sharesWithAll === 'Y'), showLocation:(draft.showLocation === 'Y')}"/>
             <if condition="!ec.message.hasError()"><script>
@@ -29,6 +31,7 @@ along with this software (see the LICENSE.md file). If not, see
                 ec.message.addMessage(ec.l10n.localize('The library is made'), 'success')
             </script></if>
         </actions>
+        <conditional-response url="." condition="isChanged"/>
         <default-response url="//Media/Libraries/LibraryDetail"><parameter name="mediaLibraryId"/></default-response><error-response url="."/>
     </transition>
     <actions><script><![CDATA[

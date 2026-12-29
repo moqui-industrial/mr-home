@@ -140,6 +140,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <container-dialog id="CloseLibraryDialog" button-text="Close the library" icon="sym_o_archive" title="Close ${library.libraryName}" width="480" condition="manages">
                             <label type="p" text="Nobody sees the library any more, and its folders are disconnected from it. No file is touched."/>
                             <label type="p" text="For 30 days you can open it again as it was. After that its albums, descriptions and everybody's place in its books and films are gone."/>
+                            <label type="p" text="What is in the trash of its folders is deleted on its own day all the same, and can be put back only while the library is open."/>
                             <link url="closeLibrary" link-type="hidden-form" btn-type="danger" text="Close it" parameter-map="{mediaLibraryId:library.mediaLibraryId}"/>
                         </container-dialog>
                     </container>
@@ -195,6 +196,7 @@ along with this software (see the LICENSE.md file). If not, see
                             <container-dialog id="RemoveFolderDialog" button-text="Disconnect" icon="sym_o_link_off" title="Disconnect ${row.placeText}" width="480" condition="manages">
                                 <label type="p" text="Nobody has its files by this library any more. No file is touched."/>
                                 <label type="p" text="For 30 days you can connect the folder again, and everything is as it was: albums, descriptions and everybody's place. After that it is gone."/>
+                                <label type="p" text="What is in the trash of the folder is deleted on its own day all the same, and can be put back only while the folder is connected."/>
                                 <link url="removeFolder" link-type="hidden-form" btn-type="danger" text="Disconnect it" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
                             </container-dialog>
                         </container>
@@ -204,10 +206,9 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="FoldersGone" condition="goneList.length"><widgets>
                 <container-box><box-header title="Folders that are not connected any more"/><box-body-nopad>
                     <form-list name="GoneFolders" list="goneList" skip-form="true" paginate="false">
-                        <field name="placeText"><default-field title="Folder"><display/></default-field></field>
-                        <field name="stateNote"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
-                        <field name="again" align="right"><default-field title=""><link url="connectAgain" link-type="hidden-form-link" text="Connect it again" icon="sym_o_undo" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:mediaSourceId}"/></default-field></field>
-                        <columns type="mobile"><column><field-ref name="placeText"/><field-ref name="stateNote"/><field-ref name="again"/></column></columns>
+                        <field name="placeText"><default-field title="Folder"><label type="div" text="${placeText}"/><label type="div" style="text-caption m-muted" text="${stateNote}"/></default-field></field>
+                        <field name="again" align="right"><default-field title=""><link url="connectAgain" link-type="hidden-form-link" text="Connect it again" icon="sym_o_undo" style="m-touch" condition="mayConnect" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:mediaSourceId}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="placeText"/><field-ref name="again"/></column></columns>
                     </form-list>
                 </box-body-nopad></container-box>
             </widgets></section>
