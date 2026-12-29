@@ -1,0 +1,183 @@
+# IronStone HOME — Media implementation
+
+December 29, 2026 — planned. No phase is built yet; the documents were corrected first.
+
+How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
+design's sections and needs (`HM-`), and the design stays the place for detail. During the build it is the log: status and
+what each phase built, decisions, findings against the code, and what is deferred.
+
+**Inputs:** [initial design §3.2](initial-design.md#32-media-photos-music-videos-ebooks-and-audiobooks) ·
+[core apps](design-core-apps.md) and [their implementation](impl-core-apps.md) (the pattern) ·
+[Media helper](../../../../../docs/interfaces/Media-Helper.md) ·
+[Practices-App-Dev](../../../../../docs/dev/Practices-App-Dev.md) · [Build-Test](../../../../../docs/Build-Test.md)
+
+Paths: `MM` is `runtime/components/addon/mr-mantle` of mr-moqui, `MB` mr-boss, `MH` this repository, `FW`
+`runtime/components/base/framework`, `CORE` `crates/moqui-core/src`, `JS` `runtime/components/base/webroot/screen/webroot/js`,
+`GPL` `helpers/mr-gpl-helper`.
+
+Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-order) · [4 decisions](#4-decisions) ·
+[5 findings](#5-findings) · [6 later](#6-later) · [7 verification](#7-verification)
+
+## 1. Ground rules
+
+- At most three agents at once, a reviewer included (the user's decision, December 29, 2026). Agents start no helpers of their
+  own, and run focused tests only, no full suites.
+- Each worker has a worktree and the files of its phase. A file that several phases change (`FileServices.xml`, `qapps.xml`,
+  `MoquiConf.xml`, `Apps.js`) belongs to one worker in a batch, and the others' lines are merged after.
+- When a batch is complete, a fresh agent that wrote none of it reviews it whole (the user's decision, December 29, 2026):
+  against the design, the rules of mr-moqui's `AGENTS.md` and the decisions here, access first. It gets the changes, not the
+  workers' conclusions. Its findings go under [Findings](#5-findings), are fixed, and are rechecked with focused tests before
+  the next batch starts.
+- No stop for the user's review between stages (the user's decision, December 29, 2026). What still waits for the user: a
+  locked file, a whole acceptance suite, and a decision that changes the design.
+- One build at a time through `./moq one-build`. A reviewed batch is merged to master in each repository, not pushed.
+- Two full runs, by one agent: after batch F, since the access rule touches every file route, and after MP26.
+- `GPL` builds on its own against a pushed revision of mr-moqui. In a checkout `moq` patches that pin to the checkout; the pin
+  itself moves only after the user pushed mr-moqui.
+- New crates and vendored files pass the license checks (`crates/moqui-release`, `crates/moqui-core/tests/browser_libs.rs`).
+- Seed data that existing databases need goes in `10-seed`; tests of access show the correct behavior, never a fault; people
+  in examples are those of [the core apps](impl-core-apps.md#1-ground-rules).
+- `test/budget` of mr-home, mr-mantle and the framework rises by the measured share at the end of a stage, dated and noted in
+  the file (the user's agreement, December 29, 2026).
+
+## 2. Phases
+
+The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media plan](../../../../../plans/archive/Media.md).
+
+### Stage 1: storage and access (ME1)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| MP0 | The design corrected, this file | done |
+| MP1 | `HM-DISK-DRIVE`: the `disk://` provider with its roots in the conf, its content tag, read-only drives, trash on the same disk | |
+| MP2 | `HM-WALK`: `ec.resource.walkChanges`, folder by folder, and on git since a commit | |
+| MP3 | `HM-EXIF`, and `HM-STRIP` for photos: `read#ImageInfo`, a copy without metadata, the color profile kept | |
+| MP4 | `HM-SOURCE`: the helper reads its source in windows; the tags of a stream as well as the container's | |
+| MP5 | `HM-CATALOG`: the entities of design §3, `MediaScope.js`, the filters in both organization sets, states, capabilities | |
+| MP6 | `HM-ACCESS` and `HM-DRIVE-ACCESS`: `MediaAccessServices`, shares, Media's answer in `HouseholdFiles.js`, and `/apps/mediaFile` | |
+| MP7 | `HM-SCAN`: sources and offers, the scan, moves, grouping, problems, the jobs, the SECAs and the gitECA | |
+| MP8 | HOME's Media: root, group, bundles, Libraries, AddLibrary, LibraryDetail, Settings; Home Lab's Media storage, and libraries in its Storage. `MediaBackendsWalk`, `MediaScanWalk` | |
+| MP9 | Around Media: a guest invited to an album or a library, what ends with a guest's place, Shared outside, leaving, children's accounts. `MediaPrivateWalk` | |
+
+### Stage 2: photos (ME2)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| MP10 | `HM-DERIVED`: the store of derived pictures | |
+| MP11 | `HM-UPLOAD`: uploads that continue, and a tracker with a line for each file | |
+| MP12 | `HM-GRID`: `m-media-grid`, and `m-media-viewer` from Chat's viewer | |
+| MP13 | `get#MediaTimeline`, Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 20,000 photos | |
+| MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
+
+### Stage 3: music and videos (ME3, ME4)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| MP15 | `HM-APP-RANGE` and `HM-ANDROID-MEDIA`: media in parts in the apps, private artwork; `HM-SOUND`: one sound at a time | |
+| MP16 | `HM-PLAYER`: `moqui.media` and `m-media-bar` | |
+| MP17 | `HM-TAGS`; Music, AlbumDetail, playlists with M3U8, NowPlaying | |
+| MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue | |
+| MP19 | `HM-SUBTITLES`, and `HM-STRIP` for videos; Videos, VideoDetail, Watch, the converted copy | |
+
+### Stage 4: books and audiobooks (ME5, ME6)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| MP20 | `HM-EPUB`: the package reader and the cleaner | |
+| MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights | |
+| MP22 | `HM-READER` for PDF | |
+| MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | |
+| MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | |
+
+### Stage 5: large files and the end (ME7)
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| MP25 | `HM-LFS`: LFS content on disk for a disk repository, with garbage collection and backup | |
+| MP26 | The terminal twins checked, words in mr-l10n, the attack surface documents, release notes, and the last full run with its fixes | |
+
+A screen's terminal twin comes with the screen.
+
+## 3. Order
+
+The phases of a batch touch different files and need nothing of each other. A batch starts when the one before it is reviewed
+and its findings are fixed.
+
+| Batch | Worker 1 | Worker 2 | Worker 3 | State |
+| --- | --- | --- | --- | --- |
+| A | MP1, then MP2 | MP3 | MP4 | |
+| B | MP5, then MP6 | MP10 | MP11 | |
+| C | MP7 | MP12 | MP20 | |
+| D | MP8 | MP9 | MP15 | |
+| E | MP13 | MP16 | MP21 | |
+| F | MP14 | MP17 | MP22 | then the first full run |
+| G | MP18 | MP25 | | |
+| H | MP19 | MP23 | | |
+| I | MP24 | | | |
+| J | MP26 | | | with the last full run |
+
+To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
+check for each picture of a grid (MP6), the reader's frame inside the apps (MP21).
+
+## 4. Decisions
+
+The user took the nine recommended answers of the design's open points on December 29, 2026; they are in its
+[§13](design-media.md#13-decided). The plan's own:
+
+- **A drive that Media makes for a household library has no owner and no members.** The library's shares alone open it. So a
+  library can be private to chosen people, and nobody's leaving takes it along. Commons' Files does not list it. A drive
+  that was there and is connected keeps its members, whom "Who can see this" names. A personal library stays in `Media/` of
+  My files.
+- **A disk folder has a scheme of its own, `disk://<name>/<path>`.** The operator names each root in the conf, with its path and
+  whether HOME may write there. The database holds the name alone, so each server may have it mounted elsewhere, and no page
+  shows a disk path. `file://` stays as it is.
+- **Media's access is no new mechanism of the framework.** Mantle's rule on `get#DriveAccess` limits first and then asks Media, in one
+  function.
+- **On the routes that hand out an original (Files, WebDAV, SFTP) Media opens a file only by a share that allows the download and shows
+  the place, and never above view.** Adding files goes through Media's own service.
+- **One address for bytes, `/apps/mediaFile`, that names no household.** It asks what the person may see in any of theirs.
+- The household's rules are Mantle's (`service/mantle/media`), the formats and components the framework's, the screens HOME's.
+- foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
+
+## 5. Findings
+
+Of the review of the design against the code, December 29, 2026. The design is corrected in each.
+
+| # | The design said | The code | Now |
+| --- | --- | --- | --- |
+| FM1 | Access comes from services registered in `ServiceRegister` | `MM/service/FileHousehold.secas.xml` changes the answer of `get#DriveAccess` already (`HouseholdFiles.js` `limitAccess`), and hides each git drive and each drive the household does not know in a request of HOME | The same rule asks Media, after it has limited |
+| FM2 | A Media share opens the file by any route, and may also hide the place or refuse a download | Files, WebDAV and SFTP hand out the original, position and all | Only a share that allows both opens it there |
+| FM3 | A pinned answer never mixes two versions | A file on disk has no content address, so its size alone is compared (`CORE/web/mod.rs` `send_pinned_response`), and each window opens the path again (`FileSource`) | A tag of size and modification time, compared at each window (MP1) |
+| FM4 | A disk drive is a `file://` location checked at each open | `file://` reaches any path, and every route would need the check | The provider of `disk://` |
+| FM5 | Only streaming must not copy a large source | Every job of the helper copies the whole source first, a probe too (`crates/moqui-host/src/media/jobdir.rs` `spool_as`), so a scan would copy each film | `HM-SOURCE` |
+| FM6 | The app cannot pass on more than 2 GiB | The apps read every answer whole into memory (`crates/moqui-client/src/proxy.rs` `body`, `crates/moqui-client-tauri/src/scheme.rs`), and an open range is answered to the end of the file | `HM-APP-RANGE`, before music and video |
+| FM7 | Uploads that continue come last | An app's request holds at most 25 MB (`crates/moqui-mobile/src/scheme.rs` `BODY_MAX`), so a phone's videos would fail; Files sends all files as one request; a `ContentBlobUpload` cannot be continued (`crates/moqui-entity/src/resource/blob.rs`) | MP11 comes before Photos |
+| FM8 | The route for bytes is `Media/file` | A picture's address carries no page parameter, so who is in two households could be asked in the wrong one; and a guest has no Media root | `/apps/mediaFile`, as `/apps/userPhoto` |
+| FM9 | `arrival.rs` walks the metadata of tiff and HEIC | Jpeg, png and webp, of which it reads the orientation alone | A bounded reader of our own in the parser process; HEIC's metadata by `heifer`'s `read_metadata` |
+| FM10 | The separate process reads an EPUB by range | It takes a whole file (`CORE/apart`) | The server reads the zip's directory through `ByteSource` and gives the process one member |
+| FM11 | Refused markup is emptied and left in place | The sanitizer here removes elements (`crates/moqui-lib/src/safe_html.rs`), which would move the saved places | A cleaner of our own on html5ever, and one for CSS with the rules of `check_css` |
+| FM12 | The reader's frame is as Assist's canvas | Assist has two, one in the other, and their policy names the server's host, which probably fails in the apps (`crates/moqui-llm/src/ui/vue_sfc.rs`) | Both are copied; the apps are tried first |
+| FM13 | A PDF is shown over the vendored pdf.js | Only the server uses it, for pictures of pages; no text layer, character maps or fonts are vendored | A phase of its own, MP22 |
+| FM14 | One sound at a time | Nothing in the page coordinates sound | `HM-SOUND`: `moqui.sound.claim()`, for calls, voice messages and Files too |
+| FM15 | A scan compares two lists in path order, and shows progress through `BackgroundRun` | A database's order of text is not the storage's; `BackgroundRun` has states and no counts | Folder by folder, the names compared as sets; the counts are the source's own |
+| FM16 | Nothing | Guests' invitations, Shared outside, the end of a guest's place, leaving, Storage, search and the groups of a child's sign-in code each have a list of kinds | MP8, MP9 and MP14 |
+| FM17 | A raw photo shows its embedded preview | Nothing here reads raw files | [Later](#6-later). A raw file beside its JPEG shows by the JPEG |
+| FM18 | Progress waits in the apps' outbox | `HK-APPOFFLINE` is not built, and the list there is now would put HOME's path into the framework | [Later](#6-later). Until then the browser keeps it, for the account |
+| FM19 | Nothing | A derived picture loses its color profile (`CORE/service/images.rs` `decode`) | MP3 keeps it |
+| FM20 | Nothing | The helper reads tags of the container alone, and those of Ogg and Opus are usually the stream's | MP4 |
+| FM21 | A disk folder is served by SFTP as any drive | SFTP reads at most 64 MiB of a file (`resource-facade@sftp-max-read`) | MP8 says so on the storage page |
+
+## 6. Later
+
+HLS (`HM-HLS`), progress in the apps' outbox (`HM-PROGRESS-OUTBOX`, with `HK-APPOFFLINE`), previews of raw files, comics, offline
+books, uploads from a phone's camera by themselves, casting, one queue across devices, writing metadata back into files, and
+links for people without an account.
+
+## 7. Verification
+
+- A phase: its focused specs (`./moq test <component> --nobuild --spec <Name>`, `./moq test-client <component> --serve --spec <Name>`),
+  `./moq one-build cargo test -p <crate> <filter>`, and `moqui lint --screens`.
+- The scenarios of design [§11](design-media.md#11-delivery-and-acceptance) are acceptance walks, each run alone when it is written,
+  in the phases that name them above.
+- The pages are looked at in a running server as Bob, Carol, Sam and a guest, at 1280 and 390 px.
+- What needs a real phone (sound in the background, artwork, large uploads) goes into mr-moqui's `plans/Testing-Needed.md`.

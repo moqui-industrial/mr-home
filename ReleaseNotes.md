@@ -51,6 +51,7 @@ It is recorded in these files:
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md) and
   [Money](plan/design-money.md)
 - [plan/impl-core-apps.md](plan/impl-core-apps.md): the core apps' implementation plan and its state
+- [plan/impl-media.md](plan/impl-media.md): Media's implementation plan; nothing of it is built yet
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
 
