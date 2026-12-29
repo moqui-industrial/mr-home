@@ -67,7 +67,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP10 | `HM-DERIVED`: `MediaServices.get#DerivedPicture`, `make#DerivedPictures`, `remove#DerivedPictures` (`CORE/service/derived`), setting `media/derived-pictures` | done |
 | MP11 | `HM-UPLOAD`: `org.moqui.resource.UploadServices` ([Uploads](../../../../../docs/data/Uploads.md)), `moqui.uploads` and `m-upload-tracker` (`JS/WebrootUploads.js`), used by BOSS's Files too | done |
 | MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
-| MP13 | `get#MediaTimeline`, Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 20,000 photos | |
+| MP13 | `mantle.media.MediaItemServices` (`get#MediaTimeline` and the reads and changes beside it), Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 100,000 photos | done |
 | MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
 
 ### Stage 3: music and videos (ME3, ME4)
@@ -75,7 +75,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | Phase | Scope | Status |
 | --- | --- | --- |
 | MP15 | `HM-APP-RANGE`: `moqui_client::ranges`, parts of at most 4 MiB; `HM-SOUND`: `moqui.sound.claim`, `data-sound`; `HM-ANDROID-MEDIA`: `artworkUrl` of the account's own server, and nothing named on a lock screen that hides private content | done |
-| MP16 | `HM-PLAYER`: `moqui.media` and `m-media-bar` | |
+| MP16 | `HM-PLAYER`: `moqui.media`, `m-media-bar` and `m-media-queue` (`JS/WebrootMediaPlayer.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Player` | done |
 | MP17 | `HM-TAGS`; Music, AlbumDetail, playlists with M3U8, NowPlaying | |
 | MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue | |
 | MP19 | `HM-SUBTITLES`; Videos, VideoDetail, Watch, the converted copy | |
@@ -110,8 +110,8 @@ and its findings are fixed.
 | B | MP5, then MP6 | MP10 | MP11 | reviewed, merged |
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
-| E | MP13 | MP16 | MP21 | |
-| F | MP14 | MP17 | MP22 | then the first full run |
+| E | MP13 | MP16 | MP21 | MP13 and MP16 reviewed, merged; MP21 in its fixes |
+| F | MP14 | MP17 | MP22 | MP14 and MP17 begun, as they need nothing of MP21; then the first full run |
 | G | MP18 | MP25 | | |
 | H | MP19 | MP23 | | |
 | I | MP24 | | | |
@@ -307,6 +307,25 @@ window crosses 600 px (`moqui.qvt.hasUnsaved`), a fault older than Media.
 
 Open: two people who leave one household at once wait for each other, with a technical text after 15 minutes. Films over
 2 GiB in the real apps, the lock screen of a phone and sound across tabs are in mr-moqui's `plans/Testing-Needed.md`.
+
+### Batch E
+
+Each part was reviewed by itself, and again after its fixes.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| FM62 | Days without a camera's zone were UTC's, so a photo of the evening was on tomorrow | The zone of who added it (`MediaFile.clockZone`), else the library's, else the server's |
+| FM63 | Undo of a change took back what somebody else had corrected since, and what was in the trash before | Undo compares each field with what the change set; what differs stays and is said |
+| FM64 | Who added a photo was told to a person who has only that photo | Names and that filter come from libraries the person sees |
+| FM65 | Back from an open photo left Photos | `moqui.layerAddress` of the shell: one entry of the history, and Back closes the top layer, asking first when something was typed |
+| FM66 | A queue kept over a reload asked as the wrong household; the entry that plays, chosen again, began at 0 | Page parameters are kept with an entry; an entry goes on where it was |
+| FM67 | Two posts of a place from one browser looked like two devices | Posts carry `tab` and an `at` that rises; the server's rule is in Qvt-Client.md, for MP18 |
+| FM68 | Two parts that each passed gave the shell's script one name twice, and it did not load | One record of typed fields; every join is parsed and tested before it is merged |
+| FM69 | The shell's script needed a document as it loads, and the desktop's bundled screens were not made anew after batch D | Corrected; `cargo test -p moqui-core --lib -- precompile` is in every batch's checks |
+
+For later phases: an audiobook's parts are entries with a `group`, and need their true lengths (MP24). A place is of the file, not of the book. `watch` and a
+`progress` path serve MP18. A page adds a film's tracks again after `showVideo` (MP19). In the desktop and phone apps a queue is not kept over a reload.
+An account from outside, as a guest's is, has no drive of its own.
 
 ## 6. Later
 
