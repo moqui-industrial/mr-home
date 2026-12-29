@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Make a library, step 2: where its files are, each choice with what it means for them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Where" default-menu-index="2" menu-image="sym_o_hard_drive" menu-image-type="icon">
+    <transition name="where" method="post">
+        <actions><script><![CDATA[
+            const {placeOptions} = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+            const chosenPlace = placeOptions(householdPartyId, isHousehold).find(option => option.key === place)
+            if (!chosenPlace) return void ec.message.addError(ec.l10n.localize('Choose where the files are kept'))
+            ec.resource.script('component://mr-home/template/AddLibraryDraft.js').write(householdPartyId, {place, path: place === draft.place ? undefined : ''})
+            goesTo = chosenPlace.hasFolders ? 'folder' : isHousehold ? 'who' : 'summary'
+        ]]></script></actions>
+        <conditional-response url="../Who"><condition><expression>goesTo === 'who'</expression></condition></conditional-response>
+        <conditional-response url="../Summary"><condition><expression>goesTo === 'summary'</expression></condition></conditional-response>
+        <default-response url="../Folder"/><error-response url="."/>
+    </transition>
+    <actions><script><![CDATA[
+        options = isStarted ? ec.resource.script('component://mr-home/service/ironstone/home/Media.js').placeOptions(householdPartyId, isHousehold) : []
+        values = {place: draft.place || options[0]?.key}
+        hasOffers = options.some(option => option.key.startsWith('offer:'))
+    ]]></script></actions>
+    <widgets>
+        <section name="WhereStarted" condition="isStarted"><widgets><container-box><box-header title="Where are its files?"/><box-body>
+            <form-single name="LibraryWhere" transition="where" map="values">
+                <field name="place"><default-field title="The files of ${draft.libraryName} are kept"><radio><list-options list="options" key="${key}" text="${text}"/></radio></default-field></field>
+            </form-single>
+            <label type="h6" text="What that means"/>
+            <section-iterate name="WhereNotes" list="options" entry="option"><widgets>
+                <container style="q-mb-sm"><label type="p" style="q-mb-none text-weight-medium" text="${option.text}"/><label type="p" style="text-caption m-muted q-mb-none" text="${option.note}"/></container>
+            </widgets></section-iterate>
+            <label type="p" style="text-caption m-muted" condition="isHousehold &amp;&amp; !hasOffers" text="Films and music on a disk of the server: who runs it offers a folder to the household, in Home Lab, Media storage."/>
+        </box-body></container-box></widgets><fail-widgets>
+            <label type="p" text="Say first what the library is."/>
+        </fail-widgets></section>
+    </widgets>
+</screen>

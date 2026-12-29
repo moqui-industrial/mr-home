@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Make a library in steps (plan/design-media.md §4): what it is of and whose, where its files are, for a folder that is there already which one, who can see one of the
+    household, and one summary before anything is made. The steps are in AddLibrary/, the answers in the session (template/AddLibraryDraft.js). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Make a library" default-menu-include="false">
+    <subscreens default-item="What"/>
+    <!-- also for a step that the browser loads by itself -->
+    <always-actions><script><![CDATA[
+        draft = ec.resource.script('component://mr-home/template/AddLibraryDraft.js').read(householdPartyId)
+        mayHousehold = Array.from(capabilities || []).includes('MEDIA_LIBRARY_ADD')
+        isHousehold = draft.whose === 'household' && mayHousehold
+        isStarted = !!draft.libraryName
+    ]]></script></always-actions>
+    <widgets>
+        <label type="h5" text="Make a library"/>
+        <subscreens-panel id="AddLibraryWizard" type="wizard" finish-text="Make it"/>
+    </widgets>
+</screen>

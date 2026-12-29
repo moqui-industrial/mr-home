@@ -564,6 +564,26 @@ feature("who leaves says which of the files they share with the household stay t
         }
         share("hcf-soup.txt")
         share("hcf-diary.txt")
+        // a try before this one stopped within a folder, which Bob put a note into since
+        const file = (name, drive, path, text) => {
+            const [{rootLocation}] = rows("moqui.resource.ResourceDrive", {driveId: drive})
+            doing(name, () => ec.resource.getLocationReference(rootLocation + "/" + path).putText(text), 0, "HomeCommons")
+        }
+        for (const name of ["cake.txt", "pie.txt"]) file("CAROL", ids.carol, "hcf-recipes/" + name, "Sugar")
+        run("CAROL", FILES + "share#Resource", {
+            driveId: ids.carol,
+            path: "hcf-recipes",
+            sharedWithUserGroupId: audienceUserGroupId,
+            permissionEnumId: "RspView"
+        })
+        const toPath = "From CAROL Jones"
+        file("CAROL", driveId, toPath + "/hcf-letter.txt", "Before")
+        const [{householdMemberId}] = rows("mantle.party.HouseholdMember", {partyId: id("CAROL"), organizationPartyId: HOME})
+        const copying = {path: "hcf-recipes", date: Date.now(), nameList: ["hcf-letter.txt"]}
+        const tried = JSON.stringify({householdMemberId, date: Date.now(), toPath, doneList: [], copying})
+        doing("CAROL", () => ec.user.setPreference("ironstone.home.leavingFiles", tried), 0, "HomeCommons")
+        file("CAROL", driveId, toPath + "/hcf-recipes/cake.txt", "Sug")
+        file("BOB", driveId, toPath + "/hcf-recipes/note.txt", "For Sam")
         // what she shares with all of the household is not shared with herself
         const incoming = ["CAROL", "SAM"].map(name =>
             sorted(
@@ -574,7 +594,7 @@ feature("who leaves says which of the files they share with the household stay t
         const items = Array.from(
             run("CAROL", "ironstone.home.PeopleServices.find#LeavingItems", {householdPartyId: HOME}).itemList || []
         )
-        const answers = Object.fromEntries(items.map(row => [row.answerKey, row.title === "hcf-soup.txt" ? "copy" : "none"]))
+        const answers = Object.fromEntries(items.map(row => [row.answerKey, row.title === "hcf-diary.txt" ? "none" : "copy"]))
         const {error} = run("CAROL", "ironstone.home.PeopleServices.leave#Household", {householdPartyId: HOME, answers})
         const names = path => sorted(run("BOB", FILES + "list#Folder", {driveId, path}).fileList, "name")
         // in HOME with no household her own drive is there, with Bob still on it
@@ -599,17 +619,17 @@ feature("who leaves says which of the files they share with the household stay t
             items: sorted(items, "title"),
             error,
             top: names(""),
-            copied: names("From CAROL Jones"),
+            copied: ["", "/hcf-recipes", "/hcf-recipes (2)"].map(path => names(toPath + path)),
             sam: sorted(run("SAM", FILES + "get#Shares", {}).incomingList, "path")
         }
     },
     then({incoming, items, error, top, copied, sam, boat}) {
         boat == 3
-        incoming == ["", "hcf-diary.txt,hcf-soup.txt"]
-        items == "hcf-diary.txt,hcf-soup.txt"
+        incoming == ["", "hcf-diary.txt,hcf-recipes,hcf-soup.txt"]
+        items == "hcf-diary.txt,hcf-recipes,hcf-soup.txt"
         !error
-        top.includes("From CAROL Jones") == true
-        copied == "hcf-soup.txt"
+        top.includes("From CAROL Jones") == true && !top.includes("From CAROL Jones (2)")
+        copied == ["hcf-letter.txt,hcf-recipes,hcf-recipes (2),hcf-soup.txt", "note.txt", "cake.txt,pie.txt"]
         sam == ""
     }
 })

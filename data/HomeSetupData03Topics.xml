@@ -18,12 +18,23 @@ along with this software (see the LICENSE.md file). If not, see
 <entity-facade-xml type="seed">
     <moqui.security.user.NotificationTopicLink topic="HouseholdJoined" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
+    <!-- who is there no more has what they share by name, and their households, under Today -->
     <moqui.security.user.NotificationTopicLink topic="HouseholdAccessChanged" topicLinkId="HOME" sequenceNum="1"
-            linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
+            linkTemplate="${endReason ? '/qapps/Today/Settings/Households' : '/qapps/Household/People/MemberDetail?householdPartyId=' + organizationPartyId + '&amp;householdMemberId=' + householdMemberId}"/>
     <moqui.security.user.NotificationTopicLink topic="HouseholdInvitation" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Household/${householdMemberId ? 'People/MemberDetail' : 'Invitations'}?householdPartyId=${organizationPartyId}${householdMemberId ? '&amp;householdMemberId=' + householdMemberId : ''}"/>
     <moqui.security.user.NotificationTopicLink topic="WorkItemChanged" topicLinkId="HOME" sequenceNum="20"
             linkTemplate="/apps/Today/openRecord?docType=MantleWorkEffort&amp;id=${workEffortId}"/>
+    <!-- work in the background, of which HOME has the look for changes in a folder of Media: the page of its library, in the household it was asked for in -->
+    <moqui.security.user.NotificationTopicLink topic="BackgroundRun" topicLinkId="HOME" sequenceNum="20"
+            linkTemplate="${runKind === 'MediaScan' &amp;&amp; organizationPartyId ? '/qapps/Media/Libraries/LibraryDetail?householdPartyId=' + organizationPartyId + '&amp;mediaSourceId=' + recordKey : ''}"/>
+    <moqui.security.user.NotificationTopicLink topic="MediaSourceProblem" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Media/Libraries/Problems?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
+    <moqui.security.user.NotificationTopicLink topic="MediaFolderStopped" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
+    <moqui.security.user.NotificationTopicLink topic="MediaOfferStopped" topicLinkId="HOME" sequenceNum="1" linkTemplate="/qapps/HomeLab/MediaStorage"/>
+    <moqui.security.user.NotificationTopicLink topic="MediaLibraryManager" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSecurity" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountReminder" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>

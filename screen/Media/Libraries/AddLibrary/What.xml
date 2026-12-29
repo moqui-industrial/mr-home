@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Make a library, step 1: its name, what it is of and whose it is. Who may not make one of the household makes their own. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="What" default-menu-index="1" menu-image="sym_o_perm_media" menu-image-type="icon">
+    <transition name="what" method="post">
+        <actions>
+            <if condition="!String(libraryName || '').trim()"><return error="true" message="Give the library a name"/></if>
+            <script><![CDATA[
+                const {kindOptions} = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+                if (!kindOptions().some(kind => kind.key === mediaKindEnumId)) return void ec.message.addError(ec.l10n.localize('Choose what the library is of'))
+                const given = {libraryName: String(libraryName).slice(0, 200), mediaKindEnumId, whose: whose === 'household' && mayHousehold ? 'household' : 'mine'}
+                // another owner has other places to choose from
+                const store = ec.resource.script('component://mr-home/template/AddLibraryDraft.js')
+                store.write(householdPartyId, given.whose === draft.whose ? given : {...given, place: '', path: ''})
+            ]]></script>
+        </actions>
+        <default-response url="../Where"/><error-response url="."/>
+    </transition>
+    <actions><script><![CDATA[
+        kinds = ec.resource.script('component://mr-home/service/ironstone/home/Media.js').kindOptions()
+        mayGive = Array.from(capabilities || []).includes('HOUSEHOLD_ACCESS_MANAGE')
+        whoseOptions = [{key: 'mine', text: ec.l10n.localize('Mine: nobody else sees it until I share it')}]
+            .concat(mayHousehold ? [{key: 'household', text: ec.resource.expand('Of ${householdName}: it stays when somebody leaves', '', {householdName})}] : [])
+        values = {mediaKindEnumId: 'MlkPhotos', whose: 'mine', ...draft}
+    ]]></script></actions>
+    <widgets>
+        <container-box><box-header title="What is it?"/><box-body>
+            <form-single name="LibraryWhat" transition="what" map="values" focus-field="libraryName">
+                <field name="libraryName"><default-field title="Name"><text-line size="40" maxlength="200"/></default-field></field>
+                <field name="mediaKindEnumId"><default-field title="What is in it?"><radio><list-options list="kinds" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="whose"><default-field title="Whose is it?"><radio><list-options list="whoseOptions" key="${key}" text="${text}"/></radio></default-field></field>
+            </form-single>
+            <label type="p" style="text-caption m-muted" text="Files of another kind that are in its folders are left alone."/>
+            <label type="p" style="text-caption m-muted" condition="!mayHousehold &amp;&amp; !mayGive" text="An organizer of the household says who may make a library of the household."/>
+        </box-body></container-box>
+        <section name="GiveLeave" condition="!mayHousehold &amp;&amp; mayGive"><widgets><container-box type="info"><box-header title="A library of ${householdName}"/><box-body>
+            <label type="p" text="Making libraries of the household is not turned on for you. You organize it, so turn it on for yourself, and for whom you like, on each person's page: Make libraries of the household in Media. Who uses Media at all is in Apps and access."/>
+            <link url="//Household/People/MemberDetail" text="Your own page" icon="sym_o_person" link-type="anchor-button" parameter-map="{householdMemberId:householdMemberId}"/>
+            <link url="//Household/Access" text="Apps and access" icon="sym_o_apps" link-type="anchor-button" parameter-map="{appKey:'Media'}"/>
+        </box-body></container-box></widgets></section>
+    </widgets>
+</screen>

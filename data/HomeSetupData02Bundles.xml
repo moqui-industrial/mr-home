@@ -26,10 +26,14 @@ along with this software (see the LICENSE.md file). If not, see
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_CONTACTS_EDIT" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_ASSIST_MANAGE" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="PARTY_LOCATION_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="MEDIA_LIBRARY_ADD" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="MEDIA_SOURCE_USE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="MEDIA_SHARE_OUTSIDE" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="Today" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeCommons" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeComms" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="maps" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="Media" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeLab" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="Household" isOptional="N"/>
 
@@ -42,10 +46,14 @@ along with this software (see the LICENSE.md file). If not, see
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_CONTACTS_EDIT" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_ASSIST_MANAGE" isOptional="Y"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="PARTY_LOCATION_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="MEDIA_LIBRARY_ADD" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="MEDIA_SOURCE_USE" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="MEDIA_SHARE_OUTSIDE" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="Today" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeCommons" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeComms" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="maps" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="Media" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeLab" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="Household" isOptional="N"/>
 
@@ -54,10 +62,13 @@ along with this software (see the LICENSE.md file). If not, see
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_GUEST_INVITE" isOptional="Y"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_LINK_SHARE" isOptional="Y"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_CONTACTS_EDIT" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="MEDIA_LIBRARY_ADD" isOptional="Y"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="MEDIA_SHARE_OUTSIDE" isOptional="Y"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="Today" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="HomeCommons" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="HomeComms" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="maps" isOptional="N"/>
+    <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="Media" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="HomeLab" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_CHILD" appKey="Household" isOptional="N"/>
 

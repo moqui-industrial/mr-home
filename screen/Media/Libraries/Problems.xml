@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the looks for changes in a library could not settle (plan/design-media.md §4, "Missing files, duplicates and failures"), for who manages it. Each kind has a box of
+    its own with what may be said of it; nothing is settled, merged or taken out by itself. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Problems" default-menu-include="false">
+    <parameter name="mediaLibraryId"/>
+    <!-- what was just taken out or put in the trash, for its Undo -->
+    <parameter name="undoId"/>
+    <parameter name="undoKind"/>
+
+    <!-- Each press names what the page showed (shownKey, Media.js): a file that is another one by now is left as it is.
+        A file is one that was not found, or a new one -->
+    <transition name="sayWhich" method="post">
+        <!-- the new file, and with a comma the one that it is -->
+        <parameter name="shownKeys"/><parameter name="knownKey"/>
+        <actions>
+            <set field="shownFiles" from="ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf([shownKeys, knownKey].filter(Boolean).join(','))"/>
+            <if condition="!shownKeys"><return error="true" message="Choose the file first"/></if>
+            <service-call name="mantle.media.MediaItemServices.settle#MediaFile" in-map="{mediaFileId:shownFiles[0]?.mediaFileId, knownMediaFileId:shownFiles[1]?.mediaFileId, shownList:shownFiles}"/>
+            <if condition="!ec.message.hasError()"><message type="success">Done</message></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="sayReplaced" method="post">
+        <actions>
+            <if condition="!['same', 'other'].includes(answer)"><return error="true" message="Say whether they are the same, edited, or others"/></if>
+            <set field="shownFiles" from="ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(replacedKeys)"/>
+            <if condition="!shownFiles.length"><return error="true" message="Choose the pictures first"/></if>
+            <service-call name="mantle.media.MediaItemServices.settle#MediaFile" in-map="{shownList:shownFiles, isSame:(answer === 'same')}" out-map="settled"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                const {countText} = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+                if (settled.settledCount) ec.message.addMessage(countText(settled.settledCount, '${count} picture is settled', '${count} pictures are settled'), 'success')
+                if (settled.changedCount) ec.message.addMessage(countText(settled.changedCount, '${count} was replaced again since you saw it. Look at it below and answer anew',
+                    '${count} were replaced again since you saw them. Look at them below and answer anew'), 'warning')
+            ]]></script></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="keep" method="post">
+        <service-call name="mantle.media.MediaItemServices.keep#MediaProblems" in-map="{shownList:ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(shownKeys)}" out-map="kept"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            const {countText} = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+            if (kept.keptCount) ec.message.addMessage(countText(kept.keptCount, 'It stays as it is', '${count} stay as they are'), 'success')
+            if (kept.changedCount) ec.message.addMessage(countText(kept.changedCount, '${count} file has changed since the page was shown, and was left alone. Look at it again',
+                '${count} files have changed since the page was shown, and were left alone. Look at them again'), 'warning')
+        ]]></script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="takeOut" method="post">
+        <service-call name="mantle.media.MediaItemServices.remove#MediaItem" in-map="{mediaItemIdList:[mediaItemId], shownList:ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(shownKeys)}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It is out of the library until somebody puts it back, under Taken out and trash</message></if></actions>
+        <default-response url="."><parameter name="undoId" from="mediaItemId"/><parameter name="undoKind" value="out"/></default-response><error-response url="."/>
+    </transition>
+    <transition name="trash" method="post">
+        <parameter name="keptKey"/>
+        <service-call name="mantle.media.MediaItemServices.trash#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId], shownList:ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(shownKeys), keptFile:(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(keptKey)[0] || {})}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Its file is in the trash. Taken out and trash says until when it can come back</message></if></actions>
+        <default-response url="."><parameter name="undoId" from="mediaItemId"/><parameter name="undoKind" value="trash"/></default-response><error-response url="."/>
+    </transition>
+    <transition name="undo" method="post">
+        <actions>
+            <if condition="undoKind === 'trash'"><service-call name="mantle.media.MediaItemServices.restore#MediaOriginal" in-map="{mediaItemIdList:[undoId]}"/>
+                <else><service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[undoId]}" out-map="back"/></else></if>
+            <if condition="!ec.message.hasError()"><if condition="back?.trashedCount"><message type="warning">A file of it is in the trash now. Put it back on the page Taken out and trash</message>
+                <else><message type="success">It is back in the library</message></else></if></if>
+        </actions>
+        <default-response url="." parameter-map="{undoId:null, undoKind:null}"/><error-response url="." parameter-map="{undoId:null, undoKind:null}"/>
+    </transition>
+    <transition name="confirmEmpty" method="post">
+        <service-call name="mantle.media.MediaLibraryServices.confirm#EmptySource" in-map="{mediaSourceId:folderId, path:path}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Its files are marked as not found within a minute</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="findFiles" method="get" read-only="true">
+        <actions>
+            <service-call name="mantle.media.MediaItemServices.find#LibraryFiles" in-map="{mediaLibraryId:mediaLibraryId, term:term, mediaFileId:knownMediaFileId}" out-map="found"/>
+            <script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').fileOptions(found?.fileList))</script>
+        </actions>
+        <default-response type="none"/>
+    </transition>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.MediaServices.get#Problems',
+                {mediaLibraryId:mediaLibraryId}, ec.l10n.localize('This library is not available to you.'))"/>
+        <script><![CDATA[
+            failure = called.failure
+            page = called.out || null
+            const listOf = name => Array.from(page?.[name] || [])
+            goneList = listOf('goneList')
+            missingList = listOf('missingList')
+            unclearList = listOf('unclearList')
+            replacedList = listOf('replacedList')
+            sameList = listOf('sameList')
+            unreadableList = listOf('unreadableList')
+            unreadList = listOf('unreadList')
+            isClear = !!page && ![goneList, missingList, unclearList, replacedList, sameList, unreadableList, unreadList].some(list => list.length)
+            answerOptions = [{key: 'same', text: ec.l10n.localize('The same pictures, edited')}, {key: 'other', text: ec.l10n.localize('Other pictures')}]
+        ]]></script>
+    </actions>
+    <widgets>
+        <section name="ProblemsRefused" condition="failure"><widgets>
+            <label type="p" style="text-negative" text="${failure}"/>
+            <link url="../List" text="Libraries" icon="sym_o_folder_special" link-type="anchor-button"/>
+        </widgets></section>
+        <section name="ProblemsFound" condition="page"><widgets>
+            <label type="h5" text="Problems of ${page.library.libraryName}"/>
+            <link url="../LibraryDetail" text="Back to the library" icon="sym_o_arrow_back" link-type="anchor-button" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+            <link url="../Removed" text="Taken out and trash" icon="sym_o_restore_from_trash" link-type="anchor-button" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+            <container style="q-mt-sm"><link url="undo" link-type="hidden-form" text="${undoKind === 'trash' ? 'Undo: take it out of the trash' : 'Undo: put it back in the library'}" icon="sym_o_undo" style="m-touch" condition="undoId"
+                    parameter-map="{mediaLibraryId:mediaLibraryId, undoId:undoId, undoKind:undoKind}"/></container>
+            <label type="p" style="q-mt-md" condition="isClear" text="There is nothing to answer."/>
+            <label type="p" style="text-caption m-muted q-mt-sm" condition="page.moreText" text="${page.moreText}"/>
+
+            <section name="FoldersWent" condition="goneList.length"><widgets>
+                <container-box><box-header title="Folders that are not connected any more"/><box-body>
+                    <section-iterate name="FolderRows" list="goneList" entry="row"><widgets>
+                        <label type="p" style="text-weight-medium q-mb-none" text="${row.placeText}"/>
+                        <label type="p" text="${row.stateNote}"/>
+                    </widgets></section-iterate>
+                    <label type="p" style="text-caption m-muted q-mb-none" text="Connect the folder again on the page of the library, or put copies of its files in another folder of the library."/>
+                </box-body></container-box>
+            </widgets></section>
+            <section name="ReplacedPictures" condition="replacedList.length"><widgets>
+                <container-box><box-header title="Another picture is in the place of a shared one"/><box-body>
+                    <label type="p" text="Until you say what they are, nobody sees them by a share. The same pictures, edited, keep their albums and who can see them. Others are new, and nobody but the people of this library sees them. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <form-list name="ReplacedList" list="replacedList" transition="sayReplaced" multi="true" paginate="false">
+                        <row-selection id-field="shownKey" parameter="replacedKeys" list-mode="true">
+                            <action>
+                                <form-single name="SayReplaced" transition="sayReplaced">
+                                    <field name="mediaLibraryId"><default-field><hidden/></default-field></field>
+                                    <field name="answer"><default-field title="The chosen ones are"><drop-down allow-empty="true"><list-options list="answerOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                                    <field name="submitButton"><default-field title="Say so"><submit/></default-field></field>
+                                    <field-layout><field-row-big><field-ref name="answer"/><field-ref name="submitButton"/></field-row-big></field-layout>
+                                </form-single>
+                            </action>
+                        </row-selection>
+                        <field name="picture"><default-field title=""><image url="/apps/mediaFile" url-type="plain" alt="${path}" height="96" condition="picture" parameter-map="picture"/></default-field></field>
+                        <field name="message"><default-field title="What"><display/></default-field></field>
+                        <field name="path"><default-field title="File"><display/></default-field></field>
+                        <field name="same"><default-field title=""><link url="sayReplaced" link-type="hidden-form-link" text="The same, edited" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, replacedKeys:shownKey, answer:'same'}"/></default-field></field>
+                        <field name="other"><default-field title=""><link url="sayReplaced" link-type="hidden-form-link" text="Another picture" icon="sym_o_add" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, replacedKeys:shownKey, answer:'other'}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="picture"/><field-ref name="message"/><field-ref name="path"/><field-ref name="same"/><field-ref name="other"/></column></columns>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+
+            <section name="UnclearFiles" condition="unclearList.length"><widgets>
+                <container-box><box-header title="Which one is it?"/><box-body>
+                    <label type="p" text="Each of these is new, and has the content of more than one that was not found."/>
+                    <section-iterate name="UnclearRows" list="unclearList" entry="row"><widgets>
+                        <container style="q-pb-md">
+                            <label type="p" style="text-weight-medium q-mb-xs" text="${row.path}"/>
+                            <image url="/apps/mediaFile" url-type="plain" alt="${row.path}" height="120" condition="row.picture" parameter-map="row.picture"/>
+                            <section-iterate name="Candidates" list="row.candidateList" entry="known"><widgets>
+                                <container><link url="sayWhich" link-type="hidden-form-link" text="It is ${known.title}, from ${known.path}" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, shownKeys:known.shownKeys}"/></container>
+                            </widgets></section-iterate>
+                            <link url="sayWhich" link-type="hidden-form-link" text="It is a new one" icon="sym_o_add" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, shownKeys:row.shownKey}"/>
+                        </container>
+                    </widgets></section-iterate>
+                </box-body></container-box>
+            </widgets></section>
+
+            <section name="MissingFiles" condition="missingList.length"><widgets>
+                <container-box><box-header title="Not found"/><box-body>
+                    <label type="p" text="They stay in the library, in its albums and with everybody's place. When a file is back, so is all of it."/>
+                    <section-iterate name="MissingRows" list="missingList" entry="row"><widgets>
+                        <container style="q-pb-md">
+                            <label type="p" style="text-weight-medium q-mb-none" text="${row.title}"/>
+                            <label type="p" style="text-caption m-muted q-mb-xs" text="${row.folderText}: ${row.path} · ${row.sinceText}"/>
+                            <container-dialog id="FindItDialog" button-text="Find it" icon="sym_o_search" title="Which file is ${row.title}?" width="560">
+                                <label type="p" text="Choose the file that it is now. It has all that people did with it from then on."/>
+                                <form-single name="FindIt" transition="sayWhich">
+                                    <field name="mediaLibraryId"><default-field><hidden/></default-field></field>
+                                    <field name="knownKey" from="row.shownKey"><default-field><hidden/></default-field></field>
+                                    <field name="shownKeys" from="null"><default-field title="File" tooltip="A part of its name or of its folder's"><drop-down allow-empty="true"><dynamic-options transition="findFiles" server-search="true" min-length="0" parameter-map="{mediaLibraryId:mediaLibraryId, knownMediaFileId:row.mediaFileId}"/></drop-down></default-field></field>
+                                    <field name="submitButton"><default-field title="It is this one"><submit/></default-field></field>
+                                </form-single>
+                            </container-dialog>
+                            <link url="takeOut" link-type="hidden-form-link" text="Take it out of the library" icon="sym_o_remove_circle" style="m-touch" condition="row.canRemove"
+                                    confirmation="Take ${row.title} out of the library? It stays out until somebody puts it back, on the page Taken out and trash." parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:row.mediaItemId, shownKeys:row.shownKey}"/>
+                            <link url="keep" link-type="hidden-form-link" text="Keep it" icon="sym_o_done" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, shownKeys:row.shownKey}"/>
+                        </container>
+                    </widgets></section-iterate>
+                    <link url="keep" link-type="hidden-form" text="Keep all of these" icon="sym_o_done_all" condition="missingList.length &gt; 1" parameter-map="{mediaLibraryId:mediaLibraryId, shownKeys:missingList.map(row =&gt; row.shownKey).join(',')}"/>
+                </box-body></container-box>
+            </widgets></section>
+
+            <section name="UnreadFolders" condition="unreadList.length"><widgets>
+                <container-box><box-header title="Could not be looked through"/><box-body-nopad>
+                    <label type="p" style="q-pa-sm q-mb-none" text="Nothing in these is taken for gone."/>
+                    <form-list name="UnreadList" list="unreadList" skip-form="true" paginate="false">
+                        <field name="nameText"><default-field title="What"><label type="div" text="${nameText}"/><label type="div" style="text-caption m-muted" text="${folderText}"/></default-field></field>
+                        <field name="reasonText"><default-field title="Why"><display/></default-field></field>
+                        <field name="empty" align="right"><default-field title=""><link url="confirmEmpty" link-type="hidden-form-link" text="It really is empty" icon="sym_o_check" style="m-touch" condition="isEmpty"
+                                confirmation="Is ${nameText} really empty? The files that were in it are marked as not found then. If a disk belongs there, connect it first." parameter-map="{mediaLibraryId:mediaLibraryId, folderId:mediaSourceId, path:path}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="nameText"/><field-ref name="reasonText"/><field-ref name="empty"/></column></columns>
+                    </form-list>
+                </box-body-nopad></container-box>
+            </widgets></section>
+
+            <section name="UnreadableFiles" condition="unreadableList.length"><widgets>
+                <container-box><box-header title="Files that could not be read"/><box-body-nopad>
+                    <form-list name="UnreadableList" list="unreadableList" skip-form="true" paginate="false">
+                        <field name="path"><default-field title="File"><display/></default-field></field>
+                        <field name="message"><default-field title="Why"><display/></default-field></field>
+                        <field name="nextText"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                        <field name="acts" align="right"><default-field title="">
+                            <link url="takeOut" link-type="hidden-form-link" text="Take it out of the library" icon="sym_o_remove_circle" style="m-touch" condition="mediaItemId"
+                                    confirmation="Take ${title} out of the library? Its file stays where it is, and it stays out until somebody puts it back, on the page Taken out and trash." parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId, shownKeys:shownKey}"/>
+                            <link url="keep" link-type="hidden-form-link" text="Keep it" icon="sym_o_done" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, shownKeys:shownKey}"/>
+                        </default-field></field>
+                        <columns type="mobile"><column><field-ref name="path"/><field-ref name="message"/><field-ref name="nextText"/><field-ref name="acts"/></column></columns>
+                    </form-list>
+                </box-body-nopad></container-box>
+            </widgets></section>
+
+            <section name="SameFiles" condition="sameList.length"><widgets>
+                <container-box><box-header title="The same file more than once"/><box-body>
+                    <label type="p" text="Each group is one content in several places of this library. Only this library is compared."/>
+                    <section-iterate name="SameGroups" list="sameList" entry="group"><widgets>
+                        <container style="q-pb-md">
+                            <section-iterate name="SameGroupFiles" list="group.fileList" entry="file"><widgets>
+                                <container style="q-mb-sm">
+                                    <image url="/apps/mediaFile" url-type="plain" alt="${file.path}" height="96" condition="file.picture" parameter-map="file.picture"/>
+                                    <label type="p" style="q-mb-none" text="${file.folderText}: ${file.path}"/>
+                                    <link url="takeOut" link-type="hidden-form-link" text="Take this one out of the library" icon="sym_o_remove_circle" style="m-touch" condition="file.canRemove"
+                                            confirmation="Take ${file.path} out of the library? Its file stays where it is, and it stays out until somebody puts it back, on the page Taken out and trash." parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:file.mediaItemId, shownKeys:file.shownKey}"/>
+                                    <link url="trash" link-type="hidden-form-link" btn-type="danger" text="Put its file in the trash" icon="sym_o_delete" style="m-touch" condition="file.canTrash"
+                                            confirmation="Put ${file.path} in the trash? The copy that stays is ${file.keptText}." parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:file.mediaItemId, shownKeys:file.shownKey, keptKey:file.keptKey}"/>
+                                </container>
+                            </widgets></section-iterate>
+                            <label type="p" style="text-caption m-muted q-mb-none" condition="group.isPart" text="They belong to items with more files, so there is nothing to choose here."/>
+                            <link url="keep" link-type="hidden-form-link" text="Keep them all" icon="sym_o_done_all" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, shownKeys:group.shownKeys}"/>
+                        </container>
+                    </widgets></section-iterate>
+                </box-body></container-box>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

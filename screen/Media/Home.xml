@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where Media opens (plan/design-media.md §1): the person's libraries, and for who manages one what of it wants an answer. No line here says what somebody else
+    read, played or looked at. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Home" default-menu-index="1" menu-image="sym_o_home" menu-image-type="icon">
+    <actions>
+        <service-call name="ironstone.home.MediaServices.get#Libraries" out-map="context"/>
+        <script><![CDATA[
+            attentionRows = Array.from(libraryList).flatMap(row => Array.from(row.attention, ({place, text}) => ({mediaLibraryId: row.mediaLibraryId, libraryName: row.libraryName, place, text})))
+        ]]></script>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label type="h5" text="Media"/></container>
+            <container style="col-auto"><link url="../Libraries/AddLibrary/What" text="Make a library" icon="sym_o_add" btn-type="primary" link-type="anchor-button"/></container>
+        </container>
+        <section name="NeedsAnswer" condition="attentionRows.length"><widgets>
+            <container-box type="warning"><box-header title="Needs an answer from you"/><box-body-nopad>
+                <form-list name="AttentionList" list="attentionRows" skip-form="true" paginate="false">
+                    <field name="libraryName"><default-field title="Library">
+                        <link url="../Libraries/Problems" text="${libraryName}" link-type="anchor" style="m-touch" condition="place === 'problems'" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+                        <link url="../Libraries/LibraryDetail" text="${libraryName}" link-type="anchor" style="m-touch" condition="place !== 'problems'" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+                    </default-field></field>
+                    <field name="text"><default-field title="What"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="libraryName"/><field-ref name="text"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+        <container-box><box-header title="Libraries"/><box-body-nopad>
+            <section name="LibrariesFound" condition="libraryList.length"><widgets>
+                <form-list name="HomeLibraries" list="libraryList" skip-form="true" paginate="false">
+                    <field name="libraryName"><default-field title="Name"><link url="../Libraries/LibraryDetail" text="${libraryName}" icon="${icon}" link-type="anchor" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/></default-field></field>
+                    <field name="itemsText"><default-field title="What is in it"><display/></default-field></field>
+                    <field name="whoseText"><default-field title="Whose"><display/></default-field></field>
+                    <columns type="mobile">
+                        <column><field-ref name="libraryName"/><field-ref name="itemsText"/><field-ref name="whoseText"/></column>
+                    </columns>
+                </form-list>
+            </widgets><fail-widgets>
+                <container style="q-pa-md">
+                    <label type="p" text="Nothing here yet."/>
+                    <label type="p" style="m-muted q-mb-none" text="A library holds photos, music, videos or books. Make one of your own, or ask somebody of the household to share theirs with you."/>
+                </container>
+            </fail-widgets></section>
+        </box-body-nopad></container-box>
+    </widgets>
+</screen>

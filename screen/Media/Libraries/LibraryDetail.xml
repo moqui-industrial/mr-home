@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One library (plan/design-media.md §4, §8): for who manages it its folders with their state, who can see it and what else opens its files, and its end; for who
+    adds to it the folders and a look for changes; for who sees it alone what it is. Mantle's services say what is told and may be done. A notice of a look for
+    changes that ended names the folder (mediaSourceId). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Library" default-menu-include="false">
+    <parameter name="mediaLibraryId"/>
+    <parameter name="mediaSourceId"/>
+
+    <transition name="saveLibrary" method="post">
+        <service-call name="mantle.media.MediaLibraryServices.update#MediaLibrary" in-map="{mediaLibraryId:mediaLibraryId, libraryName:libraryName, description:(description || ''),
+                mediaKindEnumId:mediaKindEnumId, showLocation:(showLocation === 'Y'), uploadSourceId:uploadSourceId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="closeLibrary" method="post">
+        <service-call name="mantle.media.MediaLibraryServices.close#MediaLibrary" in-map="{mediaLibraryId:mediaLibraryId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The library is closed</message></if></actions>
+        <default-response url="../List" parameter-map="{mediaLibraryId:null}"/><error-response url="."/>
+    </transition>
+    <transition name="reopenLibrary" method="post">
+        <service-call name="mantle.media.MediaLibraryServices.reopen#MediaLibrary" in-map="{mediaLibraryId:mediaLibraryId}" out-map="opened"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            ec.message.addMessage(ec.l10n.localize(opened.leftCount ? 'It is open again, but for a folder that another library has now' : 'It is open again'), opened.leftCount ? 'warning' : 'success')
+        ]]></script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- it goes on in the background, as a folder may be large -->
+    <transition name="lookForChanges" method="post" begin-transaction="false">
+        <parameter name="folderId"/>
+        <service-call name="mantle.record.BackgroundRunServices.start#Run" in-map="{runKind:'MediaScan', parameters:{mediaSourceId:folderId}}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="pauseFolder" method="post">
+        <parameter name="folderId"/>
+        <service-call name="mantle.media.MediaLibraryServices.update#MediaSource" in-map="{mediaSourceId:folderId, isPaused:(isPaused === 'Y')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveFolder" method="post">
+        <parameter name="folderId"/>
+        <service-call name="mantle.media.MediaLibraryServices.update#MediaSource" in-map="{mediaSourceId:folderId, scanEveryMinutes:scanEveryMinutes, excludePatterns:(excludePatterns || ''),
+                canWrite:(canWrite == null ? null : canWrite === 'Y')}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="removeFolder" method="post">
+        <parameter name="folderId"/>
+        <service-call name="mantle.media.MediaLibraryServices.remove#MediaSource" in-map="{mediaSourceId:folderId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The folder is disconnected from the library. Its files are where they were</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="connectAgain" method="post">
+        <parameter name="folderId"/>
+        <service-call name="mantle.media.MediaLibraryServices.add#MediaSource" in-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:folderId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The folder is connected again</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="confirmEmpty" method="post">
+        <parameter name="folderId"/>
+        <service-call name="mantle.media.MediaLibraryServices.confirm#EmptySource" in-map="{mediaSourceId:folderId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Its files are marked as not found within a minute</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endShare" method="post">
+        <service-call name="ironstone.home.MediaServices.end#LibraryShare" in-map="{mediaLibraryId:mediaLibraryId, mediaShareId:mediaShareId}" out-map="ended"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            const still = Array.from(ended.stillList)
+            ec.message.addMessage(still.length ? ec.resource.expand('This share has ended. ${still}', '', {still: still.join('. ')}) : ec.l10n.localize('They do not see the library any more'), still.length ? 'warning' : 'success')
+        ]]></script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.MediaServices.get#Library',
+                {mediaLibraryId:mediaLibraryId, mediaSourceId:mediaSourceId}, ec.l10n.localize('This library is not available to you.'))"/>
+        <set field="failure" from="called.failure"/>
+        <script><![CDATA[
+            const media = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+            library = called.out?.library || null
+            folderList = Array.from(called.out?.folderList || [])
+            goneList = Array.from(called.out?.goneList || [])
+            audience = called.out?.audience || null
+            isOpen = !!library && !library.closedDate
+            manages = !!library?.manages && isOpen
+            hasProblems = !!library?.hasProblems
+            backgroundRun = null
+            if (library?.adds && isOpen && folderList.length) {
+                // the page of the link stays by its library, and the links of the page name it
+                mediaLibraryId = library.mediaLibraryId
+                backgroundRun = ec.service.sync().name('mantle.record.BackgroundRunServices.get#LatestRun')
+                    .parameters({runKind: 'MediaScan', recordKeyList: folderList.map(row => row.mediaSourceId)}).call()?.backgroundRun || null
+            }
+            if (library) mediaLibraryId = library.mediaLibraryId
+            kinds = media.kindOptions()
+            uploadOptions = folderList.filter(row => row.canWrite).map(row => ({key: row.mediaSourceId, text: row.placeText}))
+            editValues = library ? {libraryName: library.libraryName, description: library.description, mediaKindEnumId: library.mediaKindEnumId, showLocation: library.showLocation ? 'Y' : 'N',
+                uploadSourceId: folderList.find(row => row.isUpload)?.mediaSourceId} : {}
+        ]]></script>
+    </actions>
+    <widgets>
+        <section name="LibraryMissing" condition="!library"><widgets>
+            <label type="p" style="text-negative" text="${failure}"/>
+            <link url="../List" text="Libraries" icon="sym_o_folder_special" link-type="anchor-button"/>
+        </widgets></section>
+        <section name="LibraryFound" condition="library"><widgets>
+            <container style="m-record-header">
+                <container style="row items-center q-col-gutter-sm">
+                    <container style="col-12 col-md">
+                        <label type="h5" text="${library.libraryName}"/>
+                        <label type="p" style="text-caption m-muted q-mb-none" text="${library.kindText} · ${library.whoseText} · ${library.itemsText}"/>
+                    </container>
+                    <container style="col-12 col-md-auto">
+                        <link url="../List" text="Libraries" icon="sym_o_folder_special" link-type="anchor-button"/>
+                        <link url="../AddFolder" text="Add a folder" icon="sym_o_create_new_folder" link-type="anchor-button" btn-type="primary" condition="manages" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+                        <container-dialog id="EditLibraryDialog" button-text="Edit" icon="sym_o_edit" title="Edit ${library.libraryName}" width="560" condition="manages">
+                            <form-single name="EditLibrary" transition="saveLibrary" map="editValues">
+                                <field name="mediaLibraryId" from="library.mediaLibraryId"><default-field><hidden/></default-field></field>
+                                <field name="libraryName"><default-field title="Name" required="true"><text-line size="40" maxlength="200"/></default-field></field>
+                                <field name="description"><default-field title="Description"><text-area rows="2" cols="40"/></default-field></field>
+                                <field name="mediaKindEnumId"><default-field title="What is in it" tooltip="Its folders are looked through again for other kinds of file. What is in the library stays"><drop-down><list-options list="kinds" key="${key}" text="${text}"/></drop-down></default-field></field>
+                                <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
+                                <field name="uploadSourceId"><conditional-field condition="uploadOptions.length &gt; 1" title="New files go to"><drop-down><list-options list="uploadOptions" key="${key}" text="${text}"/></drop-down></conditional-field>
+                                    <default-field><ignored/></default-field></field>
+                                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <container-dialog id="CloseLibraryDialog" button-text="Close the library" icon="sym_o_archive" title="Close ${library.libraryName}" width="480" condition="manages">
+                            <label type="p" text="Nobody sees the library any more, and its folders are disconnected from it. No file is touched."/>
+                            <label type="p" text="For 30 days you can open it again as it was. After that its albums, descriptions and everybody's place in its books and films are gone."/>
+                            <label type="p" text="What is in the trash of its folders is deleted on its own day all the same, and can be put back only while the library is open."/>
+                            <link url="closeLibrary" link-type="hidden-form" btn-type="danger" text="Close it" parameter-map="{mediaLibraryId:library.mediaLibraryId}"/>
+                        </container-dialog>
+                    </container>
+                </container>
+            </container>
+            <label type="p" condition="library.description" text="${library.description}"/>
+            <section name="LibraryClosed" condition="library.closedText"><widgets>
+                <container-box type="warning"><box-body>
+                    <label type="p" text="${library.closedText}. Nobody else sees it."/>
+                    <link url="reopenLibrary" link-type="hidden-form" text="Open it again" icon="sym_o_undo" parameter-map="{mediaLibraryId:library.mediaLibraryId}"/>
+                </box-body></container-box>
+            </widgets></section>
+            <section-include name="BackgroundRunBox" location="component://mr-boss/template/BackgroundRun.xml"/>
+            <section name="LibraryAttention" condition="library.attentionText"><widgets>
+                <container-box type="warning"><box-header title="Needs an answer from you"/><box-body>
+                    <section-iterate name="AttentionLines" list="Array.from(library.attention)" entry="line"><widgets><label type="p" style="q-mb-xs" text="${line.text}"/></widgets></section-iterate>
+                    <link url="../Problems" text="Look at them" icon="sym_o_rule" link-type="anchor-button" condition="hasProblems" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+                </box-body></container-box>
+            </widgets></section>
+            <link url="../Removed" text="Taken out and trash" icon="sym_o_restore_from_trash" link-type="anchor-button" style="q-mb-sm" condition="library.adds &amp;&amp; isOpen" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+            <label type="p" style="text-caption m-muted q-mb-xs" condition="library.waitingText" text="${library.waitingText}"/>
+            <label type="p" style="text-caption m-muted q-mb-xs" condition="library.helperText" text="${library.helperText}"/>
+
+            <section name="LibraryFolders" condition="library.adds &amp;&amp; isOpen"><widgets>
+                <container-box><box-header title="Folders"/><box-body>
+                    <label type="p" style="m-muted" condition="!folderList.length" text="${goneList.length ? 'No folder is connected now.' : 'No folder is connected, so nothing is in the library.'}"/>
+                    <section-iterate name="Folders" list="folderList" entry="row"><widgets>
+                        <container style="q-pb-md">
+                            <container style="row items-center">
+                                <label type="span" style="text-weight-medium q-mr-sm" text="${row.placeText}"/>
+                                <status-chip text="${row.stateText}" color="${row.stateColor}"/>
+                            </container>
+                            <label type="p" style="q-mb-none" condition="row.stateNote" text="${row.stateNote}"/>
+                            <label type="p" style="q-mb-none" text="${[row.sizeText, row.lastText, row.everyText, row.writeText, row.offerText].filter(Boolean).join(' · ')}"/>
+                            <label type="p" style="text-caption m-muted q-mb-xs" condition="manages" text="${row.noteText}"/>
+                            <link url="lookForChanges" link-type="hidden-form-link" text="Look for changes now" icon="sym_o_sync" style="m-touch" condition="!row.isPaused &amp;&amp; !row.isUnderWay" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
+                            <link url="confirmEmpty" link-type="hidden-form-link" text="It really is empty" icon="sym_o_check" style="m-touch" condition="row.isEmpty"
+                                    confirmation="Is ${row.placeText} really empty? All of its files are marked as not found then. If its disk is not connected, connect that first." parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
+                            <link url="pauseFolder" link-type="hidden-form-link" text="${row.isPaused ? 'Go on' : 'Pause'}" icon="${row.isPaused ? 'sym_o_play_arrow' : 'sym_o_pause'}" style="m-touch" condition="manages"
+                                    parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId, isPaused:(row.isPaused ? 'N' : 'Y')}"/>
+                            <container-dialog id="FolderDialog" button-text="Change" icon="sym_o_tune" title="${row.placeText}" width="560" condition="manages">
+                                <form-single name="EditFolder" transition="saveFolder" map="row">
+                                    <field name="mediaLibraryId" from="mediaLibraryId"><default-field><hidden/></default-field></field>
+                                    <field name="folderId" from="row.mediaSourceId"><default-field><hidden/></default-field></field>
+                                    <field name="scanEveryMinutes" from="String(row.scanEveryMinutes)"><default-field title="Look for changes"><drop-down><list-options list="row.everyList" key="${key}" text="${text}"/></drop-down></default-field></field>
+                                    <field name="canWrite" from="row.canWrite ? 'Y' : 'N'"><conditional-field condition="row.mayWrite" title="Files"><check><option key="Y" text="Files may be added here, moved and put in the trash"/></check></conditional-field>
+                                        <default-field><ignored/></default-field></field>
+                                    <field name="excludePatterns"><default-field title="Left out" tooltip="One to a line: a name for any folder or file of that name, or a path from this folder. * stands for any text in a name, ** for any folders"><text-area rows="4" cols="50" maxlength="8000"/></default-field></field>
+                                    <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                                </form-single>
+                                <label type="p" style="text-caption m-muted q-mt-sm" text="Left out is, for example, Private or Scans/**/*.tif, each on a line. What is left out goes from the library, and its files stay where they are."/>
+                            </container-dialog>
+                            <container-dialog id="RemoveFolderDialog" button-text="Disconnect" icon="sym_o_link_off" title="Disconnect ${row.placeText}" width="480" condition="manages">
+                                <label type="p" text="Nobody has its files by this library any more. No file is touched."/>
+                                <label type="p" text="For 30 days you can connect the folder again, and everything is as it was: albums, descriptions and everybody's place. After that it is gone."/>
+                                <label type="p" text="What is in the trash of the folder is deleted on its own day all the same, and can be put back only while the folder is connected."/>
+                                <link url="removeFolder" link-type="hidden-form" btn-type="danger" text="Disconnect it" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
+                            </container-dialog>
+                        </container>
+                    </widgets></section-iterate>
+                </box-body></container-box>
+            </widgets></section>
+            <section name="FoldersGone" condition="goneList.length"><widgets>
+                <container-box><box-header title="Folders that are not connected any more"/><box-body-nopad>
+                    <form-list name="GoneFolders" list="goneList" skip-form="true" paginate="false">
+                        <field name="placeText"><default-field title="Folder"><label type="div" text="${placeText}"/><label type="div" style="text-caption m-muted" text="${stateNote}"/></default-field></field>
+                        <field name="again" align="right"><default-field title=""><link url="connectAgain" link-type="hidden-form-link" text="Connect it again" icon="sym_o_undo" style="m-touch" condition="mayConnect" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:mediaSourceId}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="placeText"/><field-ref name="again"/></column></columns>
+                    </form-list>
+                </box-body-nopad></container-box>
+            </widgets></section>
+
+            <section name="LibraryAudience" condition="audience"><widgets>
+                <container-box><box-header title="Who can see this"/><box-body>
+                    <label type="p" style="text-weight-medium" text="${audience.audienceText}"/>
+                    <section name="AudiencePeople" condition="audience.peopleList.length"><widgets><form-list name="AudienceList" list="Array.from(audience.peopleList)" skip-form="true" paginate="false">
+                        <field name="withName"><default-field title="Who"><display/></default-field></field>
+                        <field name="mayText"><default-field title="What they can do"><display/></default-field></field>
+                        <field name="untilText"><default-field title=""><display/></default-field></field>
+                        <field name="end" align="right"><default-field title=""><link url="endShare" link-type="hidden-form-link" btn-type="danger" text="Stop sharing" style="m-touch" condition="canEnd"
+                                confirmation="Stop sharing ${library.libraryName} with ${plainName}? ${endText} A file that somebody saved stays with them." parameter-map="{mediaLibraryId:mediaLibraryId, mediaShareId:mediaShareId}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="withName"/><field-ref name="mayText"/><field-ref name="untilText"/><field-ref name="end"/></column></columns>
+                    </form-list></widgets></section>
+                    <section-iterate name="AudienceLines" list="Array.from(audience.lineList)" entry="line"><widgets>
+                        <label type="p" style="${line.isWider ? 'q-mb-xs q-mt-sm text-warning' : 'text-caption m-muted q-mb-xs q-mt-sm'}" text="${line.text}"/>
+                    </widgets></section-iterate>
+                </box-body></container-box>
+            </widgets></section>
+            <section name="LibraryViewer" condition="!library.manages"><widgets>
+                <container-box><box-header title="What you can do"/><box-body>
+                    <label type="p" text="${library.mayText}${library.level === 1 ? (library.mayDownload ? ', ' + ec.l10n.localize(library.seesPlace ? 'and save its files' : 'and save copies that do not say where they were made') : ', ' + ec.l10n.localize('and not save its files')) : ''}."/>
+                    <label type="p" style="text-caption m-muted q-mb-none" text="Who manages the library decides who can see it and where its files are. Nobody is told what you look at."/>
+                </box-body></container-box>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

@@ -385,22 +385,26 @@ function leavingItems({householdPartyId}, apps = APPS) {
     const {householdMemberId, partyId} = household.ownRow(householdPartyId)
     return {itemList: leavingApps(apps).flatMap(app => itemsOf(app, {householdPartyId, householdMemberId, partyId}))}
 }
-// leave#Household: each of them is answered first
+// leave#Household: each of them is answered first. An app may copy files as it settles, which commits each on its own, so no transaction is held meanwhile: one that
+// fails leaves the person in the household with what was copied, and asked again it goes on. What refuses the leaving itself is asked before any of it
 function leave({householdPartyId, answers}, apps = APPS) {
-    const {householdMemberId, partyId} = household.ownRow(householdPartyId)
+    if (ec.transaction.isTransactionInPlace()) throw new Error("leave#Household is called in no transaction")
+    const {householdMemberId, partyId} = household.checkLeave(householdPartyId)
     const {itemList} = leavingItems({householdPartyId}, apps)
     const given = new Map(Object.entries(answers || {}).map(([key, value]) => [key, text(value)]))
     const isAnswered = item => Array.from(item.choices).some(choice => choice.key === given.get(item.answerKey))
     if (!itemList.every(isAnswered)) denied("ANSWERS_REQUIRED", "Say first what becomes of each thing of yours here")
     for (const app of leavingApps(apps)) {
         const own = itemList.filter(item => item.appKey === app.key)
-        if (own.length)
-            call(app.leaving.settle, {
-                householdPartyId,
-                householdMemberId,
-                partyId,
-                answers: Object.fromEntries(own.map(item => [item.itemKey, given.get(item.answerKey)]))
-            })
+        const answered = {
+            householdPartyId,
+            householdMemberId,
+            partyId,
+            answers: Object.fromEntries(own.map(item => [item.itemKey, given.get(item.answerKey)]))
+        }
+        // why it failed is said by then, and thrown on it would be said again
+        if (own.length) ec.service.sync().name(app.leaving.settle).parameters(answered).call()
+        if (ec.message.hasError()) return
     }
     call(HOUSEHOLDS + "end#Member", {organizationPartyId: householdPartyId, householdMemberId})
 }
