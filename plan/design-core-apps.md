@@ -1523,6 +1523,8 @@ beyond their shares, a household place on a map, Home Lab, Household. An account
 drive today, so seeing a project's chosen files needs `HP-GUEST`. An invitation has an end date by default for a project
 or a course, and none for a room. Built: whoever invites may give the guest's last day, in the household's time zone and none by default. After it
 a job ends the place within a quarter of an hour, with all that ends as an organizer ends it. The day is changed on MemberDetail (§4.2).
+A guest's phone has their own files and calendar and the tasks given to them: it lists whole drives and calendars, so a folder, a file or
+an event given by itself is on the pages alone.
 
 ### 13.4 Direct requests
 
