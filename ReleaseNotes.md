@@ -4,7 +4,7 @@
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
-Household, Commons, Comms, Home Lab and Maps, and the other apps are designs.
+Household, Commons, Comms, Home Lab and Maps, and the libraries of Media, and the other apps are designs.
 
 What this release includes:
 
@@ -28,6 +28,11 @@ What this release includes:
   notice opens in the Comms app that its reader may open, a household's in HOME's.
 - Home Lab: how to have HOME on one's own phone or computer, what of one's own is signed in, what one's files, mail and messages take, and whether calendar sync, mail, messages, maps and backups work. Who looks after the server (the group
   `HOME_LAB_OPERATORS`, also from outside every household) has the backups with what is not in them, Back up now, what needs attention, the disks and the first steps of a new server, and is told in Today of a failed backup or a full disk.
+- Media's libraries, in the browser and the terminal: one's own or the household's, of photos, music, videos, books or some of everything, with their files in HOME, with full history if wanted, in a folder of Files
+  or in one that who looks after the server offers. A library says where its folders are and whether they are there, who can see it, and what waits for an answer: files not found, edited or doubled, and an empty folder.
+  What was taken out, and the files in the trash, are on a page of their own, to put back or to delete for good.
+  A household from before Media: an organizer turns it on for each person in Household, Apps and access, and making libraries of the household on the person's page.
+  Home Lab's Media storage has the server's disks, what is offered to which household, the small pictures and the media helper. Pages to look, listen, watch and read come next.
 - Maps, with a profile of HOME's: the place of a contact's address or of an event is chosen on the map, and a location is shared with the household, which says how many people see it and as of when. Nobody of a household searches addresses at a service
   outside the server unless its operator grants `MAPS_OUTSIDE_SEARCH`.
 - Guests, invited to chosen chat rooms, drives, folders, files, calendars, events and tasks, until a last day if there is one. When their time is over these end with it, but not between people who also work together or share another household.
@@ -51,6 +56,7 @@ It is recorded in these files:
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md) and
   [Money](plan/design-money.md)
 - [plan/impl-core-apps.md](plan/impl-core-apps.md): the core apps' implementation plan and its state
+- [plan/impl-media.md](plan/impl-media.md): Media's implementation plan and its state
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
 

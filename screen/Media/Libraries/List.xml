@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The libraries that a person has in this household: their own, the household's and what somebody shared of theirs, with who can see each for who manages it, and
+    those that were closed and can be opened again. Nobody is told that there is another library, an organizer neither. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Libraries" default-menu-include="false">
+    <transition name="reopenLibrary" method="post">
+        <service-call name="mantle.media.MediaLibraryServices.reopen#MediaLibrary" in-map="{mediaLibraryId:mediaLibraryId}" out-map="opened"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            ec.message.addMessage(ec.l10n.localize(opened.leftCount ? 'It is open again, but for a folder that another library has now' : 'It is open again'), opened.leftCount ? 'warning' : 'success')
+        ]]></script></if></actions>
+        <default-response url="../LibraryDetail"/><error-response url="."/>
+    </transition>
+    <actions><service-call name="ironstone.home.MediaServices.get#Libraries" out-map="context"/></actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label type="h5" text="Libraries"/></container>
+            <container style="col-auto"><link url="../AddLibrary/What" text="Make a library" icon="sym_o_add" btn-type="primary" link-type="anchor-button"/></container>
+        </container>
+        <container-box><box-header title="Libraries you have here"/><box-body-nopad>
+            <section name="LibrariesFound" condition="libraryList.length"><widgets>
+                <form-list name="LibraryList" list="libraryList" skip-form="true" paginate="false">
+                    <field name="libraryName"><default-field title="Name"><link url="../LibraryDetail" text="${libraryName}" icon="${icon}" link-type="anchor" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/></default-field></field>
+                    <field name="kindText"><default-field title="Of"><display/></default-field></field>
+                    <field name="itemsText"><default-field title="What is in it"><display/></default-field></field>
+                    <field name="whoseText"><default-field title="Whose"><display/></default-field></field>
+                    <field name="mayText"><default-field title="You"><display/></default-field></field>
+                    <field name="audienceText"><default-field title="Who can see it"><display/></default-field></field>
+                    <field name="attentionText"><conditional-field condition="hasProblems" title="Needs an answer"><link url="../Problems" text="${attentionText}" link-type="anchor" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/></conditional-field>
+                        <default-field title="Needs an answer"><display style="text-negative"/></default-field></field>
+                    <columns>
+                        <column><field-ref name="libraryName"/><field-ref name="kindText"/></column>
+                        <column><field-ref name="itemsText"/></column>
+                        <column><field-ref name="whoseText"/><field-ref name="mayText"/></column>
+                        <column><field-ref name="audienceText"/></column>
+                        <column><field-ref name="attentionText"/></column>
+                    </columns>
+                    <columns type="mobile">
+                        <column><field-ref name="libraryName"/><field-ref name="itemsText"/><field-ref name="whoseText"/><field-ref name="audienceText"/><field-ref name="attentionText"/></column>
+                    </columns>
+                </form-list>
+            </widgets><fail-widgets>
+                <container style="q-pa-md">
+                    <label type="p" text="You have no library here yet."/>
+                    <label type="p" style="m-muted q-mb-none" text="A library holds photos, music, videos or books. Its files stay where you keep them, and you say who sees it."/>
+                </container>
+            </fail-widgets></section>
+        </box-body-nopad></container-box>
+        <section name="LibrariesClosed" condition="closedList.length"><widgets>
+            <container-box><box-header title="Closed"/><box-body-nopad>
+                <form-list name="ClosedList" list="closedList" skip-form="true" paginate="false">
+                    <field name="libraryName"><default-field title="Name"><display/></default-field></field>
+                    <field name="closedText"><default-field title="When"><display/></default-field></field>
+                    <field name="reopen" align="right"><default-field title=""><link url="reopenLibrary" link-type="hidden-form-link" text="Open it again" icon="sym_o_undo" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="libraryName"/><field-ref name="closedText"/><field-ref name="reopen"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

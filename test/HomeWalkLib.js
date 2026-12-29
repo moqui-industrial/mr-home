@@ -21,6 +21,8 @@ const listed = (list, field) =>
     Array.from(list || [], row => row[field])
         .sort()
         .join()
+// what a hidden field of a terminal's page has, to send back with its form
+const hidden = (page, name) => new RegExp(`"name":"${name}"[^{}]*\\{[^{}]*"value":"([^"]*)"`).exec(page)?.[1] || null
 // those of the texts that a page has
 const has = (text, ...parts) => parts.filter(part => String(text).includes(part)).join()
 
@@ -211,4 +213,4 @@ const dayOf = ({groups, events, waiting, error}) =>
         .filter(({items}) => items.length)
         .map(({key, items}) => key + ": " + listed(items, "title"))
         .join(" | ")
-;({walk, listed, has, dayOf, dayText, theseDays})
+;({walk, listed, has, hidden, dayOf, dayText, theseDays})

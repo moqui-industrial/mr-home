@@ -58,7 +58,7 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="get" noun="StorageUse" allow-remote="false" read-only="true">
         <description>What the signed-in person's own things take on this server, in words: useList, each {title, note, sizeText, link}: their files, recordings,
             drives, mail and what they sent in messages; quotaText and warnings, sentences for what is full or nearly so; folders, the largest of
-            their files; and household, for its members and children, the same of its drive. link is null where the person has no Files in this household.
+            their files; and household, for its members and children, the same of its drive. libraryList: the household's libraries in Media that the person sees, by what their files take. link is null where the person has no Files in this household.
             Nobody else's use is answered, nor that there is any, to an organizer neither. disks, the server's, is for who looks after it.
             Files are counted for ten seconds at most, and a count that took long is kept for a few minutes (keptText says from when).</description>
         <out-parameters>
@@ -68,6 +68,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="keptText"/>
             <parameter name="folders" type="List"/>
             <parameter name="household" type="Map"/>
+            <parameter name="libraryList" type="List"/>
             <parameter name="isOperator" type="Boolean"/>
             <parameter name="disks" type="List"/>
         </out-parameters>

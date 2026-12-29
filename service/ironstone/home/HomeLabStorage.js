@@ -9,6 +9,7 @@ const {nowMillis} = ec.resource.script("component://framework/service/org/moqui/
 const {sizeText} = ec.resource.script("component://mr-boss/service/ironstone/commons/TerminalFile.js")
 const appPaths = ec.resource.script("component://mr-boss/service/ironstone/shared/AppPaths.js")
 const {isOperator, momentText} = ec.resource.script("component://mr-home/service/ironstone/home/HomeLab.js")
+const {page} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 const L = text => ec.l10n.localize(text)
 const say = (words, values) => ec.resource.expand(words, "", values)
 
@@ -150,6 +151,19 @@ const disks = () =>
         }
     })
 
+// ----- The household's libraries in Media that the person sees, by what their files take. One of the person's own is in their files -----
+function libraries() {
+    const {libraryList} = call("ironstone.home.MediaServices.get#Libraries", {withSizes: true})
+    return Array.from(libraryList || [])
+        .filter(row => row.isHousehold)
+        .map(row => ({
+            title: row.libraryName,
+            note: countText(row.fileCount || 0),
+            sizeText: sizeText(row.fileBytes || 0),
+            link: page("page.mediaLibrary", {mediaLibraryId: row.mediaLibraryId})?.url || null
+        }))
+}
+
 // get#StorageUse
 function storageUse() {
     const until = Date.now() + LIMIT
@@ -229,6 +243,7 @@ function storageUse() {
         keptText: keptText(files),
         folders: personal ? foldersOf(personal, files) : [],
         household,
+        libraryList: libraries(),
         isOperator: isOperator(),
         disks: isOperator() ? disks() : []
     }

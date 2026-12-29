@@ -5,7 +5,7 @@
         account in no other can be given a sign-in code by the household that keeps a child's sign-in (Mantle's
         party/HouseholdSignIn.js). MAPS_USERS is the framework's and opens its Maps, which HOME turns on for a child.
         HOME_LAB_OPERATORS is not here: who looks after the server is helped by its administrator. -->
-    <mantle household-account-groups="HOME_USERS,HOME_COMMONS,HOME_COMMS,MAPS_USERS,HOME_LAB,HOME_HOUSEHOLD,HOME_GUESTS,HOME_CHILDREN"
+    <mantle household-account-groups="HOME_USERS,HOME_COMMONS,HOME_COMMS,MAPS_USERS,HOME_LAB,HOME_MEDIA,HOME_HOUSEHOLD,HOME_GUESTS,HOME_CHILDREN"
             household-staff-groups="ADMIN,BOSS_USERS"/>
     <!-- sign-in codes for a child who forgot their password (docs/security/Sign-In-Pathways.md of mr-moqui) -->
     <user-facade><password sign-in-codes="true"/></user-facade>
@@ -32,8 +32,9 @@
             <subscreens-item name="Today" menu-title="Today" menu-index="11" location="component://mr-home/screen/Today.xml"/>
             <subscreens-item name="HomeCommons" menu-title="Commons" menu-index="12" location="component://mr-home/screen/HomeCommons.xml"/>
             <subscreens-item name="HomeComms" menu-title="Comms" menu-index="13" location="component://mr-home/screen/HomeComms.xml"/>
-            <subscreens-item name="Household" menu-title="Household" menu-index="14" location="component://mr-home/screen/Household.xml"/>
-            <subscreens-item name="HomeLab" menu-title="Home Lab" menu-index="15" location="component://mr-home/screen/HomeLab.xml"/>
+            <subscreens-item name="Media" menu-title="Media" menu-index="14" location="component://mr-home/screen/Media.xml"/>
+            <subscreens-item name="Household" menu-title="Household" menu-index="15" location="component://mr-home/screen/Household.xml"/>
+            <subscreens-item name="HomeLab" menu-title="Home Lab" menu-index="16" location="component://mr-home/screen/HomeLab.xml"/>
         </screen>
     </screen-facade>
 </moqui-conf>

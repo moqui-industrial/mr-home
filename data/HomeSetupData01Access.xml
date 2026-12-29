@@ -25,6 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserGroup userGroupId="HOME_USERS" description="HOME app users: Today, for everyone of a household"/>
     <moqui.security.UserGroup userGroupId="HOME_COMMONS" description="HOME Commons"/>
     <moqui.security.UserGroup userGroupId="HOME_COMMS" description="HOME Comms"/>
+    <moqui.security.UserGroup userGroupId="HOME_MEDIA" description="HOME Media"/>
     <moqui.security.UserGroup userGroupId="HOME_LAB" description="HOME Home Lab"/>
     <moqui.security.UserGroup userGroupId="HOME_HOUSEHOLD" description="HOME Household"/>
 
@@ -56,6 +57,21 @@ along with this software (see the LICENSE.md file). If not, see
     <artifactGroups artifactGroupId="HOME_COMMS" authorizationArea="HOME_COMMS" description="IronStone HOME HomeComms (via root screen)">
         <artifacts artifactName="component://mr-home/screen/HomeComms.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
         <authz artifactAuthzId="HOME_COMMS_ROOT" userGroupId="HOME_COMMS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_MEDIA" authorizationArea="HOME_MEDIA" description="IronStone HOME Media (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/Media.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_MEDIA_ROOT" userGroupId="HOME_MEDIA" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
+    <!-- what a person of Media asked for and that goes on in the background as them, with no screen above it (mantle.record.BackgroundRunServices). Each asks
+        for the person's right to the library itself -->
+    <artifactGroups artifactGroupId="HOME_MEDIA_RUNS" authorizationArea="HOME_MEDIA" description="IronStone HOME Media: work in the background">
+        <artifacts artifactName="mantle.media.MediaLibraryServices.scan#MediaSource" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
+        <artifacts artifactName="mantle.media.MediaItemServices.move#MediaItems" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_MEDIA_RUNS" userGroupId="HOME_MEDIA" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
             <filters entityFilterSetId="MANTLE_USER_ORG"/>
             <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
     </artifactGroups>

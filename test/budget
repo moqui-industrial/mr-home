@@ -11,5 +11,7 @@
 # Dec 28, 2026: server raised by 6.4 s for HomeCommons.spec.js (P19), which takes that.
 # Dec 28, 2026: server raised by 1.0 s for what the review of P19 added to HomeCommons.spec.js, measured.
 # Dec 28, 2026: server raised by 3.5 s for HomeCalendarFiles.spec.js (P20), which takes that.
-server = 27.6
+# Dec 29, 2026: server raised by 3.0 s for Media's specs, HomeMedia, HomeMediaFile and HomeMediaPeople (plan/impl-media.md, stage 1), measured on a release build
+# with the user's agreement to the measured share. The older specs took 47.9 s in the same way before them, over the budget already.
+server = 30.6
 client = 2.5

@@ -1,6 +1,7 @@
 # IronStone HOME — Media design
 
-December 27, 2026 — draft
+December 29, 2026 — checked against the code and corrected. [Its implementation plan](impl-media.md) has the phases, what
+is built, and the findings of that check (FM1 to FM21).
 
 Media is where a household keeps, finds and enjoys its photos, music, videos, ebooks and audiobooks.
 [Initial design §3.2](initial-design.md#32-media-photos-music-videos-ebooks-and-audiobooks) sets the scope, the four
@@ -35,8 +36,7 @@ the audiences, Today and the shell. This file uses its needs (`HC-`) and adds it
 [6 Viewer, reader and players](#6-viewer-reader-and-players) ·
 [7 Progress between devices](#7-progress-between-devices) · [8 Privacy and access](#8-privacy-and-access) ·
 [9 Services](#9-services) · [10 What the references show](#10-what-the-references-show) ·
-[11 Delivery and acceptance](#11-delivery-and-acceptance) · [12 Needs](#12-needs) · [13 Decided](#13-decided) ·
-[14 Open](#14-open)
+[11 Delivery and acceptance](#11-delivery-and-acceptance) · [12 Needs](#12-needs) · [13 Decided](#13-decided)
 
 ## 1. Shell and menu
 
@@ -107,6 +107,8 @@ work and is in no household bundle (see [Storage sources](#storage-sources)).
 | MediaOpen | `<App>/MediaOpen` | dialog | qvue | Show a linked item inside another app | `MediaItem` | own | access to the item | first | `MediaItem mediaItemId` |
 | MediaSettings | `Media/Settings` | settings | xml | Playback choices; clear my history | `MediaProgress` | own | app | first | none |
 
+Every screen's files come from one address, `/apps/mediaFile` ([§8](#8-privacy-and-access)).
+
 MediaStorage and LocalMap are in the table of [core §2](design-core-apps.md#2-screens). Uploads, item details, sharing
 and "add to album" are dialogs on these screens, not rows.
 
@@ -136,8 +138,9 @@ Package `mantle.media`, proposed. Nothing in it exists today. Existing records u
 | `MediaLibrary` | `mediaLibraryId`; `libraryName`, `description`, `mediaKindEnumId` (photos, music, videos, books, mixed), `ownerUserId`, `organizationPartyId`, `uploadSourceId`, `showLocation`, `closedDate` | A personal library has an owner and no organization. A household library has the household. `organizationPartyId` never changes after creation |
 | `MediaShare` | `mediaShareId`; one of `mediaLibraryId`, `mediaCollectionId`, `mediaItemId`; one of `userId`, `userGroupId`; `permissionEnumId` (view, contribute, manage), `mayDownload`, `showLocation`, `fromDate`, `thruDate`, `createdByUserId` | One share record for libraries, collections and single items. The household is its audience group (`HC-AUDIENCE`): the current members, never the guests |
 | `MediaSourceOffer` | `mediaSourceOfferId`; `driveId`, `path`, `label`, `organizationPartyId`, `canWrite`, `offeredByUserId`, `fromDate`, `thruDate` | The operator's offer of storage. The household sees the label, never the disk path |
-| `MediaSource` | `mediaSourceId`; `mediaLibraryId`, `driveId`, `path`, `mediaSourceOfferId`, `canWrite`, `statusId`, `scanEveryMinutes`, `excludePatterns`, `scannedVersionName`, `scanCursor`, `lastScanDate`, `lastSeenCount` | A folder of a drive. Two sources never overlap, so a file is in one library |
-| `MediaItem` | `mediaItemId`; `mediaLibraryId`, `itemTypeEnumId` (photo, video, music album, track, book), `parentItemId` (a track's album), `title`, `sortTitle`, `description`, `takenDate`, `takenDay`, `takenZone`, `takenSourceEnumId`, `durationMs`, `width`, `height`, `latitude`, `longitude`, `discNum`, `trackNum`, `releaseYear`, `coverFileId`, `heldFields`, `addedDate`, `addedByUserId`, `removedDate` | `heldFields` names the fields a person corrected, which a later scan leaves alone |
+| `MediaSource` | `mediaSourceId`; `mediaLibraryId`, `driveId`, `path`, `connectedByUserId`, `mediaSourceOfferId`, `canWrite`, `statusId`, `scanEveryMinutes`, `excludePatterns`, `scannedVersionName`, `scanCursor` (a folder), `lastScanDate`, `lastSeenCount`, and the counts of a scan that runs | A folder of a drive. Two sources never overlap, so a file is in one library |
+| `MediaItem` | `mediaItemId`; `mediaLibraryId`, `itemTypeEnumId` (photo, video, music album, track, book), `parentItemId` (a track's album), `title`, `sortTitle`, `description`, `takenDate`, `takenDay`, `takenZone`, `takenSourceEnumId`, `durationMs`, `width`, `height`, `mediaSourceId`, `discNum`, `trackNum`, `releaseYear`, `coverFileId`, `heldFields`, `addedDate`, `addedByUserId`, `removedDate` | `heldFields` names the fields a person corrected, which a later scan leaves alone |
+| `MediaItemPlace` | `mediaItemId`; `latitude`, `longitude` | Apart from the item, and in no find of a person, since a viewer may not be told the place. `get#MediaPlaces` answers it to who may |
 | `MediaEdition` | `mediaEditionId`; `mediaItemId`, `editionTypeEnumId` (original, edited, motion, alternate, EPUB, PDF, audiobook), `editionName`, `languageTag`, `publisher`, `publishedYear`, `identifier`, `abridged`, `layoutEnumId`, `durationMs`, `pageCount`, `structureTag`, `sequenceNum` | Every item has at least one. A photo's is made with it and never shown. An EPUB and a PDF of one book are two editions, since a place in one is no place in the other |
 | `MediaFile` | `mediaFileId`; `mediaSourceId`, `driveId`, `path`, `pathHash`, `mediaEditionId`, `fileRoleEnumId` (content, cover, subtitle, sidecar), `partNum`, `contentType`, `fileSize`, `modifiedDate`, `versionName`, `contentTag`, `quickTag`, `contentHash`, `languageTag`, `statusId`, `missingDate`, `workStepEnumId`, `nextWorkDate`, `workFailCount`, `workMessage` | Unique on `driveId`, `pathHash`, as `ResourceFavorite` keys a path. The id stays when the path changes |
 | `MediaChapter` | `mediaEditionId`, `chapterSeqId`; `title`, `depth`, `mediaFileId`, `startMs`, `endMs`, `href` | From the file's chapters, else one for each part; an EPUB's from its table of contents |
@@ -177,8 +180,8 @@ change made directly on disk is found by the next scan.
 ### Storage sources
 
 1. **The operator registers storage** in Home Lab › Media storage. For a server folder the operator picks a directory
-   under a root that the server's configuration lists, says whether HOME may write there, and gives it a name people
-   understand ("Video disk"). This makes a drive (`HM-DISK-DRIVE`). An existing git or folder drive can be offered as it
+   under a root that the server's configuration names, and gives it a name people understand ("Video disk"). The
+   configuration says whether HOME may write there. This makes a drive on `disk://<root>/<folder>` (`HM-DISK-DRIVE`). An existing git or folder drive can be offered as it
    is.
 2. **The operator offers it** to one household, or a part of it, with a label and an end date if wanted
    (`MediaSourceOffer`). Offering gives nobody access to files; it lets that household's organizers connect it.
@@ -186,6 +189,9 @@ change made directly on disk is found by the next scan.
    decides who sees the items.
 
 A personal library needs none of this. It starts in `Media/` of the person's own My files drive, which has its quota.
+
+A drive that Media makes for a household library has no owner and no members, so the library's shares alone open it and
+nobody's leaving takes it along. Commons' Files does not list it. Its trash is emptied and restored in Media.
 
 For a new household library the wizard asks "Where should the files be kept?" and lists what is available:
 
@@ -196,10 +202,11 @@ For a new household library the wizard asks "Where should the files be kept?" an
 | On disk, with full history | The same on a git repository on disk | Needs its own backup. Where the large files really are is shown until `HM-LFS` is built, since they are in the database today |
 | A folder the operator offered, such as "Video disk" | A drive on that folder | Files stay where they are. Needs its own backup. Read only, if so |
 
-**How a disk folder is held.** The drive's root must be under a listed root, after links are resolved, both when it is
-registered and at each open. A symbolic link inside is not followed. Hidden files and folders are skipped. A server
-without that folder mounted answers "This storage is not available here", and other servers of the installation go on
-serving it.
+**How a disk folder is held.** `disk://<root>/<path>` is a storage scheme of its own, whose provider opens nothing outside
+the folder that the configuration of this server has for the root's name. So every route is held alike, and the database
+and the pages have the name and never the disk's path. A symbolic link inside is not followed. Hidden files and folders
+are skipped. A server without that folder mounted answers "This storage is not available here", and other servers of
+the installation go on serving it. A file's tag is its size and modification time, compared again as it is read.
 
 ### A scan
 
@@ -207,13 +214,18 @@ A scan compares a folder with the catalog. It never changes a file.
 
 1. **Check the root.** If it cannot be listed, or it is empty while the catalog has files there, the source becomes
    Unavailable and the scan ends. Nothing is marked missing. A manager can say "It really is empty".
-2. **Walk in order.** Both the storage and the catalog are read in path order, a page at a time, and compared as two
-   sorted lists. `scanCursor` keeps the place, so a restart goes on from there. A page is one transaction.
-3. **Sort each path** into unchanged, changed, new or gone.
+2. **Walk folder by folder.** The names in a folder of the storage are compared with the catalog's of that folder, as
+   sets, since a database does not order text as a storage does. `scanCursor` keeps the folder, so a restart goes on from
+   there. A page of files is one transaction.
+   A folder of a disk that is there and empty, while the catalog has files in it, may be a disk that is not connected:
+   its files wait under Problems, and a manager can say "It really is empty".
+3. **Sort each path** into unchanged, changed, new or gone. Changed content is held as a new file until the walk ends.
 4. **Match moves before adding.** New files are held until the walk ends, then matched with files gone from any source
    of the same library: by the storage's own hash, else by `quickTag`. A match moves the `MediaFile` row to the new
    path, and the item, its collections and everyone's place in it stay as they were. Two candidates for one file are not
-   guessed; both go to Problems.
+   guessed; both go to Problems. Changed content that matches nothing is an edit, and the item keeps it. A photo or a
+   video that others see by a share or an album is asked about, unless the camera's time in it is the same: until a
+   manager says that it is the same photo, they do not see it.
 5. **Group the rest into items** (below), and mark what is still gone as Missing with its date.
 6. **Queue the work** on new and changed files: read details, then make pictures. Each file's work is its own
    transaction.
@@ -271,7 +283,8 @@ versions keep the content.
 | `hash_MediaFiles_daily` | Full hashes of disk files with an equal size in the same library | A time limit each night |
 | `clean_MediaCatalog_daily` | Ends expired shares and offers; removes derived pictures over the limit | |
 
-"Look for changes now" shows its progress through `mantle.record.BackgroundRun`, as other long work in Mantle does.
+"Look for changes now" runs as a `mantle.record.BackgroundRun`, as other long work in Mantle does. That record has states
+alone, so the page shows the counts of the source.
 
 ## 5. Framework media support
 
@@ -280,20 +293,22 @@ What the framework has today, and what Media uses it for:
 | Built | Where | Media uses it for |
 | --- | --- | --- |
 | `ByteSource`: length, strong tag, `read_at(offset, max)` | [`source.rs`](../../../../../crates/moqui-entity/src/resource/source.rs), `ResourceFacade::open` | Every read of a file |
-| Ranged and conditional responses; a response pinned to a revision | `ec.web.sendPinnedResourceResponse` with `ec.resource.getContentAddress` | Photos, audio, video and PDF. Content that changed answers 409, so a seek never mixes two versions |
+| Ranged and conditional responses; a response pinned to a revision | `ec.web.sendPinnedResourceResponse` with `ec.resource.getContentAddress` | Photos, audio, video and PDF. Content that changed answers 409, so a seek never mixes two versions. A disk folder's files have no content address until `HM-DISK-DRIVE` gives them a tag |
 | Probe, thumbnail, transcode, waveform; the `web-video` and `web-audio` variants, with failure marks | [Media helper](../../../../../docs/interfaces/Media-Helper.md#the-servers-side), `org.moqui.media.MediaServices` | Details and tags of audio and video, posters, the fallback copy |
 | `get#Preview`, `get#PlaybackVariant` | `org.moqui.resource.FileServices` | The variant's states. Not the previews: they record a recent file and are kept only for days |
 | Images: jpg, png, gif, tiff, webp, bmp and HEIC, turned upright, decoded in a process of their own | `crates/moqui-core/src/service/images.rs` | Grid and viewer pictures |
 | EPUB text for search and for Assist | `crates/moqui-core/src/document/formats/office.rs` | Search inside books. It gives text, not pages to show |
-| Removing EXIF, XMP and IPTC from jpeg, png and webp without decoding | `crates/moqui-core/src/resource/arrival.rs` | A download without location (`HM-STRIP`) |
-| Uploading by form up to 2 GiB; in chunks up to 25 MB for mail | `requests@max-upload`; `ClientSyncServices.upload#Chunk` | The first uploads |
+| Removing EXIF, XMP and IPTC from jpeg, png and webp without decoding (no other format) | `crates/moqui-core/src/resource/arrival.rs` | A download without location (`HM-STRIP`) |
+| Uploading by form up to 2 GiB; in chunks up to 25 MB for mail | `requests@max-upload`; `ClientSyncServices.upload#Chunk` | Uploads until `HM-UPLOAD`. An app's page sends at most 25 MB in a request |
 | A media session with background audio on Android | `moquiDesktop.media`, [Mobile client](../../../../../docs/ui/Mobile-Client.md#web-requests-and-media-of-a-server-page) | Music and audiobooks with the screen off |
 
-What must be added is in [Media needs](#12-needs). Three points shape the design:
+What must be added is in [Media needs](#12-needs). Four points shape the design:
 
-- **The helper copies a source into its own directory before each job** (at most `media@max-input-mb`, 4096). That suits
-  a phone video. A 40 GB film would be copied for each viewing, so streaming (M10) needs a way to read a large source in
-  windows. Until then a file over the limit plays directly or says why it cannot.
+- **The helper copies a source into its own directory before each job**, a probe's too (at most `media@max-input-mb`,
+  4096). A scan would copy each film to read its length, so the helper gets its source in windows first (`HM-SOURCE`),
+  which streaming (M10) needs as well.
+- **The apps read an answer whole into memory** before the page has any of it, and an open range is answered to the end of
+  the file. A film would fill a phone's memory, so the apps ask for media in parts first (`HM-APP-RANGE`).
 - **Variants are kept 30 days** and thumbnails with them. A photo grid needs its pictures always, so Media keeps its
   derived pictures in a store of their own with a size limit (`HM-DERIVED`).
 - **Without the helper** (Lite and Windows today) photos, books, and audio and video a browser can play still work.
@@ -333,8 +348,8 @@ days), and the framework's new ones belong to its `media` and `resource-facade` 
 **PhotoViewer.** The photo fills the page on a dark ground. Left and right move, and the next two are loaded ahead. Zoom
 by wheel, pinch or keys, first on the large picture and then on the original when it is needed. Fullscreen, slideshow (3
 to 30 seconds, stops at the end), a panel with details and albums, and a video or motion photo played in place. Esc
-returns to the same spot in the grid. A photo whose format the browser lacks (HEIC, TIFF, a raw file's embedded preview)
-shows as the derived picture. Over 64 megapixels the image module makes none, and the original is shown if the browser
+returns to the same spot in the grid. A photo whose format the browser lacks (HEIC, TIFF)
+shows as the derived picture. A raw file shows by the JPEG beside it, and alone by its name and details. Over 64 megapixels the image module makes none, and the original is shown if the browser
 can.
 
 ### Audio player
@@ -358,7 +373,7 @@ Since moving through HOME replaces only the page, the sound goes on.
   headset and a car have play, skip and next. The app keeps the page's audio and timers running in the background, so
   the sleep timer works with the screen off. Its cover needs `HM-ANDROID-MEDIA`: today the app fetches artwork with no
   sign-in, and a private cover must not be public to be shown.
-- **One sound at a time:** starting a video, a call or a voice message pauses the player. After a call it stays paused
+- **One sound at a time** (`HM-SOUND`): starting a video, a call or a voice message pauses the player. After a call it stays paused
   with "Go on" shown.
 - **Phone:** the bar is above the system's own bar, one line, and opens `NowPlaying` as a full page.
 
@@ -392,15 +407,16 @@ the middle shows the controls and a tap at a side turns the page.
 **EPUB isolation.** A book's content is untrusted, like the body of an email. It is held in three ways, each enough
 alone:
 
-1. **The server gives clean parts.** The framework reads the package in its separate parser process (`crate::apart`),
-   with limits on size, count and compression. It answers one member at a time for a checked edition: the markup without
+1. **The server gives clean parts.** The framework reads the package's directory by range and has each member read and
+   cleaned in its separate parser process (`crate::apart`), with limits on size, count and compression. It answers one member at a time for a checked edition: the markup without
    scripts, event attributes, forms, frames, objects and `javascript:` links; CSS whose `url()` and `@import` name only
    members of the same package; images and fonts of known types. A member name with `..`, a scheme, or outside the
    manifest is refused. A refused element is emptied and left in place, so positions in the text still count the same
    steps.
 2. **The page is a frame of its own origin.** The reader's frame has `sandbox="allow-scripts"` without
-   `allow-same-origin`, as Assist's canvas frame does
-   ([`WebrootAssistSandbox.js`](../../../base/webroot/screen/webroot/js/WebrootAssistSandbox.js)). Only the reader's own
+   `allow-same-origin`, inside a frame that keeps it from going elsewhere, as Assist's canvas has
+   ([`WebrootAssistSandbox.js`](../../../base/webroot/screen/webroot/js/WebrootAssistSandbox.js),
+   [`WebrootAssistSandboxHost.js`](../../../base/webroot/screen/webroot/js/WebrootAssistSandboxHost.js)). Only the reader's own
    script runs in it, and it reaches neither HOME's page nor its session.
 3. **The frame can ask for nothing.** Its Content-Security-Policy is `default-src 'none'` with the reader's script,
    inline styles, and `blob:` and `data:` images and fonts. The page outside fetches each member with the person's
@@ -478,12 +494,15 @@ level (none, view, contribute, manage), may download, may see the location. The 
    it, which takes contribute on its library. This is Files' own rule that a share works while its maker keeps the
    right.
 
-**The same answer in Files, DAV, SFTP, git and by URL.** Each of these asks `FileServices.get#DriveAccess` today. That
-service gains registered providers (`HM-DRIVE-ACCESS`), and Mantle registers Media's. For a path that is a catalogued
-file, the level is the higher of the drive's own answer and Media's. So:
+**The same answer in Files, DAV, SFTP, git and by URL.** Each of these asks `FileServices.get#DriveAccess` today. Mantle
+already has a rule on it (`FileHousehold.secas.xml`), which keeps a request of HOME to the drives its household knows.
+After that the same rule asks Media (`HM-DRIVE-ACCESS`). For a path that is a catalogued file, the level is the higher of
+the drive's own answer and Media's, which is view at most: files are added through Media's own service. So:
 
 - A share in Media opens that file by any route and no file beside it. It lists no folder and does not add the drive to
   anyone's Files.
+- These routes hand out the original. So a share that hides the place, or does not allow a download, opens nothing there,
+  and its files are seen in Media alone.
 - It never opens a clone. The git server asks about the drive with no path, and Media answers only for paths. Only the
   drive's own members can clone, and with that they get its history.
 - **Media never claims more privacy than the drive gives.** Members of the drive can open its files whatever the library
@@ -493,7 +512,9 @@ file, the level is the higher of the drive's own answer and Media's. So:
 - A share made in Files opens the file there. Media lists it in "Who can see this" and does not turn it into a library
   share.
 
-**Each request is checked.** The one route for bytes, `Media/file`, takes a `mediaFileId`, a revision and what is asked
+**Each request is checked.** The one route for bytes, `/apps/mediaFile`, is outside every app's root, as `/apps/userPhoto`
+is: a picture's address cannot say which household a page is of, and a guest has no Media root. It asks what the person
+may see in any of their households. It takes a `mediaFileId`, a revision and what is asked
 for (original, a picture size, a variant, a book member). It checks access, then answers through the pinned response.
 Thumbnails, covers, subtitles, parts and variants have their item's access. An answer for something not there and
 something not allowed is the same.
@@ -504,8 +525,9 @@ cannot be called back.
 
 **Location.** A share hides where photos were taken unless "Show where they were taken" is on. Hiding it covers the
 details panel, the map layer, search by place and the bytes: such a viewer gets a picture without the metadata, both on
-screen and as a download, since the original file has the position in it. A video's file can hold a position too, and
-the framework cannot take it out yet, so a share of such a video says so and asks before it is made (`HM-STRIP`).
+screen and as a download, since the original file has the position in it. Of a video or sound they get a copy without
+its metadata, made by the media helper as it is first played (`HM-STRIP`). Without the helper, and of a format that it
+does not copy, they get none, and the page says why.
 
 **Search, counts and suggestions** run inside the same rule. A creator, a tag or a series shows only with an item the
 viewer can see, and counts are of those items.
@@ -539,7 +561,7 @@ Proposed, in `mantle.media`; each checks its caller and works with authorization
 
 | Service file | Services |
 | --- | --- |
-| `MediaAccessServices` | `get#MediaAccess`, `get#PathAccess` (the drive access provider), `get#MediaAudience`, `share#Media`, `end#MediaShare`, `get#MediaShares` |
+| `MediaAccessServices` | `get#MediaAccess`, `get#PathAccess` (what the rule on `get#DriveAccess` asks), `get#MediaAudience`, `share#Media`, `end#MediaShare`, `get#MediaShares` |
 | `MediaLibraryServices` | `create#MediaLibrary`, `update#MediaLibrary`, `close#MediaLibrary`, `offer#MediaSource`, `end#MediaSourceOffer`, `add#MediaSource`, `update#MediaSource`, `remove#MediaSource`, `scan#MediaSource`, `confirm#EmptySource` |
 | `MediaItemServices` | `get#MediaTimeline`, `find#MediaItems`, `get#MediaItem`, `open#MediaFile`, `update#MediaItem`, `join#MediaEditions`, `separate#MediaEdition`, `move#MediaItems`, `upload#MediaFiles`, `remove#MediaItem`, `trash#MediaOriginal`, `get#MediaItemLink` |
 | `MediaCollectionServices` | `create#MediaCollection`, `update#MediaCollection`, `add#CollectionItems`, `remove#CollectionItem`, `move#CollectionItem`, `delete#MediaCollection` |
@@ -580,14 +602,14 @@ All five kinds and all four backends are H1b's scope. Slices, each useful alone:
 
 | Slice | Contents | Depends on |
 | --- | --- | --- |
-| ME1 Storage and access | Disk drives, the access provider, the change walk, EXIF, the catalog's records and scan, Libraries, Home Lab › Media storage | H0; `HM-DISK-DRIVE`, `HM-DRIVE-ACCESS`, `HM-WALK`, `HM-EXIF`, `HM-CATALOG`, `HM-ACCESS`, `HM-SCAN` |
-| ME2 Photos | Timeline, viewer, albums, favorites, uploads to 2 GiB, sharing, the photo map layer | ME1; `HM-GRID`, `HM-DERIVED`; the map layer on H1c's mount |
-| ME3 Music | Music screens, playlists, the player bar, the Android session | ME1; `HM-PLAYER`, `HM-TAGS`, `HM-ANDROID-MEDIA` |
-| ME4 Videos | Watch, subtitles, the converted copy, resume | ME1; `HM-SUBTITLES`, `HM-PROGRESS` |
-| ME5 Books | EPUB and PDF reader, bookmarks, shelves, progress and its conflicts | ME1; `HM-EPUB`, `HM-READER`, `HM-PROGRESS`, `HM-PROGRESS-OUTBOX` |
+| ME1 Storage and access | Disk drives, the access provider, the change walk, EXIF, the catalog's records and scan, Libraries, Home Lab › Media storage | H0; `HM-DISK-DRIVE`, `HM-DRIVE-ACCESS`, `HM-WALK`, `HM-EXIF`, `HM-SOURCE`, `HM-CATALOG`, `HM-ACCESS`, `HM-SCAN` |
+| ME2 Photos | Timeline, viewer, albums, favorites, uploads that continue, sharing, the photo map layer | ME1; `HM-GRID`, `HM-DERIVED`, `HM-UPLOAD`; the map layer on H1c's mount |
+| ME3 Music | Music screens, playlists, the player bar, the Android session | ME1; `HM-PLAYER`, `HM-TAGS`, `HM-APP-RANGE`, `HM-ANDROID-MEDIA`, `HM-SOUND` |
+| ME4 Videos | Watch, subtitles, the converted copy, resume | ME1; `HM-APP-RANGE`, `HM-SUBTITLES`, `HM-PROGRESS` |
+| ME5 Books | EPUB and PDF reader, bookmarks, shelves, progress and its conflicts | ME1; `HM-EPUB`, `HM-READER`, `HM-PROGRESS` |
 | ME6 Audiobooks | Parts and chapters, book mode, sleep timer | ME3, ME5 |
-| ME7 Large files | Uploads that continue, LFS content on disk | `HM-UPLOAD`, `HM-LFS`; at the latest before H1b is called done on filesystem git |
-| Later | HLS, a shared queue, offline books, phone camera uploads, casting, smart albums, writing metadata back | `HM-HLS`; each its own design |
+| ME7 Large files | LFS content on disk | `HM-LFS`; at the latest before H1b is called done on filesystem git |
+| Later | HLS, progress in the apps' outbox, previews of raw files, a shared queue, offline books, phone camera uploads, casting, smart albums, writing metadata back | `HM-HLS`, `HM-PROGRESS-OUTBOX`; each its own design |
 
 ME1's byte access is built ([Maps, stage R](../../../../../plans/archive/Maps.md#5-resourcefacade-and-tile-streaming)).
 
@@ -627,38 +649,57 @@ filesystem repository separately. LibraryDetail says which one a library needs.
 
 | ID | Need | Kind | Where | Used by | Specification |
 | --- | --- | --- | --- | --- | --- |
-| `HM-DISK-DRIVE` | A drive on a server folder | tool | framework | MediaStorage, all | `ResourceDrive` already takes an explicit `rootLocation` from an administrator, with storage "other". Add: allowed roots in the conf (as `git-server@repository-roots`), a check after resolving links at registration and at open, links not followed, a read-only flag, a trash folder on the same disk for writable ones, "not available on this server" when the mount is gone. DAV and SFTP then serve it as any drive |
-| `HM-DRIVE-ACCESS` | Other sources of access to a path | service type | framework | every byte route | `get#DriveAccess` asks services registered in `moqui.service.ServiceRegister` for a path, and takes the highest of view or upload. Never asked for a whole drive, a records drive or a path in the trash. Asked once for a path in a request |
-| `HM-WALK` | A bounded, ordered listing of changes | tool | framework | scanning | `ec.resource.walkChanges(location, {after, limit, sinceVersion})`: files under a location in path order, with size, date, version and tag, a page at a time. On git from the path index since a commit. No links or hidden files |
-| `HM-EXIF` | Date, zone, position, camera and lens, orientation, rating and keywords of a photo | service type | framework | ME1 | `org.moqui.media.MediaServices.read#ImageInfo`, reading only the metadata segments in the separate parser process; jpeg, png, webp, tiff and HEIC. `arrival.rs` already walks these segments to remove them. Listed in Future plans |
+| `HM-DISK-DRIVE` | A drive on a server folder | tool | framework | MediaStorage, all | A `ResourceProvider` for `disk://<root>/<path>`, as `git://` has one. The roots are named elements of the conf, with a path and whether they are read only. The provider resolves beneath the root and follows no link, leaves out hidden names, gives a content tag of size and modification time, and says "not available on this server" when the folder is not there. A trash folder on the same disk for writable ones. DAV and SFTP then serve it as any drive |
+| `HM-DRIVE-ACCESS` | Media's answer for a path of a drive | service type | Mantle | every byte route | `HouseholdFiles.js`, the rule on `get#DriveAccess`, asks `get#PathAccess` after it has limited, and takes the higher, view at most. Never asked for a whole drive, a records drive or a path in the trash. Asked once for a path in a request |
+| `HM-WALK` | A bounded, ordered listing of changes | tool | framework | scanning | `ec.resource.walkChanges(location, {after, limit, sinceVersion})`: files under a location folder by folder, with size, date, version and tag, a page at a time. On git from the path index since a commit. No links or hidden files |
+| `HM-EXIF` | Date, zone, position, camera and lens, orientation, rating and keywords of a photo | service type | framework | ME1 | `org.moqui.media.MediaServices.read#ImageInfo`, reading only the metadata segments in the separate parser process; jpeg, png, webp, tiff and HEIC. A bounded reader of our own; `heifer` gives the metadata of a HEIC. `arrival.rs` walks the segments of the first three only. A derived picture keeps its color profile. Listed in Future plans |
+| `HM-SOURCE` | The helper reads a source in windows | protocol client | framework | scanning, ME3 to ME6 | A job names a source that the server answers by offset from its `ByteSource`, in place of a whole copy in the job's directory. `media@max-input-mb` then bounds what is copied, not what can be probed. The tags of a stream as well as the container's |
 | `HM-TAGS` | Cover art and all chapters from audio | protocol client | framework | ME3, ME6 | The probe says only that there is a cover (`cover_art`) and leaves out chapters past 128 or 64 KiB. Add a job that writes the picture, and chapters as a file of the job. A fallback that reads the common tags in process, for servers without the helper |
 | `HM-DERIVED` | A store of derived pictures | tool | framework | all grids | Pictures at 320, 960 and 2048 pixels and a tiny placeholder, by source tag and size, with a byte limit and the least used removed first. Apart from `media@variant-location`, whose files end after 30 days |
-| `HM-EPUB` | An EPUB package reader | service type | framework | ME5 | `read#BookPackage` (details, spine, contents, members, cover, layout) and `get#BookMember` (one member, cleaned as above). Reads the zip's directory by range; in the separate process; limits in the conf, larger than `document-reader@max-bytes` (16 MiB), which many illustrated books pass |
-| `HM-READER` | The reader component | Vue component | framework | Reader, School, Files | `m-book-reader` for EPUB (its frame document and policy, as `/assist/sandbox`) and PDF over the vendored `pdfjs`; pages, scrolling, search, positions, highlights. Works with keys and a screen reader |
+| `HM-EPUB` | An EPUB package reader | service type | framework | ME5 | `read#BookPackage` (details, spine, contents, members, cover, layout) and `get#BookMember` (one member, cleaned as above). Reads the zip's directory by range, and each member in the separate process; a cleaner of its own that empties a refused element in place; limits in the conf, larger than `document-reader@max-bytes` (16 MiB), which many illustrated books pass |
+| `HM-READER` | The reader component | Vue component | framework | Reader, School, Files | `m-book-reader` for EPUB (its two frames and their policy, as `/assist/sandboxHost` and `/assist/sandbox`, tried in the apps) and PDF over the vendored `pdfjs`, whose text layer, character maps and fonts are to be vendored too; pages, scrolling, search, positions, highlights. Works with keys and a screen reader |
 | `HM-GRID` | Photo and cover grids | Vue component | framework | Photos, Music, Videos, Books | `m-media-grid`: rows of equal height or covers, only visible rows in the page, month index, range selection, keys. `m-media-viewer` for one picture with its neighbors |
 | `HM-PLAYER` | A player in the shell | shell item | framework | ME3, ME6 | `moqui.media` and `m-media-bar`, outside the page as `m-float-layer` is: queue, modes, sleep timer, Media Session, hooks for progress, pause for calls, stop at sign-out |
-| `HM-ANDROID-MEDIA` | The Android session for private media | protocol client | framework | ME3, ME6 | Artwork from the account's own server with its key, or as bytes; today it is fetched from any https host without a sign-in. Open-ended ranges of large files answered in parts, since the app cannot pass on a body over 2 GiB |
+| `HM-ANDROID-MEDIA` | The Android session for private media | protocol client | framework | ME3, ME6 | Artwork from the account's own server with its key, or as bytes; today it is fetched from any https host without a sign-in. Open-ended ranges of large files answered in parts, by `HM-APP-RANGE` |
+| `HM-APP-RANGE` | Media in parts in the apps | protocol client | framework | ME2 to ME6 | The Android and desktop apps ask the server for at most a few MiB of a media file at a time and answer the page so, in place of reading an answer whole into memory |
+| `HM-SOUND` | One sound at a time | shell item | framework | ME3, ME4, ME6 | `moqui.sound.claim()`: who starts to sound pauses who did before. Calls, voice messages, Files and speech use it too |
 | `HM-SUBTITLES` | SRT to WebVTT; subtitles inside a video | service type | framework | ME4 | The text conversion in process; taking out an embedded track is a new helper job |
 | `HM-STRIP` | A copy without metadata | service type | framework | sharing | The remover of `arrival.rs` as a service for one file, with HEIC through a new jpeg. For video a helper job that copies the streams and leaves the metadata |
-| `HM-UPLOAD` | Uploads that continue | service type | framework | ME7 | Start, send a part at an offset, ask how much arrived, finish. Parts go to the storage as they come (`ContentBlobUpload` has the shape); quota and scan before the file is in place; up to a limit of its own, past the 2 GiB of a form and the 25 MB of `upload#Chunk` |
+| `HM-UPLOAD` | Uploads that continue | service type | framework | ME2 | Start, send a part at an offset, ask how much arrived, finish. Parts go to the storage as they come (`ContentBlobUpload` has the shape, but cannot be continued today); a tracker with a line for each file; quota and scan before the file is in place; up to a limit of its own, past the 2 GiB of a form and the 25 MB of `upload#Chunk` |
 | `HM-LFS` | LFS content on disk for a disk repository | tool | framework | ME7 | The row "LFS storage placement" of [Remaining work](../../../../../plans/Remaining-Work.md#git-and-git-hosting), with garbage collection and backup |
 | `HM-HLS` | Streaming in segments | tool | framework | later | M10 of [Future plans](../../../../../plans/Future-Plans.md#media). Also needs reading a large source without copying it whole, a vendored player library for browsers without HLS of their own, and segments behind Media's access check |
 | `HM-CATALOG` | The records of `mantle.media` | data model | Mantle | all | The entities of §3, with enumerations, states, `MediaScope.js` and the `filter-through` marks |
-| `HM-ACCESS` | The access and sharing services | service type | Mantle | all | §8 and §9, and the registration of the drive access provider |
+| `HM-ACCESS` | The access and sharing services | service type | Mantle | all | §8 and §9, with `HM-DRIVE-ACCESS` |
 | `HM-SCAN` | Scanning, grouping and the jobs | service type | Mantle | ME1 | §4, and SECAs on the drive services and a gitECA (§3) |
 | `HM-PROGRESS` | Progress, bookmarks and history | service type | Mantle | ME4 to ME6 | §7 |
-| `HM-PROGRESS-OUTBOX` | Progress in the apps' outbox | protocol client | framework | ME5, ME6 | Two declared operations of `HK-APPOFFLINE`, `media-progress` with one row for each edition and `media-bookmark`; without it, two more kinds in the framework's own list, as `map-place` is |
+| `HM-PROGRESS-OUTBOX` | Progress in the apps' outbox | protocol client | framework | later | Two declared operations of `HK-APPOFFLINE`, `media-progress` with one row for each edition and `media-bookmark`; without it, two more kinds in the framework's own list, as `map-place` is |
 | `HM-SEARCH` | A search document | seed data | Mantle | search, palette | Title, creators, series, tags, kind and library id, filtered by the caller's access when searched. The text inside books stays in the drive's own document |
 | `HM-PHOTO-MAP` | The `homePhotos` adapter and its layer | seed data | HOME | Photos, Maps | As initial design §3.9 |
 
 ## 13. Decided
 
-The user has decided nothing on Media beyond the initial design. These are this draft's:
+The user's, December 29, 2026:
+
+| Point | Decided |
+| --- | --- |
+| Which book formats first | EPUB (reflowable and fixed) and PDF; audiobooks as M4B, M4A, MP3 and Opus. Comics (CBZ) next. No MOBI or books with copy protection |
+| Use foliate-js | Vendor its position, highlight and search modules (MIT) at a pinned commit, and write our own paging inside our frame. It has no releases and says that its API changes |
+| Does "household" as an audience include children | Yes: every current member. The share dialog names them. For less, choose people |
+| Who may make household libraries | Organizers and members. An organizer can add it for a child |
+| Show photo locations in a household library | Off until a manager turns it on for the library |
+| Where do new household libraries go by default | In HOME (a folder drive), with a disk folder suggested for videos when one is offered |
+| Share by a link without an account | Not in the first release. Files has links; Media's would need the same limits and a page of its own |
+| How much space for derived pictures | 5 GB, set by the operator. Measured, that is 160,000 photos at 320 pixels, which are made ahead, or 5,500 at all three sizes; the larger ones are made as a photo is opened, and the least used go first |
+| Keep a converted video longer than 30 days | No. Offer "Keep this version" to a library manager, which saves it as another edition |
+
+The design's own:
 
 | Decision | Notes |
 | --- | --- |
 | Every source is a folder of a drive, disk folders included | One access service already guards drives on all routes |
-| Media's shares are asked for by `get#DriveAccess` | The other way, copying album members into `ResourceShare` rows, would go out of step |
+| A disk folder has a scheme of its own | The provider holds every route to the folder, and no page or row has a disk path |
+| A drive Media makes for a household library has no owner or members | The library alone says who sees it |
+| Media's shares are asked for by Mantle's rule on `get#DriveAccess` | The other way, copying album members into `ResourceShare` rows, would go out of step |
 | Items, editions and files are three records | A place in a book hangs on the edition, and survives moves and new storage |
 | Identity is a stored id, matched again by content | Not the path and not the tags, which people change |
 | Sources never overlap; a file is in one library | Sharing and albums give the second place |
@@ -668,17 +709,3 @@ The user has decided nothing on Media beyond the initial design. These are this 
 | EPUB content is shown in a frame of its own origin, fed by the page | Holds even if the cleaner misses something |
 | The player is a framework shell item | Files, Chatter and School can use it |
 | Libraries are the limit for children | No ratings by age, no viewing report |
-
-## 14. Open
-
-| Question | Recommended answer | If different |
-| --- | --- | --- |
-| Which book formats first? | EPUB (reflowable and fixed) and PDF; audiobooks as M4B, M4A, MP3 and Opus. Comics (CBZ) next. No MOBI or books with copy protection | Each format is a reader of its own behind `HM-READER` |
-| Use foliate-js? | Vendor its position, highlight and search modules (MIT) at a pinned commit, and write our own paging inside our frame. It has no releases and says that its API changes | Writing all of it costs more; using all of it gives up the frame's isolation |
-| Does "household" as an audience include children? | Yes: every current member. The share dialog names them. For less, choose people | A second audience "adults" would need a rule for who is one |
-| Who may make household libraries? | Organizers and members. An organizer can add it for a child | Move `MEDIA_LIBRARY_ADD` between bundles |
-| Show photo locations in a household library? | Off until a manager turns it on for the library | On by default needs a notice in the wizard |
-| Where do new household libraries go by default? | In HOME (a folder drive), with a disk folder suggested for videos when one is offered | A server with little database space would put the disk first |
-| Share by a link without an account? | Not in the first release. Files has links; Media's would need the same limits and a page of its own | Adds `isLink` fields to `MediaShare` and a public page |
-| How much space for derived pictures? | 5 GB, set by the operator, about 40,000 photos at three sizes; to be measured in ME2 | Less space means pictures are made again more often |
-| Keep a converted video longer than 30 days? | No. Offer "Keep this version" to a library manager, which saves it as another edition | A longer time for all uses disk without anyone deciding |
