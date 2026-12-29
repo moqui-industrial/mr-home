@@ -35,6 +35,9 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- not in the menu of who may read none of it; the services decide -->
         <subscreens-item name="Server" menu-index="5" location="component://mr-home/screen/HomeLab/Server.xml"
                 menu-include="ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').isOperator()"/>
+        <subscreens-item name="MediaStorage" menu-index="4" location="component://mr-home/screen/HomeLab/MediaStorage.xml"
+                menu-include="ec.resource.script('component://mr-mantle/service/mantle/media/MediaDrives.js').isOperator()"/>
+        <subscreens-item name="MediaOffer" location="component://mr-home/screen/HomeLab/MediaOffer.xml" menu-include="false"/>
         <subscreens-item name="Backups" location="component://mr-home/screen/HomeLab/Backups.xml" menu-include="false"/>
         <!-- the addresses, steps and passwords for the calendar, contacts and files of a phone: BOSS's page, in HOME's words -->
         <subscreens-item name="Sync" menu-title="Phones and computers" location="component://mr-boss/screen/Commons/Settings/Sync.xml" menu-include="false"/>

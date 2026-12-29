@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's Media (plan/design-media.md §1, §2): the photos, music, videos and books of a person and of their household, by the libraries that they are in. Opened by HOME_MEDIA
+    (data/HomeSetupData01Access.xml), which opens navigation alone and which a guest has not: what a person sees in it is said by their libraries and by what was
+    shared with them (Mantle's media/MediaAccess.js). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Media" menu-image="sym_o_photo_library" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="Media"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="Home" always-use-full-path="true">
+        <subscreens-item name="Home" menu-index="1" location="component://mr-home/screen/Media/Home.xml"/>
+        <subscreens-item name="Libraries" menu-index="7" location="component://mr-home/screen/Media/Libraries.xml"/>
+        <subscreens-item name="Settings" menu-index="8" location="component://mr-home/screen/Media/Settings.xml"/>
+        <!-- how far a look for changes is, of template/BackgroundRun.xml -->
+        <subscreens-item name="BackgroundRun" location="component://mr-boss/screen/Shared/BackgroundRun.xml" menu-include="false"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider"/>
+
+    <widgets><subscreens-panel id="home-media-panel" type="popup"/></widgets>
+</screen>

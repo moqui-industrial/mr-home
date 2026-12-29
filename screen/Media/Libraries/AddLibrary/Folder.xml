@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Make a library, the step for a folder that is there already: which one it is, in a drive that the person manages or in what was offered to the household. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Folder" default-menu-index="3" menu-image="sym_o_folder_open" menu-image-type="icon"
+        default-menu-include="ec.resource.script('component://mr-home/template/AddLibraryDraft.js').choosesFolder()">
+    <parameter name="path"/>
+    <transition name="folder" method="post">
+        <parameter name="chosenPath"/>
+        <actions>
+            <script>ec.resource.script('component://mr-home/template/AddLibraryDraft.js').write(householdPartyId, {path: chosenPath || ''})</script>
+            <set field="target" from="ec.resource.script('component://mr-home/service/ironstone/home/Media.js').targetOf(draft.place)"/>
+            <if condition="!target"><return error="true" message="Say first where the files are"/></if>
+            <service-call name="mantle.media.MediaLibraryServices.check#MediaFolder" in-map="{organizationPartyId:(isHousehold ? householdPartyId : null), mediaSourceOfferId:target.mediaSourceOfferId,
+                    driveId:target.driveId, path:(chosenPath || '')}"/>
+        </actions>
+        <conditional-response url="../Who" parameter-map="{path:null}"><condition><expression>isHousehold</expression></condition></conditional-response>
+        <default-response url="../Summary" parameter-map="{path:null}"/><error-response url="."/>
+    </transition>
+    <actions><script><![CDATA[
+        const media = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+        place = isStarted ? media.placeOf(draft.place, isHousehold ? householdPartyId : null) : null
+        // an empty one is the top, and none the one that was chosen before
+        const at = path == null ? draft.path : path
+        browsed = place ? media.browse(media.listing(draft.place, at)) : null
+        chosen = {chosenPath: at || ''}
+        folderParameters = {}
+        othersText = place ? media.othersIn(draft.place) : null
+    ]]></script></actions>
+    <widgets>
+        <section name="FolderStarted" condition="place"><widgets><container-box><box-header title="Which folder of ${place.name}?"/><box-body>
+            <section-include name="FolderChoice" location="component://mr-home/template/MediaParts.xml"/>
+            <form-single name="LibraryFolder" transition="folder" map="chosen"><field name="chosenPath"><default-field><hidden/></default-field></field></form-single>
+            <label type="p" style="text-caption m-muted" text="Go on with the chosen folder, or open one in it. What is in its folders belongs to the library too."/>
+            <label type="p" style="text-warning" condition="othersText" text="${othersText}"/>
+        </box-body></container-box></widgets><fail-widgets>
+            <label type="p" text="Say first where the files are."/>
+        </fail-widgets></section>
+    </widgets>
+</screen>

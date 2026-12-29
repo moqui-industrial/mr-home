@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Make a library, the last step: one summary, and then it is made with its folder and its share (ironstone.home.MediaServices.create#Library). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Summary" default-menu-index="5" menu-image="sym_o_task_alt" menu-image-type="icon">
+    <transition name="make" method="post">
+        <actions>
+            <if condition="!isStarted || !draft.place"><return error="true" message="Say first what the library is."/></if>
+            <service-call name="ironstone.home.MediaServices.create#Library" out-map="made" in-map="{householdPartyId:householdPartyId, libraryName:draft.libraryName, mediaKindEnumId:draft.mediaKindEnumId,
+                    whose:(isHousehold ? 'household' : 'mine'), place:draft.place, path:draft.path, sharesWithAll:(isHousehold &amp;&amp; draft.sharesWithAll === 'Y'), showLocation:(draft.showLocation === 'Y')}"/>
+            <if condition="!ec.message.hasError()"><script>
+                ec.resource.script('component://mr-home/template/AddLibraryDraft.js').forget()
+                mediaLibraryId = made.mediaLibraryId
+                ec.message.addMessage(ec.l10n.localize('The library is made'), 'success')
+            </script></if>
+        </actions>
+        <default-response url="//Media/Libraries/LibraryDetail"><parameter name="mediaLibraryId"/></default-response><error-response url="."/>
+    </transition>
+    <actions><script><![CDATA[
+        const media = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+        const place = isStarted ? media.placeOptions(householdPartyId, isHousehold).find(option => option.key === draft.place) : null
+        // one of the household takes an answer to who can see it
+        ready = !!place && (!isHousehold || !!draft.sharesWithAll)
+        othersText = ready && place.hasFolders ? media.othersIn(draft.place) : null
+        const say = (words, values) => ec.resource.expand(words, '', values)
+        rows = !ready ? [] : [
+            ['Name', draft.libraryName],
+            ['What is in it', media.kindOptions().find(kind => kind.key === draft.mediaKindEnumId)?.text],
+            ['Whose', isHousehold ? householdName : ec.l10n.localize('Yours')],
+            ['Files', place.text + (place.hasFolders ? ': ' + (draft.path ? String(draft.path).split('/').join(' / ') : ec.l10n.localize('all of it')) : '')],
+            ['Who can see it', isHousehold && draft.sharesWithAll === 'Y' ? say('Everyone in ${householdName}, children too', {householdName}) : ec.l10n.localize('Only you, until you share it')]
+        ].map(([label, value]) => ({label: ec.l10n.localize(label), value}))
+        noteText = ready ? place.note : ''
+    ]]></script></actions>
+    <widgets>
+        <section name="MakeReview" condition="ready"><widgets><container-box><box-header title="Is this right?"/><box-body>
+            <form-list name="LibraryFacts" list="rows" skip-form="true" paginate="false">
+                <field name="label"><default-field title=""><display/></default-field></field>
+                <field name="value"><default-field title=""><display/></default-field></field>
+            </form-list>
+            <label type="p" style="q-mt-md" text="${noteText}"/>
+            <label type="p" style="text-warning" condition="othersText" text="${othersText}"/>
+            <label type="p" style="text-caption m-muted" text="Files that are there already show in the library within minutes. No file is moved or changed."/>
+            <form-single name="LibraryMake" transition="make"/>
+        </box-body></container-box></widgets><fail-widgets>
+            <label type="p" text="Say first what the library is, where its files are and who can see it."/>
+        </fail-widgets></section>
+    </widgets>
+</screen>

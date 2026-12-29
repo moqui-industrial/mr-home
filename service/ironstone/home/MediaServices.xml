@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The libraries of Media as HOME's pages show them (plan/design-media.md §2, §6, §9); the bodies are Media.js and, for who runs the server, MediaStorage.js. None is
+    remote, and none adds a right: what a person sees and may do is answered by mantle.media's services as the person. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Libraries" allow-remote="false" read-only="true">
+        <description>The libraries that the person has in this household, as get#MediaLibraries of Mantle answers them, with the words of the pages: whoseText, kindText, icon,
+            itemsText, mayText, audienceText and, for who manages one, attention, {place, text} of what wants an answer. closedList: those that can be opened again.</description>
+        <in-parameters><parameter name="withSizes" type="Boolean" default="false"/></in-parameters>
+        <out-parameters>
+            <parameter name="libraryList" type="List"/>
+            <parameter name="closedList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('libraries', context))</script></actions>
+    </service>
+    <service verb="get" noun="Library" allow-remote="false" read-only="true">
+        <description>One library with the words of its page. folderList, its folders with their state, for who adds to it; goneList, those taken away in the last 30 days, and
+            audience, {audienceText, peopleList, lineList}, who can see it and what else opens its files, for who manages it.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="mediaSourceId"><description>One of its folders, in place of mediaLibraryId</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="library" type="Map"/>
+            <parameter name="folderList" type="List"/>
+            <parameter name="goneList" type="List"/>
+            <parameter name="audience" type="Map"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('library', context))</script></actions>
+    </service>
+    <service verb="get" noun="Problems" allow-remote="false" read-only="true">
+        <description>What the looks for changes in a library could not settle, as get#MediaProblems of Mantle answers it, by what is asked of each, for who manages the
+            library: missingList, unclearList (one of several, with candidateList), replacedList (another picture in the place of a shared one, one answer for
+            many), sameList (groups of files that are the same), unreadableList and unreadList (what could not be read, and folders that are empty).</description>
+        <in-parameters><parameter name="mediaLibraryId" required="true"/></in-parameters>
+        <out-parameters>
+            <parameter name="library" type="Map"/>
+            <parameter name="missingList" type="List"/>
+            <parameter name="unclearList" type="List"/>
+            <parameter name="replacedList" type="List"/>
+            <parameter name="sameList" type="List"/>
+            <parameter name="unreadableList" type="List"/>
+            <parameter name="unreadList" type="List"/>
+            <parameter name="moreText"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('problems', context))</script></actions>
+    </service>
+    <service verb="create" noun="Library" allow-remote="false">
+        <description>Make a library, connect the folder that was chosen and share it with the household, all or nothing.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="libraryName" required="true"/>
+            <parameter name="mediaKindEnumId"/>
+            <parameter name="whose"><description>mine or household</description></parameter>
+            <parameter name="place"><description>mine (in My files), home, homeHistory or diskHistory (a drive of the library's own, for the household), offer: with a
+                mediaSourceOfferId, or drive: with a driveId</description></parameter>
+            <parameter name="path"><description>The folder in an offer or a drive; empty for the whole</description></parameter>
+            <parameter name="sharesWithAll" type="Boolean" default="false"/>
+            <parameter name="showLocation" type="Boolean" default="false"/>
+        </in-parameters>
+        <out-parameters><parameter name="mediaLibraryId"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('createLibrary', context))</script></actions>
+    </service>
+    <service verb="get" noun="MediaStorage" allow-remote="false" read-only="true">
+        <description>For who runs the server: the disks that its conf names for media, what is offered to households, the drives that may be offered, the store of small pictures
+            and its limit, the media helper, and the largest file for SFTP and for the scanner for malware. The names of offers and counts, and nothing of what is in them.</description>
+        <out-parameters>
+            <parameter name="rootList" type="List"/>
+            <parameter name="offerList" type="List"/>
+            <parameter name="driveList" type="List"/>
+            <parameter name="householdList" type="List"/>
+            <parameter name="pictures" type="Map"/>
+            <parameter name="helper" type="Map"/>
+            <parameter name="limitList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/MediaStorage.js').execute('storage', context))</script></actions>
+    </service>
+</services>

@@ -24,6 +24,7 @@ const APPS = [
     },
     {key: "HomeComms", title: "Comms", group: "HOME_COMMS"},
     {key: "maps", title: "Maps", group: "MAPS_USERS"},
+    {key: "Media", title: "Media", group: "HOME_MEDIA"},
     {key: "HomeLab", title: "Home Lab", group: "HOME_LAB"},
     {key: "Household", title: "Household", group: "HOME_HOUSEHOLD", organizing: true}
 ]
