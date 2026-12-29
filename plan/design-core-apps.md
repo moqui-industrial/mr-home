@@ -925,7 +925,9 @@ one type. HC-CONTEXT:
   `PrtFriend` and `PrtContact`, and free words for the rest; in a household's request no other kind is given or shown. Birthdays and important dates are fields; reminders for them are events in
   the person's own calendar.
 - A member's own details are what that person shares with the household. A home address of another person is read by
-  Mantle's rule.
+  Mantle's rule. Their page has no notes, messages, history or files, one's own page neither: they may be from where the person works. Its calendar has the events that the reader may open, and says nothing of others.
+- A shared contact is every party that the household owns but its people, a contact's company too. It stays in the shared book until it is deleted. Its page has the household's notes and files, and of messages each reader their own.
+- One's own contact is shared by a copy and never merged into a shared one, so its notes stay its owner's. Sharing it again leads to the one that is there. An import into a book matches the contacts of that book's kind alone.
 - **Needs:** HC-CONTEXT, HC-MOUNT, HC-MEMBER.
 
 ### 6.4 Files, Shares and RecordFiles

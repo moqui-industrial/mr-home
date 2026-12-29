@@ -263,17 +263,19 @@ feature("Contacts: the household's people with what they share, the contacts it 
                 .map(row => row.name)
                 .filter(name => /^HCO/.test(name))
                 .sort()
+        const people = name => Array.from(run(name, CONTACTS + "find#ContactRows", {scope: "household"}).rowList, row => row.name).sort().join()
         const shared = run("BOB", CONTACTS + "find#ContactRows", {}).scopeOptions.map(({text}) => text)
         const read = (name, partyId) => run(name, CONTACTS + "get#ContactRecord", {partyId}).record
         const change = (name, partyId, organizationName) => !run(name, CONTACTS + "update#Contact", {partyId, comments: "HCO"}).error
-        const lists = {bob: list("BOB"), carol: list("CAROL"), household: list("BOB", {scope: "household"}), mine: list("CAROL", {scope: "mine"}), found: list("BOB", {text: "0102"})}
+        const lists = {bob: list("BOB"), carol: list("CAROL"), household: people("BOB"), mine: list("CAROL", {scope: "mine"}), found: list("BOB", {text: "0102"})}
         const changes = [change("SAM", doctor.partyId), change("BOB", id("CAROL")), change("CAROL", own.partyId)]
         const carol = run("BOB", CONTACTS + "find#ContactRows", {scope: "household"}).rowList.find(row => row.partyId === id("CAROL"))
         const bob = run("CAROL", CONTACTS + "find#ContactRows", {scope: "household"}).rowList.find(row => row.partyId === id("BOB"))
         const member = page("BOB", "Contacts/ContactDetail", {partyId: id("CAROL")}, "tui")
         const doctors = page("BOB", "Contacts/ContactDetail", {partyId: doctor.partyId}, "tui")
         const contacts = page("BOB", "Contacts/List", {}, "tui")
-        page("BOB", "Contacts/List/contactShare", {partyId: own.partyId}, null, "post")
+        // shared once, however often it is asked for
+        for (const again of [1, 2]) page("BOB", "Contacts/List/contactShare", {partyId: own.partyId}, null, "post")
         const related = run("BOB", CONTACTS + "add#ContactRelationship", {partyId: own.partyId, otherPartyId: id("BOB"), relationshipTypeEnumId: "PrtFriend", relationshipName: "Mum"})
         const relations = Array.from(run("BOB", CONTACTS + "get#ContactRecord", {partyId: own.partyId}).relationshipList).map(row => row.relationshipName)
         return {
@@ -306,7 +308,7 @@ feature("Contacts: the household's people with what they share, the contacts it 
         shared == ["All contacts", "Household", "Household contacts", "My contacts"]
         lists.bob == ["HCO Doctor", "HCO Mother"]
         lists.carol == ["HCO Doctor"]
-        lists.household == []
+        lists.household == "BOB Jones,CAROL Jones,GUS Jones,NAN Jones,SAM Jones"
         lists.mine == ["HCO Doctor"]
         lists.found == ["HCO Doctor"]
         // the shared one a child changes too; a member's page is theirs, and one's own nobody else's
@@ -328,13 +330,75 @@ feature("Contacts: the household's people with what they share, the contacts it 
     }
 })
 
+feature("a contact's notes, messages and files are its household's or its owner's, and a person's page has what they share alone", {
+    when() {
+        const CONTACTS = COMMONS + "ContactServices."
+        const TIMELINE = "mantle.party.CommunicationServices.get#RecordTimeline"
+        const {partyId: plumber} = json("CAROL", "QuickCreate/createContact", {contactName: "HCO Pipes", forHousehold: "Y"}, "post")
+        const {partyId: dentist} = json("CAROL", "QuickCreate/createContact", {contactName: "HCO Dentist"}, "post")
+        // mail is filed on every party that has its addresses, and a colleague writes on a contact
+        system(() => {
+            const mail = (name, fromPartyId, toPartyId) =>
+                make("mantle.party.communication.CommunicationEvent", {communicationEventId: id(name), communicationEventTypeId: "Email", statusId: "CeSent",
+                    subject: "HCO " + name, fromPartyId, toPartyId, entryDate: ec.user.nowTimestamp})
+            mail("QUOTE", plumber, id("CAROL"))
+            mail("ORDER", id("CAROL"), id("PAT"))
+            ec.resource.script("component://mr-mantle/service/mantle/record/RecordNotes.js").create("mantle.party.Party", id("CAROL"), {body: "HCO Colleague"})
+            const start = Date.now() + 86400000
+            const event = (name, more) =>
+                make(WORK, {workEffortId: id(name), workEffortTypeEnumId: "WetEvent", workEffortName: "HCO " + name, statusId: "WeApproved", ownerPartyId: id("SAM"),
+                    estimatedStartDate: start, estimatedCompletionDate: start + 3600000, ...more})
+            event("SECRET", {})
+            event("GAME", {})
+            make(WORK + "Party", {workEffortId: id("GAME"), partyId: id("BOB"), roleTypeId: "Attendee", fromDate: 0})
+        })
+        run("CAROL", CONTACTS + "store#ContactNote", {partyId: plumber, noteText: "HCO Rings twice"})
+        const record = (name, partyId) => run(name, CONTACTS + "get#ContactRecord", {partyId})
+        const notes = (name, partyId) => Array.from(record(name, partyId).noteList || [], note => note.noteText).join()
+        const mails = name =>
+            Array.from(run(name, TIMELINE, {recordEntityName: "mantle.party.Party", recordId: plumber, kinds: "messages"}).entryList, entry => entry.title).join()
+        const ofPerson = {recordEntityName: "mantle.party.Party", recordId: id("CAROL")}
+        const tabs = partyId => has(page("BOB", "Contacts/ContactDetail", {partyId}, "tui"), "ContactTab_activity", "ContactTab_files", "ContactTab_calendar")
+        return {
+            notes: [notes("BOB", plumber), notes("BOB", id("CAROL")), notes("CAROL", id("CAROL"))],
+            mails: ["CAROL", "BOB"].map(mails),
+            person: [
+                run("BOB", TIMELINE, ofPerson),
+                run("BOB", "ironstone.shared.ChatterServices.log#Note", {...ofPerson, body: "HCO At home"}),
+                run("CAROL", "ironstone.shared.RecordFilesServices.get#RecordFiles", ofPerson)
+            ].map(({error, visible}) => error || visible === false),
+            colleague: Array.from(atWork("BOB", CONTACTS + "get#ContactRecord", {partyId: id("CAROL")}).noteList || [], note => note.noteText).join(),
+            calendar: Array.from(run("BOB", CONTACTS + "get#ContactActivity", {partyId: id("SAM"), tab: "calendar"}).eventList, event => event.title).join(),
+            tabs: [plumber, id("CAROL")].map(tabs),
+            // one's own stays one's own, and what is shared stays in the household's book
+            pair: run("CAROL", CONTACTS + "get#ComparePair", {partyId: dentist, otherPartyId: plumber}),
+            leaves: run("SAM", CONTACTS + "set#ContactBooks", {partyId: plumber, contactBookId: rows("mantle.party.HouseholdProfile", {organizationPartyId: HOME})[0].contactBookId, remove: true}).error,
+            gone: run("CAROL", CONTACTS + "get#ComparePair", {partyId: dentist, otherPartyId: "HCO_NONE"}).error,
+            plumber
+        }
+    },
+    then({notes, mails, person, colleague, calendar, tabs, pair, leaves, gone, plumber}) {
+        notes == ["HCO Rings twice", "", ""]
+        mails == ["HCO QUOTE", ""]
+        person.every(Boolean)
+        colleague == "HCO Colleague"
+        calendar == "HCO GAME"
+        tabs == ["ContactTab_activity,ContactTab_files,ContactTab_calendar", "ContactTab_calendar"]
+        [pair.canMerge, pair.reason] == [false, "What you wrote about your own contact stays yours: share a copy of it with the household instead"]
+        leaves == "A contact that the household shares stays in its book: delete it instead"
+        has(gone, "This contact is not available", "HCO_NONE") == "This contact is not available"
+    }
+})
+
 feature("a file of contacts goes into one's own book or the household's, as a job too", {
     when() {
         const CONTACTS = COMMONS + "ContactServices."
         const book = rows("mantle.party.HouseholdProfile", {organizationPartyId: HOME})[0].contactBookId
-        const imports = (name, importId, contactBookId, background) => {
+        // Carol has one of them among her own already, which is no reason to leave it out of the household's
+        json("CAROL", "QuickCreate/createContact", {contactName: "HCO Roofer Imported"}, "post")
+        const imports = (name, importId, contactBookId, background, company) => {
             const folder = "dbresource://ironstone/ContactImport/" + id(name) + "/" + importId
-            const text = "First Name,Last Name,E-mail Address\r\nHCO " + importId + ",Imported," + importId + "@example.com\r\n"
+            const text = "First Name,Last Name,E-mail Address,Company\r\nHCO " + importId + ",Imported," + importId + "@example.com," + (company || "") + "\r\n"
             const draft = {importId, fileExt: "csv", fileKind: "csv", presetId: "outlook", rowCount: 1, status: "options", options: {contactBookId, duplicatePolicy: "skip"}}
             system(() => {
                 ec.resource.getLocationReference(folder + "/source.csv").putText(text)
@@ -342,16 +406,17 @@ feature("a file of contacts goes into one's own book or the household's, as a jo
             })
             return run(name, CONTACTS + "run#Import", {importId, background}).error || ""
         }
-        const errors = [imports("CAROL", "Plumber", book, true), imports("CAROL", "Friend", null, false), imports("GUS", "Neighbor", book, false)]
+        const errors = [imports("CAROL", "Plumber", book, true), imports("CAROL", "Friend", null, false), imports("GUS", "Neighbor", book, false), imports("CAROL", "Roofer", book, false, "HCO Roofs Imported")]
         ec.factory.waitWorkerPoolEmpty(600)
         const names = name => Array.from(run(name, CONTACTS + "find#ContactRows", {text: "Imported"}).rowList, row => row.name).sort()
         return {errors, carol: names("CAROL"), bob: names("BOB"), gus: names("GUS")}
     },
     then({errors, carol, bob, gus}) {
-        errors.slice(0, 2) == ["", ""]
-        errors[2] != "" || gus.length == 0
-        carol == ["HCO Friend Imported", "HCO Plumber Imported"]
-        bob == ["HCO Plumber Imported"]
+        [errors[0], errors[1], errors[3]] == ["", "", ""]
+        errors[2].length > 0
+        carol == ["HCO Friend Imported", "HCO Plumber Imported", "HCO Roofer Imported", "HCO Roofer Imported", "HCO Roofs Imported"]
+        // the company of a shared contact is the household's too
+        bob == ["HCO Plumber Imported", "HCO Roofer Imported", "HCO Roofs Imported"]
         gus == []
     }
 })

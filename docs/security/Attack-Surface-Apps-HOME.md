@@ -76,8 +76,10 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   page of the household. Importing makes a page only where the person may add one, and pictures and downloads come through the same check. They are not encrypted: who runs the server can read them, and the choice of where a new page goes says so.
 - **Contacts.** The list has the household's people, whose email, phone and birthday are there as each shares them (`PersonPrivacy.js`), the contacts that the household shares, and the person's own, which nobody else
   sees. A guest finds themself and their own. The directory, roles, employees, consent and requests of a business are not answered. Shared contacts are changed, imported, merged and deleted by `HOUSEHOLD_CONTACTS_EDIT`;
-  nobody changes another person of the household there. `Contacts/contactShare` copies names, birthday and ways to reach a contact of one's own to the household's, and no note written about it.
-- **What a relationship is.** A label that gives nobody anything: Contact, Friend, Spouse or Child, between two that the person sees.
+  nobody changes another person of the household there. A contact's page has the notes, history and files of the household's contacts and of one's own, and the messages that the reader takes part in. A page of somebody of
+  the household, one's own too, has none of these, and its calendar has only events that the reader may open: `get#RecordLinkInfo` (`withRecords`), `get#RecordTimeline`, the note and file services and the exports ask
+  `HouseholdContacts.js` `keepsRecords`. `Contacts/contactShare` copies names, birthday and ways to reach a contact of one's own to the household's, and no note written about it. One's own contact is not merged into a shared one.
+- **What a relationship is.** A label that gives nobody anything: Contact, Friend, Spouse or Child, between two that the person sees. A business's request finds none that leads to or from a contact of a household.
 
 ## An invitation
 

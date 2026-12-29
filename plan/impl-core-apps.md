@@ -337,7 +337,8 @@ P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before
   client of a project is shown their own alone, and who left their household is no more shown to the business than before (P18, its review).
 - A topic is listed and set in the suite whose app registers it; one that both suites have in the page's own. The topics of messages come with HOME's Comms (P18).
 - A shared contact is a party that the household owns, in its book. "Also for the household" on a new one makes one, in both books; one that is there is shared by a copy, as its owner's notes and
-  relationships would go with it otherwise. The list marks who sees each (P19).
+  relationships would go with it otherwise. The list marks who sees each (P19). Nor is one's own merged into a shared one, for the same reason (P19, its review).
+- Nothing written about a person of the household, sent to them or kept with them is on their page in HOME, one's own neither: a party has one set of these, whoever wrote it (P19, its review).
 - What a contact is to who asks, and who may change it, is one file for BOSS's services, Mantle's and the merge (`HouseholdContacts.js`). `CONTACT_ADMIN` counts for nothing in a household's request (P19).
 - A relationship at home is Contact, Friend, Spouse or Child, between two whom the person finds there. The membership of the household is a row of the same entity and is not one of them, nor is an employment (P19).
 - Which pages a request of a household knows is said where the framework decides who reads a page, by service ECAs, and not in each service of Knowledge: the household's space and the person's notes. The pages
@@ -971,11 +972,25 @@ Open after P18:
 | F199 | A guest who opened the household's pages by address was offered to create a space | It says whose the pages are |
 | F200 | A member's page of contacts had their membership of the household as a relationship | What people are to each other alone |
 
-`HomeCommons.spec.js` takes 6.4 s, by which HOME's server budget went up. Its checks of pages and contacts were seen to fail with the rules of `HouseholdPages.js` and `HouseholdContacts.js` taken out. Looked at in a
+A fresh review found these, all fixed:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F204 | A contact's page had what BOSS keeps with a party: notes, messages, history and files, which for a person of the household may be from where they work | Of one's own contacts and the household's alone (`HouseholdContacts.js` `keepsRecords`), asked by `get#RecordLinkInfo` (`withRecords`), the timeline, notes, files and exports; a person's page has no Notes, Activity or Files |
+| F205 | Mail is filed on every party that has its addresses, so a shared contact's page is where the mail of several people meets | In a household's request each has the messages they take part in, of whatever type (`MessageAccess.js` `homeCondition`) |
+| F206 | The calendar of a contact shows an event that the reader may not open as Busy | In a household's request it is left out, in `get#FullCalendarData` |
+| F207 | A merge moves notes and messages with the contact | One's own is not merged into a shared one, and Compare says to share a copy; a second share leads to the first |
+| F208 | A shared contact taken out of the household's book was in no list, nor was the company of one | It stays in the book until it is deleted, and the lists read what the household owns |
+| F209 | An import into the household's contacts matched the person's own | It matches the contacts of the kind it makes; somebody of the household is never updated by one |
+| F210 | A business's request found the label of a household's contact | `limitRelationship` leaves out those that lead to or from one, but one's own |
+| F211 | Some refusals of contacts, and of the panels of a record, named ids; the plan of an import said "directory contacts" | A home's words |
+
+`HomeCommons.spec.js` takes 7.4 s, by which HOME's server budget went up (1.0 s of it since the review). Its checks of pages and contacts were seen to fail with the rules of `HouseholdPages.js` and `HouseholdContacts.js` taken out. Looked at in a
 running server as Bob, Carol, Sam and a guest, at 390 px and wide, and in the terminal as Bob, Sam and the guest. `HomeMounts` and `HomeLinks` have the new links and hidden parts; `HomeToday` needed no change.
 
 Open after P19:
 
+- P21: `get#RecordInfo` answers a person of the household for their name alone (`nameOnly`); who files a mail on them from HOME is refused.
 - P20: the calendar and files of Commons, their settings, and with them the links of an event and a file; Calendar takes the place of Tasks as the page that Commons opens on. The tabs Calendar and Files of a contact
   show the household's and link nothing until then.
 - P22: the editor of whiteboards (`pageBoards` in `MountPolicy.js`), the pages of a room, a note sent in chat, and `HomeOnlyWalk`, which can now go through Tasks, Notes and Contacts. `ChildAccountWalk` gets the child's note with
