@@ -430,7 +430,9 @@ feature("the files of a home are one's own, the household's and what somebody th
     then({driveId, errors, drives, personal, shared, reads, hidden, records, made, tui}) {
         errors[0].startsWith("error:") == false
         errors[1].includes("Share with somebody of the household, or with all of it") == true
-        drives == [[personal[0], driveId].sort().join(), [personal[1], driveId].sort().join(), personal[2]]
+        // a guest is from outside and has no drive of their own
+        drives == [[personal[0], driveId].sort().join(), [personal[1], driveId].sort().join(), ""]
+        personal[2] == null
         shared == "hcf-map.txt"
         reads == ["Lights out at ten", "Left at the oak"]
         hidden == ["", ""]
