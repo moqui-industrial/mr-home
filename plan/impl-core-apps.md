@@ -815,8 +815,8 @@ changed one since December 27 (the conf, `QvtConfig.js`, `render.rs`, `forms.rs`
 
 What later phases have to know:
 
-- **Models (P21, Child Assist).** A script of HOME uses `ec.llm`, which counts for the person and asks `user/models.rs`. `call#Model` counts for the key's user, and an answer it keeps goes to whoever asks with the same
-  `idempotencyKey`: such a key has the household and the person in it.
+- **Models (P21, Child Assist).** A script of HOME uses `ec.llm`, which counts for the person and asks `user/models.rs`. `call#Model` is a call of it too
+  ([T2](#t2-callmodel-on-ecllm-and-the-vaults-streams)); an answer it keeps goes to the same person who asks with the same `idempotencyKey`, whatever household they are in: such a key has the household in it.
 - **Telemetry (P21, P23).** Off by default, and then a page of Commons or Household loads no script for it and sends nothing (looked at in a browser). Turned on, it knows no household and no guarded account: a child's pages are
   measured as anyone's, with the names of forms, fields and screens, never a value, and each record has the user's id. The datasets leave out groups of fewer than five *records*, not people, so on a
   home's server one person can be such a group. P21 decides whether a guarded account is `off` whatever the server says; until then a home's server leaves the level `off`. Home Lab (P23) shows none of it.
@@ -976,6 +976,29 @@ For the owner: whether crashes of the Android app are to be shown in groups afte
 count it. The decision that a record with no user is nobody's leaves them out.
 
 Open: the Android app on a phone (`plans/Testing-Needed.md` of mr-moqui). `submitGo` applying the header of the answer, by who next works in the shell.
+
+### T2: call#Model on ec.llm, and the vault's streams
+
+Not a phase of this plan: two follow-ups of the merged pull request 327 that the owner decided on December 28, 2026, both in mr-moqui
+([From a service's script](../../../../../docs/ai/Gateway.md#from-a-services-script), [Chunked streaming cipher](../../../../../docs/security/Vaults.md#chunked-streaming-cipher)).
+
+Decided:
+
+- `call#Model` keeps its aliases, codes, schema and the answer of an idempotency key, and `ec.llm` makes the call for the current user. `ec.llm.complete`, `stream` and `estimate` take an `alias` of the gateway's
+  for it, whether the gateway is on or not. `apiKey`, `gatewayBaseUrl`, `temperature` (the model's own setting) and the conf's `client-url` are gone.
+- `check#ModelReadiness` answers for the aliases it is asked for alone, and sends nothing. A quota that is used up is `MODEL_UNAVAILABLE`, whose text says so.
+- A stream of the vault has an id, and the session holds it from its start to its end; no call seals with a header or a chunk's number. Any call that fails ends its stream. A session holds 16, and one more
+  takes the place of the one not used for the longest, so a page that left files half way is not kept from others.
+- Bytes of a range are read with nothing held (`stream_decrypt_range`), as only reading in order tells whether a file is whole.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F195 | `ec.llm` takes a message of the role `system` for one of the user | The service gives those to the model as its instructions, and refuses a tool's message or a picture |
+| F196 | `ec.llm` checks no bounds of a schema (`minimum`, `maxLength`, `maxItems`), which the gateway's service did | The service checks them on the answer |
+| F197 | The app's bridge may answer calls that a page makes at once in any order, which would mix up a file | The client makes the calls of one stream one after the other (`MoquiVaultStream`) |
+| F198 | The test of the crypto inventory failed: the client telemetry's digest of a person and its token on Android were not listed | They are |
+
+Nothing uses the streams yet. Not tried in the desktop and mobile apps, whose vault runs the same module natively.
 
 ## 6. Later
 
