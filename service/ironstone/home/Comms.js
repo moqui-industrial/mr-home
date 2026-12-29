@@ -2,9 +2,10 @@
 // contacts and meetings of theirs that a chat, a mail or a call shows. A provider is asked in the household of the page (HouseholdContext.js).
 //
 // Whom one may reach: the people of the households one is in as a member or child, their guests too; those one shares a room with; and for an adult the people
-// of one's own contacts who have an account here. A guest, and who is in no household, reaches those of their rooms alone. A child is found by nobody
-// through a contact. This is asked of the person and not of the household in use: a relative is one in every household's page, and in a request that names
-// none, as the socket's and a phone's. What it lets nobody do is find somebody they only share the server with, a business's people too.
+// of one's own contacts who have an account here, and the agents one may use. A guest, and who is in no household, reaches those of their rooms alone. A
+// child is found by nobody through a contact. This is asked of the person and not of the household in use: a relative is one in every household's page, and
+// in a request that names none, as the socket's and a phone's. What it lets nobody do is find somebody they only share the server with, a business's
+// people too.
 // CC0 plus patent grant.
 const {find, rows, unique, text, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
@@ -49,6 +50,15 @@ const ownContacts = () =>
     rows("mantle.party.Party", {privateOwnerUserId: ec.user.userId})
         .filter(party => party.disabled !== "Y")
         .map(party => party.partyId)
+// The chat accounts of the agents that the signed-in person may use. An agent is nobody's relative, and whether it may be in a room or a call the framework
+// asks of everybody there. A child and a guest may use none, whatever a group grants (mr-moqui docs/ai/Guarded-Accounts.md)
+function agentUserIds() {
+    const mayUse = userPermissionId => !userPermissionId || ec.user.hasPermission(userPermissionId)
+    if (!mayUse("AgentUse")) return []
+    return rows("moqui.agent.AgentDefinition")
+        .filter(row => row.chatUserId && row.disabled !== "Y" && mayUse(row.usePermissionId))
+        .map(row => row.chatUserId)
+}
 // Those of userIds whom the signed-in person may reach
 function reachable(userIds) {
     const me = ec.user.userId
@@ -63,6 +73,7 @@ function reachable(userIds) {
         const guarded = guardedAmong([me, ...others().map(account => account.userId)])
         const adults = guarded.has(me) ? [] : others().filter(account => !guarded.has(account.userId))
         for (const account of ofOwnContacts(adults)) found.add(account.userId)
+        for (const userId of agentUserIds()) if (userIds.includes(userId)) found.add(userId)
     }
     return found
 }
@@ -89,7 +100,8 @@ function among() {
         "chatRoomId",
         people.map(room => room.chatRoomId)
     )
-    return unique([...withParty, ...withAddress, ...inRooms].map(row => row.userId).filter(Boolean))
+    const agentIds = homes.length ? agentUserIds() : []
+    return unique([...[...withParty, ...withAddress, ...inRooms].map(row => row.userId).filter(Boolean), ...agentIds])
 }
 // Whether the page is of another suite. Its apps have nobody to ask then, else HOME were not asked, and HOME refuses nobody there
 const isElsewhere = () => Array.from(call("org.moqui.ui.ShellServices.get#OtherSuiteApps").appNameList || []).includes("Today")

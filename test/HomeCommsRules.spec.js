@@ -59,6 +59,26 @@ feature("a contact brings no child, no guest and nobody by an address or a conta
         it.mail == ""
     }
 })
+feature("an adult who may use an agent finds it, and nobody who may use none does: a child and a guest never may", {
+    when() {
+        const all = ["CAROL", "DOT", "SAM", "GAIL"]
+        system(() => {
+            make("moqui.security.UserAccount", {userId: id("HELP"), username: id("HELP"), userFullName: "Helper"})
+            make("moqui.agent.AgentDefinition", {agentId: id("HELP"), agentName: "Helper", chatUserId: id("HELP")})
+            make("moqui.security.UserGroup", {userGroupId: id("AI")})
+            make("moqui.security.UserGroupPermission", {userGroupId: id("AI"), userPermissionId: "AgentUse", fromDate: 0})
+            for (const name of ["CAROL", "SAM", "GAIL"])
+                make("moqui.security.UserGroupMember", {userGroupId: id("AI"), userId: id(name), fromDate: 0})
+        })
+        const found = all.map(name => reaches(name, "HELP", name === "DOT" ? "SMITH" : "JONES"))
+        system(() => change("moqui.agent.AgentDefinition", {agentId: id("HELP"), disabled: "Y"}))
+        return {found, off: reaches("CAROL", "HELP")}
+    },
+    then({found, off}) {
+        found == [true, false, false, false]
+        off == false
+    }
+})
 feature("To offers no address of an account that a person does not show at home", {
     when() {
         return {sam: mailOffers("BOB", "SAM"), typed: mailOffers("BOB", "sam@hcr.example.com")}

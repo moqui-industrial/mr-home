@@ -54,7 +54,8 @@ The App List offers Set up a household by the person's own grant of that page.
 ## Comms
 
 - **Whom one may reach** (`CommsServices.check#Targets`, `Comms.js`, for `chat-target` and `call-target`): the people of the households one is in as a member or child, their guests
-  with them; those one shares a room with, but not by a public room or one of a business's record; and for an adult the people of their own contacts who have an account here. A guest,
+  with them; those one shares a room with, but not by a public room or one of a business's record; and for an adult the people of their own contacts who have an account here, and the
+  chat accounts of the agents they may use (`AgentUse`; whether an agent may be in a room or a call the framework asks of everybody there). A guest,
   and who is in no household, reaches those of their rooms alone. A child is found by nobody through a contact, and finds nobody that way. Everybody else is answered as somebody who does not
   exist, in the search of Comms and of the map, for a room, a call and a location share. On a page of a business's apps, for who has none of them that says whom they may reach,
   HOME refuses nobody: the page is as it is on a server with no HOME. An adult who keeps somebody's email address learns by the search whether it has an account here.
