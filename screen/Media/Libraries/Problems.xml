@@ -70,13 +70,14 @@ along with this software (see the LICENSE.md file). If not, see
             failure = called.failure
             page = called.out || null
             const listOf = name => Array.from(page?.[name] || [])
+            goneList = listOf('goneList')
             missingList = listOf('missingList')
             unclearList = listOf('unclearList')
             replacedList = listOf('replacedList')
             sameList = listOf('sameList')
             unreadableList = listOf('unreadableList')
             unreadList = listOf('unreadList')
-            isClear = !!page && ![missingList, unclearList, replacedList, sameList, unreadableList, unreadList].some(list => list.length)
+            isClear = !!page && ![goneList, missingList, unclearList, replacedList, sameList, unreadableList, unreadList].some(list => list.length)
             answerOptions = [{key: 'same', text: ec.l10n.localize('The same pictures, edited')}, {key: 'other', text: ec.l10n.localize('Other pictures')}]
         ]]></script>
     </actions>
@@ -91,6 +92,15 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" style="q-mt-md" condition="isClear" text="There is nothing to answer."/>
             <label type="p" style="text-caption m-muted q-mt-sm" condition="page.moreText" text="${page.moreText}"/>
 
+            <section name="FoldersWent" condition="goneList.length"><widgets>
+                <container-box><box-header title="Folders that are gone"/><box-body>
+                    <section-iterate name="FolderRows" list="goneList" entry="row"><widgets>
+                        <label type="p" style="text-weight-medium q-mb-none" text="${row.placeText}"/>
+                        <label type="p" text="${row.stateNote}"/>
+                    </widgets></section-iterate>
+                    <label type="p" style="text-caption m-muted q-mb-none" text="Connect the folder again on the page of the library, or put copies of its files in another folder of it."/>
+                </box-body></container-box>
+            </widgets></section>
             <section name="ReplacedPictures" condition="replacedList.length"><widgets>
                 <container-box><box-header title="Another picture is in the place of a shared one"/><box-body>
                     <label type="p" text="Until you say what they are, nobody sees them by a share. The same pictures, edited, keep their albums and who can see them. Others are new, and nobody but the people of this library sees them. To give many one answer, choose them first and answer by the menu of the list."/>

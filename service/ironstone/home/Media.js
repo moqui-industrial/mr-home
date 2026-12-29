@@ -134,9 +134,10 @@ function stateOf(row) {
         return {
             stateText: L("Taken away"),
             stateColor: "grey-7",
-            stateNote: say("Until ${day} it can be connected again with all that the library knew of it.", {
-                day: dateText(row.goneDate)
-            })
+            // of one that nobody took away, why it is gone and until when it is kept
+            stateNote:
+                row.statusMessage ||
+                say("Until ${day} it can be connected again with all that the library knew of it.", {day: dateText(row.goneDate)})
         }
     if (!row.isOpen || row.statusId === "MsoUnavailable")
         return {stateText: L("Not available"), stateColor: "negative", stateNote: row.statusMessage || ""}
@@ -304,6 +305,7 @@ function problems({mediaLibraryId}) {
     const {library: found, sourceList} = call(LIBRARIES + "get#MediaLibrary", {mediaLibraryId})
     const {problemList, unreadList} = call("mantle.media.MediaItemServices.get#MediaProblems", {mediaLibraryId, limit: LISTED})
     const folders = new Map(Array.from(sourceList || [], row => [row.mediaSourceId, folder(row)]))
+    const goneList = Array.from(sourceList || []).filter(row => row.statusId === "MsoDisconnected" && row.statusMessage)
     const placed = row => {
         const at = folders.get(row.mediaSourceId)
         return {...row, folderText: at?.placeText || "", canTrash: !!at?.canWrite && !!at?.isOpen}
@@ -316,6 +318,7 @@ function problems({mediaLibraryId}) {
     const kinds = ["missing", "unclear", "unreadable", "duplicate"]
     return {
         library: shown(found),
+        goneList: goneList.map(row => folders.get(row.mediaSourceId)),
         missingList: ofKind("missing").map(row => ({
             ...placed(row),
             sinceText: say("Not found since ${day}", {day: dateText(row.missingDate)}),

@@ -47,6 +47,7 @@ along with this software (see the LICENSE.md file). If not, see
         <in-parameters><parameter name="mediaLibraryId" required="true"/></in-parameters>
         <out-parameters>
             <parameter name="library" type="Map"/>
+            <parameter name="goneList" type="List"><description>Folders that nobody took away and that are gone, as with who connected them, each with why (stateNote)</description></parameter>
             <parameter name="missingList" type="List"/>
             <parameter name="unclearList" type="List"/>
             <parameter name="replacedList" type="List"/>
