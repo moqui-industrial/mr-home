@@ -92,7 +92,9 @@ feature("a root grant opens navigation alone, is bound to both filter sets, and 
     },
     then(it) {
         it.roots.length == 5
-        it.grants.every(row => row.userGroupId === row.artifactGroupId && row.authzTypeEnumId === "AUTHZT_ALLOW") == true
+        it.grants.every(row => row.authzTypeEnumId === "AUTHZT_ALLOW") == true
+        // each root is its own group's, and Home Lab also of who looks after the server
+        it.grants.filter(row => row.userGroupId !== row.artifactGroupId).map(row => row.userGroupId + " " + row.artifactGroupId).join() == "HOME_LAB_OPERATORS HOME_LAB"
         it.filters.every(sets => sets === "MANTLE_PRIVATE_CONTACT,MANTLE_USER_ORG") == true
         it.roots.every(userGroupId => !rows("moqui.security.UserGroupPermission", {userGroupId}).length) == true
         it.keys.every(row => it.APPS.some(app => app.key === row.appKey)) == true
