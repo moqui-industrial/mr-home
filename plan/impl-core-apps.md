@@ -24,7 +24,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 
 - One worker for a phase and a fresh reviewer; at most two workers at once. From P21 on a phase is cut into packages of a batch: at most five
   workers at once, the reviewer of a batch included (the user's decision, December 28, 2026). One build at a time through
-  `./moq one-build` with `CARGO_BUILD_JOBS=4`. No worker starts helpers of its own.
+  `./moq one-build`. No worker starts helpers of its own.
 - Focused specs for a phase. One full run at the end of stage 1 and one at the end of stage 7. An acceptance walk runs
   alone when it is written.
 - Commits on master in each repository a phase changed, not pushed.
