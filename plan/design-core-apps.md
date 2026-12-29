@@ -58,7 +58,7 @@ everyone.
 | Chores | `Chores` | `HOME_CHORES` | on | on | on | can | its file | [Home & Auto](design-home-auto.md) |
 | Kitchen | `Kitchen` | `HOME_KITCHEN` | on | on | on | no | `Kitchen/Home` | [Kitchen](design-kitchen.md) |
 | Money | `Money` | `HOME_MONEY` | on | on | on | no | `Money/Home` | [Money](design-money.md) |
-| Home Lab | `HomeLab` | `HOME_LAB` | on | on | on | no | `HomeLab/Devices` | §10 |
+| Home Lab | `HomeLab` | `HOME_LAB`, and `HOME_LAB_OPERATORS` in a household or none | on | on | on | no | `HomeLab/Devices` | §10 |
 | Household | `Household` | `HOME_HOUSEHOLD` | on | on | on | no | `Household/People` | §4 |
 
 Rules for every root:
@@ -75,7 +75,7 @@ Rules for every root:
   leaves open: an always-allow grant of the user's own with no filter set, on a nested service, replaces the page's
   filters, so there only the service's own check protects. A Mantle spec lists those grants, each with its reason.
 - HOME seeds no `ADMIN` grant on its roots. The server's administrator opens HOME as a member of a household or not at
-  all.
+  all, but for SetUp, where the first one is made, and Home Lab where they are also in `HOME_LAB_OPERATORS`.
 - Each artifact group has its own `authorizationArea` (`HOME_COMMONS`, `HOME_COMMS` and so on), never a BOSS area.
 - No HOME group is a member of a `BOSS_*` group or a reason to grant one, and no `BOSS_*` group opens a HOME root.
 - Every root mounts four hidden subscreens: `Chatter`, `RecordFiles`, `LocalMap` and
@@ -93,7 +93,7 @@ Three groups beside the roots. HOME's services alone keep the first two; the ser
 | --- | --- | --- |
 | `HOME_GUESTS` | Accounts that are a guest somewhere, or last were, and a member of no household and no business. Who works for a business of the server, or is in `ADMIN` or `BOSS_USERS`, is not from outside, for as long as that lasts | The framework's `EXTERNAL_USER`: no agents, no record rooms, nobody else's presence, no records drive |
 | `HOME_CHILDREN` | Accounts that are a child in any household, and those whose last place in one, a guest's aside, was a child's. A guest's place, held before or taken after, does not end the mark. A place as a member does, and one in a business for as long as it lasts | The framework permission `GUARDED_ACCOUNT` (§11.2, HC-GUARDED) |
-| `HOME_LAB_OPERATORS` | People who look after the server, added by the server's administrator, never by an organizer | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN` (existing) |
+| `HOME_LAB_OPERATORS` | People who look after the server, added by the server's administrator, never by an organizer | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN` (existing), and Home Lab's root |
 
 ### 1.2 Capabilities of the core apps by starting bundle
 
@@ -1073,7 +1073,7 @@ the framework guide says how each part works.
 
 | Parameter | Value |
 | --- | --- |
-| `profileId` | `HOME`: no basemap of its own, so it is drawn over the server's default profile |
+| `profileId` | `HOME`: no basemap of its own, so it is drawn over the server's default profile. A choice in Maps' settings only for who is in a household |
 | `routeApp` | `home`, so only HOME's `moqui.maps.MapRoute` rows and those of no app give links |
 | `routeLinks` | true: unlike BOSS, HOME uses the framework's own list of links |
 | `passRecord` | false: Open in Maps carries the place and not the record, as Browse is under no root of HOME (§8.3) |
@@ -1150,6 +1150,10 @@ device in the home and runs no other software.
 An organizer is not an operator, and an operator is not an organizer. In many homes one person is both, by two separate
 grants.
 
+An operator may be from outside: `HOME_LAB_OPERATORS` opens Home Lab's root for somebody in no household, and for whom the app is
+off in theirs, as a guest. They have My devices, "Is it working?", Storage with their own use and the disks, and "Backups and
+server", and nothing of a household; Home Lab is the one app of HOME in their launcher. `ADMIN` alone, with no household, does not open it: it has the framework's System app.
+
 ### 10.2 My devices (`HomeLab/Devices`)
 
 Landing on a phone; the first card depends on the device that opens it.
@@ -1202,7 +1206,8 @@ no older than its check allows and another is planned; a database on another ser
 
 The time of the last backup is told to an organizer and an operator, the reasons to an operator, by `get#Readiness` as that
 person. The two lines that rest on `admin.protocols` need `ADMIN_CONNECTION_VIEW`, which `HOME_LAB_OPERATORS` does not have:
-there the page says that an administrator sees why.
+there the page says that an administrator sees why. A line gives the reasons of its own checks only: of `admin.protocols`, which
+has a row for each protocol, those of the line's protocols that are not ready.
 
 **Storage** shows the person's own use: their files with the largest folders, recordings of calls, drives of their own that they
 share, mail by account, and what they sent in messages, from the sizes that the rows have. What has a quota is shown
@@ -1227,7 +1232,8 @@ the page says from when it is; who may see the drive is asked first, each time.
   about it.
 - No restore was ever verified unless someone did it; the page says that and links the steps
   ([Backups](../../../../../docs/Run-Deploy.md#backups)).
-- **Checks:** `get#Overview` for a holder of `ADMIN_OVERVIEW_VIEW`: what needs attention, worst first.
+- **Checks:** for a holder of `ADMIN_OVERVIEW_VIEW`, what needs attention, worst first: the framework's own checks of the server
+  (`get#Readiness` for System and Maps, `instanceOnly`), at most ten, and no check of a business that is on the same server.
 - **Links** to the framework's System app (Monitor, Jobs, Configuration, Backups) appear only for a person who may open
   it. HOME wraps the framework's `System/Data/Backups` as BOSS Admin does, and copies nothing else. It never links to
   BOSS Admin.

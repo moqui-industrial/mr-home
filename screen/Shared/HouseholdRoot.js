@@ -24,11 +24,12 @@ const offText = (appKey, householdName) =>
 // of what a form or link sent by that name (timeZone of an account's form, the householdMemberId of whom a page is about).
 const NAMES = ["householdPartyId", "householdName", "households", "experience", "capabilities", "notice"]
 
-// settle(appKey, {withoutHousehold, withNone}): the answer of get#HouseholdContext in the context, beside the app's mountPolicy (MountPolicy.js). A screen of the root is sent to its
+// settle(appKey, {withoutHousehold, withNone, withOff}): the answer of get#HouseholdContext in the context, beside the app's mountPolicy (MountPolicy.js). A screen of the root is sent to its
 // HouseholdChoice where get#HouseholdContext has a notice, but for the screens directly under it that withoutHousehold names,
-// which need no household and work for a person in none. With withNone every screen of the root works for a person in none. A transition of any other is refused where the app is off here, in the words
+// which need no household and work for a person in none. With withNone every screen of the root works for a person in none, and with
+// withOff where the app is off for them in the household in use. A transition of any other is refused where the app is off here, in the words
 // the page has: the person may hold the root's group by another household. An account with no time zone takes the household's (HouseholdContext.js).
-function settle(appKey, {withoutHousehold = [], withNone = false} = {}) {
+function settle(appKey, {withoutHousehold = [], withNone = false, withOff = false} = {}) {
     const found = ec.service
         .sync()
         .name("ironstone.home.ContextServices.get#HouseholdContext")
@@ -42,7 +43,7 @@ function settle(appKey, {withoutHousehold = [], withNone = false} = {}) {
     ec.context.put("mountPolicy", policyFor(appKey, found.capabilities))
     if (found.householdPartyId)
         ec.resource.script("component://mr-home/service/ironstone/home/HouseholdContext.js").takeTimeZone()
-    if (!found.notice || (withNone && found.notice === "none")) return
+    if (!found.notice || (withNone && found.notice === "none") || (withOff && found.notice === "appOff")) return
     // the screen asked for beneath this root; none for a request that is not of this root's path (menu data)
     const {fullPathNameList, preTransitionPathNameList} = sri.getScreenUrlInfo()
     const path = Array.from(preTransitionPathNameList)

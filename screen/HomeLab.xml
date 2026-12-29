@@ -15,7 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- IronStone HOME's Home Lab (plan/design-core-apps.md §10): what a person has on their phones and computers, whether what they use works, and for
     who looks after the server its backups and checks. It is in everybody's launcher but a guest's, and opened by HOME_LAB
     (data/HomeSetupData01Access.xml), which opens navigation alone. Who looks after the server is no matter of a household: HOME_LAB_OPERATORS, or
-    the framework's ADMIN. -->
+    the framework's ADMIN. That group opens the app too, for somebody in no household or for whom it is off in theirs. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Home Lab" menu-image="sym_o_dns" menu-image-type="icon">
     <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
@@ -24,7 +24,8 @@ along with this software (see the LICENSE.md file). If not, see
         <set field="appRoot" value="HomeLab"/>
         <!-- the framework's Backups is shown here, with nothing of the instance administrator's part and no place of System's -->
         <set field="adminMount" from="({routes: {}, hide: []})"/>
-        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+        <set field="looksAfter" from="ec.user.isInGroup('HOME_LAB_OPERATORS')"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot, {withNone: looksAfter, withOff: looksAfter})</script>
     </always-actions>
 
     <subscreens default-item="Devices" always-use-full-path="true">

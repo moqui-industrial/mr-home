@@ -13,12 +13,14 @@ is remote.
 | `/qapps/Today` | `HOME_USERS` | the same, for whoever is or was in a household; it opens with no household too |
 | `/qapps/HomeCommons` | `HOME_COMMONS` | the same, for whom an organizer has turned the app on, a child and a guest too |
 | `/qapps/HomeLab` | `HOME_LAB` | as Today, for a member or a child, not a guest |
+| | `HOME_LAB_OPERATORS` | the same grant, for who looks after the server, in a household or in none |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
 | `/qapps/Household/SetUp` alone | `ADMIN` | as Household, for `Household/SetUp.xml` and `ContextServices.get#HouseholdContext` |
 
 `data/HomeSetupData01Access.xml` also has the grants of `HomeComms`, whose screens are
 not built and not mounted. A grant opens navigation: no root group holds a permission, `ADMIN` has a grant for the page that makes a household and no other, no group of BOSS
-opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household.
+opens a root of HOME, and none of HOME's opens one of BOSS. Who runs the server opens HOME as somebody of a household, but for Home Lab,
+which its operators open without one.
 
 What a person may do in a household is a permission of theirs in that household (`mantle.party.OrganizationPermission`), which each
 service asks for (`Access.js` of mr-mantle). A record of a household the person is not in is answered like one that is not there.
@@ -111,7 +113,8 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
 read by who its page shows it to and the event's place by who sees the event; a place is chosen by who has `PARTY_LOCATION_EDIT` there (an
 organizer and a member) and, for an event, may change it. The framework's Maps (`MAPS_USERS`) is under no root of HOME, so it is in no household:
 the dialog passes it the place and not the record, the layers of a business have nothing of a household, for an administrator either, and a
-saved view that somebody of a household shares is listed for who lives with them or works where they do. A location is shared with the
+saved view that somebody of a household shares is listed for who lives with them or works where they do. HOME's map profile is a choice only of
+who is in a household. A location is shared with the
 household's own group, and with none that opens an app, as those have the people of every household. Nobody in a household has
 `MAPS_OUTSIDE_SEARCH` by it, so what they search for is sent to no service outside.
 
@@ -178,13 +181,16 @@ its own. A guest with a last day (`untilDate`) is ended by the job `end_PastHous
 ## Home Lab
 
 `HOME_LAB` opens the pages and no more; who looks after the server is told by the framework's own permissions, which no place in a household gives.
+Somebody in `HOME_LAB_OPERATORS` opens them with no household, or where the app is off for them in theirs: the pages have their own devices and
+the server's state, and nothing of a household, whose mode is entered only for its people. Nothing else of HOME opens for them.
 
 - **Whether it works** (`HomeLab/Status`) is the framework's `ServiceStatusServices.get#ServiceStatus`, the same for whoever is signed in: a closed list
   with a state and times ([Attack-Surface-Admin](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Admin.md)). When the last
   backup was is shown to an organizer of the household and to who looks after the server. A reason comes from `get#Readiness` called as the
-  person, so somebody without the check's permission has none, and `HOME_LAB_OPERATORS` is told to ask an administrator about the protocols.
+  person, for the line's own checks that are not in order, so somebody without the check's permission has none, and `HOME_LAB_OPERATORS` is told to ask an administrator about the protocols.
 - **Backups and server** (`HomeLab/Server`, `HomeLab/Backups`) opens for whoever has the app, and its services refuse who holds none of
-  `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW` and `ADMIN_BACKUP_RUN`. Each part is asked as the person. Backing up is the framework's `run#Backup`
+  `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW` and `ADMIN_BACKUP_RUN`. Each part is asked as the person. What needs attention is the framework's own
+  checks of the server, never one that a business of it has added. Backing up is the framework's `run#Backup`
   with its permission, reason and recent sign-in; nothing is brought back or downloaded here. Links to System are for whom their own grant opens it.
   The two steps ticked by hand are written with authorization off after that check, by a fixed list of two keys.
 - **My devices** (`HomeLab/Devices`) lists the asker's own apps and app passwords, and ends one by the framework's services, which take one's own alone.
@@ -204,7 +210,7 @@ its own. A guest with a last day (`untilDate`) is ended by the job `end_PastHous
 | the root groups, and the framework's `MAPS_USERS` | who has the app on in a household; `HOME_USERS` whoever is or was in one | nothing |
 | `HOME_GUESTS` | a guest who is no member or child of a household and works for no business of the server | `EXTERNAL_USER` |
 | `HOME_CHILDREN` | a child of any household, or whose last place, a guest's aside, was a child's | `GUARDED_ACCOUNT` |
-| `HOME_LAB_OPERATORS` | whom the server's administrator puts there | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN` |
+| `HOME_LAB_OPERATORS` | whom the server's administrator puts there | `ADMIN_OVERVIEW_VIEW`, `ADMIN_BACKUP_VIEW`, `ADMIN_BACKUP_RUN`, and the grant of Home Lab's root |
 
 - **Who writes them.** `HouseholdAccess.js`, by rules on the records (`entity/HouseholdAccess.eecas.xml`), in the transaction of the write that
   changed a place in a household or a business, an account's person or a membership. The groups are a fixed list in code (`Apps.js`);

@@ -34,7 +34,9 @@ const STATES = {
     // a server for outgoing mail is set, and nobody knows from here that a mail arrives
     setUp: {text: "Set up", color: "info"}
 }
-// Each line of get#ServiceStatus: what it is at home, what to do meanwhile by its state, and the checks whose reasons who looks after the server may read
+// Each line of get#ServiceStatus: what it is at home, what to do meanwhile by its state, and the checks whose reasons who looks after the server may read,
+// with the rows of the protocols' check that are of the line
+const PROTOCOLS = "admin.protocols"
 const LINES = {
     pages: {title: "Signing in and pages", meanwhile: {}, checks: []},
     sync: {
@@ -44,7 +46,8 @@ const LINES = {
             notSetUp: "Your calendar, contacts and files are in these pages alone.",
             notKnown: "If a phone shows old things, look here in the pages."
         },
-        checks: ["admin.protocols"]
+        checks: [PROTOCOLS],
+        protocols: ["dav"]
     },
     mailOut: {
         title: "Mail going out",
@@ -61,7 +64,8 @@ const LINES = {
             notSetUp: "Messages work in these pages. Calls are not set up.",
             notKnown: "Messages work in these pages. Try a call before you count on it."
         },
-        checks: ["admin.protocols"]
+        checks: [PROTOCOLS],
+        protocols: ["rtc", "turn", "xmpp", "sip", "xmppNumberUsernames", "jmpFederation"]
     },
     media: {
         title: "Photos and videos being prepared",
@@ -92,9 +96,9 @@ const LINES = {
     }
 }
 
-// What the checks of a line say to who may read them: {reasons, place, asksFor}. asksFor where one of them is an administrator's alone and none
-// of the others had a reason
-function reasonsOf(checks) {
+// What the checks of a line say to who may read them: {reasons, place, asksFor}, of what is not in order alone, and of the protocols of those that
+// the line is about. asksFor where one of them is an administrator's alone and none of the others had a reason
+function reasonsOf({checks, protocols = []}) {
     const mount = ec.resource.script("component://tools/template/AdminMount.js")
     const found = []
     let refused = false
@@ -103,16 +107,18 @@ function reasonsOf(checks) {
         if (failure || !Array.from(out.providers || []).length) refused = true
         else found.push(...Array.from(out.checks || []))
     }
-    const wrong = found.filter(row => row.state !== "ready")
-    const told = wrong.length ? wrong : found
+    // a row of the protocols' check has the key of its protocol, but for one that says that the check itself failed
+    const isOfLine = ({providerKey, checkKey}) =>
+        providerKey !== PROTOCOLS || checkKey === PROTOCOLS || protocols.some(key => checkKey === PROTOCOLS + "." + key)
+    const wrong = found.filter(row => row.state !== "ready" && isOfLine(row))
     const place = opensSystem() ? wrong.map(row => mount.systemPlace(row.fixRoute, row.fixId, row.fixParameters)).find(Boolean) : null
     return {
-        reasons: told
+        reasons: wrong
             .map(row => row.message)
             .filter(Boolean)
             .slice(0, 5),
         place: place || null,
-        asksFor: refused && !told.length
+        asksFor: refused && !wrong.length
     }
 }
 // get#ServiceStatus
@@ -122,9 +128,10 @@ function serviceStatus() {
     const looksAfter = isOperator()
     const {serviceList} = call("org.moqui.admin.ServiceStatusServices.get#ServiceStatus", {})
     const lines = Array.from(serviceList, ({serviceKey, state, isSetUp, checkedDate, lastSuccessDate}) => {
-        const {title, meanwhile, checks} = LINES[serviceKey] || {title: serviceKey, meanwhile: {}, checks: []}
+        const line = LINES[serviceKey] || {title: serviceKey, meanwhile: {}, checks: []}
+        const {title, meanwhile} = line
         const shown = state === "notKnown" && isSetUp ? "setUp" : state
-        const why = looksAfter && state !== "working" ? reasonsOf(checks) : {reasons: [], place: null, asksFor: false}
+        const why = looksAfter && state !== "working" ? reasonsOf(line) : {reasons: [], place: null, asksFor: false}
         // when the last backup was is for who organizes the home or looks after the server
         const lastText = serviceKey === "backup" && (looksAfter || isOrganizer) ? momentText(lastSuccessDate) : ""
         return {
@@ -304,15 +311,34 @@ function backupWords(coverage) {
     if (state === "unknown") return {isWrong: true, text: L("Whether the last backup went well is not known.")}
     return {isWrong: true, text: L("The last backup did not go well.")}
 }
+// What needs attention, worst first and at most ten, of the server's own checks: by the apps of the framework that own them, as those of a
+// business are asked nothing from a home's page
+const OWNERS = ["System", "Maps"]
+const WORST = ["failed", "unavailable", "warning"]
+function needsAttention() {
+    if (!ec.user.hasPermission("ADMIN_OVERVIEW_VIEW")) return {attention: [], failure: null}
+    const asked = OWNERS.map(ownerApp =>
+        read(
+            "org.moqui.admin.ReadinessServices.get#Readiness",
+            {ownerApp, instanceOnly: true, state: "notReady"},
+            L("The checks could not be read.")
+        )
+    )
+    const attention = asked
+        .flatMap(({out}) => Array.from(out?.checks || []))
+        // how much of browsers' use is measured is no matter of a home's page
+        .filter(row => row.providerKey !== "admin.telemetry")
+        .sort((a, b) => WORST.indexOf(a.state) - WORST.indexOf(b.state))
+        .slice(0, 10)
+    return {attention, failure: asked.find(({failure}) => failure)?.failure || null}
+}
 // get#Server
 function server() {
     requireOperator()
     const backups = mayView() ? read("org.moqui.admin.BackupServices.get#Coverage", {}, L("The backups could not be read.")) : {out: null, failure: null}
     const coverage = backups.out?.coverage || null
     const inSystem = opensSystem()
-    const overview = ec.user.hasPermission("ADMIN_OVERVIEW_VIEW")
-        ? read("org.moqui.admin.ReadinessServices.get#Overview", {}, L("The checks could not be read."))
-        : {out: null, failure: null}
+    const {attention, failure: checksFailure} = needsAttention()
     const mount = ec.resource.script("component://tools/template/AdminMount.js")
     const place = (key, id, more) => (inSystem ? mount.systemPlace(key, id, more) : null)
     return {
@@ -330,17 +356,14 @@ function server() {
         backupFailure: backups.failure,
         canRun: !!backups.out?.canRun,
         holdReason: backups.out?.mayRun && !backups.out.canRun ? backups.out.holdReason : null,
-        // how much of browsers' use is measured is no matter of a home's page
-        attention: Array.from(overview.out?.attention || [])
-            .filter(row => row.providerKey !== "admin.telemetry")
-            .map(row => ({
-                title: [row.title, row.subject === "Instance" ? "" : row.subject].filter(Boolean).join(" · "),
-                stateText: row.stateName,
-                stateColor: row.stateColor,
-                message: row.message,
-                place: place(row.fixRoute, row.fixId, row.fixParameters)
-            })),
-        checksFailure: overview.failure,
+        attention: attention.map(row => ({
+            title: [row.title, row.subject === "Instance" ? "" : row.subject].filter(Boolean).join(" · "),
+            stateText: row.stateName,
+            stateColor: row.stateColor,
+            message: row.message,
+            place: place(row.fixRoute, row.fixId, row.fixParameters)
+        })),
+        checksFailure,
         steps: firstSteps(coverage),
         systemList: inSystem
             ? [
