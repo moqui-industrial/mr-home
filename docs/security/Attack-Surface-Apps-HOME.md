@@ -69,6 +69,13 @@ The App List offers Set up a household by the person's own grant of that page.
   for who is at home alone, outside HOME's pages.
 - **Calls.** The settings and a transfer name the ring groups and queues one is in, and one's own schedules. A rule sends calls to nobody else, and to no person one may not call.
 - **Text blocks** are shared with the household and no other group; one that was shared otherwise is offered to its owner alone. A rule of one's mail makes no record of a business.
+- **Whiteboards changed lately.** `find#ChangedBoards` asks of each wiki space whether its boards are offered (`check#BoardSpace`, Mantle's `HouseholdPages.js`): in a request of HOME
+  those of the household in use and of its people's rooms, in one of BOSS those of no household. It is a choice of what to offer, made before the limit; each board is then asked for by
+  `get#WikiPageAccess`, as is one that is opened by its address.
+- **What HOME leaves out of Calls** (the form for a number, links) is no refusal: the call and link services refuse by their own rules.
+- **Invite somebody from outside**, beside a room's people, carries the room's key to the invitation and gives nothing. The invitation asks whether the room is theirs to moderate.
+- **Meetings in 3D.** The page of a meeting names its notes and board to who may read them, in the household that they are of. A household's room, and one among its people, is no
+  choice for the town's administrator and is refused if named (`MeetingAdmin.js`), one bound already stays.
 - **Mail accounts.** One made or changed in a request of HOME is of one person: several people's, and a further person on one, are refused. Its mail goes on no record by itself
   (`ErfLinkedOnly`). Of who is here only at home no mail does, whoever made the account and when: that is asked as a mail is filed.
 - **Records of a message.** The hooks answer for the household of the page, under its filters: a record is named to who may see it, a message is put on a contact, a task or an event and not

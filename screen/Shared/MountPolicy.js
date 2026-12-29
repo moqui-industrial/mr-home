@@ -77,7 +77,6 @@ const APPS = {
             // Pages: the choice of a space, and drafts, reviews and publishing
             "pageSpaces",
             "pageReview",
-            "pageBoards", // a new whiteboard, which comes with the list of them
             // Calendar and an event's page: rooms and equipment, working hours, ids, and an event that everybody on this server sees
             "calendarRooms",
             "calendarHours",
@@ -90,6 +89,7 @@ const APPS = {
             // Vault: the recovery key of an organization, whose holders are of the business
             "vaultRecovery"
         ],
+        without: {HomeComms: ["pageBoards"]}, // a new whiteboard, whose editor is Comms'
         words: {
             ...SYNC_WORDS,
             ownNotes: "My notes (only you, and who runs this server)",
@@ -113,9 +113,21 @@ const APPS = {
             "mailRequests",
             "mailboxes",
             "mailShared",
-            "mailFiling"
+            "mailFiling",
+            // Calls: what is of phone numbers and voicemail, for who has none, and the board of a call link by its id
+            "phoneForms",
+            "callBoardId"
         ],
         words: {
+            inviteOutside: "Invite somebody from outside", // a guest, to a room; as in Commons
+            boardsChanged: "Other whiteboards you changed lately", // of the household and of rooms; without the word only a file to add asks for them
+            callsOff: "Calls are not turned on here. Who runs this server can turn them on.",
+            phoneOff:
+                "There is no phone service here, so no phone numbers and no voicemail. A call to somebody who has an account on this server needs neither.",
+            phoneNoNumber:
+                "You have no phone number here. Who runs this server can give you one. A call to somebody who has an account here needs none.",
+            callLinksOff: "An organizer of the household says who may give out a link",
+            callLinkConfirm: "To make a link, confirm first that it is you.", // a link asks for a recent sign-in, which a terminal has to be told
             chatStart: "Message somebody, or make a room for some of you.",
             chatPanelStart: "Message somebody: one person, or several for a group."
         }
@@ -135,13 +147,16 @@ const policyOf = (appKey, apps = []) => ({
     ],
     words: {...EVERYWHERE.words, ...APPS[appKey]?.words}
 })
-// The policy for who may do these things in the household, and has these apps on there (get#HouseholdContext)
+// The policy for who may do these things in the household in use, and has these apps on there (get#HouseholdContext)
 function policyFor(appKey, {capabilities, apps}) {
     const policy = policyOf(appKey, Array.from(apps || []))
     const mayInvite = ["HOUSEHOLD_MEMBER_MANAGE", "HOUSEHOLD_GUEST_INVITE"].some(id =>
         Array.from(capabilities || []).includes(id)
     )
     if (!mayInvite) delete policy.words.inviteOutside
+    // Calls and Chat: a link that works without an account, or takes people into a room
+    const shares = () => ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdShares.js")
+    if (appKey === "HomeComms" && !shares().mayLink()) policy.hide.push("outsideLinks")
     return policy
 }
 

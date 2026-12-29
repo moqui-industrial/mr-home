@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- HOME's Comms: chat, mail and calls, with their settings (plan/design-core-apps.md §7). The screens are the framework's BasicComms, mounted here as
+<!-- HOME's Comms: chat, mail, calls and whiteboards, with their settings (plan/design-core-apps.md §7). The screens are the framework's BasicComms, mounted here as
     IronStone BOSS mounts them; what they leave out and their words for a home are in Shared/MountPolicy.js. Rooms, mail and calls are of the person, as their
     membership and accounts say, and not of the household of the page: that one says whose records, people and contacts are beside them. Opened by HOME_COMMS
     (data/HomeSetupData01Access.xml), a guest's too, who reaches those of their rooms alone. -->
@@ -25,15 +25,22 @@ along with this software (see the LICENSE.md file). If not, see
         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
     </always-actions>
 
+    <!-- From a chat room to the invitation of a guest to it, as HomeCommons.xml has it for an event and a file -->
+    <transition name="inviteOutside" method="get" read-only="true">
+        <parameter name="thing"/>
+        <default-response url="//Household/People/AddPerson/Who"><parameter name="thing"/></default-response>
+    </transition>
+
     <subscreens default-item="Chat" always-use-full-path="true">
         <subscreens-item name="Chat" menu-title="Chat" menu-index="1" location="component://basic-comms/screen/BasicComms/Chat.xml"/>
         <subscreens-item name="Inbox" menu-title="Mail" menu-index="2" location="component://basic-comms/screen/BasicComms/Inbox.xml"/>
         <subscreens-item name="Calls" menu-title="Calls" menu-index="3" location="component://basic-comms/screen/BasicComms/Calls.xml"/>
         <subscreens-item name="Settings" menu-title="Settings" menu-index="9" location="component://basic-comms/screen/BasicComms/Settings.xml"/>
-        <!-- the terminal's twin of Chat, the panels of the header, and a board opened from a message, a page or a call -->
+        <!-- one's own whiteboards; a board of a message, a page or a call opens here too -->
+        <subscreens-item name="Boards" menu-title="Whiteboards" menu-index="4" location="component://basic-comms/screen/BasicComms/Boards.xml"/>
+        <!-- the terminal's twin of Chat, and the panels of the header -->
         <subscreens-item name="ChatTui" location="component://basic-comms/screen/BasicComms/ChatTui.xml" menu-include="false"/>
         <subscreens-item name="Panel" location="component://basic-comms/screen/BasicComms/Panel.xml" menu-include="false"/>
-        <subscreens-item name="Boards" location="component://basic-comms/screen/BasicComms/Boards.xml" menu-include="false"/>
         <!-- what the mounted pages open beside themselves -->
         <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml" menu-include="false"/>
         <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>

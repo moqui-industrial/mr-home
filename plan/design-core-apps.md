@@ -1039,8 +1039,17 @@ writes messages before mail.
   record by itself, which is asked as it is filed. To, Cc and Bcc offer the contacts, and of the household's people what they show. An account is added by the person. For a
   child, outside mail and phone calls to outside numbers are off at the start and an organizer can turn them on
   (HC-GUARDED); the child sees that it is so.
-- **Calls:** between people who may message each other. Phone numbers, voicemail and SMS appear only when the server has
-  them.
+- **Calls:** between people who may message each other. The history is the person's own, work calls included, in every household's page.
+  Phone numbers, voicemail and SMS appear only when the server has them: without a phone service, or for who has no number, Calls and
+  the dialer say so in words and have no form for a number, and Voicemail is there for who has one kept. A link into a call is made by who may
+  give out links (an organizer's choice); in the terminal the form for one asks first for a recent sign-in.
+- **Whiteboards:** one's own, and under them the boards of the household in use and of its people's rooms that one changed lately
+  (`find#ChangedBoards`; Mantle's `HouseholdPages.js` answers `check#BoardSpace`). BOSS's list has none of a household's, and another
+  household's are in neither. A page of the household can be a board, and opens in HomeComms with its household in the address.
+- **A guest for a room:** beside the people of a private room is Invite somebody from outside, for who moderates it and may invite a guest;
+  it opens the invitation (§4.3) with the room chosen.
+- **A meeting in 3D** (IronStone THREE): its notes and board lead who has HOME alone to HOME, or are not named. A household's room is not
+  offered to a business's town, and a guest joins by the ordinary call.
 - **Left out of Chat, Call and Voicemail:** BOSS's Report a problem and Log call. BOSS hides them by a deny for its own
   users, which a HOME-only account is not, so the mount has to.
 - **Privacy:** an organizer sees no message, room list, call or contact of anyone else. A room says who is in it.
