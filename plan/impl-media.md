@@ -1,6 +1,6 @@
 # IronStone HOME — Media implementation
 
-December 29, 2026 — batch A (MP1 to MP4) is built and reviewed, with its focused specs. Nothing of Media has been in a full
+December 29, 2026 — batches A and B (MP1 to MP6, MP10, MP11) are built and reviewed, with their focused specs. Nothing of Media has been in a full
 run, and there is no screen of it yet.
 
 How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
@@ -54,8 +54,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP2 | `HM-WALK`: `ec.resource.walkChanges` (`CORE/resource/walk.rs`, `crates/moqui-git/src/walk.rs`), a page at a time, and on git since a commit | done |
 | MP3 | `HM-EXIF`: `MediaServices.read#ImageInfo`; `HM-STRIP` for photos: `copy#ImageWithoutMetadata` (`CORE/service/photo`); pictures made of another in its colors, as sRGB (`images_color.rs`) | done |
 | MP4 | `HM-SOURCE`: the helper reads its source in windows of 1 MiB (protocol 3, `crates/moqui-host/src/media/window.rs`); the tags of an audio stream too | done |
-| MP5 | `HM-CATALOG`: the entities of design §3, `MediaScope.js`, the filters in both organization sets, states, capabilities | |
-| MP6 | `HM-ACCESS` and `HM-DRIVE-ACCESS`: `MediaAccessServices`, shares, Media's answer in `HouseholdFiles.js`, and `/apps/mediaFile` | |
+| MP5 | `HM-CATALOG`: `mantle.media` (`MM/entity/media`), `MediaScope.js`, `MM/data/10-seed/MediaFilters.xml` for both organization sets and an administrator's; `MEDIA_LIBRARY_ADD`, `MEDIA_SOURCE_USE`, `MEDIA_SHARE_OUTSIDE` | done |
+| MP6 | `HM-ACCESS` and `HM-DRIVE-ACCESS`: the rule once in `MediaAccess.js`, `MediaAccessServices`, `HouseholdFiles.js` `settleAccess`, `create#LibraryDrive`; `/apps/mediaFile` over `MediaItemServices.open#MediaFile` (`MediaBytes.js`) | done |
 | MP7 | `HM-SCAN`: sources and offers, the scan, moves, grouping, problems, the jobs, the SECAs and the gitECA | |
 | MP8 | HOME's Media: root, group, bundles, Libraries, AddLibrary, LibraryDetail, Settings; Home Lab's Media storage, and libraries in its Storage. `MediaBackendsWalk`, `MediaScanWalk` | |
 | MP9 | Around Media: a guest invited to an album or a library, what ends with a guest's place, Shared outside, leaving, children's accounts. `MediaPrivateWalk` | |
@@ -64,8 +64,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| MP10 | `HM-DERIVED`: the store of derived pictures | |
-| MP11 | `HM-UPLOAD`: uploads that continue, and a tracker with a line for each file | |
+| MP10 | `HM-DERIVED`: `MediaServices.get#DerivedPicture`, `make#DerivedPictures`, `remove#DerivedPictures` (`CORE/service/derived`), setting `media/derived-pictures` | done |
+| MP11 | `HM-UPLOAD`: `org.moqui.resource.UploadServices` ([Uploads](../../../../../docs/data/Uploads.md)), `moqui.uploads` and `m-upload-tracker` (`JS/WebrootUploads.js`), used by BOSS's Files too | done |
 | MP12 | `HM-GRID`: `m-media-grid`, and `m-media-viewer` from Chat's viewer | |
 | MP13 | `get#MediaTimeline`, Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 20,000 photos | |
 | MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
@@ -78,7 +78,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP16 | `HM-PLAYER`: `moqui.media` and `m-media-bar` | |
 | MP17 | `HM-TAGS`; Music, AlbumDetail, playlists with M3U8, NowPlaying | |
 | MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue | |
-| MP19 | `HM-SUBTITLES`, and `HM-STRIP` for videos; Videos, VideoDetail, Watch, the converted copy | |
+| MP19 | `HM-SUBTITLES`, and `HM-STRIP` for videos and sound (in batch D, before Photos shows videos); Videos, VideoDetail, Watch, the converted copy | |
 
 ### Stage 4: books and audiobooks (ME5, ME6)
 
@@ -107,9 +107,9 @@ and its findings are fixed.
 | Batch | Worker 1 | Worker 2 | Worker 3 | State |
 | --- | --- | --- | --- | --- |
 | A | MP1, then MP2 | MP3 | MP4 | reviewed, merged |
-| B | MP5, then MP6 | MP10 | MP11 | |
+| B | MP5, then MP6 | MP10 | MP11 | reviewed, merged |
 | C | MP7 | MP12 | MP20 | |
-| D | MP8 | MP9 | MP15 | |
+| D | MP8 | MP9 | MP19's stripping of videos and sound, then MP15 | |
 | E | MP13 | MP16 | MP21 | |
 | F | MP14 | MP17 | MP22 | then the first full run |
 | G | MP18 | MP25 | | |
@@ -144,6 +144,15 @@ The user took the nine recommended answers of the design's open points on Decemb
   copy is read back before it is written, and an answer without `outputLocation` means that there is none, never the original (MP3).
 - A walk of a git repository since a commit compares the two trees, not the path index, so it covers merges (MP2).
 - A folder that cannot be copied whole to another drive (a hidden file, a link, a name no location can say) is not moved there (batch A's review).
+- A place is a record of its own, `MediaItemPlace`, which no find of a person reads; `get#MediaPlaces` answers it (batch B's review).
+- A source counts only while who connected it has the drive with the right to edit, or while the operator's offer is in effect. Else its files
+  are not there for anybody, and its items are listed for who manages the library (batch B's review).
+- An item is shared to view, and a share of it or of a collection counts only while its maker may contribute to its library. A photo's
+  original takes the right to download; sound, films and books play without it (MP6).
+- `MEDIA_SHARE_OUTSIDE` lets nobody in who has no place in the household: they are invited as a guest first (MP6).
+- Of the smaller pictures only those of 320 pixels are made ahead, and the larger ones as a photo is first opened (MP10).
+- Lossy WebP (a C library) and the crate `jpeg-encoder` (its license) would save 40 and 20 percent of the pictures' room. Neither is taken unless the user
+  decides so (MP10).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
 
 ## 5. Findings
@@ -193,6 +202,33 @@ remount, and the scan begins again. An empty mount point looks like an empty dis
 
 Open: SFTP over a real connection, previews and zips on a disk drive, and anything on Windows or macOS were not tried. Agents of Assist read no disk drive
 (`DocumentSources.js`), which stays so.
+
+### Batch B
+
+The access rule (MP5, MP6) had a review of its own first, then the batch as a whole.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| FM29 | A library went on opening files of a drive that its owner had lost, for those it was shared with too | A source counts only while its connector has the drive (decisions) |
+| FM30 | `share#Media` held nobody to the household when it was called with authorization off | It asks itself, whatever the authorization |
+| FM31 | A copy without metadata, or a smaller picture, could be of content that replaced the file since the last scan | The storage's tag is compared before and after |
+| FM32 | A hidden place was in the row of the item, where a find or a condition had it | `MediaItemPlace` |
+| FM33 | "Who can see this" said "Only you" of a track whose album is shared; viewers found the names of files that were taken out of a library | Shares of the album and the collections count; files are found by who contributes, creators and tags with an item that is seen |
+| FM34 | A filter's `writeMap` only widens what may be written, so it cannot keep a viewer from writing into a library | Each service of Media that writes asks for contribute itself. Every review looks for it |
+| FM35 | 40,000 photos in three sizes take 36 GB, not 5: 1.2 GB in 320 pixels, 8 GB with 960 | 5 GB stays, the least used go first; the design's number is corrected |
+| FM36 | A tag of a file on a disk is its size and time, which two files can share | The store keys those by the place too |
+| FM37 | A picture that waited its turn looked like one that is not there, and held a connection | 503, to be asked for again, and no transaction |
+| FM38 | An upload that had stopped replaced, days later, a file that somebody else had written meanwhile | It keeps what was there at its start, and replaces nothing else; whole ones wait for the person after a reload |
+| FM39 | Uploads that ended or began at the same moment passed a drive's quota and the limits of a user; one begun again with other content of the same size went on with the old parts | Locks, and other content is another upload |
+| FM40 | On a git drive each file of a group was a commit of its own, which the framework's design says is one | One commit for a group |
+
+For later phases: MP7 fills `connectedByUserId`, `mediaSourceId`, `pathHash`, `folderHash`, `contentTag`, `fileSize` and `versionName`, asks whether who connects a
+folder manages it, and works in Media's own drives with `ec.artifactExecution.runAsSystem`; "Delete for good" calls `remove#DerivedPictures`. MP8 gives who makes a
+household library its `MshManage` share. MP9 ends the shares of personal libraries when somebody leaves, and settles the folders they connected from their own
+drives. MP13's grid asks again after 503, and `add#CollectionItems` (MP14) asks for `MEDIA_SHARE_OUTSIDE` where a guest has the album. A scanner for malware refuses
+files over its `max-bytes` (100 MB as shipped), which MP8's pages say.
+
+Open: WebDAV and SFTP with a real client, more than one server, a real phone, Windows.
 
 ## 6. Later
 
