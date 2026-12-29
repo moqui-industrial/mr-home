@@ -1062,6 +1062,28 @@ After the review:
 
 Nothing uses the streams yet. They were tried on the page of a running server. Not tried in the desktop and mobile apps, whose vault runs the same module natively.
 
+### T3: a page's sign-in in the apps, and the issue reporter's key
+
+Not a phase of this plan: the other two follow-ups of the merged pull request 327 that the owner decided on December 28, 2026, both in mr-moqui
+([A page that asks for a sign-in](../../../../../docs/ui/Mobile-Client.md#a-page-that-asks-for-a-sign-in), [The reporter's key](../../../../../android-libs/README.md#the-reporters-key)).
+
+Decided:
+
+- The host has the command (`client_require_sign_in`, moqui-client-tauri's `sign_in_ask.rs`), for the phone and the desktop, and keeps the ask and the way back itself. The page gives a path of its own
+  server and one of three reasons, and hears `signin`, `waiting` or `later`. The sign-in names the server from the account's own record.
+- One sign-in shows at a time, and none for 30 seconds after an account's last one ended. On the desktop it shows only for the window in front, and not during a call.
+- A sign-in as the same account, while its key was still good, leaves the pages' browser storage, so a text not sent yet stays.
+- moqui-report has no key of its own. Without one it sends nothing, and says so in the log for the developer and in one line for the person. The upgrade note names both.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F212 | The bridge kept the page's ask in the browser storage of the page's origin, which the shell, another origin, never reads; and it would have shown the sign-in again after signing in | The host keeps it, and it ends with the sign-in, Cancel or another account |
+| F213 | With telemetry on, the Android shell never watched for an app that does not respond: the library starts that watch on the main thread alone, and only logged that it had not | The SDK is started on the main thread; in the emulator the library logs no failure any more |
+| F214 | `android-libs/run-tests.sh` took json-smart for the JSON library when both were there | It looks for `json-<version>.jar` |
+
+The Android app was built whole and walked in the emulator. What needs a real phone, and the desktop app itself, is in mr-moqui's `plans/Testing-Needed.md`.
+Nothing in the web client calls `requireSignIn` yet: a page that wants it calls it.
+
 ## 6. Later
 
 - A world of HOME's own, apart from the village, with children in it (the owner's decision, December 28, 2026, in mr-three's
