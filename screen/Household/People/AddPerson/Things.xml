@@ -55,7 +55,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="mayEdit"><default-field title="Files and calendars"><check><option key="Y" text="They may change them too"/></check></default-field></field>
                 <field name="untilDay"><default-field title="Until (optional)"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
             </form-single>
-            <label type="p" style="text-caption m-muted" text="You can invite a guest to what is yours or yours to manage. They see nothing else of the household. All of it ends with their time as a guest."/>
+            <label type="p" style="text-caption m-muted" text="You can invite a guest to what is yours or yours to manage. They see nothing else of the household. When their time as a guest ends, so does what its people gave them; what is of work, or shared with people from outside too, can stay."/>
+            <label type="p" style="text-caption m-muted" text="Is somebody a guest here already? Share it with them where it is: an invitation adds nothing for them."/>
         </box-body></container-box></widgets><fail-widgets>
             <label type="p" text="Say first who it is."/>
         </fail-widgets></section>

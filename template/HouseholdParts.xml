@@ -19,6 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section-iterate name="InvitationLinks" list="linksShown" entry="shown"><widgets>
             <container-box type="warning"><box-header title="The link for ${shown.name}"/><box-body>
                 <label type="p" text="Hand this link or its picture to ${shown.name} yourself. It works once, until ${shown.endsText}, and is shown only now."/>
+                <label type="p" condition="shown.missedText" text="With this link: ${shown.missedText}."/>
                 <section name="InvitationLinkText" ai-opt-out="true"><widgets><render-mode>
                     <text type="qvt"><![CDATA[<q-input readonly outlined dense model-value="${WebUtilities.encodeHtml(shown.invitationUrl)}" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('Invitation link'))}"><template v-slot:append><q-btn flat round dense icon="sym_o_content_copy" aria-label="${WebUtilities.encodeHtml(ec.l10n.localize('Copy the link'))}" @click="$event.currentTarget.ownerDocument.defaultView.navigator.clipboard.writeText('${WebUtilities.encodeHtmlJsSafe(shown.invitationUrl)}').then(() => $q.notify({message: $t('Copied'), type: 'positive', timeout: 1200}))"></q-btn></template></q-input>${shown.qrSvg ? '<div class="bg-white q-pa-xs q-mt-sm" style="display:inline-block">' + shown.qrSvg + '</div>' : ''}]]></text>
                     <text type="html"><![CDATA[<p>${WebUtilities.encodeHtml(shown.invitationUrl)}</p>${shown.qrSvg || ''}]]></text>

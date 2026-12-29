@@ -3,7 +3,7 @@
 // HOME's says what of the person's own it keeps there. The records and every rule are Mantle's (mantle.party.HouseholdServices), whose
 // services are called with the caller's authorization. CC0 plus patent grant.
 const {APPS, titleOf, neededBy} = ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
-const {permissionText, inOrder, kindText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
+const {permissionText, inOrder, kindText, missedText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
@@ -56,8 +56,8 @@ const INVITES = "mantle.party.HouseholdInvitationServices."
 function withLink(out, name, baseUrl) {
     const {householdInvitationId, mailSent, linkPending} = out
     if (!linkPending) return {householdInvitationId, mailSent}
-    const {invitationUrl, expireDate} = call(INVITES + "reveal#Link", {householdInvitationId, baseUrl})
-    return {householdInvitationId, mailSent: false, link: {name, invitationUrl, expireDate}}
+    const {invitationUrl, expireDate, thingList} = call(INVITES + "reveal#Link", {householdInvitationId, baseUrl})
+    return {householdInvitationId, mailSent: false, link: {name, invitationUrl, expireDate, missedText: missedText(thingList)}}
 }
 // add#Person: how they sign in is none (for now), email (the mail has the link), or link (handed over). With householdMemberId, a sign-in
 // for somebody who is there without one.

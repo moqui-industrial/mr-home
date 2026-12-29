@@ -31,7 +31,8 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters>
             <parameter name="householdInvitationId"/>
             <parameter name="mailSent" type="Boolean"/>
-            <parameter name="link" type="Map"><description>{name, invitationUrl, expireDate}, where no mail takes it: to be shown this once.</description></parameter>
+            <parameter name="link" type="Map"><description>{name, invitationUrl, expireDate, missedText: what of a guest's things the caller may not give}, where no mail
+                takes it: to be shown this once.</description></parameter>
         </out-parameters>
     </service>
     <service verb="add" noun="Person" allow-remote="false">

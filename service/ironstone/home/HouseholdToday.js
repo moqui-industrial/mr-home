@@ -25,7 +25,8 @@ function items() {
     const householdPartyId = access.household()
     if (!householdPartyId || !access.hasIn("HOUSEHOLD_ACCESS_MANAGE", householdPartyId)) return []
     const {confirmationList} = lib.call("mantle.party.HouseholdInvitationServices.find#Invitations", {
-        organizationPartyId: householdPartyId
+        organizationPartyId: householdPartyId,
+        withThings: false
     })
     const questions = Array.from(confirmationList, ({householdInvitationId, name, householdName}) =>
         waits(

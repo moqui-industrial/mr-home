@@ -104,8 +104,8 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
   WebDAV: it is of no household.
 - **Vault.** `HomeCommons/Vault` and `HomeCommons/Settings/VaultKey` are for who has `HOUSEHOLD_VAULT_USE` in the household: a member from the start, a child when an organizer gives it, a guest never. The
-  menu, the pages' `setup`, the search of people to share with, the names on a vault and the tab of private contacts under Contacts all ask for it (`VaultAccess.js`). A vault is shared with the people of the
-  household; a name is given only for who is on the person's own vault records, as at work. No organizer opens a child's vault, and helping a child sign in does not open it: the vault's passphrase is needed
+  menu, the pages' `setup`, the search of people to share with, the names on a vault and the tab of private contacts under Contacts all ask for it (`VaultAccess.js`). A vault is shared with the members and children of the
+  household, not its guests; a name is given only for who is on the person's own vault records, as at work. No organizer opens a child's vault, and helping a child sign in does not open it: the vault's passphrase is needed
   apart, and the server does not have it. The pages have the vault screens' own script policy ([Vaults](https://github.com/moqui/mr-moqui/blob/master/docs/security/Vaults.md)).
   The capability is of HOME's pages alone. The framework's `/rest/s1/vault`, which `moqui vault` and the native apps use too, is open to every account for its own vaults and knows no household, so an
   account without the capability can keep a vault there, and what was made stays when the capability is taken away. It gives nobody anything of another person's vault.
@@ -126,7 +126,8 @@ token is a [credential](https://github.com/moqui/mr-moqui/blob/master/docs/secur
 for one use and seven days, a child's one day.
 
 - **Who invites.** `HOUSEHOLD_MEMBER_MANAGE` in the household, and for guests `HOUSEHOLD_GUEST_INVITE`, which sees and ends its own
-  invitations alone. The inviter may give every permission the invitation starts with, and has signed in lately. For a household
+  invitations alone. The inviter may give every permission the invitation starts with, and has signed in lately. That is what they hold, and for who
+  organizes also what their own starting bundle lists, which they may turn on for themself; the money keeps its own rule. For a household
   that nobody was ever in, who runs the server invites its first organizer, and after that nobody.
 - **What is asked again.** At each opening of the page and as it is accepted: the inviter's account is not closed (a lock after
   failed sign-ins does not count), they are still there and may still give all of it as the bundle is now, and the household is in use.
@@ -136,7 +137,8 @@ for one use and seven days, a child's one day.
   household's request: a room they moderate that only people of the household are in, a drive they manage or something in it, a calendar they manage,
   an event they may change, an open task of the household. Anything else is refused as one that is not there. The household's drive is never
   given as a whole. Once the guest is in, each thing is given in a login of the inviter and asked again then, so nobody passes on what they lost since. The
-  page names only what would still be given, and the list of invitations names a thing to who could give it alone. To be a guest gives nothing of the household by itself.
+  page names only what would still be given, and the list of invitations names a thing to who could give it alone. Another organizer who makes the link anew is who invites from then
+  on: what they may not give is not given, and the list and the link say so. To be a guest gives nothing of the household by itself.
 - **What the page says.** A link that is used, ended, run out, replaced, unknown or no longer given answers one sentence, the
   same for all. That it was accepted is told to the account and the session that accepted alone. It does not tell whether an address or a person has an account: an address
   that another account has is left out of the new one, and the page says before that this is so. A username that is taken is
@@ -184,11 +186,13 @@ drive only of those they choose; when an organizer ends the place, nothing is co
 
 `end#Member` ends in one transaction the row, the apps and permissions, and the person's part in the household's drive, calendar, contact
 book, room, pages and audience, what they shared with the household, and what its people shared with them by name: drives, files, calendars and contact
-books, but between two who also work for one business here or are in another household together. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
+books, but between two who also work for one business here or are in another household together. A drive that somebody is on who never was of the household may be
+of work and stays; a folder or file of the household's own drive ends for everybody. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
 an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of these things without a place.
 
 The live locations that its people shared with them by name end too. With a guest's place also end the rooms its people took them into,
-their part in its events and those of its people, and the live locations they showed to its people by name, with the same exception. The household's open tasks pass on from whoever leaves. A room
+their part in its events and those of its people, and the live locations they showed to its people by name, with the same exceptions: a room or an event of no organization that somebody is on
+who never was of the household stays. The household's open tasks pass on from whoever leaves. A room
 the guest made, and a conversation of two, are theirs and stay. The shares of a location end right after the rest is committed, each on
 its own. A guest with a last day (`untilDate`) is ended by the job `end_PastHouseholdGuests`, every quarter of an hour, and their link gives nothing after it.
 

@@ -52,11 +52,7 @@ along with this software (see the LICENSE.md file). If not, see
             const {at} = ec.resource.script('component://mr-home/template/Shown.js')
             const kinds = Object.fromEntries(ec.entity.find('mantle.party.HouseholdBundle').useCache(true).disableAuthz().list().map(row => [row.householdBundleId, ec.l10n.localize(row.description)]))
             const states = {waiting: 'Waiting', expired: 'Ran out', confirming: 'Waits for their other household', accepted: 'Accepted', ended: 'Ended'}
-            const {lastDayText, thingText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
-            const missed = text => ec.resource.expand('${what}, not given', '', {what: text})
-            // what a guest is invited to, and of one who is in what they did not get
-            const thingsOf = row => Array.from(row.thingList || [])
-                .map(thing => row.state === 'accepted' && !thing.isGiven ? missed(thingText(thing)) : thingText(thing)).join('; ')
+            const {lastDayText, thingsText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
             const holds = Array.from(capabilities || [])
             canInvite = ['HOUSEHOLD_MEMBER_MANAGE', 'HOUSEHOLD_GUEST_INVITE'].some(id => holds.includes(id))
             invitations = Array.from(called.out?.invitationList || []).map(row => ({
@@ -65,7 +61,7 @@ along with this software (see the LICENSE.md file). If not, see
                 kindText: kinds[row.householdBundleId] || '',
                 stateText: ec.l10n.localize(row.state === 'waiting' && !row.works ? 'Needs a new link' : states[row.state]),
                 byText: row.inviterName,
-                thingsText: [thingsOf(row), row.untilDay ? ec.resource.expand('until ${day}', '', {day: lastDayText(row.untilDay)}) : ''].filter(Boolean).join('; '),
+                thingsText: [thingsText(row.thingList), row.untilDay ? ec.resource.expand('until ${day}', '', {day: lastDayText(row.untilDay)}) : ''].filter(Boolean).join('; '),
                 addressText: row.mailSent ? row.emailAddress : ec.l10n.localize('Link handed over'),
                 untilText: ['waiting', 'confirming'].includes(row.state) ? at(row.expireDate) : row.state === 'accepted' ? at(row.acceptedDate) : '',
                 canMail: !!row.emailAddress && ['waiting', 'expired'].includes(row.state),

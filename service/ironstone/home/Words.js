@@ -34,6 +34,14 @@ function thingText({typeText, name, whereText, mayEdit}) {
     return mayEdit ? ec.resource.expand("${what}, to change too", "", {what}) : what
 }
 
+// What a guest is invited to, in one line; of what they were not or would not be given it says so
+const thingsText = list =>
+    Array.from(list || [], thing =>
+        thing.isMissed ? ec.resource.expand("${what}, not given", "", {what: thingText(thing)}) : thingText(thing)
+    ).join("; ")
+// Of a link just made, what it does not give, as who made it may not
+const missedText = list => thingsText(Array.from(list || []).filter(thing => thing.isMissed))
+
 // A day of a service (yyyy-MM-dd) as the pages show it
 const lastDayText = day => (day ? ec.l10n.format(ec.l10n.parseDate(day, "yyyy-MM-dd"), "MMM d, yyyy") : "")
 function kindText(member) {
@@ -41,4 +49,4 @@ function kindText(member) {
     return ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])
 }
 
-;({permissionText, inOrder, kindText, thingText, lastDayText})
+;({permissionText, inOrder, kindText, thingText, thingsText, missedText, lastDayText})

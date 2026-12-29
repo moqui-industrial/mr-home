@@ -1,6 +1,6 @@
 // A guest of a household in HOME (plan/design-core-apps.md §4.3): the steps that say what they are invited to, the page of their
 // invitation, and what they reach of it in Files, Calendar and Today. Bob Jones organizes Jones Household with Carol, and Sam is a child there. Gus
-// makes an account by the link. The rules are Mantle's HouseholdGuests.spec.js.
+// makes an account by the link. Carol organizes the household too. The rules are Mantle's HouseholdGuests.spec.js.
 // Run: ./moq test mr-home --spec HomeGuests
 const {id, make, rows, system, organization, person, joins, doing, PASSWORD} = ec.resource
     .script("component://mr-home/test/HomeSpecLib.js")
@@ -64,7 +64,7 @@ spec({
             organization("JONES", true)
             for (const name of ["BOB", "CAROL", "SAM"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
-            joins("CAROL", "JONES", "Member", "MEMBER")
+            joins("CAROL", "JONES", "Member", "ORGANIZER")
             joins("SAM", "JONES", "Child", "CHILD")
         })
         const inHome = (service, parameters = {}) =>
@@ -205,5 +205,35 @@ feature("an event's page and the files offer to invite somebody from outside to 
     then(it) {
         it.bob == "true,true"
         it.sam == "false,false"
+    }
+})
+
+feature("another organizer who makes the link anew reads beside it, and in the list, what they may not give", {
+    when() {
+        const waiting = () => rows("mantle.party.HouseholdInvitation", {organizationPartyId: HOME, statusId: "HinvWaiting"})
+        visit("BOB", go => {
+            const step = (path, parameters) => go("Household/People/AddPerson/" + path, parameters, "post")
+            step("Who/who", {firstName: "Gil", lastName: "Jones", householdBundleId: "HOME_GUEST"})
+            step("Things/things", {thingKeys: ["event:" + things.reunion, "drive:" + things.driveId + ":Taxes"]})
+            step("SignIn/signIn", {how: "link"})
+            step("Review/add")
+        })
+        const [{householdInvitationId}] = waiting()
+        return visit("CAROL", go => {
+            const list = () => go("Household/Invitations", {}, "get", "tui").output
+            const before = list()
+            const {errors} = go(
+                "Household/Invitations/renew",
+                {householdInvitationId, personName: "Gil Jones", showLink: "Y"},
+                "post"
+            )
+            return {before, errors, shown: list(), after: list()}
+        })
+    },
+    then({before, errors, shown, after}) {
+        before.includes("Something of BOB Jones") && !before.includes("not given")
+        errors == ""
+        shown.includes("With this link: Something you cannot see, not given.")
+        after.includes("Something you cannot see, not given") && !after.includes("With this link")
     }
 })

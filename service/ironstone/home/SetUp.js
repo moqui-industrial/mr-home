@@ -83,7 +83,10 @@ function get({householdPartyId}) {
     const out = {canCreate, waitingList: [], isOrganizer: false}
     if (canCreate)
         out.waitingList = waiting().map(row => {
-            const {invitationList} = call("mantle.party.HouseholdInvitationServices.find#Invitations", {organizationPartyId: row.toHouseholdPartyId})
+            const {invitationList} = call("mantle.party.HouseholdInvitationServices.find#Invitations", {
+                organizationPartyId: row.toHouseholdPartyId,
+                withThings: false
+            })
             const invitation = Array.from(invitationList)[0]
             return {...row, invitation: invitation || null}
         })

@@ -620,7 +620,8 @@ Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depe
 are in, drives they manage with the folders and files in them, calendars they manage, events they may change, and the household's open
 tasks. The household's own drive is never given as a whole, and a private task not at all. "Invite somebody from outside" beside the
 people of an event, and in the sharing of a file or folder, comes here with it chosen. As the guest is in, each thing is given by its own service as
-the inviter, whose right to it is asked again. One that fails keeps neither the others nor the guest out; both of them are shown it. A
+the inviter, whose right to it is asked again. One that fails keeps neither the others nor the guest out; both of them are shown it. An organizer who
+shows or sends the link again invites from then on: what they may not give is marked as not given, in the list and beside the link. A
 guest's last day is optional.
 
 Existing invitations cannot serve this: `invite#User` in
@@ -702,9 +703,9 @@ Self, or ended by an organizer with a reason that the person is shown.
 | Membership, apps, capabilities, audience group, wiki rows | End now, dated, never deleted (a row of the space for pages, which has no dates, is deleted) |
 | Root groups | End when no other household of the person has the app on |
 | Things they own and shared with the household | The share ends unless they choose to leave a copy: files go to the household drive, a calendar event stays, a recipe or household page is the household's already |
-| What people of the household shared with them by name | Ends, but between two who also work for one business here or are in another household together. What they shared with one person stays, and is theirs to end |
+| What people of the household shared with them by name | Ends, but between two who also work for one business here or are in another household together, and but for a drive that somebody from outside is on too, who never was of the household. A folder or file of the household's own drive ends for everybody. What they shared with one person stays, and is theirs to end |
 | A live location that its people share with them by name | Ends, with the same exception; of a guest, theirs to its people too |
-| A guest's rooms and events | The rooms that the household's people took them into, and their part in its events and its people's, end, with the same exception. A room they made and a conversation of two stay |
+| A guest's rooms and events | The rooms that the household's people took them into, and their part in its events and its people's, end, with the same exceptions; its own events end for everybody. A room they made and a conversation of two stay |
 | Open tasks and chores of the household | Unassigned, and listed for the organizers as "Needs someone" |
 | Their private records that belong to the household's books or plans (a private account, a private goal) | Each app answers what it has through one hook and what the choices are; Money's file decides for accounts. Leaving waits until each is answered, or an organizer ends the membership with the default each app names. The organizer is not told whether there were any |
 | Their account, private notes, files, mail, chats | Stay theirs. With no household left they keep Today, their settings and an export |
@@ -998,9 +999,9 @@ one type. HC-CONTEXT:
   browser. A child gets it when an organizer turns it on (`HOUSEHOLD_VAULT_USE`, which a member has from the start and a
   guest never). The organizer cannot open a child's vault, and the page and the person's page in People say so to both.
   A vault is the person's and not the household's: who is in BOSS too has the same vaults in both. It is shared from
-  HOME with people of the household, and Contacts of HOME has the private contacts of an open vault. Recovery by an
+  HOME with the household's members and children, not its guests, and Contacts of HOME has the private contacts of an open vault. Recovery by an
   organization's key is not offered: a household has none. In a household from before, an organizer turns the vault on
-  for themself first, and then for the others.
+  for themself and for the others, and can invite as ever (§3.5).
 - **Needs:** HC-MOUNT, HC-TASK, `HP-FIND`.
 
 ## 7. Comms
