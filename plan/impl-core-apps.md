@@ -1037,7 +1037,15 @@ Decided:
 | F197 | The app's bridge may answer calls that a page makes at once in any order, which would mix up a file | The client makes the calls of one stream one after the other (`MoquiVaultStream`) |
 | F198 | The test of the crypto inventory failed: the client telemetry's digest of a person and its token on Android were not listed | They are |
 
-Nothing uses the streams yet. Not tried in the desktop and mobile apps, whose vault runs the same module natively.
+After the review:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F201 | An alias of a model reasons at `ec.llm`'s default level, `low`, where the gateway sends none, and a caller could not choose | `call#Model` takes `reasoning`. The default stays that of `ec.llm`, and the documentation says it |
+| F202 | The documentation sent a model's temperature to its `api-config` | It is the model's own setting. An Anthropic endpoint and most models of the built-in engine take the `api-config` |
+| F203 | A conversation of the model's turns alone was sent, though the refusal's text asks for one of the user | It is refused (`MODEL_INVALID_REQUEST`) |
+
+Nothing uses the streams yet. They were tried on the page of a running server. Not tried in the desktop and mobile apps, whose vault runs the same module natively.
 
 ## 6. Later
 
