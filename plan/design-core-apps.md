@@ -1204,8 +1204,16 @@ The time of the last backup is told to an organizer and an operator, the reasons
 person. The two lines that rest on `admin.protocols` need `ADMIN_CONNECTION_VIEW`, which `HOME_LAB_OPERATORS` does not have:
 there the page says that an administrator sees why.
 
-**Storage** shows the person's own use by app against their quota (`get#DriveUsage` exists for a drive), then the
-household drive, then shared libraries. "Nearly full" is a sentence with the largest folders of one's own.
+**Storage** shows the person's own use: their files with the largest folders, recordings of calls, drives of their own that they
+share, mail by account, and what they sent in messages, from the sizes that the rows have. What has a quota is shown
+against it, and from nine tenths "nearly full" is a sentence. Then the household's drive with its largest folders, for its members and
+children, as in Files; totals of shared libraries come with Media. An operator also has the server's disks, by the
+thresholds of `resource-watch`. The page says what is not counted: earlier versions, files of records, texts, notes, calendar and
+contacts. Another person's drive that is shared with one is not named, since its size is that person's use.
+
+The files are counted by the folders at the top of a drive, in ten seconds at most ("more than 3 GB" past them); 100,000 files take
+under a second. A count that took more than half a second is kept for five minutes, by drive (cache `ironstone.home.storage`), and
+the page says from when it is; who may see the drive is asked first, each time.
 
 - **Needs:** HC-LAB.
 
@@ -1389,7 +1397,7 @@ row that disagrees.
 | `ironstone.home.ContextServices` | `get#HouseholdContext`, `set#Household` |
 | `ironstone.home.AccessServices` | `store#MemberApp`, `store#MemberCapability`, `update#RootGroups`, `get#AccessGrid` |
 | `ironstone.home.TodayServices` | `get#TodayView`, `act#TodayItem`, `add#TodayTask`, `snooze#TodayItem` |
-| `ironstone.home.HomeLabServices` | `get#ServiceStatus`, `get#Devices`, `end#Device`, `get#Server`, `store#FirstStep`, `get#TodayItems`; later `get#StorageUse` |
+| `ironstone.home.HomeLabServices` | `get#ServiceStatus`, `get#Devices`, `end#Device`, `get#Server`, `store#FirstStep`, `get#TodayItems`, `get#StorageUse` |
 | `ironstone.home.CommsServices` | `check#ChatTarget`, `check#CallTarget`, `find#Recipients` |
 
 Every household service takes `householdPartyId`, checks with `hasIn`, and answers a record of another household as one

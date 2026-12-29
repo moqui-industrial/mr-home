@@ -55,6 +55,25 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLab.js').execute('endDevice', context))</script></actions>
     </service>
 
+    <service verb="get" noun="StorageUse" allow-remote="false" read-only="true">
+        <description>What the signed-in person's own things take on this server, in words: useList, each {title, note, sizeText, link}: their files, recordings,
+            drives, mail and what they sent in messages; quotaText and warnings, sentences for what is full or nearly so; folders, the largest of
+            their files; and household, for its members and children, the same of its drive. link is null where the person has no Files in this household.
+            Nobody else's use is answered, nor that there is any, to an organizer neither. disks, the server's, is for who looks after it.
+            Files are counted for ten seconds at most, and a count that took long is kept for a few minutes (keptText says from when).</description>
+        <out-parameters>
+            <parameter name="warnings" type="List"/>
+            <parameter name="useList" type="List"/>
+            <parameter name="quotaText"/>
+            <parameter name="keptText"/>
+            <parameter name="folders" type="List"/>
+            <parameter name="household" type="Map"/>
+            <parameter name="isOperator" type="Boolean"/>
+            <parameter name="disks" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeLabStorage.js').storageUse())</script></actions>
+    </service>
+
     <service verb="get" noun="Server" allow-remote="false" read-only="true">
         <description>The page of who looks after the server: the backups in words with what is not in them, what needs attention, the first steps of a new
             server, and links to the framework's System app for whom it opens. Each part is as far as the person's own permission goes. Refuses

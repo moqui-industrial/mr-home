@@ -190,6 +190,10 @@ its own. A guest with a last day (`untilDate`) is ended by the job `end_PastHous
 - **My devices** (`HomeLab/Devices`) lists the asker's own apps and app passwords, and ends one by the framework's services, which take one's own alone.
   Nobody in the household, an organizer included, has a list of another's. Without an address in the conf the page shows the one the request came to,
   to that person only; it is stored nowhere and in no mail.
+- **Storage** (`HomeLab/Storage`) answers the asker's own use and that of the household's drive, whose folders its members and children have in Files. Its
+  drives are those of `get#UserDrives` in the household's request; another person's drive that is shared with the asker is left out, so that no size,
+  folder or account of somebody else is told, to an organizer neither. Mail and messages are summed with authorization off, by the asker's own user id
+  alone. A count kept in the cache is read only after the drive was answered to the asker. The server's disks are for who looks after it.
 - **An app password** (`HomeLab/Sync`, and Commons' settings) belongs to the account, which knows no household: it opens what the person can sync at
   home and at work, and the page says so before one is made. One for contacts alone is offered. One for SFTP is refused under HOME's roots.
 

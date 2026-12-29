@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What a person's own things take on this server, and the household's files (plan/design-core-apps.md §10.3). Who may see what is said by the service:
+    nobody reads here what another person uses, or that they have something. The disks are for who looks after the server. The totals of shared libraries
+    come with Media, in a box of their own after the household's. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Storage" default-menu-index="3" menu-image="sym_o_hard_drive" menu-image-type="icon">
+    <actions><service-call name="ironstone.home.HomeLabServices.get#StorageUse" out-map="context"/></actions>
+    <widgets>
+        <label type="h5" text="Storage" style="q-mt-none"/>
+        <section name="NearlyFull" condition="warnings.length"><widgets>
+            <section-iterate name="Warnings" list="warnings" entry="warning"><widgets>
+                <label type="p" style="text-negative text-weight-medium q-mb-xs" text="${warning}"/>
+            </widgets></section-iterate>
+            <label type="p" text="Take out what you no longer need, the largest first, and empty the trash: what is in it takes room too."/>
+        </widgets></section>
+
+        <container-box><box-header title="What you use"/><box-body-nopad>
+            <form-list name="OwnUse" list="useList" skip-form="true" paginate="false">
+                <field name="title"><conditional-field condition="link" title="What"><link url="${link}" url-type="plain" text="${title}" link-type="anchor" style="m-touch"/></conditional-field>
+                    <default-field title="What"><display/></default-field></field>
+                <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                <field name="sizeText" align="right"><default-field title="Size"><display/></default-field></field>
+                <columns><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="sizeText"/></column></columns>
+            </form-list>
+            <label type="p" style="q-px-sm q-pt-sm q-mb-none" condition="quotaText" text="${quotaText}"/>
+            <label type="p" style="text-caption m-muted q-px-sm q-mb-none" condition="keptText" text="${keptText}"/>
+            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="Not counted: earlier versions of a file, files put on a task or an event, the text of messages, and your notes, calendar and contacts, which take little. Only you see this."/>
+        </box-body-nopad></container-box>
+        <section name="OwnFolders" condition="folders.length"><widgets>
+            <container-box><box-header title="Your largest folders"/><box-body-nopad>
+                <form-list name="OwnFolderList" list="folders" skip-form="true" paginate="false">
+                    <field name="name"><conditional-field condition="link" title="Folder"><link url="${link}" url-type="plain" text="${name}" link-type="anchor" style="m-touch"/></conditional-field>
+                        <default-field title="Folder"><display/></default-field></field>
+                    <field name="sizeText" align="right"><default-field title="Size"><display/></default-field></field>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+
+        <section name="HouseholdUse" condition="household"><widgets>
+            <container-box><box-header title="The household's files"/><box-body-nopad>
+                <label type="p" style="q-pa-sm q-mb-none" text="${household.sizeText}, for everyone in the household together."/>
+                <label type="p" style="text-caption m-muted q-px-sm q-mb-none" condition="household.keptText" text="${household.keptText}"/>
+                <section name="HouseholdFolders" condition="Array.from(household.folders).length"><widgets>
+                    <form-list name="HouseholdFolderList" list="Array.from(household.folders)" skip-form="true" paginate="false">
+                        <field name="name"><conditional-field condition="link" title="Folder"><link url="${link}" url-type="plain" text="${name}" link-type="anchor" style="m-touch"/></conditional-field>
+                            <default-field title="Folder"><display/></default-field></field>
+                        <field name="sizeText" align="right"><default-field title="Size"><display/></default-field></field>
+                    </form-list>
+                </widgets></section>
+            </box-body-nopad></container-box>
+        </widgets></section>
+
+        <!-- for who looks after the server -->
+        <section name="ServerDisks" condition="isOperator"><widgets>
+            <container-box><box-header title="The server's disks"/><box-body-nopad>
+                <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!disks.length" text="The disks could not be read."/>
+                <form-list name="Disks" list="disks" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="Disk"><display/></default-field></field>
+                    <field name="holdsText"><default-field title="What is on it"><display/></default-field></field>
+                    <field name="roomText"><default-field title="Room left"><display/></default-field></field>
+                    <field name="stateText"><default-field title="Now"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                    <columns type="mobile">
+                        <column><field-ref name="title"/><field-ref name="stateText"/><field-ref name="roomText"/><field-ref name="holdsText"/></column>
+                    </columns>
+                </form-list>
+                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="You see these as you look after the server. Nobody sees here what another person uses."/>
+            </box-body-nopad></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

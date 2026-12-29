@@ -10,6 +10,10 @@
     <user-facade><password sign-in-codes="true"/></user-facade>
     <!-- a household's rooms open in HOME's Comms for who has the business's too (docs/tools/Comms.md of mr-moqui, "Links to Comms") -->
     <comms room-suite-service="ironstone.home.CommsServices.get#RoomSuite"/>
+    <cache-list>
+        <!-- what a drive takes, for Home Lab's Storage, where counting its files took long (service/ironstone/home/HomeLabStorage.js); by drive -->
+        <cache name="ironstone.home.storage" type="local" expire-time-live="300" max-elements="1000" value-type="String"/>
+    </cache-list>
     <webapp-list>
         <webapp name="webroot">
             <!-- an invitation to a household (plan/design-core-apps.md §4.3): /h/<token>, for who has the link, signed in or not. Its forms

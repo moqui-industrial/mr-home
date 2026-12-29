@@ -413,6 +413,7 @@ function todayItems({householdPartyId}) {
 const operations = {serviceStatus, devices, endDevice, server, storeFirstStep, todayItems}
 ;({
     isOperator,
+    momentText,
     execute: (op, parameters) => {
         if (!Object.hasOwn(operations, op)) throw new Error("Unknown Home Lab operation " + op)
         return operations[op](parameters)
