@@ -196,6 +196,7 @@ feature("the child's note, room and location are open to whom the child chose, a
         organizer.note.replaceAll(note, "NONE") == nothing.note
         organizer.room.replaceAll(room, "NONE") == nothing.room
         organizer.location == nothing.location
+        JSON.parse(organizer.location).reasonCode == "notFound"
         JSON.parse(organizer.shares).locationShares.length == 0
         rooms.includes("The cake") == false
         rooms.includes("roomList") == true

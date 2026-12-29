@@ -12,22 +12,7 @@ const phone = {width: 390, height: 844}
 let carol, bob
 // what a walk through several pages met of BOSS, by the step
 const met = []
-// Faults that are known and not of mr-home; take the line of each out with its fix
-const KNOWN = [
-    // leaving an event's page asks BOSS's Commons for the calendar (screenPath of mr-boss Calendar.qvue)
-    /calendar(Setup|Events)/,
-    // the push of a shared file has BOSS's address beside its link, which is HOME's (message.location, mr-boss DriveServices.xml share#Item)
-    /^\/apps\/Commons\/openRecord\?.*ResourceDrive.* in a push$/,
-    // Preferences of who has no mail account yet (mr-boss Commons/Settings/Preferences.xml)
-    /m-drop-down defaultAccountId has no options/
-]
-const isKnown = found => KNOWN.some(fault => fault.test(found))
-const look = step =>
-    met.push(
-        ...ofWork(carol)
-            .filter(found => !isKnown(found))
-            .map(found => step + ": " + found)
-    )
+const look = step => met.push(...ofWork(carol).map(found => step + ": " + found))
 const press = (name, within = ".q-dialog") => carol.locator(within).getByRole("button", {name}).first().click()
 // Open, in the message that says so; the messages before it are closed first
 function openMade(text) {
@@ -52,7 +37,6 @@ spec({
         carol = open("HHS_CAROL")
         // she has no picture yet
         carol.allowProblems(/userPhoto\?userId=HHS_(CAROL|SAM)/)
-        KNOWN.forEach(fault => carol.allowProblems(fault))
         bob = pages("HHS_BOB", "HHS_JONES")
         const picture = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
         bob.upload("Today/Settings/You/uploadPhoto", {
@@ -145,7 +129,6 @@ feature("what Bob tells her is in a mail and on her page of notices, and each li
         const linked = mails
             .flatMap(({body}) => Array.from(String(body).matchAll(/href="([^"]+)"/g), found => found[1]))
             .map(address => address.replace("https://home.example.com", "").replace(/&amp;/g, "&"))
-            .filter(address => !isKnown(address))
         const byMail = linked.map(address => {
             carol.goto(address)
             look("by the mail to " + address)
@@ -175,6 +158,7 @@ feature("what Bob tells her is in a mail and on her page of notices, and each li
     then({told, notMailed, notTold}) {
         met.join("\n") == ""
         told.length == 4
+        told.some(title => title.startsWith("Bob Jones mentioned you on Take the car to the garage: ")) == true
         notMailed == ""
         notTold == ""
     }
@@ -207,6 +191,15 @@ feature("she goes on from her day, the palette and Search to pages of HOME", {
         carol.waitFor(() => !location.pathname.startsWith("/qapps/Today/Search"))
         look("what Search found")
         const bySearch = where(carol)
+        // a page that is left for another app asks for nothing more
+        for (const page of ["Files/Shares", "Calendar/Schedules"]) {
+            carol.goto("/qapps/HomeCommons/" + page + "?householdPartyId=HHS_JONES")
+            carol.locator("#m-launcher").click()
+            carol.locator(".m-app-tile").getByText("Household", {exact: true}).first().click()
+            carol.waitFor(() => location.pathname.startsWith("/qapps/Household"))
+            carol.settle()
+            look("after " + page)
+        }
         return {fromDay, pictured, byPalette, bySearch}
     },
     then({fromDay, pictured, byPalette, bySearch}) {
