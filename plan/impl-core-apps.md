@@ -1107,6 +1107,9 @@ Decided:
   server and one of three reasons, and hears `signin`, `waiting` or `later`. The sign-in names the server from the account's own record.
 - One sign-in shows at a time, and none for 30 seconds after an account's last one ended. On the desktop it shows only for the window in front, and not during a call.
 - A sign-in as the same account, while its key was still good, leaves the pages' browser storage, so a text not sent yet stays.
+- That sign-in replaces the key: the server ends the old one, and with it what was made for it. So a live location stops, and the contacts sync and a mesh radio's command key are turned on again by the
+  person. The new key was not made a renewal of the old one, which keeps those: a renewal is no sign-in, and the server's sign-in does not know the device's old key.
+- A link, a call or a notification for the signed-in account goes before a sign-in that a page asked for.
 - moqui-report has no key of its own. Without one it sends nothing, and says so in the log for the developer and in one line for the person. The upgrade note names both.
 
 | # | Finding | Now |
@@ -1114,6 +1117,19 @@ Decided:
 | F212 | The bridge kept the page's ask in the browser storage of the page's origin, which the shell, another origin, never reads; and it would have shown the sign-in again after signing in | The host keeps it, and it ends with the sign-in, Cancel or another account |
 | F213 | With telemetry on, the Android shell never watched for an app that does not respond: the library starts that watch on the main thread alone, and only logged that it had not | The SDK is started on the main thread; in the emulator the library logs no failure any more |
 | F214 | `android-libs/run-tests.sh` took json-smart for the JSON library when both were there | It looks for `json-<version>.jar` |
+
+After the review:
+
+| # | Finding | Now |
+| --- | --- | --- |
+| F215 | A sign-in while the account's key was good left the old key alive on the server, also after a later sign-out. And a key added to the list of keys to revoke, while others of it were being revoked, was dropped from it | The old key waits to be revoked at the next pass; the list is changed in one step |
+| F216 | Cancel left a single sign-on waiting in the browser, which then signed in after all | It is given up with the sign-in |
+| F217 | A call or a notification that came while an asked sign-in was still loading was not shown | Keeping its link ends the ask, a page's ask shows nothing while one waits, and the shell keeps a poke that comes before anything shows |
+| F218 | On the desktop, once a web tab had been open, the shell's own ask was always answered `later`; its sockets' frames, the news of the outbox and the clearing of its cache did not reach it either | They look for the page's webview or window, which web tabs do not change |
+| F219 | No test held that only the current account's page may ask | One does |
+| F220 | Telemetry turned off was shut down off the main thread, so its observer stayed | It is shut down on the main thread, the exporters' connections off it |
+| F221 | `IssueReport.configure` with a route and an action alone took away the key and the directory action of the manifest | It keeps what it is not given |
+| F222 | The tables of the clients' attack surface and the desktop's page did not name the new command, and lacked older ones; Testing-Needed asked again for checks that had run | They are in step with the capabilities, and the row has what is left |
 
 The Android app was built whole and walked in the emulator. What needs a real phone, and the desktop app itself, is in mr-moqui's `plans/Testing-Needed.md`.
 Nothing in the web client calls `requireSignIn` yet: a page that wants it calls it.
