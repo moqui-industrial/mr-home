@@ -217,7 +217,8 @@ request of that household alone, and nobody who is a guest there. In a business'
 - **Ending one** is done as the person by the service that owns it, after the thing is found in what they are answered: any other answers as one that is not there. A link into a
   call of the household's room is ended by who made it alone.
 - **A guest's last day** (`store#GuestLastDay`) is for who may invite a guest there. More time than the guest had asks for a recent sign-in. The guest is told each time.
-- **What is of one's work** is not listed, nor is anything of another household; the page says so to who works for a business here.
+- **What is of one's work**, or of another household, by its owner, its record or the people on it, is not listed, and neither are such rooms on a guest's page. A link into a call
+  with no room, and one to a live location, does not say where it was made and is listed. So the page says to who works for a business here that what they share at work may not be listed.
 
 The pages that such a link opens (`/s`, `/cal`, `/call`, `/join`) do not name the household or the product, but show the name of the thing that is shared and of who shares it. The page of an
 invitation names the household.

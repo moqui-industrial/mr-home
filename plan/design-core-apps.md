@@ -736,7 +736,7 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   link that ran out is not in it. Everyone sees and ends their own. An organizer sees also those of the household's own drive, calendars and chat
   room, and ends them, but for a link into a call, which its maker ends. That a member shares something private is not told: the page says so in
   general words. Each is read and ended by the service that owns it (Mantle's `HouseholdOutside.js`); a kind that cannot be read is named, and the
-  others are there. What somebody shares at work is not listed. A calendar somebody subscribes to reaches nobody outside and is not here.
+  others are there. What is known to be of somebody's work, or of another household, is not listed, nor is a room of either on a guest's page; a link into a call with no room, or to a live location, does not say where it was made and is. A calendar somebody subscribes to reaches nobody outside and is not here.
 - **MemberDetail** of a child has the switches of the guarded account (§11.2): links without an account, outside sites,
   outside mail, outside calls, and agents and captions around the child (`ChildAccount.js`). An organizer of the household that keeps the
   child's sign-in sets them, for every household the child is in; the other households' organizers and the child read them. Turning one on asks
