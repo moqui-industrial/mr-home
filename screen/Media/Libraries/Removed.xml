@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What was taken out of a library, and what of it is in the trash of its folders until it is deleted (plan/design-media.md §4, "Taking away"), to put back, for who manages the
+    library; who adds to it has what they added. The folders of a library have their trash here alone, as Files does not show them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Taken out and trash" default-menu-include="false">
+    <parameter name="mediaLibraryId"/>
+
+    <transition name="putBack" method="post">
+        <service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[mediaItemId]}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It is in the library again</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="restore" method="post">
+        <service-call name="mantle.media.MediaItemServices.restore#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId]}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Its file is where it was, and it is in the library again</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="deleteForGood" method="post">
+        <service-call name="mantle.media.MediaItemServices.delete#MediaOriginal" in-map="{mediaItemIdList:[mediaItemId]}" out-map="deleted"/>
+        <actions><if condition="!ec.message.hasError()"><script><![CDATA[
+            ec.message.addMessage(ec.l10n.localize(deleted.hasHistory ? 'It is deleted. The history of the storage has the file still' : 'It is deleted for good'), 'success')
+        ]]></script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.MediaServices.get#Removed',
+                {mediaLibraryId:mediaLibraryId}, ec.l10n.localize('This library is not available to you.'))"/>
+        <script><![CDATA[
+            failure = called.failure
+            page = called.out || null
+            removedList = Array.from(page?.removedList || [])
+            trashedList = Array.from(page?.trashedList || [])
+        ]]></script>
+    </actions>
+    <widgets>
+        <section name="RemovedRefused" condition="failure"><widgets>
+            <label type="p" style="text-negative" text="${failure}"/>
+            <link url="../List" text="Libraries" icon="sym_o_folder_special" link-type="anchor-button"/>
+        </widgets></section>
+        <section name="RemovedFound" condition="page"><widgets>
+            <label type="h5" text="Taken out of ${page.library.libraryName}"/>
+            <link url="../LibraryDetail" text="Back to the library" icon="sym_o_arrow_back" link-type="anchor-button" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+            <label type="p" style="text-caption m-muted q-mt-sm" condition="!page.library.manages" text="You see what you added. Who manages the library sees all of it."/>
+            <label type="p" style="text-caption m-muted q-mt-sm" condition="page.moreText" text="${page.moreText}"/>
+
+            <container-box><box-header title="Taken out"/><box-body-nopad>
+                <label type="p" style="q-pa-sm q-mb-none" text="Their files are where they were. They stay out, whatever is looked through, until somebody puts them back."/>
+                <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!removedList.length" text="Nothing is taken out."/>
+                <section name="RemovedRows" condition="removedList.length"><widgets><form-list name="RemovedList" list="removedList" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="What"><label type="div" text="${title}"/><label type="div" style="text-caption m-muted" text="${[whereText, countText].filter(Boolean).join(' · ')}"/></default-field></field>
+                    <field name="dateText"><default-field title="When"><label type="div" text="${dateText}"/><label type="div" style="text-caption m-muted" condition="noteText" text="${noteText}"/></default-field></field>
+                    <field name="acts" align="right"><default-field title=""><link url="putBack" link-type="hidden-form-link" text="Put it back" icon="sym_o_undo" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId}"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="title"/><field-ref name="dateText"/><field-ref name="acts"/></column></columns>
+                </form-list></widgets></section>
+            </box-body-nopad></container-box>
+
+            <container-box><box-header title="Trash"/><box-body-nopad>
+                <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!trashedList.length" text="No file of this library is in the trash."/>
+                <section name="TrashedRows" condition="trashedList.length"><widgets><form-list name="TrashedList" list="trashedList" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="What"><label type="div" text="${title}"/><label type="div" style="text-caption m-muted" text="${[whereText, countText].filter(Boolean).join(' · ')}"/></default-field></field>
+                    <field name="dateText"><default-field title="When"><label type="div" text="${dateText}"/><label type="div" style="text-caption m-muted" text="${untilText}"/>
+                        <label type="div" style="text-caption text-warning" condition="noteText" text="${noteText}"/></default-field></field>
+                    <field name="acts" align="right"><default-field title="">
+                        <link url="restore" link-type="hidden-form-link" text="Put it back" icon="sym_o_undo" style="m-touch" condition="canRestore" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId}"/>
+                        <link url="deleteForGood" link-type="hidden-form-link" btn-type="danger" text="Delete for good" icon="sym_o_delete_forever" style="m-touch" condition="canDelete"
+                                confirmation="Delete ${title} for good? ${deleteText}" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemId:mediaItemId}"/>
+                    </default-field></field>
+                    <columns type="mobile"><column><field-ref name="title"/><field-ref name="dateText"/><field-ref name="acts"/></column></columns>
+                </form-list></widgets></section>
+            </box-body-nopad></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

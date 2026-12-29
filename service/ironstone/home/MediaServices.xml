@@ -43,7 +43,8 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="get" noun="Problems" allow-remote="false" read-only="true">
         <description>What the looks for changes in a library could not settle, as get#MediaProblems of Mantle answers it, by what is asked of each, for who manages the
             library: missingList, unclearList (one of several, with candidateList), replacedList (another picture in the place of a shared one, one answer for
-            many), sameList (groups of files that are the same), unreadableList and unreadList (what could not be read, and folders that are empty).</description>
+            many), sameList (groups of files that are the same and there), unreadableList and unreadList (what could not be read, and folders that are empty). What a
+            press acts on is named by a file's shownKey: the file, its content and its state as they were shown (Media.js shownOf).</description>
         <in-parameters><parameter name="mediaLibraryId" required="true"/></in-parameters>
         <out-parameters>
             <parameter name="library" type="Map"/>
@@ -57,6 +58,27 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="moreText"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('problems', context))</script></actions>
+    </service>
+    <service verb="get" noun="Removed" allow-remote="false" read-only="true">
+        <description>What was taken out of a library and what of it is in the trash, as get#MediaRemoved of Mantle answers it, with where each was, since when and until when, for who adds
+            to the library: who manages it has all of it, anybody else what they added.</description>
+        <in-parameters><parameter name="mediaLibraryId" required="true"/></in-parameters>
+        <out-parameters>
+            <parameter name="library" type="Map"/>
+            <parameter name="removedList" type="List"/>
+            <parameter name="trashedList" type="List"/>
+            <parameter name="moreText"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('removed', context))</script></actions>
+    </service>
+    <service verb="end" noun="LibraryShare" allow-remote="false">
+        <description>Stop sharing a library with somebody (end#MediaShare of Mantle), and say what opens it for them still.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId" required="true"/>
+            <parameter name="mediaShareId" required="true"/>
+        </in-parameters>
+        <out-parameters><parameter name="stillList" type="List"><description>Sentences: another share, everyone of the household, or a drive or a share in Files</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Media.js').execute('endShare', context))</script></actions>
     </service>
     <service verb="create" noun="Library" allow-remote="false">
         <description>Make a library, connect the folder that was chosen and share it with the household, all or nothing.</description>

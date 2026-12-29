@@ -45,7 +45,7 @@ along with this software (see the LICENSE.md file). If not, see
     </actions>
     <widgets>
         <label text="Apps and access" type="h5"/>
-        <label type="p" style="text-caption m-muted" text="What somebody keeps private stays private, whatever is switched here. An app that is off keeps what is in it."/>
+        <label type="p" style="text-caption m-muted" text="What somebody keeps private stays private, whatever is switched here. An app that is off keeps what is in it. What somebody may do in an app, as making libraries of the household in Media, is on their own page."/>
         <label type="p" style="text-negative" condition="failure" text="${failure}"/>
         <section name="AccessGrid" condition="!failure &amp;&amp; !isTerminal"><widgets>
             <container style="gt-sm"><container-box><box-header title="People by app"/><box-body-nopad>

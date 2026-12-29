@@ -1,10 +1,14 @@
 // Media's pages about libraries (plan/design-media.md §2, §4, §6, §8; MediaServices.xml): what Mantle's services of Media answer, in a home's words, the choices of the
 // steps that make a library, and the library with its folder and its share as one. Who may see or do something is said by those services, each called as the
 // person. CC0 plus patent grant.
-const {call, denied} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
+const {call, uncheckedCall, denied, find, one, partyName} = ec.resource.script(
+    "component://mr-mantle/service/mantle/ledger/EntityLib.js"
+)
+const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+const {householdOf} = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdShares.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const {read} = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
-const {toMillis, nowMillis} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {toMillis, nowMillis, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {sizeText} = ec.resource.script("component://mr-boss/service/ironstone/commons/TerminalFile.js")
 const {momentText} = ec.resource.script("component://mr-home/service/ironstone/home/HomeLab.js")
 const {revisionOf} = ec.resource.script("component://mr-mantle/service/mantle/media/MediaBytes.js")
@@ -37,6 +41,7 @@ function attentionOf(row) {
     if (row.closedDate || !(row.level >= MANAGE)) return []
     const lines = [
         [row.awayCount, "folders", "${count} folder is not available", "${count} folders are not available"],
+        [row.goneCount, "problems", "${count} folder is not connected any more", "${count} folders are not connected any more"],
         [row.missingCount, "problems", "${count} file was not found", "${count} files were not found"],
         [row.unclearCount, "problems", "${count} new file needs an answer", "${count} new files need an answer"],
         [
@@ -75,6 +80,8 @@ function shown(row) {
             : "",
         isGone: !!row.closedDate && toMillis(row.closedDate) + 30 * DAY < nowMillis(),
         attention,
+        // answered on its page of problems, and not on its own
+        hasProblems: attention.some(line => line.place === "problems"),
         attentionText: attention.map(line => line.text).join(". ")
     }
 }
@@ -129,17 +136,37 @@ const everyOptions = (now = null) =>
         .sort((left, right) => left - right)
         .map(minutes => ({key: String(minutes), text: everyText(minutes)}))
 
+// Of a folder that is not connected any more: since when, by whom or why, what the library still lists of it, and until when it can come back
+function goneNote({statusMessage, disconnectedDate, disconnectedByName, goneDate, lostCount}) {
+    const day = dateText(disconnectedDate)
+    const why = statusMessage
+        ? say("Disconnected on ${day}. ${why}.", {day, why: statusMessage})
+        : disconnectedByName
+          ? say("Disconnected on ${day} by ${name}.", {day, name: disconnectedByName})
+          : say("Disconnected on ${day}.", {day})
+    const lost = lostCount
+        ? countText(
+              lostCount,
+              "The library lists ${count} item of it still, which cannot be opened.",
+              "The library lists ${count} items of it still, which cannot be opened."
+          )
+        : ""
+    const until = say("Until ${day} it can be connected again with all that the library knew of it.", {day: dateText(goneDate)})
+    return [why, lost, until].filter(Boolean).join(" ")
+}
+// What a new folder waits for: its turn, as this server looks through a few at once
+const turnText = ({waitingBefore}) =>
+    waitingBefore
+        ? countText(
+              waitingBefore,
+              "It waits for its turn, with ${count} folder of this server before it.",
+              "It waits for its turn, with ${count} folders of this server before it."
+          )
+        : L("It is the next one to be looked through.")
+
 // What a folder does now: {stateText, stateColor, stateNote}
 function stateOf(row) {
-    if (row.statusId === "MsoDisconnected")
-        return {
-            stateText: L("Taken away"),
-            stateColor: "grey-7",
-            // of one that nobody took away, why it is gone and until when it is kept
-            stateNote:
-                row.statusMessage ||
-                say("Until ${day} it can be connected again with all that the library knew of it.", {day: dateText(row.goneDate)})
-        }
+    if (row.statusId === "MsoDisconnected") return {stateText: L("Not connected"), stateColor: "grey-7", stateNote: goneNote(row)}
     if (!row.isOpen || row.statusId === "MsoUnavailable")
         return {stateText: L("Not available"), stateColor: "negative", stateNote: row.statusMessage || ""}
     if (row.statusId === "MsoPaused")
@@ -154,8 +181,7 @@ function stateOf(row) {
             stateColor: "info",
             stateNote: row.seenCount ? countText(row.seenCount, "${count} file so far", "${count} files so far") : ""
         }
-    if (!row.lastScanDate)
-        return {stateText: L("Connected"), stateColor: "info", stateNote: L("It is looked through within a minute.")}
+    if (!row.lastScanDate) return {stateText: L("Connected"), stateColor: "info", stateNote: turnText(row)}
     return {stateText: L("Connected"), stateColor: "positive", stateNote: row.statusMessage || ""}
 }
 const sizeOf = row =>
@@ -187,24 +213,109 @@ function folder(row) {
 }
 
 // ----- who sees it -----
-const SHARES = {
-    MshView: ["Can look, and save the files", "Can look, and not save the files"],
-    MshContribute: ["Can add files", "Can add files"],
-    MshManage: ["Manages it", "Manages it"]
+const MAY_SHARE = {MshContribute: "Can add files", MshManage: "Manages it"}
+const mayTextOf = ({permissionEnumId, mayDownload}, seesPlace) =>
+    L(
+        MAY_SHARE[permissionEnumId] ||
+            (!mayDownload
+                ? "Can look, and not save the files"
+                : seesPlace
+                  ? "Can look, and save the files"
+                  : "Can look, and save copies that do not say where they were made")
+    )
+// What becomes of films and sound for who is not shown where they were made: their files say it, and the media helper alone makes a copy that does not. An MP3 has no
+// such field. Of photos this server makes one itself
+function hasHelper() {
+    try {
+        return ["ready", "starting"].includes(uncheckedCall("org.moqui.media.MediaServices.get#MediaStatus").status?.state)
+    } catch (error) {
+        ec.logger.warn(`The state of the media helper was not read: ${error.message}`)
+        return false
+    }
 }
-const mayTextOf = ({permissionEnumId, mayDownload}) => L((SHARES[permissionEnumId] || SHARES.MshView)[mayDownload ? 0 : 1])
+const hiddenText = () =>
+    L(
+        hasHelper()
+            ? "They have films and music without the place, which this server's media helper takes out."
+            : "Films, and most music, do not play for them, as this server has no media helper that takes the place out of the file. Once you show the place, they play."
+    )
+// The people of a household who do not have Media, but for its guests: what is shared with everyone there is not seen by them until it is turned on
+function withoutMedia(organizationPartyId) {
+    const now = ec.user.nowTimestamp
+    const inEffect = query => Array.from(query.conditionDate("fromDate", "thruDate", now).list())
+    const people = inEffect(find("mantle.party.HouseholdMember", {organizationPartyId})).filter(
+        row => row.memberKindEnumId !== "HmkGuest"
+    )
+    const accounts = new Set(
+        rowsIn(
+            "moqui.security.UserAccount",
+            "partyId",
+            people.map(row => row.partyId)
+        ).map(row => row.partyId)
+    )
+    const isOn = ({householdMemberId}) =>
+        inEffect(find("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"})).length > 0
+    return people.filter(row => accounts.has(row.partyId) && !isOn(row)).map(row => partyName(row.partyId, {stored: true}))
+}
+// What else opens a library to whom one share of it is with, in sentences: ending that share does not shut them out then
+function stillOpen(share, {shareList, driveList, fileShareList}) {
+    const others = Array.from(shareList).filter(other => other.mediaShareId !== share.mediaShareId)
+    const named = name => ({name: share.withName, ...name})
+    const homeOf = ({userGroupId}) => (userGroupId ? householdOf(userGroupId) : null)
+    const partyId = share.userId ? one("moqui.security.UserAccount", {userId: share.userId})?.partyId : null
+    const livesIn = householdId => !!partyId && !!householdId && households.peopleOf(householdId).includes(partyId)
+    const isIn = ({userGroupId}) =>
+        livesIn(homeOf({userGroupId})) ||
+        find("moqui.security.UserGroupMember", {userGroupId, userId: share.userId})
+            .conditionDate("fromDate", "thruDate", ec.user.nowTimestamp)
+            .list().length > 0
+    const lines = []
+    if (share.userId) {
+        const group = others.find(other => other.userGroupId && isIn(other))
+        if (others.some(other => other.userId === share.userId))
+            lines.push(say("${name} sees it still, by another share", named()))
+        else if (group) lines.push(say("${name} sees it still, as everyone in ${group} does", named({group: group.withName})))
+    } else {
+        const people = others.filter(other => other.userId && other.userId !== ec.user.userId).map(other => other.withName)
+        if (people.length) lines.push(say("${names} see it still, by a share of their own", {names: people.join(", ")}))
+    }
+    const own = new Set([
+        share.withName,
+        ...others.filter(other => other.userGroupId && share.userId && isIn(other)).map(other => other.withName)
+    ])
+    for (const {driveName, nameList} of Array.from(driveList || []))
+        if (!share.userId || Array.from(nameList).some(name => own.has(name)))
+            lines.push(say("People of the drive ${driveName} open its files in Files still", {driveName}))
+    for (const {path, withName, isLink} of Array.from(fileShareList || []))
+        if (isLink) lines.push(say("Who has the link to ${path} in Files opens that still", {path: path || L("all of it")}))
+        else if (!share.userId || own.has(withName))
+            lines.push(
+                say("${name} opens ${path} in Files still", {name: withName || L("somebody"), path: path || L("all of it")})
+            )
+    return lines
+}
+// end#LibraryShare
+function endShare({mediaLibraryId, mediaShareId}) {
+    const audience = call("mantle.media.MediaAccessServices.get#MediaAudience", {mediaLibraryId})
+    const share = Array.from(audience.shareList).find(row => row.mediaShareId === mediaShareId)
+    call("mantle.media.MediaAccessServices.end#MediaShare", {mediaShareId})
+    return {stillList: share ? stillOpen(share, audience) : []}
+}
 // get#MediaAudience of a library in words: {audienceText, peopleList, lineList}. A line says what is open beside the library, or what a share opens
 function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
     const {out, failure} = read("mantle.media.MediaAccessServices.get#MediaAudience", {mediaLibraryId})
     if (!out) return {audienceText: failure, peopleList: [], lineList: []}
+    const sees = share => share.showLocation ?? showLocation
     const peopleList = Array.from(out.shareList || [], share => {
         const isMe = share.userId === ec.user.userId
+        const still = isMe ? [] : stillOpen(share, out)
         return {
             mediaShareId: share.mediaShareId,
             withName: isMe ? say("${name} (you)", {name: share.withName}) : share.withName,
             plainName: share.withName,
-            mayText: mayTextOf(share),
+            mayText: mayTextOf(share, sees(share)),
             untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
+            endText: still.length ? say("${what}.", {what: still.join(". ")}) : L("They do not see it from their next click on."),
             // who made a library of the household has it by a share, and does not shut themself out here
             canEnd: !isMe
         }
@@ -228,17 +339,34 @@ function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
                 }
             )
         })
-    if (Array.from(out.shareList || []).some(share => share.withKind === "household"))
+    const home = Array.from(out.shareList || []).find(share => share.withKind === "household")
+    if (home) {
         lineList.push({text: L("The children of the household see it too. Its guests do not.")})
+        const names = withoutMedia(householdOf(home.userGroupId))
+        if (names.length)
+            lineList.push({
+                isWider: true,
+                text: say(
+                    "Media is not turned on for ${names}, so they do not see it. An organizer turns it on in Household, Apps and access.",
+                    {
+                        names: names.join(", ")
+                    }
+                )
+            })
+    }
     if (views.length) {
+        const isHidden = !views.every(sees)
         lineList.push({
             text: L(
-                showLocation || views.some(share => share.showLocation)
-                    ? "Who sees it is shown where photos were taken, but for a share that says otherwise."
-                    : "Who can only look is not shown where photos were taken."
+                !isHidden
+                    ? "Who sees it is shown where photos, films and recordings were made."
+                    : views.some(sees)
+                      ? "Who sees it is shown where photos, films and recordings were made, but for a share that says otherwise."
+                      : "Who can only look is not shown where photos, films and recordings were made."
             )
         })
-        if (views.some(share => share.mayDownload && (share.showLocation ?? showLocation)))
+        if (isHidden) lineList.push({text: hiddenText()})
+        if (views.some(share => share.mayDownload && sees(share)))
             lineList.push({
                 text: L(
                     "Who may save a file and see where it was taken opens it by its address in Files too, and no file beside it."
@@ -293,6 +421,16 @@ function library(asked) {
 // get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, sameList, unreadableList, unreadList, moreText}. A picture is there
 // for a file that is
 const LISTED = 100
+// What a press acts on is what was shown: a file with its content and its state then, as one word of a parameter, and those of several with a comma between
+const shownKey = ({mediaFileId, contentTag, statusId}) =>
+    [mediaFileId, contentTag, statusId].map(part => encodeURIComponent(part || "")).join(":")
+const shownOf = keys =>
+    (keys == null ? [] : typeof keys === "string" ? keys.split(",") : Array.from(keys, String)).filter(Boolean).map(key => {
+        const [mediaFileId, contentTag, statusId] = key.split(":").map(decodeURIComponent)
+        return {mediaFileId, contentTag, statusId: statusId || null}
+    })
+// For a field that chooses a file (find#LibraryFiles)
+const fileOptions = fileList => Array.from(fileList || [], file => ({value: shownKey(file), label: file.path}))
 const pictured = file => ({
     ...file,
     sizeText: sizeText(file.fileSize),
@@ -309,12 +447,16 @@ function problems({mediaLibraryId}) {
     const goneList = Array.from(sourceList || []).filter(row => row.statusId === "MsoDisconnected" && row.statusMessage)
     const placed = row => {
         const at = folders.get(row.mediaSourceId)
-        return {...row, folderText: at?.placeText || "", canTrash: !!at?.canWrite && !!at?.isOpen}
+        return {...row, shownKey: shownKey(row), folderText: at?.placeText || "", canTrash: !!at?.canWrite && !!at?.isOpen}
     }
     const ofKind = kind => Array.from(problemList || []).filter(row => row.problemKind === kind)
     const unclear = ofKind("unclear").map(row => ({
         ...pictured(placed(row)),
-        candidateList: Array.from(row.candidateList || [], file => ({...file, sinceText: dateText(file.missingDate)}))
+        candidateList: Array.from(row.candidateList || [], file => ({
+            ...file,
+            shownKeys: [row, file].map(shownKey).join(","),
+            sinceText: dateText(file.missingDate)
+        }))
     }))
     const kinds = ["missing", "unclear", "unreadable", "duplicate"]
     return {
@@ -329,17 +471,22 @@ function problems({mediaLibraryId}) {
         replacedList: unclear.filter(row => row.isReplaced),
         sameList: ofKind("duplicate").map(group => {
             const fileList = Array.from(group.fileList, file => pictured(placed(file)))
-            // two files of one item go together, so there is nothing to choose
-            const isOneItem = new Set(fileList.map(file => file.mediaItemId)).size < fileList.length
+            const isOnly = file => file.isAlone && !!file.mediaItemId
             return {
                 sizeText: sizeText(group.fileSize),
-                isOneItem,
-                idText: fileList.map(file => file.mediaFileId).join(","),
-                fileList: fileList.map(file => ({
-                    ...file,
-                    canRemove: !isOneItem && !!file.mediaItemId,
-                    canTrash: file.canTrash && !isOneItem && !!file.mediaItemId
-                }))
+                // of one with more files than this nothing is taken away here, as all of it would go
+                isPart: !fileList.some(isOnly),
+                shownKeys: fileList.map(file => file.shownKey).join(","),
+                fileList: fileList.map(file => {
+                    const kept = fileList.find(other => other !== file)
+                    return {
+                        ...file,
+                        canRemove: isOnly(file),
+                        canTrash: file.canTrash && isOnly(file),
+                        keptKey: kept.shownKey,
+                        keptText: say("${folder}: ${path}", {folder: kept.folderText, path: kept.path})
+                    }
+                })
             }
         }),
         unreadableList: ofKind("unreadable").map(row => ({
@@ -358,6 +505,50 @@ function problems({mediaLibraryId}) {
                   count: numberText(LISTED)
               })
             : ""
+    }
+}
+
+// ----- what was taken out, and the trash -----
+// get#Removed, for who adds to the library: {library, removedList, trashedList, moreText}
+function removed({mediaLibraryId}) {
+    const {library: found, sourceList} = call(LIBRARIES + "get#MediaLibrary", {mediaLibraryId})
+    const out = call("mantle.media.MediaItemServices.get#MediaRemoved", {mediaLibraryId, limit: LISTED})
+    const folders = new Map(Array.from(sourceList || [], row => [row.mediaSourceId, placeText(row)]))
+    const told = row => ({
+        ...row,
+        whereText: [folders.get(row.mediaSourceId), row.path].filter(Boolean).join(": "),
+        countText: row.fileCount > 1 ? countText(row.fileCount, "${count} file", "${count} files") : ""
+    })
+    const {manages} = out.library
+    return {
+        library: {...shown(found), manages},
+        removedList: Array.from(out.removedList, row => ({
+            ...told(row),
+            dateText: say("Taken out on ${day}", {day: dateText(row.removedDate)}),
+            noteText: row.isThere ? "" : L("Its file is not there now. Put back, it is listed as not found.")
+        })),
+        trashedList: Array.from(out.trashedList, row => {
+            const [day, name] = [dateText(row.trashedDate), row.trashedByName]
+            return {
+                ...told(row),
+                dateText: name
+                    ? say("In the trash since ${day}, by ${name}", {day, name})
+                    : say("In the trash since ${day}", {day}),
+                untilText: row.goneDate
+                    ? say("Until ${day}, then it is deleted", {day: dateText(row.goneDate)})
+                    : L("Until somebody deletes it"),
+                noteText:
+                    row.reasonText || (row.isPlaceTaken ? L("Another file is where it was, so it cannot be put back now.") : ""),
+                canRestore: row.isOpen && !row.isPlaceTaken,
+                canDelete: row.isOpen && manages,
+                deleteText: L(
+                    row.hasHistory
+                        ? "Its small pictures and everybody's place in it go too, and nothing brings those back. The history of the storage keeps the file, and goes on taking room."
+                        : "The file, its small pictures and everybody's place in it go too, and nothing brings them back."
+                )
+            }
+        }),
+        moreText: out.hasMore ? say("Only the latest ${count} of each are listed.", {count: numberText(LISTED)}) : ""
     }
 }
 
@@ -434,7 +625,13 @@ function browse([service, parameters]) {
         .filter(Boolean)
     return {
         failure,
-        folderList: found.slice(0, MOST).map(({name, path, isOffered}) => ({name, path, isOffered: !!isOffered})),
+        folderList: found.slice(0, MOST).map(({name, path, isOffered, isSomebodys}) => ({
+            name,
+            path,
+            isOffered: !!isOffered,
+            isSomebodys: !!isSomebodys
+        })),
+        isSomebodys: !!out?.isSomebodys,
         moreText: out?.hasMore || found.length > MOST ? L("Only the first 200 folders are listed.") : "",
         parentPath: steps.slice(0, -1).join("/"),
         chosenText: steps.join(" / ")
@@ -459,6 +656,38 @@ function othersIn(key) {
     )
 }
 
+// What is made of the answers, for the last step: {isReady, rows, noteText, othersText, mark}. mark says what was shown: with another one the page shows it again
+function summaryOf(draft, {householdPartyId, householdName, isHousehold}) {
+    const place = draft.libraryName
+        ? placeOptions(householdPartyId, isHousehold).find(option => option.key === draft.place)
+        : null
+    // one of the household takes an answer to who can see it
+    if (!place || (isHousehold && !draft.sharesWithAll))
+        return {isReady: false, rows: [], noteText: "", othersText: null, mark: ""}
+    const isShared = isHousehold && draft.sharesWithAll === "Y"
+    const folderText = place.hasFolders ? ": " + (draft.path ? String(draft.path).split("/").join(" / ") : L("all of it")) : ""
+    const rows = [
+        ["Name", draft.libraryName],
+        ["What is in it", kindOptions().find(kind => kind.key === draft.mediaKindEnumId)?.text],
+        ["Whose", isHousehold ? householdName : L("Yours")],
+        ["Files", place.text + folderText],
+        [
+            "Who can see it",
+            isShared ? say("Everyone in ${householdName}, children too", {householdName}) : L("Only you, until you share it")
+        ],
+        ...(isShared
+            ? [
+                  [
+                      "Where things were made",
+                      L(draft.showLocation === "Y" ? "Shown to all who see it" : "Not shown to who can only look")
+                  ]
+              ]
+            : [])
+    ].map(([label, value]) => ({label: L(label), value}))
+    const found = {isReady: true, rows, noteText: place.note, othersText: place.hasFolders ? othersIn(draft.place) : null}
+    return {...found, mark: ec.resource.digestText(JSON.stringify([householdPartyId, isHousehold, draft, found]))}
+}
+
 // create#Library: the library, the folder that it is connected to and its share with the household, or none of them
 function createLibrary({householdPartyId, libraryName, mediaKindEnumId, whose, place, path, sharesWithAll, showLocation}) {
     const isHousehold = whose === "household"
@@ -478,7 +707,7 @@ function createLibrary({householdPartyId, libraryName, mediaKindEnumId, whose, p
     return {mediaLibraryId}
 }
 
-const operations = {libraries, library, problems, createLibrary}
+const operations = {libraries, library, problems, removed, endShare, createLibrary}
 ;({
     execute: (name, parameters) => operations[name](parameters),
     kindOptions,
@@ -490,6 +719,10 @@ const operations = {libraries, library, problems, createLibrary}
     listing,
     browse,
     othersIn,
+    summaryOf,
+    hasHelper,
+    shownOf,
+    fileOptions,
     countText,
     numberText,
     dateText,

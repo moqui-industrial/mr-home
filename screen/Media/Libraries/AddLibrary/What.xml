@@ -31,6 +31,7 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <actions><script><![CDATA[
         kinds = ec.resource.script('component://mr-home/service/ironstone/home/Media.js').kindOptions()
+        mayGive = Array.from(capabilities || []).includes('HOUSEHOLD_ACCESS_MANAGE')
         whoseOptions = [{key: 'mine', text: ec.l10n.localize('Mine: nobody else sees it until I share it')}]
             .concat(mayHousehold ? [{key: 'household', text: ec.resource.expand('Of ${householdName}: it stays when somebody leaves', '', {householdName})}] : [])
         values = {mediaKindEnumId: 'MlkPhotos', whose: 'mine', ...draft}
@@ -43,7 +44,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="whose"><default-field title="Whose is it?"><radio><list-options list="whoseOptions" key="${key}" text="${text}"/></radio></default-field></field>
             </form-single>
             <label type="p" style="text-caption m-muted" text="Files of another kind that are in its folders are left alone."/>
-            <label type="p" style="text-caption m-muted" condition="!mayHousehold" text="An organizer of the household says who may make a library of the household."/>
+            <label type="p" style="text-caption m-muted" condition="!mayHousehold &amp;&amp; !mayGive" text="An organizer of the household says who may make a library of the household."/>
         </box-body></container-box>
+        <section name="GiveLeave" condition="!mayHousehold &amp;&amp; mayGive"><widgets><container-box type="info"><box-header title="A library of ${householdName}"/><box-body>
+            <label type="p" text="Making libraries of the household is not turned on for you. You organize it, so turn it on for yourself, and for whom you like, on each person's page: Make libraries of the household in Media. Who uses Media at all is in Apps and access."/>
+            <link url="//Household/People/MemberDetail" text="Your own page" icon="sym_o_person" link-type="anchor-button" parameter-map="{householdMemberId:householdMemberId}"/>
+            <link url="//Household/Access" text="Apps and access" icon="sym_o_apps" link-type="anchor-button" parameter-map="{appKey:'Media'}"/>
+        </box-body></container-box></widgets></section>
     </widgets>
 </screen>

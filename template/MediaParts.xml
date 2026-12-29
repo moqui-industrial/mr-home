@@ -23,7 +23,8 @@ along with this software (see the LICENSE.md file). If not, see
                     parameter-map="{...folderParameters, path:browsed.parentPath}"/>
             <section name="FoldersFound" condition="browsed.folderList.length"><widgets>
                 <form-list name="FolderList" list="browsed.folderList" skip-form="true" paginate="false">
-                    <field name="name"><conditional-field condition="isOffered" title="Folders in it"><label text="${name} (offered already)"/></conditional-field>
+                    <field name="name"><conditional-field condition="isSomebodys" title="Folders in it"><label text="${name} (somebody has a drive there)"/></conditional-field>
+                        <conditional-field condition="isOffered" title="Folders in it"><label text="${name} (offered already)"/></conditional-field>
                         <default-field title="Folders in it"><link url="." text="${name}" icon="sym_o_folder" link-type="anchor" style="m-touch" parameter-map="{...folderParameters, path:path}"/></default-field></field>
                 </form-list>
             </widgets><fail-widgets>

@@ -18,6 +18,9 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="make" method="post">
         <actions>
             <if condition="!isStarted || !draft.place"><return error="true" message="Say first what the library is."/></if>
+            <!-- what is made is what was shown: another page, or another window, may have changed an answer since -->
+            <set field="summary" from="ec.resource.script('component://mr-home/service/ironstone/home/Media.js').summaryOf(draft, {householdPartyId:householdPartyId, householdName:householdName, isHousehold:isHousehold})"/>
+            <if condition="!summary.isReady || summary.mark !== shownMark"><return error="true" message="An answer has changed since this was shown, so nothing was made. Look at it again"/></if>
             <service-call name="ironstone.home.MediaServices.create#Library" out-map="made" in-map="{householdPartyId:householdPartyId, libraryName:draft.libraryName, mediaKindEnumId:draft.mediaKindEnumId,
                     whose:(isHousehold ? 'household' : 'mine'), place:draft.place, path:draft.path, sharesWithAll:(isHousehold &amp;&amp; draft.sharesWithAll === 'Y'), showLocation:(draft.showLocation === 'Y')}"/>
             <if condition="!ec.message.hasError()"><script>
@@ -29,31 +32,19 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="//Media/Libraries/LibraryDetail"><parameter name="mediaLibraryId"/></default-response><error-response url="."/>
     </transition>
     <actions><script><![CDATA[
-        const media = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
-        const place = isStarted ? media.placeOptions(householdPartyId, isHousehold).find(option => option.key === draft.place) : null
-        // one of the household takes an answer to who can see it
-        ready = !!place && (!isHousehold || !!draft.sharesWithAll)
-        othersText = ready && place.hasFolders ? media.othersIn(draft.place) : null
-        const say = (words, values) => ec.resource.expand(words, '', values)
-        rows = !ready ? [] : [
-            ['Name', draft.libraryName],
-            ['What is in it', media.kindOptions().find(kind => kind.key === draft.mediaKindEnumId)?.text],
-            ['Whose', isHousehold ? householdName : ec.l10n.localize('Yours')],
-            ['Files', place.text + (place.hasFolders ? ': ' + (draft.path ? String(draft.path).split('/').join(' / ') : ec.l10n.localize('all of it')) : '')],
-            ['Who can see it', isHousehold && draft.sharesWithAll === 'Y' ? say('Everyone in ${householdName}, children too', {householdName}) : ec.l10n.localize('Only you, until you share it')]
-        ].map(([label, value]) => ({label: ec.l10n.localize(label), value}))
-        noteText = ready ? place.note : ''
+        summary = ec.resource.script('component://mr-home/service/ironstone/home/Media.js').summaryOf(draft, {householdPartyId, householdName, isHousehold})
+        makeValues = {shownMark: summary.mark}
     ]]></script></actions>
     <widgets>
-        <section name="MakeReview" condition="ready"><widgets><container-box><box-header title="Is this right?"/><box-body>
-            <form-list name="LibraryFacts" list="rows" skip-form="true" paginate="false">
+        <section name="MakeReview" condition="summary.isReady"><widgets><container-box><box-header title="Is this right?"/><box-body>
+            <form-list name="LibraryFacts" list="Array.from(summary.rows)" skip-form="true" paginate="false">
                 <field name="label"><default-field title=""><display/></default-field></field>
                 <field name="value"><default-field title=""><display/></default-field></field>
             </form-list>
-            <label type="p" style="q-mt-md" text="${noteText}"/>
-            <label type="p" style="text-warning" condition="othersText" text="${othersText}"/>
+            <label type="p" style="q-mt-md" text="${summary.noteText}"/>
+            <label type="p" style="text-warning" condition="summary.othersText" text="${summary.othersText}"/>
             <label type="p" style="text-caption m-muted" text="Files that are there already show in the library within minutes. No file is moved or changed."/>
-            <form-single name="LibraryMake" transition="make"/>
+            <form-single name="LibraryMake" transition="make" map="makeValues"><field name="shownMark"><default-field><hidden/></default-field></field></form-single>
         </box-body></container-box></widgets><fail-widgets>
             <label type="p" text="Say first what the library is, where its files are and who can see it."/>
         </fail-widgets></section>
