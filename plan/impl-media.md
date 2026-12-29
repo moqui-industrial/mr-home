@@ -171,7 +171,8 @@ The user took the nine recommended answers of the design's open points on Decemb
 - Who leaves: shares by name to one person stay until they end them, shares to the household end, a folder of theirs is disconnected with 30 days in which copies take
   the items back, and an album can be left as a copy. A household library without a member who manages it gets an organizer (MP9).
 - Media is off for people who are in a household already, until an organizer turns it on (MP8).
-- All entities of Media are `generic-access="none"`. File names in `DbResource` can still be read in the data tools by an administrator: asked of the user, open (MP9).
+- All entities of Media are `generic-access="none"`. File names in `DbResource` stay readable in the data tools by an administrator, by the user's
+  decision of December 29, 2026 (MP9).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
 
 ## 5. Findings
@@ -301,8 +302,10 @@ MP14's page is where guests find what they were invited to, and its share dialog
 An export or a deletion of an account, which HOME does not have yet, includes `MediaProgress`, `MediaProgressDevice`, `MediaBookmark`, `MediaItemUser`, own libraries,
 collections and shares.
 
-Open: `LeaveHouseholdWalk`, whose page changed, was not run: it needs the user's word. Two people who leave one household at once wait for each other, with a technical text
-after 15 minutes. The page loads again as a window crosses 600 px, and what was typed is lost: a fault of the shell that is older than Media, asked of the user. Films over
+Since then: `LeaveHouseholdWalk` passes with the changed page (7 of 7, run at the user's word), and a page of the shell with typed text is not loaded again as the
+window crosses 600 px (`moqui.qvt.hasUnsaved`), a fault older than Media.
+
+Open: two people who leave one household at once wait for each other, with a technical text after 15 minutes. Films over
 2 GiB in the real apps, the lock screen of a phone and sound across tabs are in mr-moqui's `plans/Testing-Needed.md`.
 
 ## 6. Later
