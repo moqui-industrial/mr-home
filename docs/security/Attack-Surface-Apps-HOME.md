@@ -186,8 +186,8 @@ drive only of those they choose; when an organizer ends the place, nothing is co
 
 `end#Member` ends in one transaction the row, the apps and permissions, and the person's part in the household's drive, calendar, contact
 book, room, pages and audience, what they shared with the household, and what its people shared with them by name: drives, files, calendars and contact
-books, but between two who also work for one business here or are in another household together. A drive that somebody is on who never was of the household may be
-of work and stays; a folder or file of the household's own drive ends for everybody. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
+books, but between two who also work for one business here or are in another household together. A drive, a calendar or a contact book of no organization that somebody
+is on who never was of the household may be of work and stays, and so does a contact book of a business; a folder or file of the household's own drive ends for everybody. A child does not leave by themself; the last organizer cannot. Joining, a change of kind and
 an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of these things without a place.
 
 The live locations that its people shared with them by name end too. With a guest's place also end the rooms its people took them into,
