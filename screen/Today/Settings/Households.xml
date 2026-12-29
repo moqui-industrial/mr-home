@@ -57,7 +57,8 @@ along with this software (see the LICENSE.md file). If not, see
             </box-body></container-box>
         </widgets></section-iterate>
         <container-box id="NamedShares"><box-header title="What you share by name"/><box-body>
-            <label type="p" text="Yours, shared with one person. It stays shared when you or they leave a household, until you end it."/>
+            <label type="p" text="Yours, shared with one person. It stays shared when you leave a household, until you end it."/>
+            <label type="p" text="When they leave a household of yours it ends, unless you are together in another household or at work. An album of the household they leave ends for them in any case."/>
             <label type="p" style="text-negative" condition="namedFailure" text="${namedFailure}"/>
             <label type="p" condition="!namedFailure &amp;&amp; !namedList.length" text="You share nothing with one person by name."/>
             <section name="NamedList" condition="namedList.length"><widgets>

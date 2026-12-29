@@ -396,13 +396,15 @@ function leave({householdPartyId, answers}, apps = APPS) {
     if (!itemList.every(isAnswered)) denied("ANSWERS_REQUIRED", "Say first what becomes of each thing of yours here")
     for (const app of leavingApps(apps)) {
         const own = itemList.filter(item => item.appKey === app.key)
-        if (own.length)
-            call(app.leaving.settle, {
-                householdPartyId,
-                householdMemberId,
-                partyId,
-                answers: Object.fromEntries(own.map(item => [item.itemKey, given.get(item.answerKey)]))
-            })
+        const answered = {
+            householdPartyId,
+            householdMemberId,
+            partyId,
+            answers: Object.fromEntries(own.map(item => [item.itemKey, given.get(item.answerKey)]))
+        }
+        // why it failed is said by then, and thrown on it would be said again
+        if (own.length) ec.service.sync().name(app.leaving.settle).parameters(answered).call()
+        if (ec.message.hasError()) return
     }
     call(HOUSEHOLDS + "end#Member", {organizationPartyId: householdPartyId, householdMemberId})
 }

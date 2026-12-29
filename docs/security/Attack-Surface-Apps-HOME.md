@@ -271,11 +271,11 @@ Nothing, not the page and not the answer of a service, tells an organizer of a l
 pages say in general words that people may. Before somebody leaves, an app names to them alone what of theirs it holds there
 (`define#LeavingItems`); an organizer who ends their place is not told that there was any. Commons names the files and drives they share with everyone there, and leaves a copy in the household's
 drive only of those they choose; when an organizer ends the place, nothing is copied (`LeavingFiles.js`). Media names the folders of their own that they connected to the household's libraries, and their albums that it is shown, in the same way (`LeavingMedia.js`).
-The copies are made before the place ends, file by file; where one fails the person is told why and is in the household still, with what was copied. Who may not leave is refused before any copy.
+The copies are made before the place ends, file by file; where one fails the person is told why and is in the household still, with what was copied. Asked again within a day it goes on in the same folder: of the copy that stopped, what it wrote, by who and when, goes to the trash, and nothing that was there before or that somebody else wrote. Who may not leave is refused before any copy.
 
 ## Leaving, and what ends with a place
 
-What a person shares with one other person by name stays when either of them leaves by themself or is taken out, but for what the household's people shared with who leaves. They read and end theirs under Today, Settings, Your
+What a person shares with one other person by name stays when either of them leaves by themself or is taken out, but for what the household's people shared with who leaves, and an album of the household. They read and end theirs under Today, Settings, Your
 households (`find#NamedShares`, `end#NamedShare`), in no household too; nobody else is answered it.
 
 `end#Member` ends in one transaction the row, the apps and permissions, and the person's part in the household's drive, calendar, contact

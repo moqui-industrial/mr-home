@@ -29,8 +29,8 @@ const albumItem = ({mediaCollectionId, collectionName, itemCount, canCopy}) => (
     text: [
         L("You show it to the household, which sees it no more once you left"),
         canCopy
-            ? says("A copy is an organizer's, with what is in it of the household's libraries: ${itemCount}", {itemCount})
-            : L("Nothing in it is of the household's libraries, so there is no copy to leave")
+            ? says("A copy is an organizer's, with what it can show the household of its libraries: ${itemCount}", {itemCount})
+            : L("A copy could show the household nothing of its libraries, so there is none to leave")
     ].join(". "),
     choices: [...(canCopy ? [{key: "copy", text: L("Leave a copy of the album")}] : []), {...NONE, text: L(NONE.text)}]
 })
@@ -57,10 +57,19 @@ function settle({householdPartyId: organizationPartyId, answers}) {
     if (!chosen.length) return
     const isAlbum = key => key.startsWith(ALBUM)
     access.inHousehold(organizationPartyId, () => {
-        for (const mediaSourceId of chosen.filter(key => !isAlbum(key)))
-            call(PEOPLE + "copy#LeavingFolder", {organizationPartyId, mediaSourceId})
-        for (const key of chosen.filter(isAlbum))
-            call(PEOPLE + "copy#LeavingAlbum", {organizationPartyId, mediaCollectionId: key.slice(ALBUM.length)})
+        const copies = [
+            ...chosen.filter(key => !isAlbum(key)).map(mediaSourceId => ["copy#LeavingFolder", {mediaSourceId}]),
+            ...chosen.filter(isAlbum).map(key => ["copy#LeavingAlbum", {mediaCollectionId: key.slice(ALBUM.length)}])
+        ]
+        for (const [service, target] of copies) {
+            ec.service
+                .sync()
+                .name(PEOPLE + service)
+                .parameters({organizationPartyId, ...target})
+                .call()
+            // why it failed is said by then, and thrown on it would be said again
+            if (ec.message.hasError()) return
+        }
     })
 }
 
