@@ -132,7 +132,8 @@ feature("a member has the vault, a guest has none, and a child has it once an or
         byCarol.includes("PERMISSION_DENIED") == true
         byBob == ""
         after == "/HomeCommons/Vault on"
-        found == ["BOB", "CAROL", "GUS"].map(id).join()
+        // Gus has a vault key, and as a guest no page here to open a vault
+        found == ["BOB", "CAROL"].map(id).join()
         pages == ["Vault key", ""]
         taken == " off"
     }
@@ -192,7 +193,7 @@ feature("both the organizer and the child read that nobody but the child opens t
     }
 })
 
-feature("a vault is shared from HOME with the people of the household, and who is on it has a name at home and at work", {
+feature("a vault is shared from HOME with its members and children, and who is on it has a name at home and at work", {
     when() {
         const userIds = ["CAROL", "PAT", "LEE"].map(id).join()
         const told = (path, parameters) =>
@@ -220,7 +221,7 @@ feature("a vault is shared from HOME with the people of the household, and who i
         }
     },
     then({home, work, atHome, atWork, elsewhere}) {
-        home == ["CAROL", "GUS", "SAM"].map(id).join()
+        home == ["CAROL", "SAM"].map(id).join()
         work == id("PAT")
         // Lee is on no vault of his
         atHome == [id("CAROL"), id("PAT")]
@@ -265,6 +266,64 @@ feature("who made an organization's recovery key is named in a household only fo
     }
 })
 
+feature("a guest does not learn the household's names by a vault, and at work the maker of a recovery key is named as before", {
+    when() {
+        const knows = name =>
+            doing(
+                name,
+                () => {
+                    Access().enterHousehold(HOME)
+                    return {
+                        found: ec.resource
+                            .script("component://mr-boss/service/ironstone/commons/VaultAccess.js")
+                            .knownElsewhere([id("CAROL")])
+                    }
+                },
+                0,
+                "HomeCommons"
+            ).found
+        system(() => {
+            person("NEL", true)
+            change("mantle.party.Party", {partyId: id("NEL"), ownerPartyId: id("WORKS")})
+            make("mantle.party.PartyRelationship", {
+                relationshipTypeEnumId: "PrtEmployee",
+                fromPartyId: id("NEL"),
+                fromRoleTypeId: "Employee",
+                toPartyId: id("WORKS"),
+                toRoleTypeId: "OrgInternal",
+                fromDate: 0
+            })
+            const [encryptPublic, verifyPublic] = ["00".repeat(1216), "00".repeat(32)]
+            const key = {personalKeyId: id("NEL"), userId: id("NEL"), statusId: "VpkActive", fromDate: 0}
+            make(VAULT + "VaultPersonalKey", {...key, encryptPublic, verifyPublic})
+            make(VAULT + "VaultRecoveryKey", {
+                recoveryKeyId: id("RK2"),
+                publicKey: encryptPublic + verifyPublic,
+                makerUserId: id("NEL"),
+                makerKeyId: id("NEL"),
+                signature: "00".repeat(64),
+                sharesNeeded: 2,
+                sharesTotal: 3,
+                fromDate: 0
+            })
+        })
+        const told = (path, parameters) =>
+            Object.keys(json("BOB", path + "/Vault/userNames", {userIds: id("NEL"), ...parameters}).names)
+        return {
+            guest: Array.from(knows("GUS")),
+            member: Array.from(knows("BOB")),
+            work: told("apps/Commons", {}),
+            home: told("apps/HomeCommons", {householdPartyId: HOME})
+        }
+    },
+    then({guest, member, work, home}) {
+        guest == []
+        member == [id("CAROL")]
+        work == [id("NEL")]
+        home == []
+    }
+})
+
 feature("the contacts in a vault are under Contacts for who has a vault", {
     when() {
         turn("BOB", false)
@@ -276,5 +335,24 @@ feature("the contacts in a vault are under Contacts for who has a vault", {
     then({member, child}) {
         member == "ContactsVaultContacts"
         child == ""
+    }
+})
+
+feature("an organizer who has no vault yet, as in a household from before it, adds members and organizers all the same", {
+    when() {
+        system(() => {
+            const held = {organizationPartyId: HOME, userId: id("BOB"), userPermissionId: USE}
+            const [row] = Array.from(ec.entity.find("mantle.party.OrganizationPermission").condition(held).disableAuthz().list())
+            change("mantle.party.OrganizationPermission", {
+                organizationPermissionId: row.organizationPermissionId,
+                thruDate: Date.now() - 1000
+            })
+        })
+        const {optionList} = run("BOB", "ironstone.home.PeopleServices.get#StartOptions", {householdPartyId: HOME})
+        return {vault: setup("BOB").off ? "off" : "on", offered: Array.from(optionList, row => row.householdBundleId).sort()}
+    },
+    then({vault, offered}) {
+        vault == "off"
+        offered == ["HOME_CHILD", "HOME_GUEST", "HOME_MEMBER", "HOME_ORGANIZER"]
     }
 })

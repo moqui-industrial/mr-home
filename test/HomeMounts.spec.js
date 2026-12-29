@@ -115,12 +115,15 @@ feature("every part and word of HOME's policy is asked for by a screen", {
                 (/^We[A-Z]/.test(name) && !has("moqui.basic.StatusItem", {statusId: name})) ||
                 (/^Mantle[A-Z]/.test(name) && !has("moqui.entity.document.DataDocument", {dataDocumentId: name}))
         )
-        return {size: names.size, unknown, missing}
+        // a longer text is never translated (MAX_ORIGINAL of crates/moqui-core/src/l10n.rs)
+        const long = policies.flatMap(({words}) => Object.keys(words).filter(name => words[name].length > 255))
+        return {size: names.size, unknown, missing, long}
     },
-    then({size, unknown, missing}) {
+    then({size, unknown, missing, long}) {
         size > 25
         unknown == []
         missing == []
+        long == []
     }
 })
 
