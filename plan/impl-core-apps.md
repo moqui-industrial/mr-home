@@ -22,9 +22,10 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 
 ## 1. Ground rules
 
-- One worker for a phase and a fresh reviewer; at most two workers at once. One build at a time through
+- One worker for a phase and a fresh reviewer; at most two workers at once. From P21 on a phase is cut into packages of a batch: at most five
+  workers at once, the reviewer of a batch included (the user's decision, December 28, 2026). One build at a time through
   `./moq one-build` with `CARGO_BUILD_JOBS=4`. No worker starts helpers of its own.
-- Focused specs for a phase. One full run at the end of stage 1 and one at the end of stage 6. An acceptance walk runs
+- Focused specs for a phase. One full run at the end of stage 1 and one at the end of stage 7. An acceptance walk runs
   alone when it is written.
 - Commits on master in each repository a phase changed, not pushed.
 - With no household on the server BOSS answers as before.
@@ -81,10 +82,24 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 | P22 | The Comms app | |
 | P23 | HC-LAB and the Home Lab app | |
 
+### Stage 7: guests, Maps and the next screens (slices 7 to 9)
+
+Added on December 28, 2026, by the user's decision to go on with slices 7 to 9 after P23.
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| P24 | Slice 7: `HouseholdInvitationShare` (a room, a folder or file, a calendar, an event, a task), what ends with a guest's place, SharedOutside, what a guest reaches on MemberDetail, HC-PAGES | |
+| P25 | Slice 8: HOME's map profile and routes, HC-GEOCODER, the words of a location share with the household | |
+| P26 | Slice 9: Search with the palette's sources, and the Vault | |
+| P27 | Slice 9: calls and whiteboards in HOME's Comms, and Home Lab's Storage | |
+
 ## 3. Order
 
 P1, P2, P3, then P4 to P6, then the review. P7 to P9 in any order, P10, P11, P12. P13, then P14 and P15, then P16, P17,
 P18. P19, P20, P21, P22. P23 any time after P15. No child account is made before P9, and none chats before P21.
+
+From P21 on, in batches that are each reviewed before what needs them goes on: P21's links and the framework's half of the guarded account, P23, P25 and
+Search; then P22, the switches of the guarded account, the Vault and the invitation of a guest; then P27 and the rest of P24; then the walks and the full run.
 
 ## 4. Decisions
 
@@ -1159,9 +1174,11 @@ Nothing in the web client calls `requireSignIn` yet: a page that wants it calls 
   household has places of its own; and it says who is a guest. Names there come from `same-organization`, which counts employers and
   no household, so the people of a household would have usernames only. A membership that ended holds until the service is asked again, 35 seconds at most, where a block or a call holds at once.
 
-- Slice 7: guests, SharedOutside (`HP-GUEST`). Slice 8: Maps (HC-MAPS, HC-GEOCODER); "Open in Maps" passes the point and
-  not the record, since Browse is outside every HOME root. Slice 9: the `next` screens, HC-OFFLINE. Slice 10: Child
-  Assist (HC-ASSIST).
+- HP-GUEST's part for a project (`mayPutOn`, a project's files by path) comes with the Projects app, which is the first to use it; guests are otherwise P24. The layers
+  `homePlaces`, `homeBelongings` and `homePhotos` come with Home & Auto and Media. "Open in Maps" passes the point and
+  not the record, since Browse is outside every HOME root.
+- HC-OFFLINE waits for `HK-APPOFFLINE` ([Kitchen](design-kitchen.md)): without a connection the apps open only the framework's own bundled screens, so an answer kept for Today
+  would have no page to show it. Slice 10: Child Assist (HC-ASSIST).
 - MediaStorage with Media. The exports of design §15 and closing a household: a phase of their own after stage 6, before
   real use. `HK-CALENDAR` with the first app that has a layer.
 
