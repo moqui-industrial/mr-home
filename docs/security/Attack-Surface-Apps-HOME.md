@@ -165,7 +165,7 @@ The records and the access rule are there; no page of Media is yet.
   tells a contributor of the people of the household, and of others only that there are some.
 - **The address of a file**, `/apps/mediaFile?mediaFileId=&revision=` (`screen-extend/webroot/screen/webroot/apps.xml`), is of no app, so no app's grant covers it: a signed-in user alone is answered, and
   `MediaItemServices.open#MediaFile` says at each request, a request for a part too, what is theirs in any household of theirs. What is not there, what is not theirs and what they may not have in that form are all 404. Another revision than
-  the file has is 409, and only for who may see it, also when the file was changed in its storage and not yet scanned. `size` (320, 960 or 2048) asks for a smaller picture. The original of a photo and `download=true` take the right to download; sound, films and books are played or
+  the file has is 409, and only for who may see it, also when the file was changed in its storage and not yet scanned. `size` (320, 960 or 2048) asks for a smaller picture; one whose turn has not come is 503, to be asked for again. The original of a photo and `download=true` take the right to download; sound, films and books are played or
   read from the original without it, so that right does not keep anybody from the bytes of what they may play.
 - **Where a photo was taken.** Who is not to see it is sent a copy without metadata, and nothing when none can be made. A video, and sound but MP3, has none yet and is refused them as an original.
   The place itself is a record of its own (`MediaItemPlace`), which no find of a user has and `MediaItemServices.get#MediaPlaces` answers to who may see it.

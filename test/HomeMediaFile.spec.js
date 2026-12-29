@@ -124,7 +124,11 @@ feature("a photo is sent to who may have it, until its share ends", {
             sent("GUS"),
             sent("CAROL"),
             sent("CAROL", {mediaFileId: "NONE"}),
-            sent("BOB", {revision: "old"})
+            sent("BOB", {revision: "old"}),
+            // a picture of it, by the same right, in the sizes that there are
+            sent("GUS", {size: "320"}),
+            sent("CAROL", {size: "320"}),
+            sent("GUS", {size: "123"})
         ]
         // from a page of either household: the address names none
         const elsewhere = ["JONES", "SMITH"].flatMap(home =>
@@ -147,7 +151,7 @@ feature("a photo is sent to who may have it, until its share ends", {
         return {statuses, elsewhere, copy, ended: sent("GUS")}
     },
     then({statuses, elsewhere, copy, ended}) {
-        statuses == [200, 200, 404, 404, 409]
+        statuses == [200, 200, 404, 404, 409, 200, 404, 404]
         elsewhere == [200, 404, 200, 404]
         copy == 200
         ended == 404
