@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a 
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The bytes of a file of Media (plan/design-media.md §8): one address for the pages of every app and for a guest, who has no Media root, which names no
+    household. No app's authorization covers it, so it asks for a signed-in user itself, and the service says what is theirs in any household of theirs
+    (mr-mantle's service/mantle/media/MediaBytes.js). revision is the file's contentTag; with size a picture of it (320, 960, 2048), without the original;
+    with download it is saved. 404 for what is not there and what is not theirs alike, 409 for another revision than the file has. -->
+<screen-extend>
+    <transition name="mediaFile" method="get" read-only="true">
+        <parameter name="mediaFileId"/>
+        <parameter name="revision"/>
+        <parameter name="size"/>
+        <parameter name="download"/>
+        <actions><script><![CDATA[
+            const asked = ec.web?.requestParameters || {}
+            const given = name => (asked[name] == null ? null : String(asked[name]))
+            const size = given('size')
+            const isSize = size == null || /^[0-9]{1,5}$/.test(size)
+            const out = ec.user.userId && isSize ? ec.service.sync().name('mantle.media.MediaItemServices.open#MediaFile')
+                    .parameters({mediaFileId: given('mediaFileId'), revision: given('revision'), size: size == null ? null : Number(size),
+                        download: given('download') === 'true'}).disableAuthz().call() : null
+            if (out?.location) {
+                // the file that the service answered, whose drive nobody has a grant for here
+                const wasDisabled = ec.artifactExecution.disableAuthz()
+                try {
+                    ec.web.sendPinnedResourceResponse(out.location, out.checksum, out.fileSize, out.inline, out.fileName)
+                } finally {
+                    if (!wasDisabled) ec.artifactExecution.enableAuthz()
+                }
+            } else if (out?.reasonCode === 'changed') ec.web.sendJsonError(409, ec.l10n.localize('The file changed'))
+            else ec.web.sendJsonError(404, ec.l10n.localize('Not available'))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+</screen-extend>
