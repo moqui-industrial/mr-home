@@ -8,6 +8,7 @@ const permissionWords = {
     HOUSEHOLD_GUEST_INVITE: "invite guests",
     HOUSEHOLD_LINK_SHARE: "share something by a link that works without an account",
     HOUSEHOLD_CONTACTS_EDIT: "change the household's contacts",
+    HOUSEHOLD_VAULT_USE: "keep passwords and codes in a vault",
     HOUSEHOLD_ASSIST_MANAGE: "decide what Child Assist may do, once there is one",
     PARTY_LOCATION_EDIT: "change addresses on the map",
     PERSONAL_FINANCE_MANAGE: "look after the household's money"

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
+<!-- The vault in HOME (plan/design-core-apps.md §1.2, §6.5): who starts with it, and where its pages are. A member has it, an organizer
+    turns it on for a child, and a guest has none. As a bundle is where a person begins, an organizer of a household that was there
+    before turns it on for themself first, then for the others. The account is of Today, and is a person's own in whichever household. -->
+<entity-facade-xml type="seed">
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_VAULT_USE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_VAULT_USE" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_CHILD" userPermissionId="HOUSEHOLD_VAULT_USE" isOptional="Y"/>
+
+    <moqui.maps.MapRoute mapRouteId="HOME_VAULT" routeKey="page.vault" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Vault"
+            urlTemplate="/qapps/HomeCommons/Vault?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_VAULT_KEY" routeKey="page.vaultKey" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeCommons.xml" description="Vault key"
+            urlTemplate="/qapps/HomeCommons/Settings/VaultKey?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_ACCOUNT" routeKey="page.account" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Sign-in and devices"
+            urlTemplate="/qapps/Today/Settings/Account?householdPartyId={householdPartyId}"/>
+</entity-facade-xml>

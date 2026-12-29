@@ -15,7 +15,10 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- The settings of HOME's Commons, a card for each page. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="All settings" default-menu-include="false" server-static="qvt">
-    <actions><set field="hasHomeLab" from="Array.from(householdContext?.apps || []).includes('HomeLab')"/></actions>
+    <actions>
+        <set field="hasHomeLab" from="Array.from(householdContext?.apps || []).includes('HomeLab')"/>
+        <set field="hasVault" from="ec.resource.script('component://mr-boss/service/ironstone/commons/VaultAccess.js').mayUse()"/>
+    </actions>
     <widgets>
         <label type="h5" text="Settings" style="q-mt-none q-mb-sm"/>
         <container-row>
@@ -39,6 +42,11 @@ along with this software (see the LICENSE.md file). If not, see
             <row-col md="4" sm="6"><container-box><box-header title="Notifications"/><box-body>
                 <label type="p" text="What you are told in the app, by email and once a day." style="m-muted"/>
                 <link url="//Today/Settings/Notifications" text="Notification settings" icon="sym_o_notifications"/>
+            </box-body></container-box></row-col>
+            <!-- the last, as a hidden one leaves its place empty -->
+            <row-col md="4" sm="6"><container-box condition="hasVault"><box-header title="Vault key"/><box-body>
+                <label type="p" text="The key that opens the vaults you share and what people send you, and the way back when you forget its passphrase." style="m-muted"/>
+                <link url="../VaultKey" text="Vault key" icon="sym_o_key"/>
             </box-body></container-box></row-col>
         </container-row>
     </widgets>

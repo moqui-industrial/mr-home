@@ -109,6 +109,7 @@ for its own. `yes`: in the bundle; `add`: not in it, an organizer can add it; `n
 | `HOUSEHOLD_GUEST_INVITE` | Invite a guest to something they own or manage | yes | yes | add | no |
 | `HOUSEHOLD_LINK_SHARE` | Make a link that works without an account: a file, a calendar, a room | yes | yes | add | no |
 | `HOUSEHOLD_CONTACTS_EDIT` | Change the household contact book | yes | yes | yes | no |
+| `HOUSEHOLD_VAULT_USE` | Keep passwords and codes in a vault, in the household's apps | yes | yes | add | no |
 | `HOUSEHOLD_ASSIST_MANAGE` | Set the Child Assist policy; has no effect until §11 is built and verified | yes | add | no | no |
 | `PARTY_LOCATION_EDIT` (existing) | Choose the map location of an address in the household contact book | yes | yes | no | no |
 
@@ -244,8 +245,8 @@ differs.
 | Notes | `HomeCommons/Notes` | editor | qvue | Private notes | `WikiPage` | BOSS `Commons/Notes` | Commons | first | own |
 | Pages | `HomeCommons/Knowledge` | editor | qvue | Household pages: how-tos, lists, traditions | `WikiPage` | BOSS `Commons/Knowledge` | members | next | household |
 | Tasks | `HomeCommons/Tasks` | list | xml | Personal and household tasks of no project | `WorkEffort` (`WetTask`) | BOSS `Commons/Tasks` | Commons | first | household |
-| Vault | `HomeCommons/Vault` | split | qvue | Passwords and codes, private or shared | vault items | BOSS `Commons/Vault` | members | next | own |
-| CommonsSettings | `HomeCommons/Settings` | settings | xml | Calendars and Contact books | `Calendar`, `ContactBook` | BOSS `Commons/Settings/Calendars`, `ContactBooks` | Commons | first | own |
+| Vault | `HomeCommons/Vault` | split | qvue | Passwords and codes, private or shared | vault items | BOSS `Commons/Vault`, `Commons/Settings/VaultKey` | `HOUSEHOLD_VAULT_USE` | first | own |
+| CommonsSettings | `HomeCommons/Settings` | settings | xml | Calendars, Contact books and Vault key | `Calendar`, `ContactBook` | BOSS `Commons/Settings/Calendars`, `ContactBooks`, `VaultKey` | Commons | first | own |
 | Chat | `HomeComms/Chat` | split | qvue | Rooms and direct messages | `ChatRoom` | framework `BasicComms/Chat` | Comms | first | room |
 | Inbox | `HomeComms/Inbox` | split | qvue | Mail of the person's own accounts | `EmailMessage` | framework `BasicComms/Inbox` | Comms | first | account |
 | Calls | `HomeComms/Calls` | list | xml | Calls, voicemail, dialer | `CallSession` | framework `BasicComms/Calls` | Comms | next | call |
@@ -978,8 +979,12 @@ one type. HC-CONTEXT:
   ([HouseholdTasks.js](../../mr-mantle/service/mantle/work/HouseholdTasks.js), `get#TaskAccess` with `canDelete` and
   `householdPartyId`). Naming a person on it sends them no notice; it is in their Today. `WorkItemAssigned` is for the items of a project.
 - **Vault** is BOSS's vault as it is: private vaults and shared ones by name, encrypted for their members in the
-  browser. A child gets it when an organizer turns it on. The organizer cannot open a child's vault, and the page says
-  so to both.
+  browser. A child gets it when an organizer turns it on (`HOUSEHOLD_VAULT_USE`, which a member has from the start and a
+  guest never). The organizer cannot open a child's vault, and the page and the person's page in People say so to both.
+  A vault is the person's and not the household's: who is in BOSS too has the same vaults in both. It is shared from
+  HOME with people of the household, and Contacts of HOME has the private contacts of an open vault. Recovery by an
+  organization's key is not offered: a household has none. In a household from before, an organizer turns the vault on
+  for themself first, and then for the others.
 - **Needs:** HC-MOUNT, HC-TASK, `HP-FIND`.
 
 ## 7. Comms

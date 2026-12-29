@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The settings of HOME's Commons: calendars, contact books, and the phones and computers that read them. Each is BOSS's screen in HOME's words
+<!-- The settings of HOME's Commons: calendars, contact books, the phones and computers that read them, and the key of a person's vault. Each is BOSS's screen in HOME's words
     (screen/Shared/MountPolicy.js); a person's own preferences and notices are on Today. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Settings" server-static="qvt" menu-image="sym_o_settings" menu-image-type="icon">
@@ -23,6 +23,8 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- in the menu of who has no Home Lab in this household, whose page has it and more -->
         <subscreens-item name="Sync" menu-title="Phones and computers" location="component://mr-boss/screen/Commons/Settings/Sync.xml" menu-index="3"
                 menu-include="!Array.from(ec.context.get('householdContext')?.apps || []).includes('HomeLab')"/>
+        <subscreens-item name="VaultKey" menu-title="Vault key" location="component://mr-boss/screen/Commons/Settings/VaultKey.xml" menu-index="4"
+                menu-include="ec.resource.script('component://mr-boss/service/ironstone/commons/VaultAccess.js').mayUse()"/>
     </subscreens>
     <widgets><subscreens-active/></widgets>
 </screen>

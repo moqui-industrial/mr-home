@@ -58,14 +58,13 @@ const APPS = {
     HomeCommons: {
         hide: [
             // Contacts: the directory and what joins it, the roles of customers and suppliers, an employee's card, the tabs of
-            // requests and of consent, the search for duplicates, and the contacts of Commons' vaults
+            // requests and of consent, and the search for duplicates
             "contactDirectory",
             "contactRoles",
             "contactEmployee",
             "contactRequests",
             "contactConsent",
             "contactDuplicates",
-            "contactVault",
             // Tasks and a task's page: ids, the purposes of a task, requests, projects and time
             "taskKeys",
             "taskTypes",
@@ -87,13 +86,20 @@ const APPS = {
             // Settings: the choice of an organization, as the household in use is the only one
             "organizationChoice",
             // a drive's addresses for SFTP and git
-            "syncShell"
+            "syncShell",
+            // Vault: the recovery key of an organization, whose holders are of the business
+            "vaultRecovery"
         ],
         words: {
             ...SYNC_WORDS,
             ownNotes: "My notes (only you, and who runs this server)",
             taskUndo: "Undo", // takes a change of status back; a screen with no word for it does not offer it
-            eventMap: "View map" // where an event is, on the map; as taskUndo
+            eventMap: "View map", // where an event is, on the map; as taskUndo
+            // Vault: whose it is, for a child and who organizes alike, and what is said of a password that nobody can find again
+            vaultNote:
+                "A vault opens only for you and the people you share it with. Who organizes the household cannot open anybody's vault, not a child's either, and cannot help when its passphrase and recovery code are lost.",
+            vaultWarning:
+                "Only this password opens this vault. It is never sent to the server and it is not stored anywhere. Nobody can open the vault without it: not who runs this server, not who organizes your household, not the makers of this software. If you lose it, everything in the vault is lost for good."
         }
     },
     HomeComms: {

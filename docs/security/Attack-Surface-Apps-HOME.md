@@ -66,7 +66,7 @@ The App List offers Set up a household by the person's own grant of that page.
 
 ## Commons
 
-`/qapps/HomeCommons` mounts the Calendar, Contacts, Files, Notes, Knowledge and Tasks of BOSS, with the settings of calendars, contact books and devices, and with their transitions. A request of it is in the household's mode, so the services below answer by the household's
+`/qapps/HomeCommons` mounts the Calendar, Contacts, Files, Notes, Knowledge, Tasks and Vault of BOSS, with the settings of calendars, contact books, devices and the vault key, and with their transitions. A request of it is in the household's mode, so the services below answer by the household's
 rules and not by what the person may do at work. BOSS's own pages answer a business as before ([Attack-Surface-Apps-BOSS.md](https://github.com/moqui/mr-boss/blob/master/docs/security/Attack-Surface-Apps-BOSS.md)).
 
 - **Tasks.** `get#TaskAccess` decides every read and write ([a household's task](https://github.com/moqui/mr-mantle/blob/master/docs/Upgrading.md#tasks-of-a-household-and-a-change-of-status-taken-back-december-2026)).
@@ -100,6 +100,12 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
   WebDAV: it is of no household.
+- **Vault.** `HomeCommons/Vault` and `HomeCommons/Settings/VaultKey` are for who has `HOUSEHOLD_VAULT_USE` in the household: a member from the start, a child when an organizer gives it, a guest never. The
+  menu, the pages' `setup`, the search of people to share with, the names on a vault and the tab of private contacts under Contacts all ask for it (`VaultAccess.js`). A vault is shared with the people of the
+  household; a name is given only for who is on the person's own vault records, as at work. No organizer opens a child's vault, and helping a child sign in does not open it: the vault's passphrase is needed
+  apart, and the server does not have it. The pages have the vault screens' own script policy ([Vaults](https://github.com/moqui/mr-moqui/blob/master/docs/security/Vaults.md)).
+  The capability is of HOME's pages alone. The framework's `/rest/s1/vault`, which `moqui vault` and the native apps use too, is open to every account for its own vaults and knows no household, so an
+  account without the capability can keep a vault there, and what was made stays when the capability is taken away. It gives nobody anything of another person's vault.
 
 **Maps.** The dialog `HomeCommons/LocalMap` calls Mantle's adapters as the signed-in person, in the household in use. A contact's address is
 read by who its page shows it to and the event's place by who sees the event; a place is chosen by who has `PARTY_LOCATION_EDIT` there (an

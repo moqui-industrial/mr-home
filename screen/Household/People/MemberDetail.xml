@@ -110,6 +110,8 @@ along with this software (see the LICENSE.md file). If not, see
                 .map(([label, value]) => ({label: ec.l10n.localize(label), value}))
             canMail = !!person?.canGiveSignIn && ec.resource.script('component://mr-mantle/service/mantle/party/InvitationTokens.js').canSendMail('MANTLE_HOME_INVITATION')
             isChild = person?.memberKindEnumId === 'HmkChild'
+            // whose a child's vault is, said to who turns it on, and to the child once they have it
+            childVault = isChild && permissionList.some(row => row.userPermissionId === 'HOUSEHOLD_VAULT_USE' && (row.on || !person.isSelf))
             howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
             showsAccess = !!person && (person.isSelf || person.organizes)
         ]]></script>
@@ -275,6 +277,10 @@ along with this software (see the LICENSE.md file). If not, see
                                 </default-field></field>
                                 <columns type="mobile"><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="on"/></column></columns>
                             </form-list>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="childVault &amp;&amp; !person.isSelf"
+                                    text="A vault of ${person.name} opens for them alone. You cannot open it, and cannot help when its passphrase and recovery code are lost."/>
+                            <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="childVault &amp;&amp; person.isSelf"
+                                    text="Your vault opens for you alone. Who organizes the household cannot open it, and cannot help when its passphrase and recovery code are lost."/>
                         </box-body-nopad></container-box>
                     </widgets></section>
                 </row-col>

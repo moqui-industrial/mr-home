@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- HOME's Commons: the calendar, contacts, files, notes, the household's pages and tasks (plan/design-core-apps.md §6), with their settings. The screens are IronStone BOSS's, mounted here and not copied: what they leave out and their words for a home are in
+<!-- HOME's Commons: the calendar, contacts, files, notes, the household's pages, tasks and a person's vault (plan/design-core-apps.md §6), with their settings. The screens are IronStone BOSS's, mounted here and not copied: what they leave out and their words for a home are in
     Shared/MountPolicy.js, and whose records a person sees is said by the services, in the household of the page. A page's plain twin for the
     terminal is beside it under the name that BOSS has for it. Opened by HOME_COMMONS (data/HomeSetupData01Access.xml), a guest's too. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
@@ -33,6 +33,9 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Knowledge" menu-title="Household pages" menu-index="5" location="component://mr-boss/screen/Commons/Knowledge.xml"
                 menu-include="ec.resource.script('component://mr-mantle/service/mantle/party/HouseholdPages.js').inMenu()"/>
         <subscreens-item name="Tasks" menu-index="6" location="component://mr-home/screen/HomeCommons/Tasks.xml"/>
+        <!-- in the menu of who has one here; for anybody else its services refuse (VaultAccess.js) -->
+        <subscreens-item name="Vault" menu-index="7" location="component://mr-boss/screen/Commons/Vault.xml"
+                menu-include="ec.resource.script('component://mr-boss/service/ironstone/commons/VaultAccess.js').mayUse()"/>
         <subscreens-item name="Settings" menu-index="9" location="component://mr-home/screen/HomeCommons/Settings.xml"/>
         <!-- Make a page, of the file-opener below and of Notes -->
         <subscreens-item name="PageImport" location="component://mr-boss/screen/Commons/PageImport.xml" menu-include="false"/>
