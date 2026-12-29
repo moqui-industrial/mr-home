@@ -39,7 +39,7 @@
         <subscreens-item name="Record" location="component://mr-home/test/screen/HomeRecordTest.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
     </subscreens>
-    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+    <shell-providers suite="home" comms="true" context-service="ironstone.home.ContextServices.enter#Provider">
         <chat-target name="hometest.people" service="ironstone.hometest.HomeTestServices.get#ChatTarget"/>
     </shell-providers>
     <widgets><subscreens-active/></widgets>

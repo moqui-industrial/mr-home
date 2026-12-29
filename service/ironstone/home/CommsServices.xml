@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What HOME's Comms tells the framework's (plan/design-core-apps.md §7). Not remote. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="RoomSuite" allow-remote="false">
+        <description>The suite a chat room is of (comms@room-suite-service, MoquiConf.xml): home for a household's own room and for the room of a
+            household's record, none for any other. A notice of the room opens in HOME's Comms for who has the business's too.</description>
+        <in-parameters><parameter name="chatRoomId" required="true"/></in-parameters>
+        <out-parameters><parameter name="suite"/></out-parameters>
+        <actions><script><![CDATA[
+            const { householdOf } = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
+            const room = ec.entity.find("moqui.chat.ChatRoom").condition({chatRoomId}).selectField("recordEntityName,recordId").useCache(true).disableAuthz().one()
+            const home = room && (householdOf("moqui.chat.ChatRoom", chatRoomId) ||
+                (room.recordEntityName && householdOf(room.recordEntityName, room.recordId)))
+            suite = home ? "home" : null
+        ]]></script></actions>
+    </service>
+</services>

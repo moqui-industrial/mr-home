@@ -1012,9 +1012,13 @@ writes messages before mail.
 - **Privacy:** an organizer sees no message, room list, call or contact of anyone else. A room says who is in it.
 
 **Links in notifications and mail.** `comms@app-root` is one value for the installation, and BOSS sets it to
-`/qapps/Comms`. The framework uses it for every link to a room, thread or board, so a HOME-only person's notification
-would open a screen they may not see. HC-APPROOT: a root registers itself as a Comms root, and the link is resolved for
-the person who opens it, with the setting as the fallback.
+`/qapps/Comms`; a HOME-only person may not open that. HC-APPROOT, built (docs/tools/Comms.md of mr-moqui, "Links to
+Comms"): a Comms root says `comms="true"` on its `shell-providers`, and mounts the BasicComms screens under their own
+names. A person's own links go to the root of the page's suite, else to one of no suite, else to one they may open. A
+notice or push to others has the page under every root, and each recipient gets the first they may open; the room's suite
+goes first, which `ironstone.home.CommsServices.get#RoomSuite` answers for a household's own room and the room of its
+record (`comms@room-suite-service`). The setting goes first where no suite decides, and is the fallback. A live location's
+text, which all of a room read, has a link only where each of them may open one root.
 
 **Token routes that BOSS owns** work without a BOSS grant, because the page checks its token and nothing else:
 
@@ -1545,7 +1549,7 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 | HC-PROVIDER | A provider runs with its own app's context | shell | framework | Today, palette, Comms hooks | A root names a context service that the framework calls before a provider and restores after (§1.5) |
 | HC-CONTEXT | Record links by app, with no path written into a shared service | registry, service | Mantle over the framework's `MapRoute`; changes in BOSS's shared services | Commons, Comms, Today, Chatter, RecordFiles | §6.1 |
 | HC-MOUNT | Mounted screens hide parts and change words by the mount's policy | screens | BOSS, basic-comms | Commons, Comms, Home Lab | §1.6; data set by the root, never by a request |
-| HC-APPROOT | Links to Comms for the person who opens them | service | framework (basic-comms) | Comms | §7; replaces direct reads of `comms@app-root`, which stays the fallback |
+| HC-APPROOT | Links to Comms for the person who opens them | service | framework (basic-comms) | Comms | §7; built: `CommsLinks.js` in place of direct reads of `comms@app-root`, which stays the fallback |
 | HC-PAGES | Public pages without a product name of the other suite | check | BOSS | Shares, calendars | `/s` and `/cal` name none; a spec keeps it so. Showing the household's name to whoever has the link is not wanted |
 | HC-TODAY | Scope and richer items | service | Mantle; view in HOME | Today | Built: `get#UserTodayItems` has no parameter for the scope. It is the request's: the household in use and the person's own work of no organization, or with none in use their own alone (§5.1). A household calendar's events come by the calendar, and tasks of purposes that have a source are left out; fields of §5.2. `HouseholdToday.js` has a home's day, and `WorkScope.js` what is on it for the page and the badge |
 | HC-TASK | A household's tasks of no project | service rule | Mantle | Today, Commons' tasks | In a household request `requireCreate`, `takesOwner` and `get#TaskAccess` let a current member make, take, give, change and finish a task that the household owns (§6.5). A guest does so only with a task that names them. Built: `HouseholdTasks.js` |
