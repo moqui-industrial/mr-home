@@ -1,13 +1,13 @@
 // A child's account from first to last, in the browser (plan/design-core-apps.md §16.3 ChildAccountWalk): Bob, who organizes the Jones
 // household, adds Sam in steps on his phone and hands over a link; Sam makes an account by it with no email address and
-// chooses the password, forgets it, and is back in by a code that Bob makes; Sam is told who helped. Bob never has Sam's password.
-// To come with their apps: that Bob still cannot open Sam's note, room or location (plan/impl-core-apps.md P19 to P22).
+// chooses the password, forgets it, and is back in by a code that Bob makes; Sam is told who helped. Bob never has Sam's password,
+// and does not open Sam's note, nor Sam's room with Carol, nor the location that Sam shares there.
 // Run: ./moq accept mr-home --spec ChildAccountWalk
 const PASSWORD = "Lantern-quartz-41!"
 const NEXT = "Harbor-violet-72!"
 const HOME = "?householdPartyId=HHW_JONES"
 const phone = {width: 390, height: 844}
-let bob, sam, link
+let bob, sam, carol, link
 const shows = (page, text) => page.waitFor(text => document.body.innerText.includes(text), {arg: text})
 const button = (page, name) => page.getByRole("button", {name}).first()
 const signIn = (username, password) => {
@@ -31,6 +31,7 @@ spec({
     cleanupSpec() {
         bob?.close()
         sam?.close()
+        carol?.close()
     }
 })
 
@@ -134,5 +135,69 @@ feature("the old password works no more, the new one does, and the child is told
     then({old, notices}) {
         old == 401
         /"label":"Code made by","value":"Bob Jones"/.test(notices) == true
+    }
+})
+
+feature("the child's note, room and location are open to whom the child chose, and not to the organizer who helped", {
+    when() {
+        sam = signIn("HHW_SAM", NEXT)
+        sam.waitFor(() => !location.pathname.startsWith("/Login"))
+        sam.goto("/qapps/Today" + HOME)
+        sam.click("#m-quick-create-menu")
+        sam.locator(".q-menu").getByText("Note", {exact: true}).first().click()
+        sam.locator(".q-dialog [name=noteText]").waitFor()
+        sam.fill(".q-dialog [name=noteText]", "A surprise for Dad")
+        sam.locator(".q-dialog button[type=submit]").first().click()
+        sam.waitFor(() => !document.querySelector(".q-dialog"))
+
+        const asks = (user, password) => {
+            const from = session({user, password})
+            const base = {householdPartyId: "HHW_JONES"}
+            return {
+                get: (path, params) => from.get("/apps/" + path, {params: {...base, ...params}, accept: "json"}).text,
+                post: (path, form) => from.post("/apps/" + path, {form: {...base, ...form}, accept: "json"}).json()
+            }
+        }
+        const child = asks("HHW_SAM", NEXT)
+        const [{wikiPageId}] = JSON.parse(child.get("HomeCommons/Notes/notes")).noteList
+        const {chatRoomId} = child.post("HomeComms/Chat/createDirect", {userIds: "HHW_CAROL"})
+        child.post("HomeComms/Chat/send", {chatRoomId, body: "The cake is at your place"})
+        const {shareId, eventSeq} = child.post("HomeComms/Chat/sendLiveLocation", {chatRoomId, thruDate: String(Date.now() + 3600000)})
+        const position = {latitude: "61.5", longitude: "7.5", accuracy: "10", observedDate: String(Date.now())}
+        child.post("HomeComms/Chat/reportLiveLocation", {shareId, ...position})
+        const sees = (who, note = wikiPageId, room = chatRoomId) => ({
+            note: who.get("HomeCommons/Notes/note", {wikiPageId: note}),
+            room: who.get("HomeComms/Chat/roomView", {chatRoomId: room}),
+            location: who.get("HomeComms/Chat/liveLocation", {chatRoomId: room, eventSeq: String(eventSeq)}),
+            shares: who.get("maps/Browse/locationShares", {profileId: "HOME"})
+        })
+        const organizer = asks("HHW_BOB", PASSWORD)
+        carol = browser.newPage({user: "HHW_CAROL", password: PASSWORD, viewport: phone, timeout: 30})
+        carol.allowProblems(/userPhoto|activeCalls/)
+        carol.goto("/qapps/HomeComms/Chat" + HOME + "&chatRoomId=" + chatRoomId)
+        shows(carol, "The cake is at your place")
+        return {
+            own: child.get("HomeCommons/Notes/note", {wikiPageId}),
+            member: sees(asks("HHW_CAROL", PASSWORD)),
+            organizer: sees(organizer),
+            nothing: sees(organizer, "NONE", "NONE"),
+            ids: [wikiPageId, chatRoomId],
+            rooms: organizer.get("HomeComms/Chat/chatData")
+        }
+    },
+    then({own, member, organizer, nothing, ids, rooms}) {
+        own.includes("A surprise for Dad") == true
+        member.note.includes("surprise") == false
+        member.room.includes("The cake is at your place") == true
+        JSON.parse(member.location).latest.latitude == 61.5
+        JSON.parse(member.shares).locationShares.length == 1
+        // the organizer has the answers for what is not there
+        const [note, room] = ids
+        organizer.note.replaceAll(note, "NONE") == nothing.note
+        organizer.room.replaceAll(room, "NONE") == nothing.room
+        organizer.location == nothing.location
+        JSON.parse(organizer.shares).locationShares.length == 0
+        rooms.includes("The cake") == false
+        rooms.includes("roomList") == true
     }
 })
