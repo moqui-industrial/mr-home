@@ -196,7 +196,7 @@ every household and at work, is set by `ChildAccountServices.store#ChildSwitch` 
 
 - **Who sets it.** `HOUSEHOLD_ACCESS_MANAGE` in the household that keeps the child's sign-in, for a child who is there now, never for oneself. An organizer of the child's other household and the child read the
   switches, and nobody else is answered any. When the sign-in passes on, the policy stays and the next household's organizers set it.
-- **With no household that keeps the sign-in.** As the last one goes the policy is as at the start again (`AccountPolicyServices.reset#AccountPolicy`). An organizer of any household of the child may turn a switch off, and nobody turns one on.
+- **With no household that keeps the sign-in.** As the last one goes, what was allowed goes off and nothing goes on (`AccountPolicyServices.withdraw#Allowances`). An organizer of any household of the child may turn a switch off, and nobody turns one on.
 - **An organizer with a guarded account**, a child of another household, sets none.
 - **Recent sign-in.** Asked for turning one on, and not for turning one off.
 - **Links** are the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in that household by one switch, so only an organizer who may give out links allows them. The policy decides.

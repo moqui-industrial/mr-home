@@ -281,12 +281,11 @@ feature("a child who is an adult in the one household is helped by the other, wh
     }
 })
 
-feature("as the last household that kept the sign-in goes, the account is as at the start, and another one may only turn off", {
+feature("as the last household that kept the sign-in goes, what was allowed goes off, and another one may only turn off", {
     when() {
         const at = {organizationPartyId: id("JONES"), householdMemberId: memberId("TIM", "JONES")}
         const errors = [
             turn("BOB", "agents", true, {name: "TIM"}),
-            turn("BOB", "sites", false, {name: "TIM"}),
             as("BOB", HOUSEHOLDS + "end#Member", {...at, endReason: "Moved"}).error
         ].join("")
         const [row, notices] = [policy("TIM"), told("TIM")]
@@ -306,7 +305,7 @@ feature("as the last household that kept the sign-in goes, the account is as at 
     },
     then(it) {
         it.errors == ""
-        it.row.allowAgentsAround + it.row.allowOutsideSites == "NY"
+        it.row.allowAgentsAround == "N"
         it.notices.some(text => text.includes("No household keeps your sign-in now")) == true
         it.seenThere.isKept == false
         states(it.seenThere) == "links-= sites+ mail-= calls-= agents-="

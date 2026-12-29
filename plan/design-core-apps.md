@@ -662,7 +662,7 @@ without one, so a child without email has no way back today.
 
 - The household that made the account keeps the child's sign-in (`HouseholdMember.managesSignIn`), one household at a
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
-  household that kept it or is a child there no more. With no other the account's switches are as at the start again (§4.7). The household that has it offers it to the others, the organizers there are told, and one of them agrees within
+  household that kept it or is a child there no more. With no other what was allowed to the account goes off (§4.7). The household that has it offers it to the others, the organizers there are told, and one of them agrees within
   seven days (`HouseholdServices.hand#SignInHelp`, `accept#SignInHelp`), each with a recent sign-in.
 - It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
@@ -742,7 +742,8 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   child's sign-in sets them, for every household the child is in; the other households' organizers and the child read them. Turning one on asks
   for a recent sign-in, turning one off does not.
 - **While no household keeps the sign-in** an organizer of any household the child is in may turn a switch off, and nobody turns one on. As the last
-  household that kept it goes, the policy is as at the start again, and the child is told: who agreed to it looks after the child no more.
+  household that kept it goes, what is on beyond the start goes off, and the child is told: who agreed to it looks after the child no more. Nothing goes
+  on by that: links to other sites that were off stay off.
 - Links a child has made stay when the switch goes off. The child ends them in SharedOutside; the organizer's page says that and no more.
 - **Links of a child** are one switch: it sets the policy's `allowLinks` and `HOUSEHOLD_LINK_SHARE` in the household together, and stands in
   the place of that capability on the page. What counts is the policy, in each household the child is in, so it holds as the sign-in passes on.

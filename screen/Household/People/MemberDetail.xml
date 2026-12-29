@@ -226,7 +226,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <container-box type="warning"><box-header title="Sign-in code for ${person.name}"/><box-body>
                         <section name="CodeText" ai-opt-out="true"><widgets>
                             <label type="p" style="q-mb-xs" text="Username: ${shown.username}"/>
-                            <label type="h5" text="${shown.signInCode}"/>
+                            <label type="h5" style="m-shown-once" text="${shown.signInCode}"/>
                         </widgets></section>
                         <label type="p" text="It works once, until ${shown.endsText}, and is shown only now. On the sign-in page they choose Change Password, enter it as the old password, and choose a new one."/>
                     </box-body></container-box>
