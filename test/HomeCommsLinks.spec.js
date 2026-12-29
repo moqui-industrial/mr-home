@@ -219,14 +219,23 @@ feature("the text of a live location has a link only where all of the room may o
     when() {
         const sent = room => {
             const parameters = {householdPartyId: id("JONES"), chatRoomId: id(room), thruDate: String(Date.now() + 3600000)}
-            return JSON.parse(request("BOB", "apps/HomeComms/Chat/sendLiveLocation", parameters, "home", "post").output).event.body
+            return JSON.parse(request("BOB", "apps/HomeComms/Chat/sendLiveLocation", parameters, "home", "post").output).event
         }
-        return {house: sent("HOUSE"), mixed: sent("MIXED")}
+        const [house, mixed] = [sent("HOUSE"), sent("MIXED")]
+        const asks = name => {
+            const parameters = {chatRoomId: id("HOUSE"), eventSeq: house.eventSeq}
+            const {state, reasonCode} = JSON.parse(request(name, "apps/Comms/Chat/liveLocation", parameters, "business").output)
+            return state + " " + reasonCode
+        }
+        // Fay is not in the room of the household
+        return {house: house.body, mixed: mixed.body, inRoom: asks("BOB"), outside: asks("FAY")}
     },
-    then({house, mixed}) {
+    then({house, mixed, inRoom, outside}) {
         house.includes(HOME + roomPath("HOUSE"))
         // Fay reads it too, whom HOME does not give the location
         mixed.includes("Live updates are in the app") && !mixed.includes("/qapps/")
+        inRoom == "live undefined"
+        outside == "null notFound"
     }
 })
 

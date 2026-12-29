@@ -288,6 +288,12 @@ feature("Calls at home: a person's own history with their work's, words for what
         const work = page("BOB", "apps/Comms/Calls/History", {})
         const dialer = json("BOB", "apps/HomeComms/Calls/Dialer/dialerData", atHome())
         const has = (out, ...texts) => texts.map(text => out.includes(text))
+        // Carol's page at home, or that of who runs the server
+        const phones = admin => {
+            if (!admin) return show("CAROL", "apps/HomeComms/Settings/PhoneDevicesTui", {mode: "tui", parameters: atHome()})
+            const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml").renderMode("tui")
+            return String(test.render("apps/BasicComms/Settings/PhoneDevicesTui", {}, null).output || "")
+        }
         const tui = minutes =>
             has(show("CAROL", path, {mode: "tui", parameters: atHome(), minutes}), "confirm first that it is you", "Make a link")
         return {
@@ -322,10 +328,16 @@ feature("Calls at home: a person's own history with their work's, words for what
             ),
             mount: [dialer.mount.hide.phoneForms, dialer.mount.words.phoneOff.startsWith("There is no phone service here")],
             fresh: tui(0),
-            old: tui(120)
+            old: tui(120),
+            // queues are for work: neither in the menu nor by the address
+            queues: has(page("CAROL", "apps/HomeComms/Calls/Queues", atHome()), "is not offered here", "My queues"),
+            workQueues: has(page("BOB", "apps/Comms/Calls/Queues", {}), "is not offered here", "My queues"),
+            // the setting of the phones is named to who runs the server
+            phones: has(phones(), "Who runs it can", "sip-server"),
+            adminPhones: has(phones(true), "Who runs it can", "sip-server")
         }
     },
-    then({bob, carol, sam, work, mount, fresh, old}) {
+    then({bob, carol, sam, work, mount, fresh, old, queues, workQueues, phones, adminPhones}) {
         bob == [true, true, true, false, false, false, true, false]
         // a voicemail kept from before is still there to hear, one that was heard and one in the trash too
         carol == [false, true, true]
@@ -335,6 +347,10 @@ feature("Calls at home: a person's own history with their work's, words for what
         // a terminal says before the form what a browser asks as it is sent
         fresh == [false, true]
         old == [true, true]
+        queues == [true, false]
+        workQueues == [false, true]
+        phones == [true, false]
+        adminPhones == [false, true]
     }
 })
 

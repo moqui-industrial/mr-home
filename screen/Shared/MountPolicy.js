@@ -114,7 +114,9 @@ const APPS = {
             "mailboxes",
             "mailShared",
             "mailFiling",
-            // Calls: what is of phone numbers and voicemail, for who has none, and the board of a call link by its id
+            // Calls: queues, which an administrator puts people into at work; what is of phone numbers and voicemail, for who has none; and
+            // the board of a call link by its id
+            "callQueues",
             "phoneForms",
             "callBoardId"
         ],

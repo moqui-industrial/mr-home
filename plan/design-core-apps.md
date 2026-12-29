@@ -131,7 +131,7 @@ Money management, access administration and server operation stay apart:
 | --- | --- |
 | Today | Today · Notifications · Search · Settings (Account, Preferences, Notifications) |
 | Commons | Calendar · Contacts · Files (Shared by me and with me) · Notes · Household pages · Tasks · Vault · Settings (Calendars, Contact books) |
-| Comms | Chat · Mail · Calls (History, Dialer, Voicemail) · Whiteboards · Settings (Mail accounts, Signatures, Rules, Out of office, Text blocks, Chat, Calls) |
+| Comms | Chat · Mail · Calls (History, Dialer, Voicemail, Recordings; no Queues) · Whiteboards · Settings (Mail accounts, Signatures, Rules, Out of office, Text blocks, Chat, Calls) |
 | Household | People · Invitations · Apps and access · Shared outside · Settings · Child Assist |
 | Home Lab | My devices · Is it working? · Storage · Media storage (operators) · Backups and server (operators) |
 
