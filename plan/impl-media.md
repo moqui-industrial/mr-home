@@ -1,6 +1,7 @@
 # IronStone HOME — Media implementation
 
-December 29, 2026 — planned. No phase is built yet; the documents were corrected first.
+December 29, 2026 — batch A (MP1 to MP4) is built and reviewed, with its focused specs. Nothing of Media has been in a full
+run, and there is no screen of it yet.
 
 How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
 design's sections and needs (`HM-`), and the design stays the place for detail. During the build it is the log: status and
@@ -33,7 +34,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 - One build at a time through `./moq one-build`. A reviewed batch is merged to master in each repository, not pushed.
 - Two full runs, by one agent: after batch F, since the access rule touches every file route, and after MP26.
 - `GPL` builds on its own against a pushed revision of mr-moqui. In a checkout `moq` patches that pin to the checkout; the pin
-  itself moves only after the user pushed mr-moqui.
+  itself moves only after the user pushed mr-moqui. Since MP4 the two build only together.
 - New crates and vendored files pass the license checks (`crates/moqui-release`, `crates/moqui-core/tests/browser_libs.rs`).
 - Seed data that existing databases need goes in `10-seed`; tests of access show the correct behavior, never a fault; people
   in examples are those of [the core apps](impl-core-apps.md#1-ground-rules).
@@ -49,10 +50,10 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | Phase | Scope | Status |
 | --- | --- | --- |
 | MP0 | The design corrected, this file | done |
-| MP1 | `HM-DISK-DRIVE`: the `disk://` provider with its roots in the conf, its content tag, read-only drives, trash on the same disk | |
-| MP2 | `HM-WALK`: `ec.resource.walkChanges`, folder by folder, and on git since a commit | |
-| MP3 | `HM-EXIF`, and `HM-STRIP` for photos: `read#ImageInfo`, a copy without metadata, the color profile kept | |
-| MP4 | `HM-SOURCE`: the helper reads its source in windows; the tags of a stream as well as the container's | |
+| MP1 | `HM-DISK-DRIVE`: `disk://<name>/<path>` (`CORE/resource/disk`), its roots `resource-facade/disk-root` in the conf (read only unless it says otherwise), `getStorageStatus`, `getDiskRoots`, a content tag of size and time, `create#Drive` with storage `disk`, the drive's own trash ([Revision management](../../../../../docs/data/Revision-Management.md)) | done |
+| MP2 | `HM-WALK`: `ec.resource.walkChanges` (`CORE/resource/walk.rs`, `crates/moqui-git/src/walk.rs`), a page at a time, and on git since a commit | done |
+| MP3 | `HM-EXIF`: `MediaServices.read#ImageInfo`; `HM-STRIP` for photos: `copy#ImageWithoutMetadata` (`CORE/service/photo`); pictures made of another in its colors, as sRGB (`images_color.rs`) | done |
+| MP4 | `HM-SOURCE`: the helper reads its source in windows of 1 MiB (protocol 3, `crates/moqui-host/src/media/window.rs`); the tags of an audio stream too | done |
 | MP5 | `HM-CATALOG`: the entities of design §3, `MediaScope.js`, the filters in both organization sets, states, capabilities | |
 | MP6 | `HM-ACCESS` and `HM-DRIVE-ACCESS`: `MediaAccessServices`, shares, Media's answer in `HouseholdFiles.js`, and `/apps/mediaFile` | |
 | MP7 | `HM-SCAN`: sources and offers, the scan, moves, grouping, problems, the jobs, the SECAs and the gitECA | |
@@ -105,7 +106,7 @@ and its findings are fixed.
 
 | Batch | Worker 1 | Worker 2 | Worker 3 | State |
 | --- | --- | --- | --- | --- |
-| A | MP1, then MP2 | MP3 | MP4 | |
+| A | MP1, then MP2 | MP3 | MP4 | reviewed, merged |
 | B | MP5, then MP6 | MP10 | MP11 | |
 | C | MP7 | MP12 | MP20 | |
 | D | MP8 | MP9 | MP15 | |
@@ -137,6 +138,12 @@ The user took the nine recommended answers of the design's open points on Decemb
   the place, and never above view.** Adding files goes through Media's own service.
 - **One address for bytes, `/apps/mediaFile`, that names no household.** It asks what the person may see in any of theirs.
 - The household's rules are Mantle's (`service/mantle/media`), the formats and components the framework's, the screens HOME's.
+- A photo's day is text (`takenDay`), since a script's date is an instant and could show another day elsewhere. There is an instant
+  (`takenDate`) only when the photo says its zone (MP3).
+- A copy without metadata of a HEIC or TIFF is a new JPEG: taking the metadata out of a HEIC would leave its previews and its film. The
+  copy is read back before it is written, and an answer without `outputLocation` means that there is none, never the original (MP3).
+- A walk of a git repository since a commit compares the two trees, not the path index, so it covers merges (MP2).
+- A folder that cannot be copied whole to another drive (a hidden file, a link, a name no location can say) is not moved there (batch A's review).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
 
 ## 5. Findings
@@ -166,6 +173,26 @@ Of the review of the design against the code, December 29, 2026. The design is c
 | FM19 | Nothing | A derived picture loses its color profile (`CORE/service/images.rs` `decode`) | MP3 keeps it |
 | FM20 | Nothing | The helper reads tags of the container alone, and those of Ogg and Opus are usually the stream's | MP4 |
 | FM21 | A disk folder is served by SFTP as any drive | SFTP reads at most 64 MiB of a file (`resource-facade@sftp-max-read`) | MP8 says so on the storage page |
+
+### Batch A
+
+| # | Finding | Now |
+| --- | --- | --- |
+| FM22 | The helper gave back no packet that it had read (`ffmpeg-next`'s `Packet::read`), so after some long files every job failed for want of memory. The helpers of before have it | Each is given back |
+| FM23 | The remover of metadata of an upload kept the thumbnail in a JPEG's JFIF header | Removed |
+| FM24 | A disk that was taken away during a walk ended it as a whole one, and its files looked deleted | A folder that is gone is a problem of the page, and a cursor knows the disk and the folder it is of: another is "not available" |
+| FM25 | A folder moved from a disk to another drive was trashed whole, though what no location can name had not been copied | It stays where it is, and the answer names what is in the way |
+| FM26 | A rollback after a file went to a disk's trash left it there without its row, seen by nobody | On a disk the row is committed first, in a transaction of its own |
+| FM27 | A saved file on a disk could be read by more accounts of the server than before; a write cut short left its draft for good | The old file's mode; old drafts go with the next write there |
+| FM28 | Windows' short names (`TRASH~1`) reached hidden folders; git's names that are not UTF-8 were given as others; a probe by an older helper was kept for good; the trash of a disk that is not there was emptied of its rows | Each corrected. The first is type-checked only, as no Windows machine is here |
+
+For MP7, what a finished walk promises: a file that stayed at its path throughout was given or is under a path of `problemList`. It does not
+say that a file it did not give is gone. So the scan marks a file missing only when the walk ended (`after` null), no problem covers its path,
+`getLastChange` answers null for it, and on a disk a file that the walk did give is still there. A cursor of a disk may be refused after a
+remount, and the scan begins again. An empty mount point looks like an empty disk.
+
+Open: SFTP over a real connection, previews and zips on a disk drive, and anything on Windows or macOS were not tried. Agents of Assist read no disk drive
+(`DocumentSources.js`), which stays so.
 
 ## 6. Later
 
