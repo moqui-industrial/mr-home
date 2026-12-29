@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- For moqui test runs of mr-home only: the set-up service of an app that the HouseholdAccess spec turns on, and a
-    screen under the Household root whose transitions HouseholdContext and HomeSuite run. -->
+<!-- For moqui test runs of mr-home only: the set-up service of an app that the HouseholdAccess spec turns on, and screens under
+    the Household root: one whose transitions HouseholdContext and HomeSuite run, and one that shows a walk of test/acceptance the person's mails. -->
 <moqui-conf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd">
     <service-facade>
         <service-file location="component://mr-home/test/service/ironstone/hometest/HomeTestServices.xml"/>
@@ -8,6 +8,7 @@
     <screen-facade>
         <screen location="component://mr-home/screen/Household.xml">
             <subscreens-item name="HomeTest" menu-include="false" location="component://mr-home/test/screen/HomeTest.xml"/>
+            <subscreens-item name="HomeMailTest" menu-include="false" location="component://mr-home/test/screen/HomeMailTest.xml"/>
         </screen>
     </screen-facade>
 </moqui-conf>

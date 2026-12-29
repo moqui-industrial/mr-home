@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- For the walks of test/acceptance/client only: the mails that the server has for the person, whose sends stay in memory
+    (test/acceptance/client/suite.js) -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <!-- the day's mail of what they were told and have not read, as the job sends it, and every mail to their address -->
+    <transition name="mails" method="post">
+        <actions><script><![CDATA[
+            const told = ec.entity.find('moqui.security.user.NotificationMessageByUser')
+                .condition({userId: ec.user.userId, viewedDate: null, digestDate: null}).disableAuthz().list()
+            if (told.length) ec.service.sync().name('org.moqui.ui.NotificationServices.send#UserNotificationDigest').parameters({userId: ec.user.userId,
+                notificationMessageIdList: Array.from(told, (row) => row.notificationMessageId), ignoreHour: true}).disableAuthz().call()
+            const address = ec.user.userAccount.emailAddress
+            const mails = Array.from(ec.factory.getTool('MailCapture').getMessages()).filter((mail) => Array.from(mail.toList).includes(address))
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {mails: mails.map(({subject, body, bodyText}) => ({subject, body, bodyText}))})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <widgets><label text="Mails"/></widgets>
+</screen>
