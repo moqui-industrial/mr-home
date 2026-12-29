@@ -96,7 +96,7 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
   private one is no hit, no suggestion and in no count. A person of the household is found by their name alone, and nothing else of their document is answered: an address or a number that they told nobody at home finds nobody. Files come from the drives of the request.
   In a business's request no page of a household, no event in its calendar and no file of its drive is found, by who belongs to both either.
 - **Links that open without an account**, to a file or a calendar, are given by who has `HOUSEHOLD_LINK_SHARE` in the household, after a [recent sign-in](https://github.com/moqui/mr-moqui/blob/master/docs/security/Recent-Auth.md#a-household). A member has it from the start, and a
-  child when an organizer gives it. Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
+  child when an organizer gives it, for whom the framework's policy (`moqui.agent.AgentUserPolicy.allowLinks`, [Guarded accounts](https://github.com/moqui/mr-moqui/blob/master/docs/ai/Guarded-Accounts.md#what-it-is-allowed)) must allow it too. Of the household's files only an organizer gives one. A link that is there goes on until somebody ends it. What a visitor may do with one is in mr-moqui's
   [Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md).
 - **Devices.** `HomeCommons/Settings/Sync` makes the app passwords of the framework, after a recent sign-in. One opens the calendars, contacts and files of the person's whole account, those of their work too, by CalDAV, CardDAV and
   WebDAV: it is of no household.

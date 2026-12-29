@@ -35,6 +35,8 @@
             const people = households.peopleOf(households.mode()?.householdPartyId)
             const partyOf = (userId) => ec.entity.find('moqui.security.UserAccount').condition('userId', userId).disableAuthz().one()?.partyId
             refusedUserIdList = Array.from(userIdList).filter((userId) => !people.includes(partyOf(userId)))
+            // a child of the household and its people reach each other with no chat room between them
+            allowedUserIdList = Array.from(userIdList).filter((userId) => people.includes(partyOf(userId)))
         ]]></script></actions>
     </service>
 </services>

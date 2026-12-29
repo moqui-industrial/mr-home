@@ -1262,10 +1262,11 @@ framework:
 - opens a link to an outside site from a HOME page only after a page that shows the full address and says that it leaves
   HOME; with the policy's `allowOutsideSites` off, the address is shown as text. This covers HOME's own links. HOME does
   not control the child's browser, and the setting says so;
-- adds no outside mail account, unless the policy allows it. Calls to outside numbers are off for every account until an
-  administrator allows them, so they need no rule here; an emergency number is never refused;
+- adds no outside mail account, unless the policy allows it. Calls and texts to outside numbers, and forwards and transfers to
+  them, need the policy's `allowOutsideCalls` beside what an administrator allows an account; an emergency number is never refused;
 - is not listed in the people search for anyone who shares no household or room with it, and accepts no first message
-  from them.
+  from them, nor they from it. The framework knows shared rooms. The household is the word of HOME's `chat-target` and `call-target`
+  provider, which names whom somebody may reach in `allowedUserIdList` (not refusing them is not enough).
 
 It differs from `EXTERNAL_USER`, which would also hide presence, record rooms and record folders from a child in their
 own home. The policy is a row of the framework's that an organizer sets through HOME (§12.2), so the framework reads it
@@ -1275,8 +1276,8 @@ itself and knows no household. A policy that cannot be read refuses.
 each child, and the child is told by whom and what it means.
 
 - An agent may be in a room, and captions and a transcript in a call, only when **every** child in it has the switch on.
-  When a child without it joins, or the switch is turned off, agents fall silent in the room, with a line that says why,
-  and captions stop at once.
+  When a child without it joins, the switch is turned off, or somebody there becomes a child of a household, agents fall silent in the
+  room, with a line that says why, and the captions and agents of a call stop at once.
 - It gives the child no AI of their own. An agent does not answer a child's message, and a child cannot start captions.
 - The agent is listed among the people of the room, and a call says that captions are on, as for everyone.
 - Before the switch goes on, the page says where the words go (this server or a named company), that the child also
