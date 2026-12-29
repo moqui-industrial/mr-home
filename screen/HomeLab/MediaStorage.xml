@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Media storage, for who runs the server (plan/design-media.md §4, §8): the disks that its conf names, by name and never by path; what is offered to which household, with
+    its end; the store of small pictures, the media helper and what a file may be at most. What is on a disk is counted, and no title and no library is named. The
+    services refuse anybody else. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Media storage" default-menu-index="4" menu-image="sym_o_perm_media" menu-image-type="icon">
+    <transition name="endOffer" method="post">
+        <service-call name="mantle.media.MediaLibraryServices.end#MediaSourceOffer" in-map="{mediaSourceOfferId:mediaSourceOfferId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The offer has ended</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.MediaServices.get#MediaStorage', {},
+                ec.l10n.localize('The page could not be read.'))"/>
+        <script>
+            failure = called.failure
+            page = called.out || {}
+            rootList = Array.from(page.rootList || [])
+            offerList = Array.from(page.offerList || [])
+            driveList = Array.from(page.driveList || [])
+            mayOffer = (rootList.some(root => root.available) || driveList.length > 0) &amp;&amp; Array.from(page.householdList || []).length > 0
+        </script>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label type="h5" text="Media storage"/></container>
+            <container style="col-auto"><link url="../MediaOffer" text="Offer a folder" icon="sym_o_add" btn-type="primary" link-type="anchor-button" condition="mayOffer"/></container>
+        </container>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section name="StorageParts" condition="!failure"><widgets>
+            <container-box><box-header title="Disks for media"/><box-body-nopad>
+                <section name="RootsFound" condition="rootList.length"><widgets>
+                    <form-list name="MediaRoots" list="rootList" skip-form="true" paginate="false">
+                        <field name="diskRoot"><default-field title="Disk"><display/></default-field></field>
+                        <field name="stateText"><default-field title="Now"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                        <field name="roomText"><default-field title="Room"><display/></default-field></field>
+                        <field name="writeText"><default-field title=""><display/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="diskRoot"/><field-ref name="stateText"/><field-ref name="roomText"/><field-ref name="writeText"/></column></columns>
+                    </form-list>
+                    <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="These disks are not in this server's backup. Back them up on their own."/>
+                </widgets><fail-widgets>
+                    <container style="q-pa-md">
+                        <label type="p" text="No disk of this server is named for media."/>
+                        <label type="p" style="m-muted q-mb-xs" text="Libraries can be kept in this server's database without one. To use films or music that are on a disk already, name its folder in the server's conf, and offer it here:"/>
+                        <label type="p" style="q-mb-none" text="resource-facade/disk-root[name]@path"/>
+                        <link url="https://github.com/moqui/mr-moqui/blob/master/docs/Run-Deploy.md#settings-and-the-environment" url-type="plain" target-window="_blank" text="How a setting is made" icon="sym_o_menu_book" style="m-touch"/>
+                    </container>
+                </fail-widgets></section>
+            </box-body-nopad></container-box>
+
+            <container-box><box-header title="Offered to households"/><box-body-nopad>
+                <section name="OffersFound" condition="offerList.length"><widgets>
+                    <form-list name="MediaOffers" list="offerList" skip-form="true" paginate="false">
+                        <field name="label"><default-field title="Name"><display/></default-field></field>
+                        <field name="placeName"><default-field title="Folder"><display/></default-field></field>
+                        <field name="householdName"><default-field title="For"><display/></default-field></field>
+                        <field name="stateText"><default-field title="Now"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                        <field name="useText"><default-field title="What is in use"><display/></default-field></field>
+                        <field name="writeText"><default-field title=""><display/></default-field></field>
+                        <field name="untilText"><default-field title="Until"><display/></default-field></field>
+                        <field name="end" align="right"><default-field title=""><link url="endOffer" link-type="hidden-form-link" btn-type="danger" text="End the offer" style="m-touch" condition="mayEnd"
+                                confirmation="End the offer of ${label} to ${householdName}? Nobody there opens a file in it any more. The files stay where they are." parameter-map="{mediaSourceOfferId:mediaSourceOfferId}"/></default-field></field>
+                        <columns>
+                            <column><field-ref name="label"/><field-ref name="placeName"/></column>
+                            <column><field-ref name="householdName"/></column>
+                            <column><field-ref name="stateText"/></column>
+                            <column><field-ref name="useText"/><field-ref name="writeText"/></column>
+                            <column><field-ref name="untilText"/></column>
+                            <column><field-ref name="end"/></column>
+                        </columns>
+                        <columns type="mobile"><column><field-ref name="label"/><field-ref name="placeName"/><field-ref name="householdName"/><field-ref name="stateText"/><field-ref name="useText"/>
+                            <field-ref name="writeText"/><field-ref name="untilText"/><field-ref name="end"/></column></columns>
+                    </form-list>
+                </widgets><fail-widgets><label type="p" style="m-muted q-pa-md q-mb-none" text="Nothing is offered."/></fail-widgets></section>
+                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="An offer opens no file by itself: an organizer of the household connects it to a library, and says who sees that. You see here how much is in use, and not what it is."/>
+            </box-body-nopad></container-box>
+
+            <container-box><box-header title="Small pictures"/><box-body>
+                <label type="p" style="q-mb-xs" text="${page.pictures.text}"/>
+                <label type="p" style="text-caption m-muted q-mb-none" text="Pages show photos and covers by small pictures that this server makes and keeps. Over the limit the oldest go, and are made again when somebody looks. They are in no backup and need none. The limit is media/derived-pictures@max-mb in the server's conf."/>
+            </box-body></container-box>
+
+            <container-box><box-header title="Media helper"/><box-body>
+                <status-chip text="${page.helper.stateText}" color="${page.helper.stateColor}"/>
+                <label type="p" style="q-mt-sm q-mb-none" condition="page.helper.isReady" text="It reads how long videos and music are, makes the pictures of videos, and converts what a browser cannot play."/>
+                <label type="p" style="q-mt-sm q-mb-none" condition="!page.helper.isReady" text="Without it this server does not read how long videos and music are, makes no picture of a video, and converts nothing: what a browser cannot play has to be saved and opened with another program. Photos and books need no helper."/>
+            </box-body></container-box>
+
+            <container-box><box-header title="How large a file may be"/><box-body-nopad>
+                <form-list name="MediaLimits" list="Array.from(page.limitList)" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="By"><display/></default-field></field>
+                    <field name="text"><default-field title="What that means"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="title"/><field-ref name="text"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

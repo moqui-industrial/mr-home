@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Parts of the pages of Media and of Home Lab's Media storage. FolderChoice: the folders at a path, to choose one, as Media.js browse answers them (browsed), each
+    a link to the page itself with path beside folderParameters. The page's own form takes the one that is chosen. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <widgets>
+        <section name="FolderChoice"><widgets>
+            <label type="p" style="text-negative" condition="browsed.failure" text="${browsed.failure}"/>
+            <label type="p" style="q-mb-xs text-weight-medium" text="Chosen: ${browsed.chosenText || ec.l10n.localize('all of it')}"/>
+            <link url="." text="Up to the folder above" icon="sym_o_arrow_upward" link-type="anchor-button" style="m-touch" condition="browsed.chosenText"
+                    parameter-map="{...folderParameters, path:browsed.parentPath}"/>
+            <section name="FoldersFound" condition="browsed.folderList.length"><widgets>
+                <form-list name="FolderList" list="browsed.folderList" skip-form="true" paginate="false">
+                    <field name="name"><conditional-field condition="isOffered" title="Folders in it"><label text="${name} (offered already)"/></conditional-field>
+                        <default-field title="Folders in it"><link url="." text="${name}" icon="sym_o_folder" link-type="anchor" style="m-touch" parameter-map="{...folderParameters, path:path}"/></default-field></field>
+                </form-list>
+            </widgets><fail-widgets>
+                <label type="p" style="m-muted" condition="!browsed.failure" text="There is no folder in it."/>
+            </fail-widgets></section>
+            <label type="p" style="text-caption m-muted" condition="browsed.moreText" text="${browsed.moreText}"/>
+        </widgets></section>
+    </widgets>
+</screen>

@@ -13,6 +13,7 @@ is remote.
 | `/qapps/Today` | `HOME_USERS` | the same, for whoever is or was in a household; it opens with no household too |
 | `/qapps/HomeCommons` | `HOME_COMMONS` | the same, for whom an organizer has turned the app on, a child and a guest too |
 | `/qapps/HomeComms` | `HOME_COMMS` | the same |
+| `/qapps/Media` | `HOME_MEDIA` | as Today, for a member or a child, not a guest; with `scan#MediaSource` and `move#MediaItems` for the work that goes on in the background |
 | `/qapps/HomeLab` | `HOME_LAB` | as Today, for a member or a child, not a guest |
 | | `HOME_LAB_OPERATORS` | the same grant, for who looks after the server, in a household or in none |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
@@ -153,12 +154,15 @@ household's own group, and with none that opens an app, as those have the people
 
 ## Media
 
-The records and the access rule are there; no page of Media is yet.
+Its pages are those of the libraries: Home, Libraries with the steps that make one, a library with its folders and problems, and Settings. A page writes through a service of Mantle, which asks the right itself.
 
 - **One rule.** `MediaAccess.js` of mr-mantle says what a person may do with a library, an album, an item or a file: their own, and what a share gives them or the household in use. The row filters,
   the services, the address below and `get#DriveAccess` all ask it. An organizer has nothing of another person's library for being one, nor has who runs the server: the data tools of an administrator refuse every entity of Media too (`generic-access`). Who can read the server's disks and database by themself can read them there. What somebody read, played, rated or marked is found by
   them alone, and is in no audit log. A share of one item, and an item in an album, count while who shared it or put it there may contribute to its library. A household's things are for who
   has a place there now, a guest to see alone.
+- **What a page of a library says.** Who sees it alone is told its name, kind and count of items, and what they may do. Its folders, their state and paths are for who adds to it, and who can see it, with what else
+  opens its files, for who manages it. Problems opens for who manages it. A library that is not theirs is answered like one that is not there. A child makes libraries of their own.
+- **Folders to choose from** are read one level at a time: in a drive that the person manages in Files, or below the folder of an offer to the household, for who may connect it (`MEDIA_SOURCE_USE`).
 - **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and lives in the household when the library is the household's, and storage that was offered to the household
   while the offer is in effect. From then nobody has its files by the library, at any address, and who manages the library alone finds its items.
 - **What a find has.** Who only sees a library finds its items, and the creators, series and tags of those. Files and sources, with their paths and messages, are for who contributes to it. A sharing service
@@ -302,6 +306,9 @@ the server's state, and nothing of a household, whose mode is entered only for i
   drives are those of `get#UserDrives` in the household's request; another person's drive that is shared with the asker is left out, so that no size,
   folder or account of somebody else is told, to an organizer neither. Mail and messages are summed with authorization off, by the asker's own user id
   alone. A count kept in the cache is read only after the drive was answered to the asker. The server's disks are for who looks after it.
+- **Media storage** (`HomeLab/MediaStorage`, `HomeLab/MediaOffer`) is for who runs the server, who needs no place in a household. A disk is shown by its name in the conf and never by its path. Of an offer they read its
+  name, the household, and how many files and bytes are in use, and of no library a name or a title. The folders below an offered one are not listed to them. That they can read the disks and the database by other
+  means is said to people in Media's Settings. The household's own libraries on `HomeLab/Storage` are those that the asker has in Media.
 - **An app password** (`HomeLab/Sync`, and Commons' settings) belongs to the account, which knows no household: it opens what the person can sync at
   home and at work, and the page says so before one is made. One for contacts alone is offered. One for SFTP is refused under HOME's roots.
 

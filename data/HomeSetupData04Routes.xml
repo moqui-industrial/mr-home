@@ -51,6 +51,14 @@ along with this software (see the LICENSE.md file). If not, see
             screenLocation="component://mr-home/screen/Today.xml" description="Notification settings"
             urlTemplate="/qapps/Today/Settings/Notifications?householdPartyId={householdPartyId}"/>
 
+    <!-- Media -->
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA" routeKey="page.media" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Media"
+            urlTemplate="/qapps/Media/Home?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_LIBRARY" routeKey="page.mediaLibrary" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Library"
+            urlTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId={householdPartyId}&amp;mediaLibraryId={mediaLibraryId}"/>
+
     <!-- Commons -->
     <moqui.maps.MapRoute mapRouteId="HOME_TASK" routeKey="page.task" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeCommons.xml" description="Task"

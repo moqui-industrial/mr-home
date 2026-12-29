@@ -9,6 +9,9 @@ const permissionWords = {
     HOUSEHOLD_LINK_SHARE: "share something by a link that works without an account",
     HOUSEHOLD_CONTACTS_EDIT: "change the household's contacts",
     HOUSEHOLD_VAULT_USE: "keep passwords and codes in a vault",
+    MEDIA_LIBRARY_ADD: "make libraries of the household in Media",
+    MEDIA_SOURCE_USE: "connect storage that who runs this server offered to a library in Media",
+    MEDIA_SHARE_OUTSIDE: "share photos and other media with guests",
     HOUSEHOLD_ASSIST_MANAGE: "decide what Child Assist may do, once there is one",
     PARTY_LOCATION_EDIT: "change addresses on the map",
     PERSONAL_FINANCE_MANAGE: "look after the household's money"

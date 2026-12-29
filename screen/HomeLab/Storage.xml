@@ -13,8 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- What a person's own things take on this server, and the household's files (plan/design-core-apps.md §10.3). Who may see what is said by the service:
-    nobody reads here what another person uses, or that they have something. The disks are for who looks after the server. The totals of shared libraries
-    come with Media, in a box of their own after the household's. -->
+    nobody reads here what another person uses, or that they have something. The disks are for who looks after the server. The libraries of Media are
+    those of the household that the person sees; one of their own is in their files. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Storage" default-menu-index="3" menu-image="sym_o_hard_drive" menu-image-type="icon">
     <actions><service-call name="ironstone.home.HomeLabServices.get#StorageUse" out-map="context"/></actions>
@@ -60,6 +60,19 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="sizeText" align="right"><default-field title="Size"><display/></default-field></field>
                     </form-list>
                 </widgets></section>
+            </box-body-nopad></container-box>
+        </widgets></section>
+
+        <section name="LibraryUse" condition="libraryList.length"><widgets>
+            <container-box><box-header title="The household's libraries in Media"/><box-body-nopad>
+                <form-list name="LibraryUseList" list="libraryList" skip-form="true" paginate="false">
+                    <field name="title"><conditional-field condition="link" title="Library"><link url="${link}" url-type="plain" text="${title}" link-type="anchor" style="m-touch"/></conditional-field>
+                        <default-field title="Library"><display/></default-field></field>
+                    <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                    <field name="sizeText" align="right"><default-field title="Size"><display/></default-field></field>
+                    <columns><column><field-ref name="title"/><field-ref name="note"/></column><column><field-ref name="sizeText"/></column></columns>
+                </form-list>
+                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="Those that you can see. They count toward nobody's files."/>
             </box-body-nopad></container-box>
         </widgets></section>
 

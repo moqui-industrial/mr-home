@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Offer a folder of a disk of this server, or of a drive that one manages, to a household (plan/design-media.md §4), for who runs the server: where it is, which one, and for
+    whom. A folder that is offered already is named and not opened, as what is in it is its household's. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Offer a folder" default-menu-include="false">
+    <parameter name="place"/>
+    <parameter name="path"/>
+    <transition name="offer" method="post">
+        <parameter name="chosenPath"/>
+        <actions>
+            <set field="target" from="ec.resource.script('component://mr-home/service/ironstone/home/MediaStorage.js').targetOf(place)"/>
+            <if condition="!target"><return error="true" message="Choose where the folder is"/></if>
+            <service-call name="mantle.media.MediaLibraryServices.offer#MediaSource" in-map="{...target, path:(chosenPath || ''), label:label, organizationPartyId:forHouseholdId,
+                    canWrite:(canWrite === 'Y'), thruDate:(untilDay ? ec.resource.script('component://mr-home/service/ironstone/home/MediaStorage.js').endOf(untilDay) : null)}"/>
+            <if condition="!ec.message.hasError()"><message type="success">It is offered. An organizer of the household can connect it to a library</message></if>
+        </actions>
+        <default-response url="../MediaStorage" parameter-map="{place:null, path:null}"/><error-response url="."/>
+    </transition>
+    <actions>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.MediaServices.get#MediaStorage', {},
+                ec.l10n.localize('The page could not be read.'))"/>
+        <script><![CDATA[
+            const storage = ec.resource.script('component://mr-home/service/ironstone/home/MediaStorage.js')
+            failure = called.failure
+            placeList = failure ? [] : storage.placesOf(called.out)
+            householdList = Array.from(called.out?.householdList || [])
+            chosenPlace = placeList.find(row => row.key === place) || null
+            browsed = chosenPlace ? ec.resource.script('component://mr-home/service/ironstone/home/Media.js').browse(storage.listing(place, path)) : null
+            folderParameters = {place}
+            const name = String(path || '').split('/').filter(Boolean).pop() || chosenPlace?.name
+            values = {place, chosenPath: path || '', label: name, forHouseholdId: householdPartyId || (householdList.length === 1 ? householdList[0].organizationPartyId : null)}
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="h5" text="Offer a folder"/>
+        <link url="../MediaStorage" text="Media storage" icon="sym_o_arrow_back" link-type="anchor-button" parameter-map="{place:null, path:null}"/>
+        <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <section name="PlaceChoice" condition="!failure &amp;&amp; !chosenPlace"><widgets>
+            <container-box><box-header title="Where is the folder?"/><box-body>
+                <label type="p" style="m-muted" condition="!placeList.length" text="No disk of this server is named for media, and you manage no shared drive."/>
+                <section-iterate name="Places" list="placeList" entry="row"><widgets>
+                    <container><link url="." text="${row.text}" icon="${row.icon}" link-type="anchor" style="m-touch" parameter-map="{place:row.key}"/></container>
+                </widgets></section-iterate>
+            </box-body></container-box>
+        </widgets></section>
+        <section name="FolderPicked" condition="chosenPlace"><widgets>
+            <container-box><box-header title="Which folder of ${chosenPlace.name}?"/><box-body>
+                <section-include name="FolderChoice" location="component://mr-home/template/MediaParts.xml"/>
+            </box-body></container-box>
+            <container-box condition="!browsed.failure"><box-header title="For whom?"/><box-body>
+                <form-single name="OfferFolder" transition="offer" map="values">
+                    <field name="place"><default-field><hidden/></default-field></field>
+                    <field name="chosenPath"><default-field><hidden/></default-field></field>
+                    <field name="label"><default-field title="Name" tooltip="What the household is told that it is. The disk and the folder are not named to them" required="true"><text-line size="40" maxlength="200"/></default-field></field>
+                    <field name="forHouseholdId"><default-field title="Household" required="true"><drop-down allow-empty="true"><list-options list="householdList" key="${organizationPartyId}" text="${householdName}"/></drop-down></default-field></field>
+                    <field name="canWrite"><conditional-field condition="chosenPlace.isWritable" title="Files"><check><option key="Y" text="The household may add files here and put them in the trash"/></check></conditional-field>
+                        <default-field><hidden/></default-field></field>
+                    <field name="untilDay"><default-field title="Last day (optional)"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                    <field name="submitButton"><default-field title="Offer it"><submit/></default-field></field>
+                </form-single>
+                <label type="p" style="text-caption m-muted q-mt-sm" text="A folder is offered to one household at a time. Who can see its files is then theirs to say."/>
+            </box-body></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

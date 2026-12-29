@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The settings of Media (plan/design-media.md §2): what a person may do with media in this household, what others are told of them, and where their notices are set. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Settings" default-menu-index="8" menu-image="sym_o_settings" menu-image-type="icon">
+    <actions><script><![CDATA[
+        const {permissionText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+        const holds = Array.from(capabilities || [])
+        mayRows = [{text: ec.l10n.localize('make libraries of your own')}]
+            .concat(['MEDIA_LIBRARY_ADD', 'MEDIA_SOURCE_USE'].filter(id => holds.includes(id)).map(id => ({text: permissionText(id)})))
+        isLimited = mayRows.length < 3
+    ]]></script></actions>
+    <widgets>
+        <label type="h5" text="Settings" style="q-mt-none q-mb-sm"/>
+        <container-box><box-header title="What you can do with media in ${householdName}"/><box-body>
+            <label type="p" style="q-mb-none" text="You can:"/>
+            <section-iterate name="MayList" list="mayRows" entry="may"><widgets><container><label type="span" text="- ${may.text}"/></container></widgets></section-iterate>
+            <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" condition="isLimited" text="An organizer of the household can give you more."/>
+        </box-body></container-box>
+        <container-box><box-header title="What others are told of you"/><box-body>
+            <label type="p" text="Nobody is told what you look at, listen to, watch or read, and an organizer is not told that you have a library of your own."/>
+            <label type="p" style="q-mb-none" text="Who manages a library sees who can see it. Who runs this server can read its disks and its database."/>
+        </box-body></container-box>
+        <container-box><box-header title="Notices"/><box-body>
+            <label type="p" text="When a look for changes that you asked for ends you get a notice."/>
+            <link url="//Today/Settings/Notifications" text="Notification settings" icon="sym_o_notifications" link-type="anchor-button"/>
+        </box-body></container-box>
+    </widgets>
+</screen>

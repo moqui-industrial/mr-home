@@ -99,7 +99,7 @@ feature("a change of what somebody is says first what changes", {
         // what was added beside the start ends too where a guest may not have it
         it.guest.includes("look after the household's money") == true
         it.asks.join() == ",PERSONAL_FINANCE_MANAGE,HOME_ORGANIZER,HOME_ORGANIZER"
-        it.guest.includes("Turned off: Maps; Home Lab; Household.") == true
+        it.guest.includes("Turned off: Maps; Media; Home Lab; Household.") == true
     }
 })
 
@@ -126,7 +126,7 @@ feature("a child is added in steps, with one summary, and has a sign-in by a lin
     },
     then(it) {
         it.bad == "Say what they will be"
-        it.review.includes("Adds a child, Lou Jones, to JONES HHP with Today, Commons, Comms, Maps, Home Lab, Household.") == true
+        it.review.includes("Adds a child, Lou Jones, to JONES HHP with Today, Commons, Comms, Maps, Media, Home Lab, Household.") == true
         it.review.includes("You get a link to hand over. Lou Jones chooses the password.") == true
         it.none == 0
         it.added == ""
