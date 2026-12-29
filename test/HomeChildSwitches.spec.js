@@ -56,18 +56,18 @@ spec({
         system(() => {
             organization("JONES", true)
             organization("SMITH", true)
-            for (const name of ["BOB", "CAROL", "ERIN", "SAM", "GUS", "KIM", "LEO", "TIM", "ZOE"]) person(name, true)
+            for (const name of ["BOB", "CAROL", "ERIN", "SAM", "GUS", "IVY", "KIM", "LEO", "TIM", "ZOE"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("ERIN", "SMITH", "Member", "ORGANIZER")
             joins("GUS", "JONES", "Guest", "GUEST")
             for (const home of ["JONES", "SMITH"]) joins("SAM", home, "Child", "CHILD")
-            for (const name of ["KIM", "LEO", "TIM"]) joins(name, "JONES", "Child", "CHILD")
+            for (const name of ["IVY", "KIM", "LEO", "TIM"]) joins(name, "JONES", "Child", "CHILD")
             for (const name of ["KIM", "LEO"]) joins(name, "SMITH", "Child", "CHILD")
             joins("ZOE", "SMITH", "Member", "ORGANIZER")
             joins("ZOE", "JONES", "Child", "CHILD")
             // the household that made the account
-            for (const name of ["SAM", "KIM", "LEO", "TIM"])
+            for (const name of ["SAM", "IVY", "KIM", "LEO", "TIM"])
                 change("mantle.party.HouseholdMember", {householdMemberId: memberId(name, "JONES"), managesSignIn: "Y"})
         })
     },
@@ -313,5 +313,32 @@ feature("as the last household that kept the sign-in goes, what was allowed goes
         it.off == ""
         it.after == "links-= sites-= mail-= calls-= agents-="
         it.told == 1
+    }
+})
+
+feature("a child who grows up in their last household is told of the change there, and of no sign-in that nobody keeps", {
+    when() {
+        const errors = [turn("BOB", "mail", true, {name: "IVY"}), turn("BOB", "sites", false, {name: "IVY"})]
+        const before = told("IVY")
+        const {error} = as("BOB", HOUSEHOLDS + "change#MemberKind", {
+            organizationPartyId: id("JONES"),
+            householdMemberId: memberId("IVY", "JONES"),
+            memberKindEnumId: "HmkMember",
+            householdBundleId: "HOME_MEMBER"
+        })
+        const {allowOutsideMail, allowOutsideSites} = policy("IVY")
+        const after = told("IVY")
+        return {
+            errors: errors.concat(error || "").join(""),
+            allows: allowOutsideMail + allowOutsideSites,
+            count: after.length - before.length,
+            isTold: after.some(text => text.includes("No household keeps"))
+        }
+    },
+    then({errors, allows, count, isTold}) {
+        errors == ""
+        allows == "NN"
+        count == 1
+        isTold == false
     }
 })
