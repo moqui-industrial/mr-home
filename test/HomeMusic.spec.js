@@ -32,7 +32,12 @@ spec({
             make(M + "MediaCreator", {mediaCreatorId: id("ANN"), ...library, creatorName: "Ann Lee", sortName: "ann lee"})
             const item = (name, values) => {
                 const mediaItemId = id(name)
-                const own = {mediaSourceId: id("BOBS"), addedByUserId: id("BOB"), title: "HMX " + name, sortTitle: "hmx " + name}
+                const own = {
+                    mediaSourceId: id("BOBS"),
+                    addedByUserId: id("BOB"),
+                    title: "HMX " + name,
+                    sortTitle: "hmx " + name.toLowerCase()
+                }
                 make(M + "MediaItem", {mediaItemId, ...library, ...own, ...values})
                 const roleEnumId = values.parentItemId ? "McroArtist" : "McroAlbumArtist"
                 make(M + "MediaItemCreator", {mediaItemId, mediaCreatorId: id("ANN"), roleEnumId, sequenceNum: 1})
@@ -195,13 +200,28 @@ feature("a playlist that was shared opens for a guest who has no Media, and whoe
         const words = visit("BOB", go => {
             const form = {mediaCollectionId, whom: id("DAN"), permissionEnumId: "MshView"}
             const page = go.page("Media/Share/Body", {mediaCollectionId})
-            const asked = ec.service.sync().name("ironstone.home.AlbumServices.get#ShareWords").parameters(form)
-            const said = asked.disableAuthz().call().lineList.join(" ")
+            const wordsOf = parameters => {
+                const asked = ec.service.sync().name("ironstone.home.AlbumServices.get#ShareWords").parameters(parameters)
+                return Array.from(asked.disableAuthz().call().lineList)
+            }
+            const said = wordsOf(form).join(" ")
+            // whatever is shared of music, with whom and how: no sentence is one of photos
+            const lines = [{mediaCollectionId}, {mediaLibraryId: id("BOBS")}]
+                .flatMap(target => [id("DAN"), id("SAM"), "household"].map(whom => ({...target, whom})))
+                .flatMap(target => [
+                    {...target, permissionEnumId: "MshView"},
+                    {...target, permissionEnumId: "MshView", mayDownload: "Y"},
+                    {...target, permissionEnumId: "MshView", showLocation: "Y"},
+                    {...target, permissionEnumId: "MshContribute", mayDownload: "Y", showLocation: "Y"}
+                ])
+                .flatMap(wordsOf)
+            const wrong = lines.filter(line => /\b(photos?|pictures?|videos?|camera|albums?|looks?|sees?)\b/i.test(line))
             go.post("Media/Share/Body/share", form)
             const [own] = Array.from(go.json(MUSIC + "playlists", {onlyToAdd: "Y"}).playlistList).filter(
                 row => row.id === mediaCollectionId
             )
-            return {page, said, seen: own.seenText}
+            const shared = go.page("Media/Share/Body", {mediaCollectionId})
+            return {page, said, lineCount: lines.length, wrong, shared, seen: own.seenText}
         })
         const dan = visit("DAN", go => ({
             things: Array.from(go.json(OPEN + "shared").thingList, row => row.kindText + " " + row.name),
@@ -215,7 +235,8 @@ feature("a playlist that was shared opens for a guest who has no Media, and whoe
     },
     then({words, dan}) {
         words.page.includes("Listen, and add songs of their own")
-        words.said.includes("They hear every song that is in the playlist") && !words.said.includes("photo")
+        words.said.includes("They hear what is in the playlist") && words.lineCount > 100 && words.wrong == []
+        words.shared.includes("Can listen, and not save the files")
         words.seen.includes("DAN") && words.seen.includes("(guest)")
         dan.things == ["Playlist HMX Trip"]
         dan.thing.isMusic && !dan.thing.url && dan.thing.musicPath.startsWith("Music/PlaylistDetail?")

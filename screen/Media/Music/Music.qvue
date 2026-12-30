@@ -704,7 +704,7 @@ module.exports = {
 .home-music-list { overflow-x:hidden; }
 .home-music-row { display:flex; align-items:center; gap:8px; min-height:56px; padding:4px; border-radius:8px; color:inherit; text-decoration:none; }
 .home-music-row:hover { background:color-mix(in srgb, var(--m-text) 6%, transparent); }
-.home-music-row.is-now .home-music-title { color:var(--q-primary); font-weight:600; }
+.home-music-row.is-now .home-music-title { color:var(--m-link); font-weight:600; }
 .home-music-row.is-off { opacity:.65; }
 .home-music-row.is-over { box-shadow:0 -2px 0 var(--q-primary); }
 .home-music-row.is-over-after { box-shadow:0 2px 0 var(--q-primary); }
