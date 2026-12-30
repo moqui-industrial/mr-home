@@ -38,7 +38,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="at"/>
         </in-parameters>
         <out-parameters>
-            <parameter name="revision" type="Integer"><description>For the next post; none while the place was not taken</description></parameter>
+            <parameter name="revision" type="Long"><description>For the next post; none while the place was not taken</description></parameter>
             <parameter name="conflict" type="Map"><description>Another device was elsewhere since, and the person moved here just now: {id, position, locator, quoteText, fraction, structureTag, text (the question)}</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Progress.js').save(context))</script></actions>
@@ -51,7 +51,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="device"/>
         </in-parameters>
         <out-parameters>
-            <parameter name="revision" type="Integer"/>
+            <parameter name="revision" type="Long"/>
             <parameter name="start" type="Map"><description>Null for the start. As conflict of save#Place, without text</description></parameter>
             <parameter name="speed" type="Double"/>
             <parameter name="isFinished" type="Boolean"/>
