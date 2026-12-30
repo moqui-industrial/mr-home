@@ -17,6 +17,6 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Music" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
     <widgets>
         <render-mode><text type="qvue" location="component://mr-home/screen/Media/Music/Music.qvue" template="false"/>
-            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "MusicListTui", url: sri.buildUrl("//Media/Music/ListTui").getUrlWithParams()}])}]]></text></render-mode>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "MusicListTui", url: sri.buildUrl("../ListTui").getUrlWithParams()}])}]]></text></render-mode>
     </widgets>
 </screen>

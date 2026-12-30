@@ -1,5 +1,5 @@
 // Music of HOME's Media (plan/design-media.md §1, §6; screen/Media/Music.xml, service/ironstone/home/Music.js): what a page asks for and does, and what the player is told, as a
-// person of the household. What each may see and change is said by mr-mantle's MediaMusic.spec.js. The library is Bob's own, of which Carol has one album; Sam, a child, has none.
+// person of the household. What each may see and change is said by mr-mantle's MediaMusic.spec.js. The library is Bob's own, of which Carol has one album; Sam, a child, has none, and Dan, a guest, who has no Media, a playlist.
 // Run: ./moq test mr-home --spec HomeMusic
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HMX", call, login, signedInAgo})
 const {id, make, system, organization, person, joins} = kit
@@ -7,6 +7,7 @@ const HOME = id("JONES")
 const {visit} = ec.resource.script("component://mr-home/test/HomeWalkLib.js").walk({...kit, login, logout, call, home: HOME})
 const M = "mantle.media."
 const MUSIC = "Media/Music/"
+const at = {}
 const titles = list => Array.from(list, row => row.title)
 
 spec({
@@ -14,10 +15,11 @@ spec({
     setupSpec() {
         system(() => {
             organization("JONES", true)
-            for (const name of ["BOB", "CAROL", "SAM"]) person(name, true)
+            for (const name of ["BOB", "CAROL", "SAM", "DAN"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
+            joins("DAN", "JONES", "Guest", "GUEST")
             const library = {mediaLibraryId: id("BOBS")}
             make(M + "MediaLibrary", {...library, libraryName: "HMX Bob's", mediaKindEnumId: "MlkMusic", ownerUserId: id("BOB")})
             const {driveId} = make("moqui.resource.ResourceDrive", {
@@ -134,7 +136,12 @@ feature("a person corrects what is said of songs and takes it back, and has play
             const {mediaCollectionId} = change("createPlaylist", ids("BLUE", "SUN"), {title: "HMX Trip"})
             const listed = () => Array.from(go.json(MUSIC + "playlist", {mediaCollectionId}).songList)
             const [first, , last] = listed()
-            change("move", "[]", {mediaCollectionId, itemSeqIdList: [last.itemSeqId], beforeItemSeqId: first.itemSeqId})
+            const move = fields => change("move", "[]", {mediaCollectionId, ...fields})
+            const toStart = () => move({itemSeqIdList: [last.itemSeqId], beforeItemSeqId: first.itemSeqId})
+            const moved = toStart()
+            move({undoList: moved.undoList, sortEnumId: moved.sortEnumId})
+            out.unmoved = titles(listed())
+            toStart()
             out.order = titles(listed())
             const entryList = [{itemSeqId: first.itemSeqId, mediaItemId: first.id}]
             const {removalId} = change("takeOut", "[]", {mediaCollectionId, entryList})
@@ -143,9 +150,15 @@ feature("a person corrects what is said of songs and takes it back, and has play
             out.again = titles(listed())
             out.file = go.json(MUSIC + "playlistFile", {mediaCollectionId})
             out.made = go.post(MUSIC + "importPlaylist", {
-                m3uText: out.file.m3uText + "\nElsewhere/Gone.mp3",
+                m3uText: out.file.m3uText + "\nElsewhere/Gone.mp3\nPhone/SUN.mp3",
                 fileName: "Trip.m3u8"
             })
+            change("deletePlaylist", "[]", {mediaCollectionId})
+            const listNow = () => go.json(MUSIC + "playlists")
+            out.deleted = [titles(listNow().playlistList), titles(listNow().deletedList)]
+            change("restorePlaylist", "[]", {mediaCollectionId})
+            out.restored = [titles(listNow().playlistList).length, listNow().deletedList.length]
+            at.playlist = mediaCollectionId
             return {...out, mediaCollectionId}
         })
         const {mediaCollectionId} = bob
@@ -163,12 +176,52 @@ feature("a person corrects what is said of songs and takes it back, and has play
         bob.form.values.albumTitle == "HMX BLUE" && bob.form.values.artistName == "Ann Lee"
         bob.form.mixedList == ["title", "trackNum"]
         bob.corrected == ["HMX Storm", 7] && bob.back == ["HMX RAIN", 1]
+        bob.unmoved == ["HMX RAIN", "HMX SNOW", "HMX SUN"]
         bob.order == ["HMX SUN", "HMX RAIN", "HMX SNOW"]
         bob.without == ["HMX SUN", "HMX SNOW"] && bob.again == bob.order
         bob.file.fileName == "HMX Trip.m3u8" && bob.file.m3uText.startsWith("#EXTM3U")
         bob.made.addedCount == 3 && bob.made.notFoundList == ["Elsewhere/Gone.mp3"]
+        bob.made.perhapsList.map(row => [row.said, row.title]) == [["Phone/SUN.mp3", "HMX SUN"]]
+        bob.deleted == [["HMX Trip"], ["HMX Trip"]] && bob.restored == [2, 0]
         !!carol.refused.error && carol.form.idList == []
         carol.playlist.failure == "This playlist is not available to you." && carol.playlists == []
+    }
+})
+
+feature("a playlist that was shared opens for a guest who has no Media, and whoever adds to it is told who hears that", {
+    when() {
+        const mediaCollectionId = at.playlist
+        const OPEN = "Today/MediaOpen/"
+        const words = visit("BOB", go => {
+            const form = {mediaCollectionId, whom: id("DAN"), permissionEnumId: "MshView"}
+            const page = go.page("Media/Share/Body", {mediaCollectionId})
+            const asked = ec.service.sync().name("ironstone.home.AlbumServices.get#ShareWords").parameters(form)
+            const said = asked.disableAuthz().call().lineList.join(" ")
+            go.post("Media/Share/Body/share", form)
+            const [own] = Array.from(go.json(MUSIC + "playlists", {onlyToAdd: "Y"}).playlistList).filter(
+                row => row.id === mediaCollectionId
+            )
+            return {page, said, seen: own.seenText}
+        })
+        const dan = visit("DAN", go => ({
+            things: Array.from(go.json(OPEN + "shared").thingList, row => row.kindText + " " + row.name),
+            thing: go.json(OPEN + "thing", {mediaCollectionId}).thing,
+            songs: titles(go.json(OPEN + "Music/playlist", {mediaCollectionId}).songList),
+            url: go.post(OPEN + "Music/playSource", {id: id("SUN"), kind: "music"}).url,
+            mayMake: go.json(OPEN + "Music/choices").mayMake,
+            page: go.page(OPEN + "Music/PlaylistTui", {mediaCollectionId})
+        }))
+        return {words, dan}
+    },
+    then({words, dan}) {
+        words.page.includes("Listen, and add songs of their own")
+        words.said.includes("They hear every song that is in the playlist") && !words.said.includes("photo")
+        words.seen.includes("DAN") && words.seen.includes("(guest)")
+        dan.things == ["Playlist HMX Trip"]
+        dan.thing.isMusic && !dan.thing.url && dan.thing.musicPath.startsWith("Music/PlaylistDetail?")
+        dan.songs == ["HMX SUN", "HMX RAIN", "HMX SNOW"]
+        dan.url.startsWith("/apps/mediaFile?mediaFileId=HMX_SUN") && !dan.mayMake
+        dan.page.includes("HMX SUN")
     }
 })
 

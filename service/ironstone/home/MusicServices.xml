@@ -75,6 +75,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="libraryList" type="List"/>
             <parameter name="genreList" type="List"/>
             <parameter name="artistName"/>
+            <parameter name="mayMake" type="Boolean"><description>Whether the person may keep playlists here</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('choices', context))</script></actions>
     </service>
@@ -96,7 +97,9 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="onlyToAdd"><description>Y for those that they may add to</description></parameter>
         </in-parameters>
         <out-parameters>
-            <parameter name="playlistList" type="List"/>
+            <parameter name="playlistList" type="List"><description>With seenText, who hears what is put there, for who may</description></parameter>
+            <parameter name="mayMake" type="Boolean"/>
+            <parameter name="deletedList" type="List"><description>The person's own that can be had back: {id, title, untilText}; none with onlyToAdd</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('playlists', context))</script></actions>
     </service>
@@ -190,7 +193,7 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="change" noun="Music" allow-remote="false">
         <description>Do something with albums, songs or a playlist: all of it, or none with why not.</description>
         <in-parameters>
-            <parameter name="action" required="true"><description>favorite or unfavorite (with fields.isUndo what is not seen any more is left out), correct (with fields of mantle.media.MediaMusicServices.update#MusicItems) and takeBack (fields.undoList of it); createPlaylist (fields.title), and with fields.mediaCollectionId updatePlaylist (title, description), deletePlaylist, addToPlaylist, takeOut (entryList), putBack (removalId) and move (itemSeqIdList, beforeItemSeqId, or undoList)</description></parameter>
+            <parameter name="action" required="true"><description>favorite or unfavorite (with fields.isUndo what is not seen any more is left out), correct (with fields of mantle.media.MediaMusicServices.update#MusicItems) and takeBack (fields.undoList of it); createPlaylist (fields.title), and with fields.mediaCollectionId updatePlaylist (title, description), deletePlaylist, restorePlaylist, addToPlaylist, takeOut (entryList), putBack (removalId) and move (itemSeqIdList, beforeItemSeqId, or undoList with sortEnumId)</description></parameter>
             <parameter name="idList" type="List"/>
             <parameter name="fields" type="Map"/>
         </in-parameters>
@@ -199,6 +202,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="leftCount" type="Integer"><description>Of what is taken back, those that somebody changed since, or that are gone</description></parameter>
             <parameter name="changedIdList" type="List"/>
             <parameter name="undoList" type="List"/>
+            <parameter name="unsharedCount" type="Integer"><description>Of those put into a playlist, the ones that only who sees them anyway hears there</description></parameter>
+            <parameter name="sortEnumId"><description>Of move, for its undo</description></parameter>
             <parameter name="removalId"/>
             <parameter name="mediaCollectionId"/>
         </out-parameters>
@@ -214,6 +219,8 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters>
             <parameter name="mediaCollectionId"/>
             <parameter name="addedCount" type="Integer"/>
+            <parameter name="title"><description>What the playlist is called, or would be</description></parameter>
+            <parameter name="perhapsList" type="List"><description>What may be a song of the file, for the person to say: {said, id, title, line}</description></parameter>
             <parameter name="notFoundList" type="List"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('importPlaylist', context))</script></actions>

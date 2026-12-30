@@ -57,6 +57,7 @@ const Place = {
     }
 };
 module.exports = {
+    inject: { mScreen: { default: null } },
     components: { homeNowPlace: Place },
     data: () => ({ media: moqui.media.state, song: null, isReady: false }),
     computed: {
@@ -66,7 +67,9 @@ module.exports = {
         isSpeech() { return this.isOn && this.media.items.some((item) => item.kind === 'book' || item.kind === 'video'); },
         picture() { return (this.song && this.song.pictures[960]) || this.current.artwork || null; },
         repeatText() { return { off: this.t('Repeat is off'), all: this.t('Repeats all'), one: this.t('Repeats this one') }[this.media.repeat]; },
-        musicPath() { return this.$root.linkBasePath + '/Media/Music'; }
+        // Music beside this page: in Media, or under what was shared (MediaOpen.xml)
+        musicBase() { return (this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/NowPlaying').replace(/\/NowPlaying$/, '/Music'); },
+        musicPath() { return this.$root.linkBasePath + this.musicBase.slice(this.$root.basePath.length); }
     },
     watch: { currentId: { immediate: true, handler() { this.load(); } } },
     methods: {
@@ -80,14 +83,14 @@ module.exports = {
             this.isReady = true;
             if (this.current.kind && this.current.kind !== 'music') { this.song = null; return; }
             try {
-                const { json } = await moqui.request(this.$root.basePath + '/Media/Music/song', { params: { mediaItemId: id } });
+                const { json } = await moqui.request(this.musicBase + '/song', { params: { mediaItemId: id } });
                 if (id === this.currentId) this.song = (json && json.song) || null;
             } catch (error) { if (id === this.currentId) this.song = null; }
         },
         async toggleFavorite() {
             const { id, isFavorite } = this.song;
             try {
-                await moqui.request(this.$root.basePath + '/Media/Music/change', { method: 'POST', params: { action: isFavorite ? 'unfavorite' : 'favorite', idsJson: JSON.stringify([id]) } });
+                await moqui.request(this.musicBase + '/change', { method: 'POST', params: { action: isFavorite ? 'unfavorite' : 'favorite', idsJson: JSON.stringify([id]) } });
                 if (this.song && this.song.id === id) this.song = Object.assign({}, this.song, { isFavorite: !isFavorite });
             } catch (error) { moqui.handleAjaxError(error); }
         },
@@ -103,8 +106,9 @@ module.exports = {
 .home-now-title, .home-now-line { overflow-wrap:anywhere; }
 .home-now-line { color:var(--m-text-muted); }
 .home-now-place { display:flex; align-items:center; gap:10px; max-width:480px; margin:12px auto 4px; font-variant-numeric:tabular-nums; font-size:.85rem; }
-.home-now-place input { flex:1; min-width:0; height:32px; accent-color:var(--q-primary); }
+.home-now-place input { flex:1; min-width:0; height:44px; accent-color:var(--q-primary); }
 .home-now-buttons { display:flex; justify-content:center; align-items:center; gap:8px; }
+.home-now .q-btn { min-width:44px; min-height:44px; }
 .home-now-said { min-height:1.4em; }
 .home-now-queue { min-width:0; }
 .home-now-queue .m-media-queue { height:calc(100vh - var(--m-foot, 0px) - 160px); min-height:240px; }

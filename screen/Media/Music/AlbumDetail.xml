@@ -18,6 +18,6 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="mediaItemId"/>
     <widgets>
         <render-mode><text type="qvue" location="component://mr-home/screen/Media/Music/Music.qvue" template="false"/>
-            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "MusicAlbumTui", url: sri.buildUrl("//Media/Music/AlbumTui").addParameter("mediaItemId", mediaItemId).getUrlWithParams()}])}]]></text></render-mode>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "MusicAlbumTui", url: sri.buildUrl("../AlbumTui").addParameter("mediaItemId", mediaItemId).getUrlWithParams()}])}]]></text></render-mode>
     </widgets>
 </screen>

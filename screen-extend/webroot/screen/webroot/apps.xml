@@ -47,7 +47,7 @@ along with this software (see the LICENSE.md file). If not, see
                 ec.web.sendJsonError(503, ec.l10n.localize('Busy, ask again'))
             } else if (out?.reasonCode === 'changed') ec.web.sendJsonError(409, ec.l10n.localize('The file changed'))
             else if (out?.reasonCode === 'noCopy') ec.web.sendJsonError(404, 'NO_COPY_WITHOUT_PLACE: ' + ec.l10n.localize(
-                    'This file says where it was made, which was not shared with you, and no copy without it can be made'))
+                    'This server cannot make a copy without what the file may say of its place. Ask who shares it.'))
             else if (out?.reasonCode === 'notPlayable') ec.web.sendJsonError(404, ec.l10n.localize(
                     'This browser does not play this file, and no copy that it plays can be made here'))
             else ec.web.sendJsonError(404, ec.l10n.localize('Not available'))

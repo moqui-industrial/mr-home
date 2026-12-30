@@ -17,6 +17,6 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Now playing" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
     <widgets>
         <render-mode><text type="qvue" location="component://mr-home/screen/Media/NowPlaying.qvue" template="false"/>
-            <text type="tui"><![CDATA[${JSON.stringify([{t: "text", text: ec.l10n.localize("Music plays in the browser alone.")}, {t: "link", id: "NowPlayingMusic", text: ec.l10n.localize("Music"), url: sri.buildUrl("//Media/Music/ListTui").getUrlWithParams()}])}]]></text></render-mode>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "text", text: ec.l10n.localize("Music plays in the browser alone.")}, {t: "link", id: "NowPlayingMusic", text: ec.l10n.localize("Music"), url: sri.buildUrl("../Music/ListTui").getUrlWithParams()}])}]]></text></render-mode>
     </widgets>
 </screen>

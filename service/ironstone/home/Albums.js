@@ -5,32 +5,57 @@ const {call} = ec.resource.script("component://mr-mantle/service/mantle/ledger/E
 const {read} = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const routes = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 const {text, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
-const {L, say, countText, dateText, withoutMedia, withoutMediaText, unopenedText, stillOpen, mayTextOf, takesPlaceOut} =
-    ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const home = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const {L, say, countText, dateText, withoutMedia, withoutMediaText, unopenedText, stillOpen, mayTextOf, takesPlaceOut} = home
+const {listText, guestText, childText, readerNames, mayMake} = home
 const {photoOf, address, inUtc} = ec.resource.script("component://mr-home/service/ironstone/home/Photos.js")
 const COLLECTIONS = "mantle.media.MediaCollectionServices."
 const ACCESS = "mantle.media.MediaAccessServices."
 const ITEMS = "mantle.media.MediaItemServices."
 const ALBUM = "MctAlbum"
+const PLAYLIST = "MctPlaylist"
+const MUSIC = "MlkMusic"
 const NOT_THERE = "This is not available to you. It may not be shared any more, or it is gone."
 
 // ----- words -----
-const listText = names => {
-    if (names.length < 2) return names.join("")
-    return say("${names} and ${last}", {names: names.slice(0, -1).join(", "), last: names.at(-1)})
+// Of a playlist or a library of music, what is said of an album or a library of photos
+const OF_MUSIC = {
+    "Look at what is in it": "Listen to what is in it",
+    "Look, and add photos of their own": "Listen, and add songs of their own",
+    "Look, add, and change the album and who can see it": "Listen, add, and change the playlist and who can hear it",
+    "Look, add files, and share single items": "Listen, add files, and share single songs",
+    "In it are photos that ${names} added. ${guests} sees them too.":
+        "In it are songs that ${names} added. ${guests} hears them too.",
+    "In it are photos that ${names} added. ${name} sees them too.":
+        "In it are songs that ${names} added. ${name} hears them too.",
+    "They see every photo and video that is in the album, and each that is added later, as long as who added it may share it.":
+        "They hear every song that is in the playlist, and each that is added later, as long as who added it may share it.",
+    "What they add, everybody sees who has the album.": "What they add, everybody hears who has the playlist.",
+    "While ${name} has the album, only who may share with guests adds photos of their own to it, and ${name} sees those too.":
+        "While ${name} has the playlist, only who may share with guests adds songs of their own to it, and ${name} hears those too.",
+    "They can save the files, and see where photos were taken.":
+        "They can save the files as they are, with all that is written in them.",
+    "They can save the files as they are, with all that the camera wrote in them.":
+        "They can save the files as they are, with all that is written in them.",
+    "They can save copies. Of photos and videos these do not say where they were taken, nor with which camera.":
+        "They can save copies, which do not say where something was recorded.",
+    "They look at it here, and are offered no file to save. A picture on a screen can always be copied.":
+        "They listen to it here, and are offered no file to save. What is played can always be recorded.",
+    "They see where photos were taken, on a map too.": "What a file says of where it was recorded, they get too.",
+    "They are not shown where photos were taken, here or on a map.": "They are not told where something was recorded.",
+    "This gives files and places only of what is in libraries that you may add to. The rest they look at.":
+        "This gives files only of what is in libraries that you may add to. The rest they listen to.",
+    "This gives files only of what is in libraries that you may add to. The rest they look at.":
+        "This gives files only of what is in libraries that you may add to. The rest they listen to.",
+    "In the album now these are ${count} of ${total}.": "In the playlist now these are ${count} of ${total}.",
+    "Videos and music do not play for them, as this server has no media helper that can take the place out of the file.":
+        "Songs do not play for them, as this server has no media helper that can take what else a file may say out of it.",
+    "Videos do not play for them, as this server has no media helper that can take the place out of the file.":
+        "Songs do not play for them, as this server has no media helper that can take what else a file may say out of it."
 }
-const guestText = name => say("${name} (guest)", {name})
-const childText = name => say("${name} (child)", {name})
-// Who has an album beside the person, as names in a list; empty for nobody
-function readerNames(readers) {
-    if (!readers) return []
-    const people = Array.from(readers.personList)
-    const guests = people.filter(person => person.isGuest).map(person => guestText(person.name))
-    const others = readers.withHousehold
-        ? [L("everyone in the household")]
-        : people.filter(person => !person.isGuest).map(person => person.name)
-    const all = others.concat(guests)
-    return readers.hasOthers ? all.concat(L("others whom you do not know")) : all
+const wordsOf = ({isMusic}) => {
+    const of = words => (isMusic && OF_MUSIC[words]) || words
+    return {L: words => L(of(words)), say: (words, values) => say(of(words), values)}
 }
 const daysText = ({firstDay, lastDay}) => {
     if (!firstDay) return ""
@@ -47,6 +72,11 @@ const SORTS = {
 const pictureOf = file => (file ? address(file, "&size=320") : null)
 function albumOf(row) {
     const names = readerNames(row.readers)
+    const isMusic = row.collectionTypeEnumId === PLAYLIST
+    const countWords = isMusic ? ["${count} song", "${count} songs"] : ["${count} photo or video", "${count} photos and videos"]
+    const seenWords = isMusic
+        ? "What is in it, and what is added later, is heard by ${names}"
+        : "What is in it, and what is added later, is seen by ${names}"
     return {
         id: row.mediaCollectionId,
         kind: "collection",
@@ -55,11 +85,11 @@ function albumOf(row) {
         description: row.description,
         count: row.itemCount,
         version: row.version,
-        countText: row.itemCount
-            ? countText(row.itemCount, "${count} photo or video", "${count} photos and videos")
-            : L("Nothing yet"),
+        countText: row.itemCount ? countText(row.itemCount, ...countWords) : L("Nothing yet"),
+        isMusic,
         daysText: daysText(row),
-        picture: pictureOf(row.coverFile),
+        // that of a playlist is a cover of its songs, not of the first file in it (playlistCovers)
+        picture: isMusic ? null : pictureOf(row.coverFile),
         placeholder: row.placeholder,
         coverItemId: row.coverItemId,
         sortEnumId: row.sortEnumId,
@@ -71,8 +101,8 @@ function albumOf(row) {
         seenText: !row.readers
             ? ""
             : names.length
-              ? say("What is in it, and what is added later, is seen by ${names}", {names: listText(names)})
-              : L("Nobody else sees it"),
+              ? say(seenWords, {names: listText(names)})
+              : L(isMusic ? "Nobody else hears it" : "Nobody else sees it"),
         isShared: names.length > 0,
         hasGuest: !!row.readers?.hasGuest
     }
@@ -96,12 +126,6 @@ const deletedAlbums = () => ({
         untilText: say("It can be had back until ${day}", {day: dateText(row.endDate)})
     }))
 })
-// Whoever lives there; a guest keeps none
-const mayMake = () => {
-    const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
-    const mode = households.mode()
-    return !!mode && (households.inside(mode) || !mode.householdPartyId)
-}
 // change#Album: what the page does with one, with what it sends to take it back
 function change({action, albumId, fields}) {
     const mediaCollectionId = albumId || null
@@ -187,8 +211,18 @@ function sharedThing(asked) {
         const row = out?.library
         if (!row || row.closedDate) return failure
         const {libraryName: name, description, mediaKindEnumId} = row
+        const isMusic = mediaKindEnumId === MUSIC
         return {
-            thing: {id, kind, name, description, unopenedText: unopenedText(mediaKindEnumId), ...share(), url: urlOf(kind, id)}
+            thing: {
+                id,
+                kind,
+                name,
+                description,
+                isMusic,
+                unopenedText: unopenedText(mediaKindEnumId),
+                ...share(),
+                ...placesOf(kind, id, isMusic)
+            }
         }
     }
     const {out} = read(COLLECTIONS + "get#MediaCollection", {mediaCollectionId: id})
@@ -198,16 +232,32 @@ function sharedThing(asked) {
                   ...albumOf(out.collection),
                   sortList: Object.entries(SORTS).map(([value, words]) => ({value, label: L(words)})),
                   ...share(),
-                  url: urlOf(kind, id)
+                  ...placesOf(kind, id, out.collection.collectionTypeEnumId === PLAYLIST)
               }
           }
         : failure
 }
 // Its page in Media, for who has Media
 const PAGES = {library: "page.mediaLibrary", collection: "page.mediaAlbum", item: "page.mediaPhoto"}
-const urlOf = (kind, id) => routes.page(PAGES[kind], {[FIELDS[kind]]: id})?.url || null
+const MUSIC_PAGES = {library: "page.mediaMusic", collection: "page.mediaPlaylist"}
+const urlOf = (kind, id, isMusic) => routes.page((isMusic ? MUSIC_PAGES : PAGES)[kind], {[FIELDS[kind]]: id})?.url || null
+// Its page in Media, and that of a playlist or a library of music under the page of what was shared (MediaOpen.xml)
+const placesOf = (kind, id, isMusic) => ({
+    url: urlOf(kind, id, isMusic),
+    musicPath: !isMusic
+        ? null
+        : (kind === "library" ? "Music/List?tab=songs&mediaLibraryId=" : "Music/PlaylistDetail?mediaCollectionId=") +
+          encodeURIComponent(id)
+})
 // Its page anywhere: in Media, or where a guest finds what was shared
-const openUrl = (kind, id) => urlOf(kind, id) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
+const openUrl = (kind, id, isMusic) =>
+    urlOf(kind, id, isMusic) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
+// A cover of the songs of each playlist
+function playlistCovers(albums) {
+    if (!albums.some(album => album.isMusic)) return new Map()
+    const {playlistList} = call("mantle.media.MediaPlaylistServices.get#MediaPlaylists")
+    return new Map(Array.from(playlistList, row => [row.mediaCollectionId, pictureOf(Array.from(row.coverFileList)[0])]))
+}
 // get#SharedWithMe: what others shared with the person in the household in use, by name or with everyone there, the last first and each once
 function sharedWithMe({limit}) {
     const seen = new Set()
@@ -224,6 +274,7 @@ function sharedWithMe({limit}) {
               ])
             : []
     )
+    const covers = playlistCovers(Array.from(albumsById.values()))
     const itemIds = some.filter(row => row.targetKind === "item").map(row => row.mediaItemId)
     const itemsById = new Map(
         itemIds.length
@@ -246,17 +297,18 @@ function sharedWithMe({limit}) {
                     kind,
                     field: FIELDS[kind],
                     name: share.targetName || L("(no title)"),
-                    kindText: item?.kind === "video" ? L("Video") : L(KINDS[kind]),
+                    kindText: L(item?.kind === "video" ? "Video" : album?.isMusic ? "Playlist" : KINDS[kind]),
+                    isMusic: !!album?.isMusic,
                     countText: album?.countText || "",
-                    picture: album?.picture || item?.pictures[320] || null,
+                    picture: album?.picture || covers.get(id) || item?.pictures[320] || null,
                     placeholder: album?.placeholder || item?.placeholder || null,
                     ...shareWords(share)
                 }
             })
-            // a playlist or a book has pages of its own
+            // books cannot be opened here yet
             .filter(
                 row =>
-                    (row.kind !== "collection" || albumsById.get(row.id)?.typeEnumId === ALBUM) &&
+                    (row.kind !== "collection" || [ALBUM, PLAYLIST].includes(albumsById.get(row.id)?.typeEnumId)) &&
                     (row.kind !== "item" || itemsById.has(row.id))
             ),
         hasMore: shares.length > some.length
@@ -296,7 +348,7 @@ function strips() {
                 photoList: thingList.map(row =>
                     asCard(row, {
                         line: [row.kindText, row.fromText].filter(Boolean).join(", "),
-                        icon: kindIcons[row.kind],
+                        icon: row.isMusic ? "sym_o_queue_music" : kindIcons[row.kind],
                         path: "MediaOpen?" + row.field + "=" + row.id
                     })
                 )
@@ -331,8 +383,8 @@ function targetOf(asked) {
     if (!kind) return null
     const {thing} = sharedThing(asked)
     if (!thing) return null
-    const {name, isVideo, unopenedText} = thing
-    return {kind, id, name, isVideo, unopenedText, ids: {[FIELDS[kind]]: id}}
+    const {name, isVideo, isMusic, unopenedText} = thing
+    return {kind, id, name, isVideo, isMusic: !!isMusic, unopenedText, ids: {[FIELDS[kind]]: id}}
 }
 // get#ShareDialog
 function shareDialog(asked) {
@@ -352,10 +404,16 @@ function shareDialog(asked) {
     const {out: audience} = read(ACCESS + "get#MediaAudience", target.ids)
     const guests = new Set(people.filter(isGuest).map(person => person.userId))
     return {
-        target: {kind: target.kind, id: target.id, name: target.name || L("(no title)"), field: FIELDS[target.kind]},
+        target: {
+            kind: target.kind,
+            id: target.id,
+            name: target.name || L("(no title)"),
+            field: FIELDS[target.kind],
+            isMusic: target.isMusic
+        },
         householdName: choices.householdName,
         whomList,
-        permissionList: PERMISSIONS[target.kind].map(([key, words]) => ({key, text: L(words)})),
+        permissionList: PERMISSIONS[target.kind].map(([key, words]) => ({key, text: wordsOf(target).L(words)})),
         peopleList: Array.from(audience?.shareList || [], share => {
             const isMe = share.userId === ec.user.userId
             const isHere = share.via === target.kind
@@ -417,6 +475,7 @@ function inviteUrl() {
 }
 // What is open beside these shares, and what a share means, in sentences
 function linesOf(target, choices, audience) {
+    const {say} = wordsOf(target)
     const lines = []
     for (const {text: words, nameList} of Array.from(audience?.driveList || []))
         lines.push(
@@ -454,6 +513,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     const target = targetOf(asked)
     const {out: choices} = target ? read(ACCESS + "get#MediaShareChoices", target.ids) : {}
     if (!choices || !text(whom)) return {lineList: []}
+    const {L, say} = wordsOf(target)
     const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
     const {organizationPartyId: home, householdName} = choices
     const isAll = whom === "household"
@@ -553,7 +613,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                     : [])
             )
         // these are read in the page itself, so also by who is offered no file
-        if (!(saves && places) && target.kind === "library")
+        if (!(saves && places) && target.kind === "library" && !target.isMusic)
             lines.push(
                 L("PDF and EPUB files are given as they are, with what is written in them, as the names of who made them.")
             )
@@ -616,13 +676,17 @@ function search({text: asked, limit}) {
     const found = call("mantle.media.MediaSearchServices.search#Media", {text: asked, limit: most})
     const rows = [
         ...Array.from(found.collectionList)
-            .filter(row => row.collectionTypeEnumId === ALBUM)
-            .map(row => ({
-                title: row.collectionName,
-                subtitle: row.isMine ? L("Your album") : say("Album from ${name}", {name: row.ownerName || L("somebody")}),
-                icon: ICONS.album,
-                url: openUrl("collection", row.mediaCollectionId)
-            })),
+            .filter(row => [ALBUM, PLAYLIST].includes(row.collectionTypeEnumId))
+            .map(row => {
+                const isMusic = row.collectionTypeEnumId === PLAYLIST
+                const [mine, theirs] = isMusic ? ["Your playlist", "Playlist from ${name}"] : ["Your album", "Album from ${name}"]
+                return {
+                    title: row.collectionName,
+                    subtitle: row.isMine ? L(mine) : say(theirs, {name: row.ownerName || L("somebody")}),
+                    icon: isMusic ? "sym_o_queue_music" : ICONS.album,
+                    url: openUrl("collection", row.mediaCollectionId, isMusic)
+                }
+            }),
         ...Array.from(found.libraryList, row => ({
             title: row.libraryName,
             subtitle: L("Media library"),

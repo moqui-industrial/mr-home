@@ -278,11 +278,35 @@ const withoutMediaText = names =>
     )
 // Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
 const UNOPENED = {
-    MlkMusic: "Music and books cannot be opened here yet.",
-    MlkBooks: "Music and books cannot be opened here yet.",
+    MlkBooks: "Books cannot be opened here yet.",
     MlkVideos: "Films cannot be opened here yet."
 }
 const unopenedText = kindEnumId => (UNOPENED[kindEnumId] ? L(UNOPENED[kindEnumId]) : "")
+// ----- who has an album or a playlist, and who may make one -----
+const listText = names => {
+    if (names.length < 2) return names.join("")
+    return say("${names} and ${last}", {names: names.slice(0, -1).join(", "), last: names.at(-1)})
+}
+const guestText = name => say("${name} (guest)", {name})
+const childText = name => say("${name} (child)", {name})
+// Who has an album beside the person, as names in a list; empty for nobody
+function readerNames(readers) {
+    if (!readers) return []
+    const people = Array.from(readers.personList)
+    const guests = people.filter(person => person.isGuest).map(person => guestText(person.name))
+    const others = readers.withHousehold
+        ? [L("everyone in the household")]
+        : people.filter(person => !person.isGuest).map(person => person.name)
+    const all = others.concat(guests)
+    return readers.hasOthers ? all.concat(L("others whom you do not know")) : all
+}
+// Whoever lives there; a guest keeps none
+const mayMake = () => {
+    const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+    const mode = households.mode()
+    return !!mode && (households.inside(mode) || !mode.householdPartyId)
+}
+
 // What else opens a library to whom one share of it is with, in sentences: ending that share does not shut them out then
 function stillOpen(share, {shareList, driveList, fileShareList}) {
     const others = Array.from(shareList).filter(other => other.mediaShareId !== share.mediaShareId)
@@ -744,6 +768,11 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     withoutMedia,
     withoutMediaText,
     unopenedText,
+    listText,
+    guestText,
+    childText,
+    readerNames,
+    mayMake,
     stillOpen,
     mayTextOf,
     shownOf,

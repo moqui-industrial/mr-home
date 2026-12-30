@@ -3,9 +3,13 @@
 // Mantle's services of Media, each called as the person. The address of a file has its revision, and gives nothing to who may not have it. CC0 plus patent grant.
 const {call} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {read} = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
-const {L, say, countText} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const {L, say, countText, dateText, listText, readerNames, mayMake} = ec.resource.script(
+    "component://mr-home/service/ironstone/home/Media.js"
+)
 const MUSIC = "mantle.media.MediaMusicServices."
 const PLAYLISTS = "mantle.media.MediaPlaylistServices."
+const COLLECTIONS = "mantle.media.MediaCollectionServices."
+const PLAYLIST = "MctPlaylist"
 const SIZES = [320, 960, 2048]
 
 // ----- words -----
@@ -62,6 +66,13 @@ const songOf = row => ({
     mayChange: row.mayChange,
     problem: row.isMissing ? L("Its file is not there.") : row.isUnreadable ? L("This sound file could not be read.") : null
 })
+// Who hears what is put into a playlist, for who may put something there
+function heardText(readers) {
+    if (!readers) return ""
+    const names = readerNames(readers)
+    if (!names.length) return L("Nobody else hears it")
+    return say("What is in it, and what is added later, is heard by ${names}", {names: listText(names)})
+}
 const playlistOf = row => ({
     id: row.mediaCollectionId,
     title: row.collectionName,
@@ -73,6 +84,8 @@ const playlistOf = row => ({
     ]),
     coverList: Array.from(row.coverFileList, file => address(file, "&size=320")),
     count: row.trackCount,
+    seenText: heardText(row.readers),
+    isShared: readerNames(row.readers).length > 0,
     isMine: row.isMine,
     mayAdd: row.mayAdd,
     manages: row.manages
@@ -115,7 +128,7 @@ function artists({mediaLibraryId, search, from, count}) {
 function choices({mediaLibraryId, artist}) {
     const {libraryList, genreList} = call(MUSIC + "get#MusicChoices", {mediaLibraryId: mediaLibraryId || null})
     const {artistName} = artist ? call(MUSIC + "get#MusicArtist", {artist}) : {artistName: null}
-    return {libraryList, genreList, artistName}
+    return {libraryList, genreList, artistName, mayMake: mayMake()}
 }
 // get#MusicAlbum. A refusal, for what is not there and what is not theirs alike, is failure
 function album({mediaItemId}) {
@@ -127,8 +140,21 @@ function album({mediaItemId}) {
         songList: Array.from(out.trackList, songOf)
     }
 }
+// deletedList: the person's own that can be had back
 const playlists = ({onlyToAdd}) => ({
-    playlistList: Array.from(call(PLAYLISTS + "get#MediaPlaylists", {onlyToAdd: onlyToAdd === "Y"}).playlistList, playlistOf)
+    playlistList: Array.from(call(PLAYLISTS + "get#MediaPlaylists", {onlyToAdd: onlyToAdd === "Y"}).playlistList, playlistOf),
+    mayMake: mayMake(),
+    deletedList:
+        onlyToAdd === "Y"
+            ? []
+            : Array.from(
+                  call(COLLECTIONS + "get#DeletedCollections", {collectionTypeEnumId: PLAYLIST}).collectionList,
+                  ({mediaCollectionId, collectionName, endDate}) => ({
+                      id: mediaCollectionId,
+                      title: collectionName,
+                      untilText: say("It can be had back until ${day}", {day: dateText(endDate)})
+                  })
+              )
 })
 function playlist({mediaCollectionId}) {
     const {out} = read(PLAYLISTS + "get#MediaPlaylist", {mediaCollectionId: mediaCollectionId || "-"})
@@ -195,7 +221,7 @@ const HELD = {creators: "artistName", parentItemId: "albumTitle", tags: "genre"}
 function correction({idList, isAlbum}) {
     const ids = Array.from(idList || [])
     const rows = isAlbum
-        ? ids.map(mediaItemId => read(MUSIC + "get#MusicAlbum", {mediaItemId}).out?.album).filter(Boolean)
+        ? Array.from(call(MUSIC + "get#MusicAlbumList", {mediaItemIdList: ids}).albumList)
         : Array.from(call(MUSIC + "get#MusicTrackList", {mediaItemIdList: ids}).trackList)
     const own = rows.filter(row => row.mayChange)
     const names = isAlbum ? ["title", "artistName", "releaseYear", "genre"] : Object.keys(SONG_FIELDS)
@@ -223,6 +249,9 @@ function change({action, idList, fields}) {
     const mediaItemIdList = Array.from(idList || [])
     const {mediaCollectionId} = given
     const list = name => (given[name] ? Array.from(given[name]) : null)
+    const done = (service, parameters = {}) => call(COLLECTIONS + service, {mediaCollectionId, ...parameters}) || {}
+    const added = ({addedCount, unsharedCount, undoList}) => ({doneCount: addedCount, unsharedCount, undoList})
+    const put = id => call(PLAYLISTS + "add#PlaylistItems", {mediaCollectionId: id, mediaItemIdList})
     const acts = {
         favorite: () => marked({mediaItemIdList, isUndo: given.isUndo === true}, true),
         unfavorite: () => marked({mediaItemIdList, isUndo: given.isUndo === true}, false),
@@ -237,47 +266,42 @@ function change({action, idList, fields}) {
             return {doneCount: changedCount, leftCount}
         },
         createPlaylist: () => {
-            const made = call(PLAYLISTS + "create#MediaPlaylist", {
-                collectionName: given.title,
-                mediaItemIdList: mediaItemIdList.length ? mediaItemIdList : null
+            const made = call(COLLECTIONS + "create#MediaCollection", {
+                collectionTypeEnumId: PLAYLIST,
+                collectionName: given.title
             })
-            return {doneCount: made.addedCount, mediaCollectionId: made.mediaCollectionId}
+            const out = mediaItemIdList.length ? added(put(made.mediaCollectionId)) : {doneCount: 0}
+            return {...out, mediaCollectionId: made.mediaCollectionId}
         },
         updatePlaylist: () => {
-            call(PLAYLISTS + "update#MediaPlaylist", {
-                mediaCollectionId,
-                collectionName: given.title,
-                description: given.description
-            })
+            done("update#MediaCollection", {collectionName: given.title, description: given.description})
             return {doneCount: 1}
         },
         deletePlaylist: () => {
-            call(PLAYLISTS + "delete#MediaPlaylist", {mediaCollectionId})
+            done("delete#MediaCollection")
             return {doneCount: 1}
         },
-        addToPlaylist: () => {
-            const {addedCount, undoList} = call(PLAYLISTS + "add#PlaylistItems", {mediaCollectionId, mediaItemIdList})
-            return {doneCount: addedCount, undoList}
+        restorePlaylist: () => {
+            done("restore#MediaCollection")
+            return {doneCount: 1}
         },
+        addToPlaylist: () => added(put(mediaCollectionId)),
         takeOut: () => {
-            const out = call(PLAYLISTS + "remove#PlaylistItems", {mediaCollectionId, entryList: list("entryList")})
-            return {doneCount: out.removedCount, leftCount: out.leftCount, removalId: out.removalId}
+            const {removedCount, leftCount, removalId} = done("remove#CollectionItems", {entryList: list("entryList")})
+            return {doneCount: removedCount, leftCount, removalId}
         },
         putBack: () => {
-            const {restoredCount, leftCount} = call(PLAYLISTS + "restore#PlaylistItems", {
-                mediaCollectionId,
-                removalId: given.removalId
-            })
+            const {restoredCount, leftCount} = done("restore#CollectionItems", {removalId: given.removalId})
             return {doneCount: restoredCount, leftCount}
         },
         move: () => {
-            const {movedCount, leftCount, undoList} = call(PLAYLISTS + "move#PlaylistItems", {
-                mediaCollectionId,
+            const names = ["beforeItemSeqId", "sortEnumId"].filter(name => given[name] !== undefined)
+            const {movedCount, leftCount, undoList, sortEnumId} = done("move#CollectionItems", {
                 itemSeqIdList: list("itemSeqIdList"),
-                beforeItemSeqId: given.beforeItemSeqId,
-                backList: list("undoList")
+                backList: list("undoList"),
+                ...Object.fromEntries(names.map(name => [name, given[name]]))
             })
-            return {doneCount: movedCount, leftCount, undoList}
+            return {doneCount: movedCount, leftCount, undoList, sortEnumId}
         }
     }
     if (!Object.hasOwn(acts, action)) throw new Error("Unknown action " + action)
@@ -287,9 +311,20 @@ function marked(ids, isFavorite) {
     const {changedIdList, leftCount} = call("mantle.media.MediaItemServices.set#MediaItemUser", {...ids, isFavorite})
     return {changedIdList, leftCount, doneCount: changedIdList.length}
 }
-// import#MusicPlaylist
-const importPlaylist = ({m3uText, fileName, mediaCollectionId}) =>
-    call(PLAYLISTS + "import#MediaPlaylist", {m3uText, fileName, mediaCollectionId: mediaCollectionId || null})
+// import#MusicPlaylist. perhapsList: what a line of the file may be, for the person to say
+function importPlaylist({m3uText, fileName, mediaCollectionId}) {
+    const out = call(PLAYLISTS + "import#MediaPlaylist", {m3uText, fileName, mediaCollectionId: mediaCollectionId || null})
+    return {
+        ...out,
+        title: out.collectionName,
+        perhapsList: Array.from(out.perhapsList, ({said, mediaItemId, title, artistName, albumTitle}) => ({
+            said,
+            id: mediaItemId,
+            title,
+            line: joined([artistName, albumTitle])
+        }))
+    }
+}
 
 const operations = {
     albums,

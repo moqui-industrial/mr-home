@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- Music (plan/design-media.md §6): the albums, artists, songs and playlists that a person sees (List), one album (AlbumDetail) and one playlist (PlaylistDetail), over the JSON transitions of ../Music.xml.
     What a list shows is in its address, so a reload, a link and Back come to the same one, and Back to the place in it too. The player is the shell's (mr-moqui docs/ui/Qvt-Client.md, "The player"): a page gives it the
     ids of songs, and it asks playSource for each just before it plays. Lists are read by parts of 100 as they come into view, however long they are. The order of a playlist is changed by its handles, by Alt with the
-    arrows, and from the menu of a song. -->
+    arrows, and from the menu of a song. Under MediaOpen.xml these are the pages of a playlist or a library of music that was shared, for who has no Media too. -->
 <template><div class="m-page-fill home-music" @keydown.esc="stopChoosing">
     <div v-if="view === 'List'" class="home-music-head">
         <div v-if="chosen.length" class="row items-center no-wrap q-gutter-x-xs home-music-bar" role="group" :aria-label="t('What to do with what was chosen')">
@@ -36,8 +36,8 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-badge v-if="narrowedCount" floating>{{narrowedCount}}</q-badge></q-btn>
             </template>
             <template v-else>
-                <q-btn flat dense no-caps color="primary" icon="sym_o_upload_file" class="m-touch q-px-sm" :round="isNarrow" :label="isNarrow ? undefined : t('Import')" :aria-label="t('Import a playlist from a file')" :disable="isBusy" @click="pickFile"></q-btn>
-                <q-btn unelevated dense no-caps color="primary" icon="sym_o_add" class="m-touch q-px-sm" :round="isNarrow" :label="isNarrow ? undefined : t('New playlist')" :aria-label="t('New playlist')" :disable="isBusy" @click="askPlaylist([])"></q-btn>
+                <q-btn v-if="mayMake" flat dense no-caps color="primary" icon="sym_o_upload_file" class="m-touch q-px-sm" :round="isNarrow" :label="isNarrow ? undefined : t('Import')" :aria-label="t('Import a playlist from a file')" :disable="isBusy" @click="pickFile"></q-btn>
+                <q-btn v-if="mayMake" unelevated dense no-caps color="primary" icon="sym_o_add" class="m-touch q-px-sm" :round="isNarrow" :label="isNarrow ? undefined : t('New playlist')" :aria-label="t('New playlist')" :disable="isBusy" @click="askPlaylist([])"></q-btn>
             </template>
         </div>
         <div class="row items-center home-music-tools">
@@ -56,7 +56,7 @@ along with this software (see the LICENSE.md file). If not, see
     <m-media-grid v-if="view === 'List' && tab === 'albums'" ref="grid" kind="covers" :ratio="1" :lines="2" :label="t('Albums##Music')" :groups="groups" :items="albums" :source-key="sourceKey" v-model:selected="chosen" @open="openAlbum" @favorite="toggleFavorite($event)" @loaded="onLoaded">
         <template #empty><div class="q-pa-lg text-center home-music-empty"><q-icon name="sym_o_library_music" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{emptyText}}</p>
             <q-btn v-if="narrowedCount || filter.search" outline no-caps color="primary" :label="t('Show all music')" @click="showAll"></q-btn>
-            <q-btn v-else outline no-caps color="primary" icon="sym_o_folder_special" :label="t('Libraries')" @click="$root.setUrl($root.linkBasePath + '/Media/Libraries/List')"></q-btn></div></template>
+            <q-btn v-else-if="inMedia" outline no-caps color="primary" icon="sym_o_folder_special" :label="t('Libraries')" @click="$root.setUrl($root.linkBasePath + '/Media/Libraries/List')"></q-btn></div></template>
     </m-media-grid>
 
     <q-virtual-scroll v-else ref="list" class="home-music-list" :style="{ height: listHeight + 'px' }" :items-size="rows.length" :items-fn="rowsFrom" :virtual-scroll-item-size="56" role="list" :aria-label="listLabel" @virtual-scroll="onScroll">
@@ -82,10 +82,12 @@ along with this software (see the LICENSE.md file). If not, see
                         <p v-if="its.description" class="q-my-xs home-music-description">{{its.description}}</p>
                         <div class="text-caption m-muted">{{[its.aboutText, its.genreText, its.libraryName].filter((part) => part).join(' · ')}}</div>
                         <div v-if="its.note" class="text-caption">{{its.note}}</div>
-                        <div class="row items-center q-gutter-sm q-mt-sm">
+                        <div v-if="its.seenText" class="text-caption home-music-seen"><q-icon :name="its.isShared ? 'sym_o_group' : 'sym_o_lock'" size="16px"></q-icon> {{its.seenText}}</div>
+                        <div class="row items-center q-mt-sm home-music-acts">
                             <q-btn unelevated no-caps color="primary" icon="sym_o_play_arrow" class="m-touch" :label="t('Play')" :disable="isBusy || !rows.length" @click="play({})"></q-btn>
                             <q-btn outline no-caps color="primary" icon="sym_o_shuffle" class="m-touch" :label="t('Shuffle')" :disable="isBusy || !rows.length" @click="play({}, 'mixed')"></q-btn>
                             <q-btn v-if="view === 'AlbumDetail'" flat round :icon="its.isFavorite ? 'star' : 'sym_o_star'" :color="its.isFavorite ? 'amber-8' : undefined" class="m-touch" :aria-label="t('Favorite')" :aria-pressed="String(!!its.isFavorite)" @click="toggleFavorite(its)"></q-btn>
+                            <m-dynamic-dialog v-if="view === 'PlaylistDetail' && its.manages && inMedia" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="t('Share')" :tooltip="t('Who can hear it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
                             <q-btn flat round icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with it')"><q-menu auto-close><q-list style="min-width:220px">
                                 <q-item v-for="act in itsActs" :key="act.key" clickable @click="act.run"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
                             </q-list></q-menu></q-btn>
@@ -97,6 +99,11 @@ along with this software (see the LICENSE.md file). If not, see
             <div v-else-if="isLoaded && !rows.length" class="q-pa-lg text-center home-music-empty"><q-icon :name="tab === 'playlists' ? 'sym_o_queue_music' : 'sym_o_library_music'" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{emptyText}}</p>
                 <q-btn v-if="tab !== 'playlists' && (narrowedCount || filter.search)" outline no-caps color="primary" :label="t('Show all music')" @click="showAll"></q-btn></div>
             <div v-if="hasFailed" role="alert" class="q-pa-md">{{t('This could not be loaded.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="load(true)"></q-btn></div>
+        </template>
+        <template #after>
+            <section v-if="view === 'List' && tab === 'playlists' && deleted.length" class="home-music-deleted" :aria-label="t('Deleted playlists')"><h2 class="text-subtitle2 q-my-none">{{t('Deleted playlists')}}</h2>
+                <div v-for="one in deleted" :key="one.id" class="home-music-row"><span class="home-music-thumb"><q-icon name="sym_o_delete" size="22px"></q-icon></span><span class="col ellipsis"><span class="home-music-title">{{one.title}}</span><span class="home-music-line">{{one.untilText}}</span></span>
+                    <q-btn outline dense no-caps color="primary" class="m-touch q-px-sm" :label="t('Have it back')" :aria-label="t('Have {title} back', { title: one.title })" :disable="isBusy" @click="restore(one)"></q-btn></div></section>
         </template>
         <template #default="{ item, index }">
             <div v-if="item.isDisc" :key="item.key" class="home-music-disc text-subtitle2" role="presentation">{{item.title}}</div>
@@ -136,9 +143,12 @@ along with this software (see the LICENSE.md file). If not, see
     <q-dialog v-model="adding.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="adding.title"><form @submit.prevent="makePlaylist">
         <q-card-section class="text-h6 q-pb-none">{{adding.title}}</q-card-section>
         <q-list v-if="adding.ids.length && adding.list.length" class="q-mt-sm scroll" style="max-height:40vh">
-            <q-item v-for="one in adding.list" :key="one.id" clickable :disable="isBusy" @click="addTo(one)"><q-item-section avatar><q-icon name="sym_o_queue_music"></q-icon></q-item-section><q-item-section>{{one.title}}<q-item-label caption>{{one.aboutText}}</q-item-label></q-item-section></q-item></q-list>
-        <q-card-section><m-text-line name="playlistTitle" id="playlist-title" v-model="adding.name" :label="adding.ids.length ? t('Or a new playlist') : t('Name')"></m-text-line></q-card-section>
-        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Make it')" :disable="isBusy || !adding.name.trim()"></q-btn></q-card-actions>
+            <q-item v-for="one in adding.list" :key="one.id" clickable :disable="isBusy" @click="addTo(one)"><q-item-section avatar><q-icon name="sym_o_queue_music"></q-icon></q-item-section><q-item-section>{{one.title}}<q-item-label caption>{{one.aboutText}}</q-item-label>
+                <q-item-label caption><q-icon :name="one.isShared ? 'sym_o_group' : 'sym_o_lock'" size="16px"></q-icon> {{one.seenText}}</q-item-label></q-item-section></q-item></q-list>
+        <q-card-section v-if="adding.mayMake"><m-text-line name="playlistTitle" id="playlist-title" v-model="adding.name" :label="adding.ids.length ? t('Or a new playlist') : t('Name')"></m-text-line>
+            <div class="text-caption m-muted">{{t('Nobody else hears it until you share it.')}}</div></q-card-section>
+        <q-card-section v-else-if="!adding.list.length" class="m-muted">{{t('There is no playlist that you may add to.')}}</q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn v-if="adding.mayMake" type="submit" unelevated no-caps color="primary" :label="t('Make it')" :disable="isBusy || !adding.name.trim()"></q-btn></q-card-actions>
     </form></q-card></q-dialog>
 
     <q-dialog v-model="naming.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="t('Change the playlist')"><form @submit.prevent="saveName">
@@ -161,9 +171,15 @@ along with this software (see the LICENSE.md file). If not, see
 
     <q-dialog v-model="found.isOpen"><q-card style="width:520px;max-width:94vw" :aria-label="t('Import a playlist from a file')">
         <q-card-section class="text-h6 q-pb-none">{{found.title}}</q-card-section>
-        <q-card-section><p>{{countText(found.list.length, 'One song of the file was not found in your music:', '{count} songs of the file were not found in your music:')}}</p>
-            <ul class="home-music-missed scroll"><li v-for="(line, n) in found.list" :key="n">{{line}}</li></ul></q-card-section>
-        <q-card-actions align="right"><q-btn v-close-popup unelevated no-caps color="primary" :label="t('OK')"></q-btn></q-card-actions>
+        <div class="scroll" style="max-height:60vh">
+            <q-card-section v-if="found.perhaps.length"><p>{{t('Of these only the name of the file agrees, or the title. Choose those that are right:')}}</p>
+                <q-item v-for="(one, n) in found.perhaps" :key="n" tag="label" class="q-px-none"><q-item-section side><q-checkbox v-model="found.chosen" :val="n" :name="'perhaps' + n"></q-checkbox></q-item-section>
+                    <q-item-section>{{one.title}}<q-item-label caption>{{one.line}}</q-item-label><q-item-label caption>{{t('In the file: {said}', { said: one.said })}}</q-item-label></q-item-section></q-item></q-card-section>
+            <q-card-section v-if="found.list.length"><p>{{countText(found.list.length, 'One song of the file was not found in your music:', '{count} songs of the file were not found in your music:')}}</p>
+                <ul class="home-music-missed"><li v-for="(line, n) in found.list" :key="n">{{line}}</li></ul></q-card-section></div>
+        <q-card-actions align="right"><template v-if="found.perhaps.length"><q-btn v-close-popup flat no-caps :label="t('Leave them out')"></q-btn>
+                <q-btn unelevated no-caps color="primary" :label="t('Add the chosen')" :disable="isBusy || !found.chosen.length" @click="addPerhaps"></q-btn></template>
+            <q-btn v-else v-close-popup unelevated no-caps color="primary" :label="t('OK')"></q-btn></q-card-actions>
     </q-card></q-dialog>
 </div></template>
 
@@ -181,12 +197,17 @@ module.exports = {
             path, askedId: asked[/AlbumDetail$/.test(path) ? 'mediaItemId' : 'mediaCollectionId'],
             filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, artistName: '', rows: Vue.markRaw([]), its: null, failure: '', hasFailed: false, isLoaded: false, hasAlbums: null,
             chosen: [], isPicking: false, isBusy: false, isFiltering: false, listHeight: 400, dragging: null, said: '',
-            adding: { isOpen: false, ids: [], list: [], name: '', title: '' }, naming: { isOpen: false, name: '', description: '' }, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, held: [], ids: [], isAlbum: false }, found: { isOpen: false, title: '', list: [] }, media: moqui.media.state
+            adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, name: '', description: '' }, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, held: [], ids: [], isAlbum: false }, found: { isOpen: false, title: '', list: [], perhaps: [], chosen: [], into: null, name: '' }, deleted: [], media: moqui.media.state
         };
     },
     computed: {
         view() { return (/\/(AlbumDetail|PlaylistDetail)$/.exec(this.path) || [])[1] || 'List'; },
         base() { return this.path.replace(/\/(List|AlbumDetail|PlaylistDetail)$/, ''); },
+        inMedia() { return /\/Media\/Music$/.test(this.base); },
+        mayMake() { return !!this.choices && this.choices.mayMake; },
+        // the page above Music, under which what plays now has its page too
+        above() { return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length).replace(/\/Music$/, ''); },
+        shareUrl() { return moqui.withPageParameters(this.base.replace(/\/Music$/, '/Share') + '?mediaCollectionId=' + encodeURIComponent(this.its.id)); },
         tab() { return TABS.includes(this.filter.tab) ? this.filter.tab : 'albums'; },
         kind() { return this.view === 'List' ? this.tab : 'songs'; },
         isNarrow() { return this.$q.screen.lt.sm; },
@@ -248,7 +269,7 @@ module.exports = {
         countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
         linkTo(screen, params) {
             const query = Object.entries(params || {}).filter(([, value]) => value).map(([name, value]) => name + '=' + encodeURIComponent(value)).join('&');
-            return this.$root.linkBasePath + '/Media/Music/' + screen + (query ? '?' + query : '');
+            return this.above + '/Music/' + screen + (query ? '?' + query : '');
         },
         go(screen, params) { this.$root.setUrl(this.linkTo(screen, params)); },
         lineOf(song) { return (this.view === 'AlbumDetail' ? [song.artistName === this.its.artistName ? null : song.artistName] : [song.artistName, song.albumTitle]).filter((part) => part).join(' · '); },
@@ -315,9 +336,10 @@ module.exports = {
                     this.its = playlist;
                     this.rows = Vue.markRaw(songList.map(this.keyed));
                 } else if (this.tab === 'playlists') {
-                    const { playlistList } = await this.get('playlists');
+                    const { playlistList, deletedList } = await this.get('playlists');
                     if (!isNow()) return;
                     if (!playlistList) throw new Error('no playlists');
+                    this.deleted = deletedList;
                     this.rows = Vue.markRaw(playlistList.map(this.keyed));
                 } else if (this.tab !== 'albums') {
                     const { list, itemCount } = await this.readPart(0);
@@ -386,7 +408,7 @@ module.exports = {
             return this.run(async () => {
                 const { itemList, startIndex, itemCount } = await this.post('queue', params);
                 if (!itemList || !itemList.length) { this.tell(t('There is nothing here that can be played now.'), 'warning'); return; }
-                const media = moqui.media, source = this.base.replace(this.$root.linkBasePath, this.$root.basePath) + '/playSource', page = this.$root.linkBasePath + '/Media/NowPlaying';
+                const media = moqui.media, source = this.base.replace(this.$root.linkBasePath, this.$root.basePath) + '/playSource', page = this.above + '/NowPlaying';
                 if (how === 'next' || how === 'end') {
                     const items = itemList.map((item) => Object.assign({ page }, item));
                     for (const item of how === 'next' ? items.reverse() : items) await media.add(item, { next: how === 'next', source });
@@ -424,7 +446,7 @@ module.exports = {
         },
 
         // ---- what is done ----
-        tell(message, type, undo) { this.$q.notify({ type: type || 'positive', message, group: false, timeout: undo ? UNDO_MS : 5000, actions: undo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] }); },
+        tell(message, type, undo) { return this.$q.notify({ type: type || 'positive', message, group: false, timeout: undo ? UNDO_MS : 5000, actions: undo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] }); },
         // one thing at a time; an Undo waits for it
         run(work) {
             const done = (this.running || Promise.resolve()).then(async () => {
@@ -461,18 +483,25 @@ module.exports = {
         askPlaylist(given) {
             const ids = this.kind === 'albums' || given !== this.chosen ? Array.from(given) : this.chosenIds();
             return this.run(async () => {
-                const { playlistList } = ids.length ? await this.get('playlists', { onlyToAdd: 'Y' }) : { playlistList: [] };
-                this.adding = { isOpen: true, ids, list: (playlistList || []).filter((one) => one.id !== this.askedId || this.view !== 'PlaylistDetail'), name: '', title: ids.length ? this.t('Add to a playlist') : this.t('New playlist') };
+                const { playlistList, mayMake } = ids.length ? await this.get('playlists', { onlyToAdd: 'Y' }) : { playlistList: [], mayMake: true };
+                this.adding = { isOpen: true, ids, mayMake, list: (playlistList || []).filter((one) => one.id !== this.askedId || this.view !== 'PlaylistDetail'), name: '', title: ids.length ? this.t('Add to a playlist') : this.t('New playlist') };
             });
         },
         addTo(playlist) {
             const { ids } = this.adding;
             return this.run(async () => {
-                const { doneCount, undoList } = await this.change('addToPlaylist', ids, { mediaCollectionId: playlist.id });
+                const answer = await this.change('addToPlaylist', ids, { mediaCollectionId: playlist.id });
                 this.adding.isOpen = false;
                 this.stopChoosing();
-                this.tell(this.t(doneCount === 1 ? 'One song is in {name}' : '{count} songs are in {name}', { count: doneCount.toLocaleString(), name: playlist.title }), 'positive', () => this.run(async () => { await this.change('takeOut', [], { mediaCollectionId: playlist.id, entryList: undoList }); }));
+                this.tellAdded(playlist, answer);
             });
+        },
+        tellAdded({ id: mediaCollectionId, title: name, isShared }, { doneCount, unsharedCount, undoList }) {
+            this.tell(this.t(doneCount === 1 ? 'One song is in {name}' : '{count} songs are in {name}', { count: doneCount.toLocaleString(), name }), 'positive', () => this.run(async () => {
+                for (let from = 0; from < undoList.length; from += MOST) await this.change('takeOut', [], { mediaCollectionId, entryList: undoList.slice(from, from + MOST) });
+                if (this.view === 'PlaylistDetail') await this.load(true);
+            }));
+            if (unsharedCount && isShared) this.tell(this.countText(unsharedCount, 'One of them is not yours to show others. In the playlist it is heard only by who hears it anyway.', '{count} of them are not yours to show others. In the playlist they are heard only by who hears them anyway.'), 'warning');
         },
         makePlaylist() {
             const { ids, name } = this.adding;
@@ -491,8 +520,15 @@ module.exports = {
         },
         askDelete() {
             const { id, title } = this.its;
-            this.$q.dialog({ title: this.t('Delete the playlist'), message: this.t('{title} is gone for everybody who has it. Its songs stay in their libraries.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'negative', label: this.t('Delete') } })
+            this.$q.dialog({ title: this.t('Delete the playlist'), message: this.t('{title} is gone for everybody who has it. Its songs stay in their libraries. For 30 days you can have it back.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'negative', label: this.t('Delete') } })
                 .onOk(() => this.run(async () => { await this.change('deletePlaylist', [], { mediaCollectionId: id }); this.go('List', { tab: 'playlists' }); }));
+        },
+        restore({ id, title }) { return this.run(async () => { await this.change('restorePlaylist', [], { mediaCollectionId: id }); await this.load(true); this.tell(this.t('{title} is back, for everybody who had it', { title })); }); },
+        // who hears it is said anew as soon as the dialog that shares it is closed
+        watchShare(dialog) {
+            if (!dialog || dialog === this.shareDialog) return;
+            this.shareDialog = dialog;
+            this.$watch(() => dialog.isShown, (isShown) => { if (!isShown && !this.isGone) this.load(true); });
         },
         takeOut(songs) {
             const mediaCollectionId = this.its.id, own = songs.filter((song) => song.mayTakeOut);
@@ -514,7 +550,12 @@ module.exports = {
             this.said = this.t('{name} is now number {place} of {count}', { name: song.title, place: to + 1, count: rows.length });
             this.$nextTick(() => this.focusSong(song.key));
             return this.run(async () => {
-                try { await this.change('move', [], { mediaCollectionId, itemSeqIdList: [song.itemSeqId], beforeItemSeqId: next ? next.itemSeqId : '' }); } catch (error) { await this.load(true); throw error; }
+                try {
+                    const { undoList, sortEnumId } = await this.change('move', [], { mediaCollectionId, itemSeqIdList: [song.itemSeqId], beforeItemSeqId: next ? next.itemSeqId : '' });
+                    // one notice for some moves, one after another: each is taken back by its own Undo, the last first
+                    if (this.untold) this.untold();
+                    this.untold = this.tell(this.t('{title} is moved', { title: song.title }), 'positive', this.undoBy('move', [], { mediaCollectionId, undoList, sortEnumId }));
+                } catch (error) { await this.load(true); throw error; }
             });
         },
         focusSong(key) { const button = this.$el.querySelector && this.$el.querySelector("[data-song='" + key + "']"); if (button) button.focus(); },
@@ -555,11 +596,22 @@ module.exports = {
             // an M3U of old has the letters of its computer
             try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (error) { text = new TextDecoder('windows-1252').decode(bytes); }
             return this.run(async () => {
-                const { mediaCollectionId, addedCount, notFoundList } = await this.post('importPlaylist', { m3uText: text, fileName: file.name, mediaCollectionId: into ? into.id : '' });
+                const { mediaCollectionId, addedCount, notFoundList, perhapsList, title: name } = await this.post('importPlaylist', { m3uText: text, fileName: file.name, mediaCollectionId: into ? into.id : '' });
                 if (!notFoundList) return;
-                const title = addedCount ? this.countText(addedCount, 'One song is in the playlist', '{count} songs are in the playlist') : this.t('No song of the file was found');
-                if (notFoundList.length) this.found = { isOpen: true, title, list: notFoundList }; else this.tell(title);
-                if (into) await this.load(true); else if (mediaCollectionId && !notFoundList.length) this.go('PlaylistDetail', { mediaCollectionId }); else await this.refresh();
+                const title = addedCount ? this.countText(addedCount, 'One song is in the playlist', '{count} songs are in the playlist') : this.t(perhapsList.length ? 'No song of the file was found for certain' : 'No song of the file was found');
+                const isWhole = !notFoundList.length && !perhapsList.length;
+                if (isWhole) this.tell(title); else this.found = { isOpen: true, title, list: notFoundList, perhaps: perhapsList, chosen: [], into: mediaCollectionId || (into && into.id), name: into ? into.title : name };
+                if (into) await this.load(true); else if (mediaCollectionId && isWhole) this.go('PlaylistDetail', { mediaCollectionId }); else await this.refresh();
+            });
+        },
+        // what the person says is right goes to the end, of a playlist that is made for it where none was
+        addPerhaps() {
+            const { perhaps, chosen, into, name } = this.found, ids = perhaps.filter((one, n) => chosen.includes(n)).map(({ id }) => id);
+            return this.run(async () => {
+                const answer = await this.change(into ? 'addToPlaylist' : 'createPlaylist', ids, into ? { mediaCollectionId: into } : { title: name });
+                this.found.isOpen = false;
+                this.tellAdded({ id: into || answer.mediaCollectionId, title: name }, answer);
+                await this.refresh();
             });
         },
         exportFile() {
@@ -673,7 +725,9 @@ module.exports = {
 .home-music-cover.is-four > *, .home-music-thumb.is-four > * { position:relative; width:100%; height:100%; min-width:0; min-height:0; }
 .home-music-words { flex:1; min-width:0; align-self:end; overflow-wrap:anywhere; }
 .home-music-description { white-space:pre-line; }
+.home-music-deleted { margin-top:24px; padding:12px 4px 0; border-top:1px solid color-mix(in srgb, var(--m-text) 14%, transparent); }
+.home-music-acts { gap:8px; }
 .home-music-sheet { width:100%; max-width:560px; }
-.home-music-missed { max-height:40vh; margin:0; padding-inline-start:20px; overflow-wrap:anywhere; }
+.home-music-missed { margin:0; padding-inline-start:20px; overflow-wrap:anywhere; }
 @media (max-width:599px) { .home-music-card { flex-direction:column; align-items:center; text-align:center; } .home-music-words { align-self:stretch; } .home-music-words .row { justify-content:center; } .home-music-find { flex:1 1 100%; max-width:none; } }
 </style>
