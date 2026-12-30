@@ -18,7 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
     the same form, with what the others see of them and the way to leave. People.js getPerson says what is shown and may be done; each
     service checks for itself. A sign-in code is shown once, to who made it. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Person" default-menu-include="false">
+        default-menu-title="Person" default-menu-include="false" update-in-place="false">
+    <!-- not updated in place: a child's sign-in code is shown once, so the page is loaded whole after a save -->
     <parameter name="householdMemberId"/>
 
     <transition name="switchApp" method="post">

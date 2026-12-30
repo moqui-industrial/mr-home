@@ -171,6 +171,58 @@ feature("who manages a library is told who has no Media, and what else opens it 
     }
 })
 
+feature("two devices of one person are asked where to go on, Home has what can be opened, and Settings forgets it", {
+    when() {
+        const home = {householdPartyId: id("JONES"), appKey: "Media"}
+        const as = (name, work) =>
+            kit.doing(
+                name,
+                () => {
+                    call("ironstone.home.ContextServices.get#HouseholdContext", home)
+                    return work()
+                },
+                0,
+                "Media"
+            )
+        const {mediaItemId} = rows("mantle.media.MediaItem", {mediaLibraryId: at.films})[0]
+        const {mediaEditionId} = rows("mantle.media.MediaEdition", {mediaItemId})[0]
+        const {mediaFileId} = rows("mantle.media.MediaFile", {mediaEditionId, fileRoleEnumId: "MfrContent"})[0]
+        const post = values => call("ironstone.home.ProgressServices.save#Place", {id: mediaFileId, ...values})
+        const Progress = () => ec.resource.script("component://mr-home/service/ironstone/home/Progress.js")
+        const opens = [{itemTypeEnumId: "MitVideo", url: "x", parametersOf: row => ({mediaItemId: row.mediaItemId})}]
+        const going = name =>
+            as(name, () => ({list: Array.from(Progress().going({opens}).goingList, row => [row.title, row.placeText].join())}))
+                .list
+        const said = as("CAROL", () => {
+            const first = post({position: 60, event: "start", device: "phone", at: 1}).revision
+            post({position: 3725.4, event: "pause", device: "desk", deviceName: "Desk", at: 1, revision: first})
+            const step = post({position: 90, event: "progress", device: "phone", at: 2, revision: first})
+            const {conflict} = post({position: 90, event: "start", device: "phone", at: 3, revision: first})
+            const open = () => call("ironstone.home.ProgressServices.open#Place", {mediaFileId, device: "desk"})
+            const [opened, again] = [open(), open()]
+            return {
+                step: step.conflict ?? null,
+                asked: [conflict.id === mediaFileId, conflict.position, conflict.text].join(),
+                opened: [opened.start.position, opened.offer.text, again.offer].join("|")
+            }
+        })
+        const before = [going("CAROL"), going("BOB")]
+        const page = visit("CAROL", go => has(go.page("Media/Home"), "HMD films", "ContinueList"))
+        const error = visit("CAROL", go => go.post("Media/Settings/forgetHistory", {})).error || ""
+        return {...said, before, page, error, after: going("CAROL")}
+    },
+    then({step, asked, opened, before, page, error, after}) {
+        step == null
+        asked == "true,3725.4,On your device Desk you were at 1:02:05."
+        opened == "3725.4|On another device you were at 1:30.|"
+        before == [["Heat,You are at 1:02:05"], []]
+        // nothing opens a film at its place yet
+        page == "HMD films"
+        error == ""
+        after == []
+    }
+})
+
 feature("every change on the page of a library is refused to who sees it alone", {
     when() {
         const [share] = rows("mantle.media.MediaShare", {mediaLibraryId: at.films, permissionEnumId: "MshView"})
