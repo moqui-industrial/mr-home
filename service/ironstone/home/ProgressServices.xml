@@ -17,7 +17,8 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="save" noun="Place" allow-remote="false">
         <description>Keep the place that the player or a reader of the shell posts (mr-moqui docs/ui/Qvt-Client.md, "A place that is kept").</description>
         <in-parameters>
-            <parameter name="id"><description>Of a sound or a video its mediaFileId</description></parameter>
+            <parameter name="id"><description>Of a sound its mediaFileId, and of a video its mediaItemId</description></parameter>
+            <parameter name="kind"><description>As the player says it: video for one</description></parameter>
             <parameter name="mediaEditionId"><description>Of a book that is read</description></parameter>
             <parameter name="event"><description>As the player says it; end when it is over</description></parameter>
             <parameter name="position"><description>Seconds in the file</description></parameter>
@@ -46,7 +47,8 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="open" noun="Place" allow-remote="false">
         <description>Where the person goes on in what they open.</description>
         <in-parameters>
-            <parameter name="mediaEditionId"><description>Or mediaFileId</description></parameter>
+            <parameter name="mediaEditionId"><description>Or mediaFileId, or of a video mediaItemId</description></parameter>
+            <parameter name="mediaItemId"/>
             <parameter name="mediaFileId"/>
             <parameter name="device"/>
         </in-parameters>

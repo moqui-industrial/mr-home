@@ -15,7 +15,9 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- The bytes of a file of Media (plan/design-media.md §8): one address for the pages of every app and for a guest, who has no Media root, which names no
     household. No app's authorization covers it, so it asks for a signed-in user itself, and the service says what is theirs in any household of theirs
     (mr-mantle's service/mantle/media/MediaBytes.js). revision is what its revisionOf(file) says; with size a picture of it (320, 960, 2048), without the original;
-    with download it is saved, and with playable it is a copy that browsers play, for a sound or a film that this one did not. 404 for what is not
+    with download it is saved, and with playable it is a copy that browsers play, for a sound or a film that this one did not, whose picture or sound
+    stays as it is with keeps=video,audio. subtitles of a subtitle file, or track of a film, are WebVTT, and chapter is the picture of a chapter. While a film is made the header
+    Media-Progress says how far it is (0 to 1, or waiting). 404 for what is not
     there and what is not theirs alike, 409 for another revision than the file has, 503 for a picture, a copy that browsers play, or
     a copy of a film without where it was made, to be asked for again in a moment. A film that is theirs to play and of which no such copy can be made is
     404 too, with the code NO_COPY_WITHOUT_PLACE in reasonCodes. -->
@@ -26,15 +28,22 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="size"/>
         <parameter name="download"/>
         <parameter name="playable"/>
+        <parameter name="keeps"/>
+        <parameter name="subtitles"/>
+        <parameter name="track"/>
+        <parameter name="chapter"/>
         <actions><script><![CDATA[
             const asked = ec.web?.requestParameters || {}
             const given = name => (asked[name] == null ? null : String(asked[name]))
-            const size = given('size')
-            const isSize = size == null || /^[0-9]{1,5}$/.test(size)
-            const out = ec.user.userId && isSize ? ec.service.sync().name('mantle.media.MediaItemServices.open#MediaFile')
-                    .parameters({mediaFileId: given('mediaFileId'), revision: given('revision'), size: size == null ? null : Number(size),
-                        download: given('download') === 'true', playable: given('playable') === 'true'}).disableAuthz().call() : null
-            if (out?.location) {
+            const isYes = name => given(name) === 'true'
+            const numbers = ['size', 'track', 'chapter'].map(given)
+            const [size, track, chapter] = numbers.map(value => value == null ? null : Number(value))
+            const isAsked = numbers.every(value => value == null || /^[0-9]{1,5}$/.test(value))
+            const out = ec.user.userId && isAsked ? ec.service.sync().name('mantle.media.MediaItemServices.open#MediaFile')
+                    .parameters({mediaFileId: given('mediaFileId'), revision: given('revision'), size, track, chapter, keeps: given('keeps'),
+                        download: isYes('download'), playable: isYes('playable'), subtitles: isYes('subtitles')}).disableAuthz().call() : null
+            if (out?.text) ec.web.sendTextResponse(out.text, 'text/vtt')
+            else if (out?.location) {
                 // the file that the service answered, whose drive nobody has a grant for here
                 const wasDisabled = ec.artifactExecution.disableAuthz()
                 try {
@@ -43,7 +52,10 @@ along with this software (see the LICENSE.md file). If not, see
                     if (!wasDisabled) ec.artifactExecution.enableAuthz()
                 }
             } else if (out?.reasonCode === 'busy') {
-                ec.web.response.setHeader('Retry-After', '2')
+                // a film that is converted takes minutes: the page says how far it is
+                const isFilm = out.isWaiting != null
+                ec.web.response.setHeader('Retry-After', isFilm ? '4' : '2')
+                if (isFilm) ec.web.response.setHeader('Media-Progress', out.fraction == null ? (out.isWaiting ? 'waiting' : '0') : String(out.fraction))
                 ec.web.sendJsonError(503, ec.l10n.localize('Busy, ask again'))
             } else if (out?.reasonCode === 'changed') ec.web.sendJsonError(409, ec.l10n.localize('The file changed'))
             else if (out?.reasonCode === 'noCopy') ec.web.sendJsonError(404, 'NO_COPY_WITHOUT_PLACE: ' + ec.l10n.localize(

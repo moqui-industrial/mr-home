@@ -239,7 +239,7 @@ feature("a playlist that was shared opens for a guest who has no Media, and whoe
         words.shared.includes("Can listen, and not save the files")
         words.seen.includes("DAN") && words.seen.includes("(guest)")
         dan.things == ["Playlist HMX Trip"]
-        dan.thing.isMusic && !dan.thing.url && dan.thing.musicPath.startsWith("Music/PlaylistDetail?")
+        dan.thing.isMusic && !dan.thing.url && dan.thing.openPath.startsWith("Music/PlaylistDetail?")
         dan.songs == ["HMX SUN", "HMX RAIN", "HMX SNOW"]
         dan.url.startsWith("/apps/mediaFile?mediaFileId=HMX_SUN") && !dan.mayMake
         dan.page.includes("HMX SUN")

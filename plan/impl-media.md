@@ -79,7 +79,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP16 | `HM-PLAYER`: `moqui.media`, `m-media-bar` and `m-media-queue` (`JS/WebrootMediaPlayer.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Player` | done |
 | MP17 | `HM-TAGS` (`read#SoundInfo`); Music, AlbumDetail, playlists with M3U8, NowPlaying; albums matched for a whole scan (`MediaAlbums.js`), corrections with Undo | done |
 | MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue (`moqui.mediaProgress`); `MediaProgressKept`, a year for what was removed | done |
-| MP19 | `HM-SUBTITLES`; Videos, VideoDetail, Watch, the converted copy | |
+| MP19 | `HM-SUBTITLES` (SRT and VTT in process, those inside a film by the helper, protocol 5); Videos, VideoDetail, Watch, versions, series, the converted copy | done |
 
 ### Stage 4: books and audiobooks (ME5, ME6)
 
@@ -87,7 +87,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | --- | --- | --- |
 | MP20 | `HM-EPUB`: `MediaServices.read#BookPackage`, `get#BookMember`, `search#Book` (`CORE/service/book`, [Books](../../../../../docs/interfaces/Books.md)), setting `media/books` | done |
 | MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights; lists of what a page may ask a browser to lay out, alike on the server and in the page, and a net for what still stops one | done |
-| MP22 | `HM-READER` for PDF | begun |
+| MP22 | `HM-READER` for PDF, drawn in the reader's two frames with a worker that parses and one that draws; pdf.js's text layer, character maps and fonts | done |
 | MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | |
 | MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | |
 
@@ -112,9 +112,9 @@ and its findings are fixed.
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
 | E | MP13 | MP16 | MP21 | reviewed, merged |
-| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, merged; MP22 begun; then the first full run |
+| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; all reviewed, merged; then the first full run |
 | G | MP18 | MP25 | | MP18 reviewed, merged; MP25 begun |
-| H | MP19 | MP23 | | |
+| H | MP19 | MP23 | | MP19 reviewed, merged; MP23 begun |
 | I | MP24 | | | |
 | J | MP26 | | | with the last full run |
 
@@ -184,6 +184,9 @@ The user took the nine recommended answers of the design's open points on Decemb
 - All entities of Media are `generic-access="none"`. File names in `DbResource` stay readable in the data tools by an administrator, by the user's
   decision of December 29, 2026 (MP9).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
+- **Large files of a repository on disk (MP25), decided by the user on December 30, 2026:** those that are in the database move to the disk every
+  night by default. The database's copy goes 14 days later at the earliest, after the file was checked. Who runs the server backs up the
+  repositories' folders with the database.
 
 ## 5. Findings
 
@@ -360,6 +363,20 @@ Each part was reviewed by itself, and again after its fixes.
 | FM80 | A place that waited in one device won over a later one of another, and came back after everything was forgotten | A post carries the revision that it was made on; revisions never begin again; the time of the last forgetting refuses what was made before it |
 | FM81 | Two files of one size and one time that swapped names were not told apart, so a share showed the other one. The spec for it failed one time in many, by the clock of the disk | The tag of a disk's file has the time of its rename (ctime; on Windows the file's index). Where a disk keeps none (FAT, FUSE, SMB) files with one tag are told by content at each scan. Copies are named by content |
 | FM82 | Folders of the server were not scanned as it starts, and files whose tag changes are closed to shares until then | They are due at each start |
+
+**PDF, and our screens beside the forms that are saved in place** (MP22 and the check of December 30)
+
+| # | Found | Done |
+| --- | --- | --- |
+| FM83 | From scrolled to paged at the top of a page went one page back and saved that | A place is held until the person moves it |
+| FM84 | A PDF of 16 KB took 9 GB of memory before it was broken off | Memory is summed for a page and for all pages, by the device's |
+| FM85 | A menu or a dialog acted on what stood at its row by then, not on the record it was opened for (playlists, the player's queue, albums, songs) | They hold the record's id and version as they open; what somebody else changed meanwhile is told |
+| FM86 | A form that asks who one is reads its values after the question. Drawn in place meanwhile, another household was trusted than the one confirmed | The framework's (`submitGo`), told to the user. Household's Settings is loaded whole until then |
+| FM87 | A renamed or corrected episode took the next file of its old name as a version of itself (MP19) | In correction: a new file joins only a film whose present name gives the same |
+| FM88 | A framework spec asks each screen with `recent-auth` for the terminal's question, which Household's Settings lacked | Corrected; RecentAuthOperations is in the checks of such screens |
+
+MP23 writes `structureTag` as `pages:<count>` for a PDF, and saves `pageNumber` and `y`. Its byte route answers ranges with `cache: "no-store"`, or Chrome
+asks for them one by one.
 
 MP19 needs `Media/place` for guests under `MediaOpen`, and each of MP19, MP23 and MP24 adds its page to `OPENS` in `Progress.js` for Continue. Probes that are kept
 go by path, size and time still.

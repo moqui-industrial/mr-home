@@ -14,9 +14,10 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The household's settings (plan/design-core-apps.md §4.7, §3.8): name, picture, address with its place on the map, time zone, language and units, for who may
     change them (HOUSEHOLD_SETTINGS_MANAGE) and to read for the others; the things the household shares, for who organizes it; the households
-    it trusts (§4.8), which an organizer chooses and the others read; and who runs this server, by name. -->
+    it trusts (§4.8), which an organizer chooses and the others read; and who runs this server, by name. Not updated in place: a household is trusted once the
+    password was given, and by then another could be in the row that was pressed, as somebody else's change is drawn. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Settings" default-menu-index="5" menu-image="sym_o_settings" menu-image-type="icon">
+        default-menu-title="Settings" default-menu-index="5" menu-image="sym_o_settings" menu-image-type="icon" update-in-place="false">
     <transition name="getCountryStates" method="get" read-only="true">
         <service-call name="org.moqui.impl.BasicServices.get#GeoRegionsForDropDown" in-map="{geoId:countryGeoId, term:term}"
                 web-send-json-response="resultList"/>

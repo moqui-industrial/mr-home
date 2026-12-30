@@ -84,7 +84,8 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn flat round :icon="item.isFavorite ? 'star' : 'sym_o_star'" :color="item.isFavorite ? 'amber' : undefined" :aria-label="t('Favorite')" :title="t('Favorite')" :aria-pressed="String(!!item.isFavorite)" @click="toggleFavorite(item)"></q-btn>
             <q-btn v-if="item.download && !isNarrow" flat round icon="sym_o_download" :aria-label="t('Download')" :title="t('Download')" :disable="isBusy" @click="downloadOne(item)"></q-btn>
             <q-btn flat round icon="sym_o_more_vert" :aria-label="t('More')" :title="t('More')">
-                <q-menu auto-close><q-list style="min-width:220px">
+                <!-- a slideshow would bring another photo under the open menu -->
+                <q-menu auto-close @before-show="$refs.viewer.stop()"><q-list style="min-width:220px">
                     <q-item v-if="item.download && isNarrow" clickable @click="downloadOne(item)"><q-item-section avatar><q-icon name="sym_o_download"></q-icon></q-item-section><q-item-section>{{t('Download')}}</q-item-section></q-item>
                     <q-item clickable @click="copyLink(item)"><q-item-section avatar><q-icon name="sym_o_link"></q-icon></q-item-section>
                         <q-item-section>{{t('Copy its address')}}<q-item-label caption>{{t('It opens for who may see the photo')}}</q-item-label></q-item-section></q-item>
@@ -172,6 +173,7 @@ along with this software (see the LICENSE.md file). If not, see
             <div><div class="row q-col-gutter-sm"><q-input class="col-7" dense outlined stack-label type="date" v-model="editing.takenDay" name="photoDay" for="photo-day" :label="t('Day')" :error="editing.needsDay && !editing.takenDay" :error-message="t('Give a day.')" hide-bottom-space></q-input>
                     <q-input class="col-5" dense outlined stack-label type="time" v-model="editing.takenTime" name="photoTime" for="photo-time" :label="t('Time there')"></q-input></div>
                 <div class="text-caption">{{editing.whenNote}} <q-btn v-if="editing.isDayHeld" flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('takenDay')"></q-btn></div></div>
+            <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
             <div class="text-caption m-muted">{{t('The file itself is not changed.')}}</div>
         </q-card-section>
         <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :loading="isBusy"></q-btn></q-card-actions>
@@ -624,11 +626,12 @@ module.exports = {
 
         // ---- corrections ----
         edit() {
-            const its = this.its;
-            const was = { title: its.title || '', description: its.description || '', takenDay: its.takenDay || '', takenTime: its.takenTime || '' };
-            this.editing = Object.assign({ isOpen: true, id: its.id, was, needsDay: false, whenNote: its.whenNote || '', isTitleHeld: its.isTitleHeld, isDescriptionHeld: its.isDescriptionHeld, isDayHeld: its.isDayHeld }, was);
+            const its = this.its, was = this.editable(its);
+            this.editing = Object.assign({ isOpen: true, id: its.id, was, note: '', needsDay: false, whenNote: its.whenNote || '', isTitleHeld: its.isTitleHeld, isDescriptionHeld: its.isDescriptionHeld, isDayHeld: its.isDayHeld }, was);
         },
-        // what was changed alone: a day keeps its time with the seconds, and a title that somebody else gave meanwhile stays
+        editable({ title, description, takenDay, takenTime }) { return { title: title || '', description: description || '', takenDay: takenDay || '', takenTime: takenTime || '' }; },
+        // what was changed alone: a day keeps its time with the seconds, and a title that somebody else gave meanwhile stays. Where they changed the same the person is
+        // told, and a second Save has theirs
         saveEdit() {
             const now = this.editing, was = now.was, fields = {};
             ['title', 'description'].forEach((name) => { if (now[name].trim() !== was[name].trim()) fields[name] = now[name].trim(); });
@@ -636,10 +639,21 @@ module.exports = {
             now.needsDay = !now.takenDay && ('takenDay' in fields || 'takenTime' in fields);
             if (now.needsDay) return;
             if (!Object.keys(fields).length) { now.isOpen = false; return; }
-            return this.correct(now.id, fields, this.t('It is saved'));
+            return this.correct(now.id, fields, this.t('It is saved'), now);
         },
-        correct(id, fields, message) {
+        // asked: the editor, whose photo is looked at again first
+        correct(id, fields, message, asked) {
             return this.run(async () => {
+                if (asked) {
+                    const { details, failure } = await this.get('photo', { mediaItemId: id });
+                    if (!details) { asked.note = failure || this.t('This photo is not available to you.'); return; }
+                    const is = this.editable(details), others = Object.keys(fields).filter((name) => is[name] !== asked.was[name] && is[name] !== fields[name]);
+                    if (others.length) {
+                        asked.was = is;
+                        asked.note = this.t('Somebody changed this meanwhile. It is now: {said}. Save again to have yours.', { said: others.map((name) => is[name] || this.t('(empty)')).join(' · ') });
+                        return;
+                    }
+                }
                 const { undoList } = await this.change('update', [id], () => fields);
                 this.editing.isOpen = false;
                 await this.renew();

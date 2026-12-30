@@ -278,7 +278,9 @@ function change({action, idList, fields}) {
             return {...out, mediaCollectionId: made.mediaCollectionId}
         },
         updatePlaylist: () => {
-            done("update#MediaCollection", {collectionName: given.title, description: given.description})
+            const names = {title: "collectionName", description: "description"}
+            const said = Object.keys(names).filter(name => given[name] !== undefined)
+            done("update#MediaCollection", Object.fromEntries(said.map(name => [names[name], given[name]])))
             return {doneCount: 1}
         },
         deletePlaylist: () => {
@@ -346,4 +348,4 @@ const operations = {
     change,
     importPlaylist
 }
-;({lengthText, execute: (name, parameters) => operations[name](parameters)})
+;({lengthText, longText, address, picturesOf, marked, execute: (name, parameters) => operations[name](parameters)})

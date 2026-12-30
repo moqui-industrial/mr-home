@@ -154,7 +154,8 @@ along with this software (see the LICENSE.md file). If not, see
     <q-dialog v-model="naming.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="t('Change the playlist')"><form @submit.prevent="saveName">
         <q-card-section class="text-h6 q-pb-none">{{t('Change the playlist')}}</q-card-section>
         <q-card-section class="q-gutter-y-md"><m-text-line name="playlistName" id="playlist-name" v-model="naming.name" :label="t('Name')"></m-text-line>
-            <q-input dense outlined stack-label autogrow v-model="naming.description" name="playlistDescription" for="playlist-description" :label="t('Words about it')" maxlength="4000"></q-input></q-card-section>
+            <q-input dense outlined stack-label autogrow v-model="naming.description" name="playlistDescription" for="playlist-description" :label="t('Words about it')" maxlength="4000"></q-input>
+            <div v-if="naming.note" class="text-warning" role="alert">{{naming.note}}</div></q-card-section>
         <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :disable="isBusy || !naming.name.trim()"></q-btn></q-card-actions>
     </form></q-card></q-dialog>
 
@@ -164,6 +165,7 @@ along with this software (see the LICENSE.md file). If not, see
             <q-input v-for="field in editing.fields" :key="field.name" dense outlined stack-label v-model="editing.values[field.name]" :name="'music-' + field.name" :for="'music-edit-' + field.name" :label="field.label" :type="field.isNumber ? 'number' : 'text'" :placeholder="field.isMixed ? t('Several, which stay') : undefined" maxlength="255"
                 :hint="field.hint" :hide-hint="!field.hint" hide-bottom-space></q-input>
             <div v-if="keptText" class="text-caption text-warning" role="status">{{keptText}}</div>
+            <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
             <div v-if="editing.held.length" class="text-caption">{{t('A person corrected some of this.')}} <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use what the files say again')" :disable="isBusy" @click="fileSays"></q-btn></div>
             <div class="text-caption m-muted">{{t('The files themselves are not changed.')}}</div>
         </q-card-section>
@@ -198,7 +200,7 @@ module.exports = {
             path, askedId: asked[/AlbumDetail$/.test(path) ? 'mediaItemId' : 'mediaCollectionId'],
             filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, artistName: '', rows: Vue.markRaw([]), its: null, failure: '', hasFailed: false, isLoaded: false, hasAlbums: null,
             chosen: [], isPicking: false, isBusy: false, isFiltering: false, listHeight: 400, dragging: null, said: '',
-            adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, name: '', description: '' }, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, held: [], kept: [], artists: [], ids: [], isAlbum: false }, found: { isOpen: false, title: '', list: [], perhaps: [], chosen: [], into: null, name: '' }, deleted: [], media: moqui.media.state
+            adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, name: '', description: '', was: {}, note: '' }, editing: { isOpen: false, note: '', mixed: [], title: '', fields: [], values: {}, was: {}, held: [], kept: [], artists: [], ids: [], isAlbum: false }, found: { isOpen: false, title: '', list: [], perhaps: [], chosen: [], into: null, name: '' }, deleted: [], media: moqui.media.state
         };
     },
     computed: {
@@ -260,7 +262,7 @@ module.exports = {
                 acts.push({ key: 'add', icon: 'sym_o_playlist_add', label: t('Add to a playlist'), run: () => this.askPlaylist([its.id]) });
                 if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit([its.id], true) });
             } else {
-                if (its.manages) acts.push({ key: 'name', icon: 'sym_o_edit', label: t('Change the name'), run: () => { this.naming = { isOpen: true, name: its.title, description: its.description || '' }; } });
+                if (its.manages) acts.push({ key: 'name', icon: 'sym_o_edit', label: t('Change the name'), run: () => this.askName() });
                 if (its.mayAdd) acts.push({ key: 'import', icon: 'sym_o_upload_file', label: t('Add the songs of a playlist file'), run: () => this.pickFile() });
                 acts.push({ key: 'export', icon: 'sym_o_download', label: t('Save as a playlist file (M3U8)'), run: () => this.exportFile() });
                 if (its.isMine) acts.push({ key: 'delete', icon: 'sym_o_delete', label: t('Delete the playlist'), run: () => this.askDelete() });
@@ -328,8 +330,11 @@ module.exports = {
         },
         // isQuiet: what is there stays until the answer comes
         async load(isQuiet) {
+            // the rows stay under a song that is dragged; they are read once it is put down
+            if (isQuiet && this.dragging) { this.isLate = true; return; }
             const now = this.asking = (this.asking || 0) + 1, isNow = () => now === this.asking && !this.isGone;
-            this.hasFailed = false;
+            this.hasFailed = this.isLate = false;
+            this.isReading = true;
             if (!isQuiet) { this.isLoaded = false; this.rows = Vue.markRaw([]); }
             try {
                 if (this.view === 'AlbumDetail') {
@@ -359,12 +364,23 @@ module.exports = {
                     if (isQuiet && old.length > PART) this.rows = Vue.markRaw(this.rows.map((row, n) => (n < PART ? row : { key: 'wait-' + n, isWaiting: true })));
                 }
                 this.isLoaded = true;
-                this.chosen = this.chosen.filter((key) => this.kind === 'albums' || this.rows.some((row) => row.key === key));
+                this.dropGone();
                 await this.$nextTick();
                 this.measure();
                 this.comeBack();
-            } catch (error) { if (isNow()) { this.hasFailed = true; this.isLoaded = true; } }
+            } catch (error) { if (isNow()) { this.hasFailed = true; this.isLoaded = true; } } finally { if (now === this.asking) this.isReading = false; }
         },
+        // The chosen songs that are not there any more are chosen no longer, and that is said. Of a long list that is read in part it is not known which these are
+        dropGone() {
+            if (!this.chosen.length || this.kind !== 'songs' || this.rows.some((row) => row.isWaiting)) return;
+            const there = new Set(this.rows.map((row) => row.key)), chosen = this.chosen.filter((key) => there.has(key)), count = this.chosen.length - chosen.length;
+            if (!count) return;
+            this.chosen = chosen;
+            this.tell(this.countText(count, 'One of the chosen is not there any more, and is chosen no longer.', '{count} of the chosen are not there any more, and are chosen no longer.'), 'warning');
+        },
+        // an answer that was asked for before a move has the order of before: it is dropped, and the rows are read again after the move
+        holdRows() { if (this.isReading) { this.asking++; this.isReading = false; this.isLate = true; } },
+        async readLate() { if (this.isLate) await this.load(true); },
         withDiscs(songs) {
             const discs = new Set(songs.map((song) => song.discNum || 0));
             if (discs.size < 2) return songs;
@@ -393,6 +409,7 @@ module.exports = {
         narrow(change) { this.filter = Object.assign({}, this.filter, change); this.changed(); },
         showAll() { this.isFiltering = false; this.words = ''; this.narrow({ mediaLibraryId: null, genre: null, favorites: null, search: null }); },
         changed() {
+            this.chosen = [];
             this.address.sync();
             this.notePlace(null);
             this.loadChoices();
@@ -432,7 +449,12 @@ module.exports = {
         },
         playFrom(song) { if (song.problem) { this.tell(song.problem, 'warning'); return; } return this.play(song.itemSeqId ? { itemSeqId: song.itemSeqId } : { startItemId: song.id }); },
         playSongs(ids, how) { return this.play({ idsJson: JSON.stringify(ids) }, how, true); },
-        chosenIds() { return this.kind === 'albums' ? Array.from(this.chosen) : this.rows.filter((row) => this.chosen.includes(row.key)).map((row) => row.id); },
+        // in the order of the list. In a long one a chosen song may be in a part that is not read again yet: its key is its id there
+        chosenIds() {
+            if (this.kind === 'albums') return Array.from(this.chosen);
+            const rows = this.rows.filter((row) => this.chosen.includes(row.key)), found = new Set(rows.map((row) => row.key));
+            return rows.map((row) => row.id).concat(this.view === 'List' ? this.chosen.filter((key) => !found.has(key)) : []);
+        },
         async playChosen(how) { await this.playSongs(this.chosenIds(), how); this.stopChoosing(); },
 
         // ---- choosing ----
@@ -523,10 +545,24 @@ module.exports = {
                 else this.go('PlaylistDetail', { mediaCollectionId });
             });
         },
+        // was: as it was when it was opened, and what is changed here alone is sent. Of what somebody else changed meanwhile the person is told, and a second Save has theirs
+        named({ title, description }) { return { title: title || '', description: description || '' }; },
+        askName() { const was = this.named(this.its); this.naming = { isOpen: true, id: this.its.id, name: was.title, description: was.description, was, note: '' }; },
         saveName() {
-            const { name, description } = this.naming;
-            return this.run(async () => { await this.change('updatePlaylist', [], { mediaCollectionId: this.its.id, title: name.trim(), description: description.trim() }); this.naming.isOpen = false; await this.load(true); });
+            const now = this.naming, { id: mediaCollectionId, was } = now, mine = { title: now.name.trim(), description: now.description.trim() };
+            const names = Object.keys(mine).filter((name) => mine[name] !== was[name]);
+            if (!names.length) { now.isOpen = false; return; }
+            return this.run(async () => {
+                const { playlist, failure } = await this.get('playlist', { mediaCollectionId });
+                if (!playlist) { now.note = failure || this.t('This playlist is not available to you.'); return; }
+                const is = this.named(playlist), others = names.filter((name) => is[name] !== was[name] && is[name] !== mine[name]);
+                if (others.length) { now.was = is; now.note = this.changedText(others.map((name) => is[name])); return; }
+                await this.change('updatePlaylist', [], Object.assign({ mediaCollectionId }, Object.fromEntries(names.map((name) => [name, mine[name]]))));
+                now.isOpen = false;
+                await this.load(true);
+            });
         },
+        changedText(values) { return this.t('Somebody changed this meanwhile. It is now: {said}. Save again to have yours.', { said: values.map((value) => value || this.t('(empty)')).join(' · ') }); },
         askDelete() {
             const { id, title } = this.its;
             this.$q.dialog({ title: this.t('Delete the playlist'), message: this.t('{title} is gone for everybody who has it. Its songs stay in their libraries. For 30 days you can have it back.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'negative', label: this.t('Delete') } })
@@ -555,6 +591,7 @@ module.exports = {
             rows.splice(from, 1);
             rows.splice(to, 0, song);
             const next = rows[to + 1];
+            this.holdRows();
             this.rows = Vue.markRaw(rows);
             this.said = this.t('{name} is now number {place} of {count}', { name: song.title, place: to + 1, count: rows.length });
             this.$nextTick(() => this.focusSong(song.key));
@@ -565,6 +602,7 @@ module.exports = {
                     if (this.untold) this.untold();
                     this.untold = this.tell(this.t('{title} is moved', { title: song.title }), 'positive', this.undoBy('move', [], { mediaCollectionId, undoList, sortEnumId }));
                 } catch (error) { await this.load(true); throw error; }
+                await this.readLate();
             });
         },
         focusSong(key) { const button = this.$el.querySelector && this.$el.querySelector("[data-song='" + key + "']"); if (button) button.focus(); },
@@ -581,7 +619,7 @@ module.exports = {
             this.$nextTick(() => this.focusSong(this.rows[to].key));
         },
         onHandle(event, index) {
-            if (event.type === 'pointerdown') { if (event.button) return; event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); this.dragging = { from: index, over: index }; return; }
+            if (event.type === 'pointerdown') { if (event.button) return; event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); this.holdRows(); this.dragging = { from: index, over: index }; return; }
             if (!this.dragging) return;
             if (event.type === 'pointermove') {
                 const scroller = this.$refs.list.$el, box = scroller.getBoundingClientRect();
@@ -592,7 +630,7 @@ module.exports = {
             }
             const { from, over } = this.dragging;
             this.dragging = null;
-            if (event.type === 'pointerup') this.move(from, over);
+            if (event.type === 'pointerup' && from !== over) this.move(from, over); else this.readLate();
         },
         pickFile() { this.$refs.picker.click(); },
         async onPicked(event) {
@@ -649,7 +687,7 @@ module.exports = {
                         field('discNum', t('Disc'), { isNumber: true }), field('releaseYear', t('Year'), { isNumber: true }), field('genre', t('Genre'))];
                 const was = Object.assign({ albumArtistName: '' }, values);
                 const left = foundCount - idList.length;
-                this.editing = { isOpen: true, ids: idList, isAlbum: !!isAlbum, held: heldList, kept: keptList || [], artists: albumArtistList || [], was, values: Object.assign({}, was), fields: fields.filter((one) => one),
+                this.editing = { isOpen: true, note: '', mixed: mixedList, ids: idList, isAlbum: !!isAlbum, held: heldList, kept: keptList || [], artists: albumArtistList || [], was, values: Object.assign({}, was), fields: fields.filter((one) => one),
                     title: (isOne ? t('Correct what is said of it') : isAlbum ? t('Correct {count} albums', { count: idList.length }) : t('Correct {count} songs', { count: idList.length })) + (left ? ' (' + this.countText(left, 'one is not yours to correct', '{count} are not yours to correct') + ')' : '') };
             });
         },
@@ -659,11 +697,29 @@ module.exports = {
             // an artist of the album is said with an album
             if (changed.albumArtistName && changed.albumTitle === undefined) changed.albumTitle = String(values.albumTitle || '').trim() || undefined;
             if (!Object.keys(changed).length) { this.editing.isOpen = false; return; }
-            return this.correct(ids, changed, this.t('It is saved'));
+            return this.correct(ids, changed, this.t('It is saved'), this.editing);
         },
         fileSays() { return this.correct(this.editing.ids, { fileFieldList: this.editing.held }, this.t('It is as the files say, as soon as they are read')); },
-        correct(ids, fields, message) {
+        // asked: the editor, whose songs are looked at again first
+        correct(ids, fields, message, asked) {
             return this.run(async () => {
+                if (asked) {
+                    const { idList, values, mixedList } = await this.post('correction', { idsJson: JSON.stringify(ids), isAlbum: String(asked.isAlbum) });
+                    const goneCount = ids.length - (idList || []).length;
+                    if (goneCount) {
+                        asked.ids = idList || [];
+                        asked.note = this.countText(goneCount, 'One of them is not there any more, or not yours to correct.', '{count} of them are not there any more, or not yours to correct.') + (asked.ids.length ? ' ' + this.t('Save again to change the others.') : '');
+                        return;
+                    }
+                    const isMixed = (name) => mixedList.includes(name), wasMixed = (name) => asked.mixed.includes(name);
+                    const others = Object.keys(fields).filter((name) => values[name] !== undefined && (isMixed(name) ? !wasMixed(name) : values[name] !== asked.was[name] && values[name] !== fields[name]));
+                    if (others.length) {
+                        asked.mixed = mixedList;
+                        asked.was = Object.assign({}, asked.was, values);
+                        asked.note = this.changedText(others.map((name) => (isMixed(name) ? this.t('(several)') : values[name])));
+                        return;
+                    }
+                }
                 const { undoList } = await this.change('correct', ids, fields);
                 this.editing.isOpen = false;
                 this.stopChoosing();
