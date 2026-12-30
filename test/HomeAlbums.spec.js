@@ -192,3 +192,25 @@ feature("who does not live with a child is told that the child's own household d
         has(resident, ...parts) == "TESS Jones sees it,Media is not turned on,notice"
     }
 })
+
+feature("a library that was shared is answered with its own page, which says who can see it", {
+    when() {
+        const form = {mediaLibraryId: id("BOBS"), householdPartyId: HOME, whom: id("CAROL"), permissionEnumId: "MshView"}
+        login(id("BOB"), kit.PASSWORD)
+        try {
+            const test = ec.screen
+                .makeTest()
+                .rootScreen("component://webroot/screen/webroot.xml")
+                .header("Accept", "application/json")
+            const {output, errorMessages} = test.render("apps/Media/Share/Body/share", form, "post")
+            return {errors: errorMessages.join(), url: JSON.parse(String(output || "{}")).screenUrl || ""}
+        } finally {
+            logout()
+        }
+    },
+    then({errors, url}) {
+        errors == ""
+        has(url, "Media/Libraries/LibraryDetail", "mediaLibraryId=" + id("BOBS"), "Share/Body") ==
+            "Media/Libraries/LibraryDetail,mediaLibraryId=" + id("BOBS")
+    }
+})
