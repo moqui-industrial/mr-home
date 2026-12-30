@@ -69,5 +69,7 @@ It is recorded in these files:
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
 
-A server that had HOME before December 29, 2026 loads mr-home's and mr-mantle's seed data again (`moqui load types=seed`: the grants of Home Lab and the job that ends a guest's place), the framework's `seed-initial` for `MAPS_OUTSIDE_SEARCH`, and indexes
+**A server that had HOME before this release loads the seed data of mr-home and mr-mantle again** (`moqui load types=seed`, with the server stopped), whatever day its build is of. In it are the addresses at which things open: until it is loaded, Search and
+the palette leave out what has none yet, as artists, series, authors and music albums of Media, and say nothing of it. In it are also Media's app with its grants, notices, jobs and row filters, the grants of Home Lab, and the job that ends a guest's place.
+Photos on a map also need mr-mantle's initial `data/15-seed-initial/Access.xml` once, by `moqui load location=...`. A server of before December 29, 2026 also loads the framework's `seed-initial` for `MAPS_OUTSIDE_SEARCH`, and indexes
 `MantleTask` and `MantleEvent` again once (mr-mantle's [Upgrading](https://github.com/moqui/mr-mantle/blob/master/docs/Upgrading.md)). In a household from before, an organizer turns the vault on in People, for themself and for the others.
