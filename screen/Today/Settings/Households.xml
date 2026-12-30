@@ -16,7 +16,7 @@ along with this software (see the LICENSE.md file). If not, see
     third (ContextServices.set#Household), and the page to leave it, which a guest has here alone, as the Household app is not on for them. Below them what one
     shares with one person by name, which stays as one leaves, so it is ended here also by who is in no household. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Your households" default-menu-index="5" menu-image="sym_o_home" menu-image-type="icon" update-in-place="true">
+        default-menu-title="Your households" default-menu-index="5" menu-image="sym_o_home" menu-image-type="icon">
     <!-- the page's own household is in householdPartyId -->
     <transition name="openHousehold" method="post">
         <parameter name="toHouseholdPartyId" required="true"/>

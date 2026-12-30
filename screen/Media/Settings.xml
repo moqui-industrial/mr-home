@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The settings of Media (plan/design-media.md §2): what a person may do with media in this household, what others are told of them, to forget what they read, listened to and watched, and where their notices are set. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Settings" default-menu-index="8" menu-image="sym_o_settings" menu-image-type="icon" update-in-place="true">
+        default-menu-title="Settings" default-menu-index="8" menu-image="sym_o_settings" menu-image-type="icon">
     <transition name="forgetHistory" method="post">
         <service-call name="mantle.media.MediaProgressServices.clear#MediaHistory"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">It is forgotten.</message></if></actions>
