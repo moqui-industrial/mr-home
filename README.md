@@ -98,7 +98,7 @@ hand over, or be that person with the same account. The organizer finds the hous
 Household: what the household shares, its address, its people, and who looks after the money.
 
 An organizer can also trust another household there, in Settings: a grandparent's, say, once somebody of it is a guest here or somebody of yours is a guest there. What its people
-share in Media then opens for the children, also for one who has no Media, and its people see the children's photos in what is shared with them. It gives them nothing else.
+share in Media then opens for the children, also for one who has no Media, and its people, as guests here, can see what is in a child's own library once it is shared with them. It gives them nothing else.
 
 Who looks after the server is put in the group `HOME_LAB_OPERATORS` by its administrator, in System, and then has Home Lab with no household too.
 

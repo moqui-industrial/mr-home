@@ -445,7 +445,7 @@ function serverPeople({householdPartyId}) {
 }
 
 // trust#Household: trusted from now on, and what that opens, of what counts now: a child with Media off at home opens what people from there share, and a guest
-// from there sees what is a child's who may not share with every guest
+// from there sees what is a child's own who may not share with every guest
 function trustHousehold({householdPartyId, trustedPartyId}) {
     const {trusted} = lib.call("mantle.party.HouseholdServices.add#TrustedHousehold", {
         organizationPartyId: householdPartyId,
@@ -480,7 +480,10 @@ function trustHousehold({householdPartyId, trustedPartyId}) {
         )
     if (kept.length && guests.length)
         lineList.push(
-            says("${guests} can now see photos of ${children} in what is shared with them.", {...names, children: namesOf(kept)})
+            says("${guests} can now see what is shared with them from the own library of ${children}.", {
+                ...names,
+                children: namesOf(kept)
+            })
         )
     if (!lineList.length) lineList.push(says("${household} is trusted now. It changes nothing for anybody here yet.", names))
     return {lineList}

@@ -86,7 +86,7 @@ along with this software (see the LICENSE.md file). If not, see
             homeRows = home ? [['Name', home.householdName], ['Time zone', home.timeZone || ec.l10n.localize('Not chosen')], ['Language', localeName],
                 ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
             pictureUrl = home?.hasPicture ? sri.buildUrl('picture').getUrlWithParams() : null
-            const trustRow = row => ({trustedPartyId: row.organizationPartyId, name: row.name, guestText: Array.from(row.guestNameList).join(', '),
+            const trustRow = row => ({trustedPartyId: row.organizationPartyId, name: row.isClosed ? ec.resource.expand('${name} (closed)', '', row) : row.name, guestText: Array.from(row.guestNameList).join(', '),
                 sinceText: row.fromDate ? ec.l10n.format(row.fromDate, 'd MMM yyyy') : ''})
             trustedList = Array.from(trust?.trustedList || []).map(trustRow)
             offerList = Array.from(trust?.offerList || []).map(trustRow)
@@ -172,7 +172,7 @@ along with this software (see the LICENSE.md file). If not, see
                     </box-body-nopad></container-box>
                 </widgets></section>
                 <container-box><box-header title="Trusted households"/><box-body>
-                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media, and guests from there see the children's photos in what is shared with them."/>
+                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media. Guests from there can see what is in a child's own library, once the child or somebody else shares it with them."/>
                     <label type="p" text="It gives them no place here and shows them nothing else, and they are not told."/>
                     <section name="Trusted" condition="trustedList.length"><widgets>
                         <form-list name="TrustedHouseholds" list="trustedList" skip-form="true" paginate="false">
@@ -200,7 +200,7 @@ along with this software (see the LICENSE.md file). If not, see
                         </form-list>
                     </widgets></section>
                     <label type="p" style="text-caption m-muted q-mb-none" condition="mayTrust &amp;&amp; !offerList.length"
-                            text="There is no other to choose. A household can be trusted when somebody who lives there is a guest here, or somebody who lives here is a guest there."/>
+                            text="There is no other to choose. A household can be trusted when somebody who lives there is a guest here, or somebody who lives here is a guest there, or a child is invited there."/>
                 </box-body></container-box>
                 <container-box><box-header title="Who runs this server"/><box-body>
                     <label type="p" condition="serverNames" text="${serverNames}"/>

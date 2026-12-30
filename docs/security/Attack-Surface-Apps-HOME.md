@@ -188,8 +188,9 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
   the drive or a clone. A drive made for a household's library has no owner and no members, so no list of drives has it.
 - **Sharing** is in a household's request, with its people or all of it, also where a service shares with authorization disabled. With a guest, or by one, it takes `MEDIA_SHARE_OUTSIDE`. Whoever shares names nobody they could not share a file with.
   Somebody else's own library, or one item of it, goes to who does not live with its owner only while the owner may share outside, refused as it is shared and asked again as it is read.
-  A household that a child's trusts ([Trusted households](#trusted-households)) is asked for in these rules of a child, each time: its people's shares open for a child without Media, its people see what is the child's, and the child shares with
-  a guest who lives there without that permission.
+  A household that a child's trusts ([Trusted households](#trusted-households)) is asked for in these rules of a child, each time: its people's shares open for a child without Media, its people see what is the child's own (their personal library, its items and their albums), and the child shares that with
+  a guest who lives there without that permission. Of the household's library, or of anybody else's, a child's word opens nothing to a guest. A share that a child made with a guest opens while the child may share
+  outside, or while the trust lasts, so it is closed at the next request when neither holds, and stays in the list of the thing's shares.
   A guest is invited to a library or an album (`party/HouseholdInvited.js`) by who manages it and has that permission, asked again as it is given; they see it, without the originals and without places.
   The page that shares names the people of the household, and its guests only to who may share with one.
 - **What was shared**, `/qapps/Today/MediaOpen` (and hidden under the other roots of HOME), is for whoever opens Today, a guest too, who has no Media: the list of what was shared with them here, and each library, album
@@ -267,8 +268,8 @@ every household and at work, is set by `ChildAccountServices.store#ChildSwitch` 
 A household's organizers name others that it trusts in `Household/Settings` (Mantle's `HouseholdServices` `add#` and `end#TrustedHousehold`, `TrustedHouseholds.js`).
 
 - **Who.** `HOUSEHOLD_ACCESS_MANAGE` in that household, asked by the service, and a recent sign-in to add one, as turning a child's switch on; ending one asks for none. The other people of the household read which are trusted; a guest does not.
-- **It is no way to learn which households there are.** Offered are those that a guest of the household lives in and those where one of its people is a guest. Any other id is refused as one that does not exist, after the same reads. A
-  household's own name is shown only where somebody who lives here is or was in it, and else it is called by the guest.
+- **It is no way to learn which households there are.** Offered are those that a guest of the household lives in, those where one of its people is a guest, and those whose invitation of a child, whose sign-in this household keeps, waits for its organizer. Any other id is refused as one that does not exist, after the same reads. A
+  household's own name is shown only where somebody who lives here is or was in it, or where that invitation gave it, and else it is called by the guest: one who is a guest here and has moved is said to have lived there before. That a trusted household was closed is said to the people of the one that trusts it.
 - **What it gives.** Nothing by itself: no place, no sight of people or things. Each rule that asks for it says what it opens, for a child of the household alone, in the one direction, and asks as something is read, so an end counts at the next request.
   Media asks for it now.
 - **Who is told.** The household's other organizers. The household that is trusted is told by nothing, and who shares with a child from outside reads the same words whatever is set.

@@ -403,7 +403,7 @@ feature("an organizer trusts a guest's household in the settings, which say what
         offered.includes("GRAN Jones's household") && offered.includes("trustHousehold")
         error == undefined
         lines[0] == "KIM Jones can now open what GRAN Jones shares."
-        lines[1].startsWith("GRAN Jones can now see photos of ")
+        lines[1].startsWith("GRAN Jones can now see what is shared with them from the own library of ")
         // a child reads it, with no button
         read.includes("GRAN Jones's household") && !read.includes("endTrust")
     }

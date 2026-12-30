@@ -59,7 +59,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <form-list name="ShareList" list="Array.from(peopleList)" skip-form="true" paginate="false">
                     <field name="withName"><default-field title="Who"><display/></default-field></field>
                     <field name="mayText"><default-field title="What they can do"><display/></default-field></field>
-                    <field name="moreText" from="[viaText, untilText].filter(Boolean).join(' · ')"><default-field title=""><display/></default-field></field>
+                    <field name="moreText" from="[viaText, shutText, untilText].filter(Boolean).join(' · ')"><default-field title=""><display/></default-field></field>
                     <field name="end" align="right"><default-field title=""><link url="endShare" link-type="hidden-form-link" btn-type="danger" text="Stop sharing" style="m-touch" condition="canEnd"
                             confirmation="Stop sharing ${target.name} with ${plainName}? ${endText} A file that somebody saved stays with them." parameter-map="{...ids, mediaShareId:mediaShareId}" background-reload-id="ShareMediaBody"/></default-field></field>
                     <columns type="mobile"><column><field-ref name="withName"/><field-ref name="mayText"/><field-ref name="moreText"/><field-ref name="end"/></column></columns>
