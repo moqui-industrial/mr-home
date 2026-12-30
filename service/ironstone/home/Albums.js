@@ -332,7 +332,7 @@ function sharedWithMe({limit}) {
                         item?.kind === "video"
                             ? "Video"
                             : item?.kind === "book"
-                              ? "Book"
+                              ? "Book##Media"
                               : album?.isMusic
                                 ? "Playlist"
                                 : album?.isBooks
@@ -1008,7 +1008,7 @@ function foundByTitle(search, count) {
         })),
         kind(videos + "find#VideoSeries", "seriesList", row => ({
             title: row.seriesName,
-            subtitle: joined([L("Series"), countText(row.episodeCount, "${count} episode", "${count} episodes")]),
+            subtitle: joined([L("Series##Videos"), countText(row.episodeCount, "${count} episode", "${count} episodes")]),
             icon: "sym_o_video_library",
             url: pageOf("page.mediaSeries", {mediaSeriesId: row.mediaSeriesId})
         })),
@@ -1033,7 +1033,7 @@ function foundByTitle(search, count) {
         kind(videos + "find#Videos", "videoList", row => filmRow(row, L("Film"), row.releaseYear), {kind: "film"}),
         kind(BOOK_SERVICES + "find#Books", "bookList", row => ({
             title: row.title,
-            subtitle: joined([L("Book"), row.authorName]),
+            subtitle: joined([L("Book##Media"), row.authorName]),
             icon: "sym_o_menu_book",
             url: openUrl("item", row.mediaItemId, "books")
         })),

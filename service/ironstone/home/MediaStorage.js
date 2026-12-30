@@ -75,7 +75,7 @@ function pictures() {
 }
 const HELPER = {
     ready: ["Ready", "positive"],
-    starting: ["Starting", "info"],
+    starting: ["Starting##State", "info"],
     unavailable: ["Not there", "warning"],
     off: ["Turned off", "grey-7"],
     notBuilt: ["Not in this server", "grey-7"]

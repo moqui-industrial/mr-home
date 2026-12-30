@@ -79,8 +79,8 @@ along with this software (see the LICENSE.md file). If not, see
             <link url="../Music/ListTui" text="Songs" link-type="anchor" condition="thing.isMusic &amp;&amp; mediaLibraryId" parameter-map="{tab:'songs', mediaLibraryId:mediaLibraryId}"/>
             <link url="../Videos/ListTui" text="Videos" link-type="anchor" condition="thing.isVideos &amp;&amp; mediaLibraryId" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
             <link url="../Videos/VideoTui" text="About it" link-type="anchor" condition="thing.isVideos &amp;&amp; mediaItemId" parameter-map="{mediaItemId:mediaItemId}"/>
-            <link url="../Books/ShelfTui" text="Books" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaCollectionId" parameter-map="{mediaCollectionId:mediaCollectionId}"/>
-            <link url="../Books/ListTui" text="Books" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaLibraryId" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+            <link url="../Books/ShelfTui" text="Books##Media" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaCollectionId" parameter-map="{mediaCollectionId:mediaCollectionId}"/>
+            <link url="../Books/ListTui" text="Books##Media" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaLibraryId" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
             <link url="../Books/BookTui" text="Open the book" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaItemId" parameter-map="{mediaItemId:mediaItemId}"/>
             <label type="p" condition="mediaCollectionId &amp;&amp; hasPhotos &amp;&amp; (thing.mayAdd || thing.manages)" text="In a browser you can add photos to it, and take them out."/>
             <section name="SharedMonthsShown" condition="monthList.length &amp;&amp; !month"><widgets>

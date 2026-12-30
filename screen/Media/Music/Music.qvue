@@ -242,7 +242,7 @@ module.exports = {
             if (this.tab === 'artists') return list;
             if (choices && (choices.genreList.length || this.filter.genre)) list.push({ key: 'genre', label: t('Genre'), options: all(t('All genres')).concat(choices.genreList.map((row) => ({ label: row.genre, value: row.genre }))) });
             const orders = [{ label: t('Title'), value: '' }, { label: t('Artist'), value: 'artist' }, { label: t('Added last'), value: 'added' }];
-            list.push({ key: 'orderBy', label: t('Order'), options: orders.concat(this.tab === 'albums' ? [{ label: t('Year'), value: 'year' }] : [{ label: t('Album##Music'), value: 'album' }]) });
+            list.push({ key: 'orderBy', label: t('Order##Sort'), options: orders.concat(this.tab === 'albums' ? [{ label: t('Year'), value: 'year' }] : [{ label: t('Album##Music'), value: 'album' }]) });
             return list;
         },
         covers() { return !this.its ? [] : this.its.coverList ? (this.its.coverList.length > 3 ? this.its.coverList : this.its.coverList.slice(0, 1)) : [this.its.pictures[960]].filter((url) => url); },
@@ -444,7 +444,7 @@ module.exports = {
                     const isMixed = how === 'mixed';
                     await media.play({ items: itemList, start: isMixed ? Math.floor(Math.random() * itemList.length) : startIndex, shuffle: isMixed, source, page });
                 }
-                if (itemCount > itemList.length) this.tell(t('{count} of these {all} songs are in the queue, as many as it has.', { count: itemList.length.toLocaleString(), all: itemCount.toLocaleString() }));
+                if (itemCount > itemList.length) this.tell(t('{count} of these {all} songs are in the queue, as it holds no more.', { count: itemList.length.toLocaleString(), all: itemCount.toLocaleString() }));
             });
         },
         playFrom(song) { if (song.problem) { this.tell(song.problem, 'warning'); return; } return this.play(song.itemSeqId ? { itemSeqId: song.itemSeqId } : { startItemId: song.id }); },

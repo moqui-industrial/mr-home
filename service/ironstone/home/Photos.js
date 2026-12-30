@@ -111,7 +111,7 @@ function choices({mediaLibraryId}) {
     }
 }
 
-const FILE_KINDS = {MetOriginal: "Original", MetEdited: "Edited", MetMotion: "Motion", MetAlternate: "Another version"}
+const FILE_KINDS = {MetOriginal: "Original##Photo", MetEdited: "Edited", MetMotion: "Motion##Photo", MetAlternate: "Another version"}
 const typeText = (contentType, isVideo) => {
     const name = String(contentType || "").split("/")[1] || ""
     const plain = name.replace(/^x-raw-|^x-/, "").toUpperCase()

@@ -46,7 +46,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <form-list name="MediaRoots" list="rootList" skip-form="true" paginate="false">
                         <field name="diskRoot"><default-field title="Disk"><display/></default-field></field>
                         <field name="stateText"><default-field title="Now"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
-                        <field name="roomText"><default-field title="Room"><display/></default-field></field>
+                        <field name="roomText"><default-field title="Room##Disk"><display/></default-field></field>
                         <field name="writeText"><default-field title=""><display/></default-field></field>
                         <columns type="mobile"><column><field-ref name="diskRoot"/><field-ref name="stateText"/><field-ref name="roomText"/><field-ref name="writeText"/></column></columns>
                     </form-list>

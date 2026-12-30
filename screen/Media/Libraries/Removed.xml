@@ -75,7 +75,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-list></widgets></section>
             </box-body-nopad></container-box>
 
-            <container-box><box-header title="Trash"/><box-body-nopad>
+            <container-box><box-header title="Trash##Files"/><box-body-nopad>
                 <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!trashedList.length" text="No file of this library is in the trash."/>
                 <section name="TrashedRows" condition="trashedList.length"><widgets><form-list name="TrashedList" list="trashedList" skip-form="true" paginate="false">
                     <field name="title"><default-field title="What"><label type="div" text="${title}"/><label type="div" style="text-caption m-muted" text="${[whereText, countText].filter(Boolean).join(' · ')}"/></default-field></field>

@@ -130,7 +130,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <link url="../../Photos/List" text="Photos" icon="sym_o_photo_library" link-type="anchor-button" condition="openKinds.includes('MlkPhotos')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                         <link url="../../Music/List" text="Music" icon="sym_o_library_music" link-type="anchor-button" condition="openKinds.includes('MlkMusic')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                         <link url="../../Videos/List" text="Videos" icon="sym_o_movie" link-type="anchor-button" condition="openKinds.includes('MlkVideos')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
-                        <link url="../../Books/List" text="Books" icon="sym_o_menu_book" link-type="anchor-button" condition="openKinds.includes('MlkBooks')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+                        <link url="../../Books/List" text="Books##Media" icon="sym_o_menu_book" link-type="anchor-button" condition="openKinds.includes('MlkBooks')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                         <link url="../AddFolder" text="Add a folder" icon="sym_o_create_new_folder" link-type="anchor-button" btn-type="primary" condition="manages" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                         <container-dialog id="EditLibraryDialog" button-text="Edit" icon="sym_o_edit" title="Edit ${library.libraryName}" width="560" condition="manages">
                             <form-single name="EditLibrary" transition="saveLibrary" map="editValues">
@@ -138,7 +138,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="libraryName"><default-field title="Name" required="true"><text-line size="40" maxlength="200"/></default-field></field>
                                 <field name="description"><default-field title="Description"><text-area rows="2" cols="40"/></default-field></field>
                                 <field name="mediaKindEnumId"><default-field title="What is in it" tooltip="Its folders are looked through again for other kinds of file. What is in the library stays"><drop-down><list-options list="kinds" key="${key}" text="${text}"/></drop-down></default-field></field>
-                                <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
+                                <field name="showLocation"><default-field title="Places##Media"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
                                 <field name="uploadSourceId"><conditional-field condition="uploadOptions.length &gt; 1" title="New files go to"><drop-down><list-options list="uploadOptions" key="${key}" text="${text}"/></drop-down></conditional-field>
                                     <default-field><ignored/></default-field></field>
                                 <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
@@ -188,7 +188,7 @@ along with this software (see the LICENSE.md file). If not, see
                                     confirmation="Is ${row.placeText} really empty? All of its files are marked as not found then. If its disk is not connected, connect that first." parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId}"/>
                             <link url="pauseFolder" link-type="hidden-form-link" text="${row.isPaused ? 'Go on' : 'Pause'}" icon="${row.isPaused ? 'sym_o_play_arrow' : 'sym_o_pause'}" style="m-touch" condition="manages"
                                     parameter-map="{mediaLibraryId:mediaLibraryId, folderId:row.mediaSourceId, isPaused:(row.isPaused ? 'N' : 'Y')}"/>
-                            <container-dialog id="FolderDialog" button-text="Change" icon="sym_o_tune" title="${row.placeText}" width="560" condition="manages">
+                            <container-dialog id="FolderDialog" button-text="Change##edit" icon="sym_o_tune" title="${row.placeText}" width="560" condition="manages">
                                 <form-single name="EditFolder" transition="saveFolder" map="row">
                                     <field name="mediaLibraryId" from="mediaLibraryId"><default-field><hidden/></default-field></field>
                                     <field name="folderId" from="row.mediaSourceId"><default-field><hidden/></default-field></field>

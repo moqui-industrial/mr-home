@@ -35,7 +35,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="title"><default-field title="Title"><display/></default-field></field>
                 <field name="artistName"><default-field title="Artist"><display/></default-field></field>
                 <field name="albumTitle"><default-field title="Album"><link url="../AlbumTui" text="${albumTitle}" link-type="anchor" condition="albumId" parameter-map="{mediaItemId:albumId}"/></default-field></field>
-                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
             </form-list>
         </widgets></section>

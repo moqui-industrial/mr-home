@@ -67,7 +67,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <form-list name="VideoGoingRows" list="goingList" skip-form="true" paginate="false" row-open-field="title">
                     <field name="title"><default-field title="Title"><link url="../VideoTui" text="${title}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
                     <field name="line"><default-field title="About it"><display/></default-field></field>
-                    <field name="stateText"><default-field title="Seen"><display/></default-field></field>
+                    <field name="stateText"><default-field title="Watched"><display/></default-field></field>
                 </form-list>
             </widgets></section>
             <form-single name="VideoFilter" transition=".">
@@ -75,7 +75,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="search"><default-field title="Find"><text-line/></default-field></field>
                 <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Videos"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
-                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="As usual"/><option key="title" text="Title"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order##Sort"><drop-down><option key="" text="As usual"/><option key="title" text="Title"/><option key="added" text="Added last"/></drop-down></default-field></field>
                 <field name="showButton"><default-field title="Show"><submit/></default-field></field>
             </form-single>
         </fail-widgets></section>
@@ -86,7 +86,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="../VideoTui" text="${title}" link-type="anchor" condition="kind === 'video'" parameter-map="{mediaItemId:id}"/>
                     <link url="." text="${title}" link-type="anchor" condition="kind !== 'video'" parameter-map="{mediaSeriesId:id}"/></default-field></field>
                 <field name="about"><default-field title="About it"><display/></default-field></field>
-                <field name="stateText"><default-field title="Seen"><display/></default-field></field>
+                <field name="stateText"><default-field title="Watched"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
                 <field name="acts"><default-field title="">
                     <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; !isFavorite" parameter-map="{...filters, mediaSeriesId:shownSeriesId, pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>

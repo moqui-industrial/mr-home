@@ -167,7 +167,8 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section>
             <section name="ReplacedPictures" condition="replacedList.length"><widgets>
                 <container-box><box-header title="Another picture is in the place of a shared one"/><box-body>
-                    <label type="p" text="Until you say what they are, nobody sees them by a share. The same pictures, edited, keep their albums and who can see them. Others are new, and nobody but the people of this library sees them. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <label type="p" text="Until you say what they are, nobody sees them by a share. The same pictures, edited, keep their albums and who can see them. Others are new, and nobody but the people of this library sees them."/>
+                    <label type="p" text="To give many one answer, choose them first and answer by the menu of the list."/>
                     <form-list name="ReplacedList" list="replacedList" transition="sayReplaced" multi="true" paginate="false">
                         <row-selection id-field="shownKey" parameter="replacedKeys" list-mode="true">
                             <action>
@@ -191,7 +192,8 @@ along with this software (see the LICENSE.md file). If not, see
 
             <section name="SongsForAlbums" condition="songList.length"><widgets>
                 <container-box><box-header title="Songs that may belong in a shared album"/><box-body>
-                    <label type="p" text="The album is shared with others, or is in something that is. They hear the song once you say that it belongs there. Else it is on an album of that name that they do not have. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <label type="p" text="The album is shared with others, or is in something that is. They hear the song once you say that it belongs there. Else it is on an album of that name that they do not have."/>
+                    <label type="p" text="To give many one answer, choose them first and answer by the menu of the list."/>
                     <form-list name="SongList" list="songList" transition="saySongs" multi="true" paginate="false">
                         <row-selection id-field="shownKey" parameter="songKeys" list-mode="true">
                             <action>
@@ -215,7 +217,8 @@ along with this software (see the LICENSE.md file). If not, see
 
             <section name="BooksAlike" condition="bookList.length"><widgets>
                 <container-box><box-header title="Books that may be the same"/><box-body>
-                    <label type="p" text="An EPUB, a PDF or an audiobook of one title by one author, in different folders. The same book is shown once from then on, with each of them, and people keep their places. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <label type="p" text="An EPUB, a PDF or an audiobook of one title by one author, in different folders. The same book is shown once from then on, with each of them, and people keep their places."/>
+                    <label type="p" text="To give many one answer, choose them first and answer by the menu of the list."/>
                     <form-list name="BookList" list="bookList" transition="sayBooks" multi="true" paginate="false">
                         <row-selection id-field="pairKey" parameter="pairKeys" list-mode="true">
                             <action>
@@ -227,7 +230,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 </form-single>
                             </action>
                         </row-selection>
-                        <field name="title"><default-field title="Book"><label type="div" text="${title}"/><label type="div" style="text-caption m-muted" condition="sharedText" text="${sharedText}"/></default-field></field>
+                        <field name="title"><default-field title="Book##Media"><label type="div" text="${title}"/><label type="div" style="text-caption m-muted" condition="sharedText" text="${sharedText}"/></default-field></field>
                         <field name="path"><default-field title="File"><display/></default-field></field>
                         <field name="otherPath"><default-field title="Other file"><display/></default-field></field>
                         <field name="same"><default-field title=""><link url="sayBooks" link-type="hidden-form-link" text="The same book" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, pairKeys:pairKey, answer:'same'}"/></default-field></field>

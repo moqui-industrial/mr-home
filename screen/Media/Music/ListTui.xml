@@ -64,7 +64,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="genre"><default-field title="Genre"><drop-down><list-options list="genreOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Music"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
-                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="Title"/><option key="artist" text="Artist"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order##Sort"><drop-down><option key="" text="Title"/><option key="artist" text="Artist"/><option key="added" text="Added last"/></drop-down></default-field></field>
                 <field name="showButton"><default-field title="Show"><submit/></default-field></field>
             </form-single>
         </widgets></section>
@@ -87,7 +87,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="title"><default-field title="Title"><display/></default-field></field>
                 <field name="artistName"><default-field title="Artist"><display/></default-field></field>
                 <field name="albumTitle"><default-field title="Album"><link url="../AlbumTui" text="${albumTitle}" link-type="anchor" condition="albumId" parameter-map="{mediaItemId:albumId}"/></default-field></field>
-                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
                 <field name="acts"><default-field title="">
                     <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...filters, pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>

@@ -68,7 +68,7 @@ along with this software (see the LICENSE.md file). If not, see
             <form-list name="PhotoRows" list="photoList" skip-form="true" paginate="false" row-open-field="title">
                 <field name="title"><default-field title="What"><link url="../ViewTui" text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
                 <field name="line"><default-field title="When"><display/></default-field></field>
-                <field name="kindText"><default-field title="Of"><label text="${ec.l10n.localize(kind === 'video' ? 'Video' : 'Photo')}"/></default-field></field>
+                <field name="kindText"><default-field title="Kind"><label text="${ec.l10n.localize(kind === 'video' ? 'Video' : 'Photo')}"/></default-field></field>
                 <field name="acts"><default-field title="">
                     <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...filters, groupId:groupId, pageIndex:pageIndex, mediaItemId:id, isFavorite:'Y'}"/>
                     <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="isFavorite" parameter-map="{...filters, groupId:groupId, pageIndex:pageIndex, mediaItemId:id, isFavorite:'N'}"/>

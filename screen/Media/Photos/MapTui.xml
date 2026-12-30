@@ -27,7 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <link url="../ListTui" text="Photos" link-type="anchor"/>
         <label type="h5" text="Photos on a map"/>
-        <label type="p" condition="!placeList.length" text="Of no photo here you see where it was taken."/>
+        <label type="p" condition="!placeList.length" text="No photo here shows you where it was taken."/>
         <section name="PlacesShown" condition="placeList.length &amp;&amp; !placeId"><widgets>
             <map-view id="PhotoMapView" config-transition="getConfig" profile="HOME" points="placeList" height="360px"/>
             <label type="p" condition="isCut" text="These are the places with the most photos."/>

@@ -33,7 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
             photo = found.photo || null
             failure = found.failure || null
             const line = (label, ...parts) => ({label: ec.l10n.localize(label), text: parts.filter(Boolean).join(' · ')})
-            lines = !its ? [] : [line('When', its.whenText, its.whenNote), line('Where', its.placeText), line('Camera', its.cameraText, its.lensText),
+            lines = !its ? [] : [line('When', its.whenText, its.whenNote), line('Where', its.placeText), line('Camera##Photo', its.cameraText, its.lensText),
                 ...Array.from(its.fileList, file => line('File', file.text, file.path, file.note)), line('Library', its.libraryText, its.addedText),
                 line('Albums', ...Array.from(its.albumList, album => album.name)), line('Who can see it', its.seenBy?.audienceText, ...Array.from(its.seenBy?.nameList || []))].filter(row => row.text)
         ]]></script>

@@ -39,10 +39,10 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" text="Music plays in the browser alone."/>
             <form-list name="AlbumSongRows" list="songList" skip-form="true" paginate="false" row-open-field="title">
                 <field name="discNum"><default-field title="Disc"><display/></default-field></field>
-                <field name="trackNum"><default-field title="Track"><display/></default-field></field>
+                <field name="trackNum"><default-field title="Track##Music"><display/></default-field></field>
                 <field name="title"><default-field title="Title"><display/></default-field></field>
                 <field name="artistName"><default-field title="Artist"><display/></default-field></field>
-                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
                 <field name="acts"><default-field title="">
                     <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{mediaItemId, itemId:id, isFavorite:'Y'}"/>
