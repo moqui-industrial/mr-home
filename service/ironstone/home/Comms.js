@@ -1,15 +1,17 @@
 // What HOME says to the framework's Comms (plan/design-core-apps.md §7; CommsServices.xml): whom a person finds and may write to or call, and the records,
 // contacts and meetings of theirs that a chat, a mail or a call shows. A provider is asked in the household of the page (HouseholdContext.js).
 //
-// Whom one may reach: the people of the households one is in as a member or child, their guests too; those one shares a room with; and for an adult the people
-// of one's own contacts who have an account here, and the agents one may use. A guest, and who is in no household, reaches those of their rooms alone. A
-// child is found by nobody through a contact. This is asked of the person and not of the household in use: a relative is one in every household's page, and
+// Whom one may reach: the people of the households one is in as a member or child, most of their guests, and those of another household where the two trust each
+// other (Mantle's HouseholdReach.js, which has the rules around a child); those one shares a room with; and for an adult the people of one's own contacts who
+// have an account here, and the agents one may use. A guest, and who is in no household, reaches those of their rooms alone, but a child where their own
+// household trusts that one. A child is found by nobody through a contact. This is asked of the person and not of the household in use: a relative is one in every household's page, and
 // in a request that names none, as the socket's and a phone's. What it lets nobody do is find somebody they only share the server with, a business's
 // people too.
 // CC0 plus patent grant.
 const {find, rows, unique, text, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const contacts = () => ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdContacts.js")
+const {reachOf} = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdReach.js")
 const guardedAmong = ids => ec.resource.script("component://framework/service/org/moqui/agent/AccountPolicy.js").guardedAmong(ids)
 const {sharing} = ec.resource.script("component://framework/service/org/moqui/chat/RoomReach.js")
 const L = words => ec.l10n.localize(words)
@@ -62,14 +64,14 @@ function agentUserIds() {
 // Those of userIds whom the signed-in person may reach
 function reachable(userIds) {
     const me = ec.user.userId
-    const homes = households.membershipsOf(ec.user.userAccount?.partyId).filter(row => row.memberKindEnumId !== "HmkGuest")
-    const people = new Set(homes.flatMap(row => households.peopleOf(row.organizationPartyId, true)))
     const accounts = rowsIn(ACCOUNT, "userId", userIds)
+    const people = reachOf(ec.user.userAccount?.partyId, unique(accounts.map(account => account.partyId)))
     const found = new Set(accounts.filter(account => people.has(account.partyId)).map(account => account.userId))
     const others = () => accounts.filter(account => !found.has(account.userId))
     const strangers = others().map(account => account.userId)
     for (const userId of sharing(me, strangers, amongPeople)) found.add(userId)
-    if (homes.length && others().length) {
+    // with nobody: in no household, or a guest alone
+    if (people.size && others().length) {
         const guarded = guardedAmong([me, ...others().map(account => account.userId)])
         const adults = guarded.has(me) ? [] : others().filter(account => !guarded.has(account.userId))
         for (const account of ofOwnContacts(adults)) found.add(account.userId)
@@ -79,12 +81,12 @@ function reachable(userIds) {
 }
 // Whom to look among for these, in a search by name on a server of many accounts: some that one may not reach too, as the rooms are not looked at
 function among() {
-    const homes = households.membershipsOf(ec.user.userAccount?.partyId).filter(row => row.memberKindEnumId !== "HmkGuest")
-    const contactIds = homes.length ? ownContacts() : []
+    const people = Array.from(reachOf(ec.user.userAccount?.partyId))
+    const contactIds = people.length ? ownContacts() : []
     const addresses = contactIds.length
         ? Array.from(addressesOf().condition("partyId", "in", contactIds).list(), row => row.infoString)
         : []
-    const partyIds = unique([...homes.flatMap(row => households.peopleOf(row.organizationPartyId, true)), ...contactIds])
+    const partyIds = unique([...people, ...contactIds])
     const withParty = partyIds.length ? rowsIn(ACCOUNT, "partyId", partyIds) : []
     const withAddress = addresses.length
         ? Array.from(
@@ -94,13 +96,13 @@ function among() {
           )
         : []
     const roomIds = rows(MEMBER, {userId: ec.user.userId}).map(row => row.chatRoomId)
-    const people = rowsIn(ROOM, "chatRoomId", unique(roomIds)).filter(isAmongPeople)
+    const rooms = rowsIn(ROOM, "chatRoomId", unique(roomIds)).filter(isAmongPeople)
     const inRooms = rowsIn(
         MEMBER,
         "chatRoomId",
-        people.map(room => room.chatRoomId)
+        rooms.map(room => room.chatRoomId)
     )
-    const agentIds = homes.length ? agentUserIds() : []
+    const agentIds = people.length ? agentUserIds() : []
     return unique([...[...withParty, ...withAddress, ...inRooms].map(row => row.userId).filter(Boolean), ...agentIds])
 }
 // Whether the page is of another suite. Its apps have nobody to ask then, else HOME were not asked, and HOME refuses nobody there

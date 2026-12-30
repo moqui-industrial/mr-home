@@ -52,6 +52,11 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><if condition="!ec.message.hasError()"><message type="success">It is trusted no more. What had opened by it is closed from the next click on.</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="childWriting" method="post">
+        <service-call name="mantle.party.HouseholdServices.store#ChildWriting" in-map="{organizationPartyId:householdPartyId, trustedOnly:(trustedOnly === 'Y')}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Changed</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <!-- for who sees the household alone, whom get#Household answers -->
     <transition name="picture" method="get" read-only="true">
         <actions><script><![CDATA[
@@ -173,6 +178,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </widgets></section>
                 <container-box><box-header title="Trusted households"/><box-body>
                     <label type="p" text="What people of a trusted household share opens for the children here, also without Media. Guests from there can see what is in a child's own library, once the child or somebody else shares it with them."/>
+                    <label type="p" text="A child from here who is a guest there and the people there can write to each other first and call, and what they share with the child by name arrives. Where they trust this household too, everybody who lives in the two finds each other, children too."/>
                     <label type="p" text="It gives them no place here and shows them nothing else, and they are not told."/>
                     <section name="Trusted" condition="trustedList.length"><widgets>
                         <form-list name="TrustedHouseholds" list="trustedList" skip-form="true" paginate="false">
@@ -201,6 +207,12 @@ along with this software (see the LICENSE.md file). If not, see
                     </widgets></section>
                     <label type="p" style="text-caption m-muted q-mb-none" condition="mayTrust &amp;&amp; !offerList.length"
                             text="There is no other to choose. A household can be trusted when somebody who lives there is a guest here, or somebody who lives here is a guest there, or a child is invited there."/>
+                </box-body></container-box>
+                <container-box><box-header title="Whom children write to first"/><box-body>
+                    <label type="p" condition="!trust?.childWritesTrustedOnly" text="A child here may write first to every guest of the household, and call them."/>
+                    <label type="p" condition="trust?.childWritesTrustedOnly" text="A child here may write first only to guests who live in a trusted household, and call them. With other guests they write in the rooms they share."/>
+                    <link url="childWriting" text="Only to guests from trusted households" link-type="hidden-form" style="m-touch" condition="mayTrust &amp;&amp; !trust.childWritesTrustedOnly" parameter-map="{trustedOnly:'Y'}"/>
+                    <link url="childWriting" text="To every guest" link-type="hidden-form" style="m-touch" recent-auth="true" condition="mayTrust &amp;&amp; trust.childWritesTrustedOnly" parameter-map="{trustedOnly:'N'}"/>
                 </box-body></container-box>
                 <container-box><box-header title="Who runs this server"/><box-body>
                     <label type="p" condition="serverNames" text="${serverNames}"/>

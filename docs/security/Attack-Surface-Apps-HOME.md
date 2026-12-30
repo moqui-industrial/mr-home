@@ -57,7 +57,7 @@ The App List offers Set up a household by the person's own grant of that page.
 - **Whom one may reach** (`CommsServices.check#Targets`, `Comms.js`, for `chat-target` and `call-target`): the people of the households one is in as a member or child, their guests
   with them; those one shares a room with, but not by a public room or one of a business's record; and for an adult the people of their own contacts who have an account here, and the
   chat accounts of the agents they may use (`AgentUse`; whether an agent may be in a room or a call the framework asks of everybody there). A guest,
-  and who is in no household, reaches those of their rooms alone. A child is found by nobody through a contact, and finds nobody that way. Everybody else is answered as somebody who does not
+  and who is in no household, reaches those of their rooms alone. A child is found by nobody through a contact, and finds nobody that way. Between two households, and around a child, [trust](#trusted-households) decides. Everybody else is answered as somebody who does not
   exist, in the search of Comms and of the map, for a room, a call and a location share. On a page of a business's apps, for who has none of them that says whom they may reach,
   HOME refuses nobody: the page is as it is on a server with no HOME. An adult who keeps somebody's email address learns by the search whether it has an account here.
 - **Rooms, mail and calls are the person's**, by their membership and accounts, in every household's page. No permission of a household opens another person's: an organizer is told of no room,
@@ -270,8 +270,18 @@ A household's organizers name others that it trusts in `Household/Settings` (Man
 - **Who.** `HOUSEHOLD_ACCESS_MANAGE` in that household, asked by the service, and a recent sign-in to add one, as turning a child's switch on; ending one asks for none. The other people of the household read which are trusted; a guest does not.
 - **It is no way to learn which households there are.** Offered are those that a guest of the household lives in, those where one of its people is a guest, and those whose invitation of a child, whose sign-in this household keeps, waits for its organizer. Any other id is refused as one that does not exist, after the same reads. A
   household's own name is shown only where somebody who lives here is or was in it, or where that invitation gave it, and else it is called by the guest: one who is a guest here and has moved is said to have lived there before. That a trusted household was closed is said to the people of the one that trusts it.
-- **What it gives.** Nothing by itself: no place, no sight of people or things. Each rule that asks for it says what it opens, for a child of the household alone, in the one direction, and asks as something is read, so an end counts at the next request.
-  Media asks for it now.
+- **What it gives.** Nothing by itself: no place, no sight of people or things. Each rule that asks for it says what it opens, in the one direction but for the first below, and asks as something is read, so an end counts at the next request.
+  - *Finding people* (Mantle's `HouseholdReach.js` `reachOf`, asked by `CommsServices.check#Targets`): where two households trust each other, all who live in the two find, write to and call each other, children too. Where one trusts alone,
+    a child of it who is a guest there and the people who live there do, and for nobody else anything changes. Without it such a child and they have each other in the rooms they share alone. Rooms and calls that are there go on when a trust ends.
+  - *What is shared with such a child by name* (`apartFrom`): files, folders, drives, calendars and contact books of that household, or of somebody who lives there and not with the child, open only while a household of the child's trusts it. It is asked at each read, over WebDAV and SFTP
+    too, and the share is there for who made it, who is told nothing. A live location, theirs to the child or the child's to them, is refused as it is shared and ended as the trust ends. What goes to a room of several people is the room's. What an invitation gave the child of these is by name too.
+  - *Media*, for what is shared with a child and from a child's own library ([Media](#media)).
+  - An event the child is on, a task, a vault and a page are no part of it.
+- **Whom children write to first at home.** Every guest of the household; or, where an organizer sets it (`store#ChildWriting`, with a recent sign-in to go back), those guests alone who live in a household that it trusts.
+- **A child shares what is their own** with a guest of the household, who has a place there already: a file and an event by name, an album where the guest's household is trusted or the child may share outside. A trust gives nobody a place, so for anybody else an organizer
+  invites them first.
+- **Where an organizer reads why.** The page that asks whether the household agrees to another's invitation of a child says what does not work there without trust, and can trust it in the same step, with a recent sign-in. The child's own page says it afterwards, to organizers alone. The child, and whoever is
+  refused, read what they read of somebody who is not here.
 - **Who is told.** The household's other organizers. The household that is trusted is told by nothing, and who shares with a child from outside reads the same words whatever is set.
 - **The record** is a relationship that no find of a user has, at work or at home, and that the services and pages of relationships refuse to make or change. Who made it and who ended it is in the audit log.
 
