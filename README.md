@@ -67,9 +67,9 @@ decisions and the questions still open:
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
 Of the apps, six are there, and the libraries, photos, albums and music of a seventh, Media. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
-person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, the households it trusts, and help for a child to sign in. Commons has the calendar, files with what is shared, tasks (private
+person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, the households it trusts and whom its children write to first, and help for a child to sign in. Commons has the calendar, files with what is shared, tasks (private
 or the household's), notes, the household's pages and contacts, and a vault for passwords, on BOSS's screens with a home's words. Search, in Today and in the header, finds the household's
-things, and one's own that nobody else finds. Comms has chat, mail, calls and whiteboards with the people of one's households, one's rooms and, for an adult, one's contacts, and no public rooms. Home Lab has one's own devices and storage,
+things, and one's own that nobody else finds. Comms has chat, mail, calls and whiteboards with the people of one's households, of one that trusts it and is trusted, one's rooms and, for an adult, one's contacts, and no public rooms. Home Lab has one's own devices and storage,
 whether the server's services work, and for who looks after the server its backups, checks, disks and first steps. Maps is the framework's, with HOME's profile. A guest is invited to chosen things, until a last day if there is one, and Household's
 Shared outside lists what reaches people without a place there. What a child may do outside, and AI agents around the child, are switches on the child's page. Child Assist comes later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
 
@@ -98,7 +98,8 @@ hand over, or be that person with the same account. The organizer finds the hous
 Household: what the household shares, its address, its people, and who looks after the money.
 
 An organizer can also trust another household there, in Settings: a grandparent's, say, once somebody of it is a guest here or somebody of yours is a guest there. What its people
-share in Media then opens for the children, also for one who has no Media, and its people, as guests here, can see what is in a child's own library once it is shared with them. It gives them nothing else.
+share in Media then opens for the children, also for one who has no Media, and its people, as guests here, can see what is in a child's own library once it is shared with them. Without trust, a child who is a guest somewhere has of the people there
+only the rooms with others that they share, and a child shares nothing by name with a guest. Where two households trust each other, a child can ask somebody of the other to be a guest, by sharing one thing of their own.
 
 Who looks after the server is put in the group `HOME_LAB_OPERATORS` by its administrator, in System, and then has Home Lab with no household too.
 

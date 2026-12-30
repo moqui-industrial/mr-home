@@ -18,7 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
     the same form, with what the others see of them and the way to leave. People.js getPerson says what is shown and may be done; each
     service checks for itself. A sign-in code is shown once, to who made it. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Person" default-menu-include="false">
+        default-menu-title="Person" default-menu-include="false" update-in-place="false">
+    <!-- not updated in place: a child's sign-in code is shown once, so the page is loaded whole after a save -->
     <parameter name="householdMemberId"/>
 
     <transition name="switchApp" method="post">
@@ -63,6 +64,11 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="saveLastDay" method="post">
         <service-call name="mantle.party.HouseholdOutsideServices.store#GuestLastDay" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId, untilDay:untilDay}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="keepGuest" method="post">
+        <service-call name="mantle.party.HouseholdOutsideServices.keep#Guest" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
@@ -131,6 +137,8 @@ along with this software (see the LICENSE.md file). If not, see
             // and a child's own things in Media, once the app is there for them
             childMedia = isChild && appList.some(row => row.appKey === 'Media' && (row.on || !person.isSelf))
             howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
+            // where a child is a guest, for who organizes the household
+            awayRows = Array.from(person?.awayList || [])
             showsAccess = !!person && (person.isSelf || person.organizes)
             isGuest = person?.memberKindEnumId === 'HmkGuest' && !person.isSelf
             guestThings = []
@@ -198,6 +206,11 @@ along with this software (see the LICENSE.md file). If not, see
                                         parameter-map="{householdMemberId:person.householdMemberId, memberKindEnumId:change.memberKindEnumId, householdBundleId:change.householdBundleId}"/>
                             </widgets></section-iterate>
                         </container-dialog>
+                        <section name="AskedInByChild" condition="person.isByTrust &amp;&amp; person.organizes"><widgets>
+                            <label type="p" text="A child of the household asked them in. They are a guest as long as this household trusts theirs."/>
+                            <link url="keepGuest" text="Keep them as a guest" icon="sym_o_person_check" link-type="hidden-form" recent-auth="true" style="m-touch"
+                                    confirmation="Keep ${person.name} as a guest, also when this household no longer trusts theirs?" parameter-map="{householdMemberId:person.householdMemberId}"/>
+                        </widgets></section>
                         <container-dialog id="LastDayDialog" button-text="${person.untilDay ? 'Change their last day' : 'Give them a last day'}" icon="sym_o_event_busy" title="The last day of ${person.name}" width="480" condition="person.canSetLastDay">
                             <label type="p" text="After it their place ends by itself, and with it what the household's people gave them. Leave it empty for no end. They are told."/>
                             <form-single name="LastDay" transition="saveLastDay" recent-auth="true" map="{untilDay:person.untilDay}">
@@ -323,6 +336,16 @@ along with this software (see the LICENSE.md file). If not, see
                             </widgets></section>
                             <label type="p" style="m-muted q-pa-sm q-mb-none" condition="!guestThings.length &amp;&amp; !guestNotes.length" text="Nothing."/>
                         </box-body-nopad></container-box>
+                    </widgets></section>
+                    <section name="GuestElsewhere" condition="awayRows.length || person?.writesTrustedOnly"><widgets>
+                        <container-box><box-header title="${person.name} and other households"/><box-body>
+                            <section-iterate name="AwayHouseholds" list="awayRows" entry="away"><widgets>
+                                <label type="p" style="q-mb-xs text-weight-medium" text="Guest of ${away.householdName}"/>
+                                <label type="p" text="${away.text}"/>
+                            </widgets></section-iterate>
+                            <label type="p" condition="person.writesTrustedOnly" text="${person.name} writes first only to guests from households that this one trusts, and to others in rooms they share."/>
+                            <link url="//Household/Settings" text="Trusted households" icon="sym_o_handshake" link-type="anchor-button" style="m-touch"/>
+                        </box-body></container-box>
                     </widgets></section>
                     <section name="PersonAccess" condition="showsAccess"><widgets>
                         <container-box><box-header title="Apps"/><box-body-nopad>

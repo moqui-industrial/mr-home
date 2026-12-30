@@ -78,7 +78,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP15 | `HM-APP-RANGE`: `moqui_client::ranges`, parts of at most 4 MiB; `HM-SOUND`: `moqui.sound.claim`, `data-sound`; `HM-ANDROID-MEDIA`: `artworkUrl` of the account's own server, and nothing named on a lock screen that hides private content | done |
 | MP16 | `HM-PLAYER`: `moqui.media`, `m-media-bar` and `m-media-queue` (`JS/WebrootMediaPlayer.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Player` | done |
 | MP17 | `HM-TAGS` (`read#SoundInfo`); Music, AlbumDetail, playlists with M3U8, NowPlaying; albums matched for a whole scan (`MediaAlbums.js`), corrections with Undo | done |
-| MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue | |
+| MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue (`moqui.mediaProgress`); `MediaProgressKept`, a year for what was removed | done |
 | MP19 | `HM-SUBTITLES`; Videos, VideoDetail, Watch, the converted copy | |
 
 ### Stage 4: books and audiobooks (ME5, ME6)
@@ -86,8 +86,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | Phase | Scope | Status |
 | --- | --- | --- |
 | MP20 | `HM-EPUB`: `MediaServices.read#BookPackage`, `get#BookMember`, `search#Book` (`CORE/service/book`, [Books](../../../../../docs/interfaces/Books.md)), setting `media/books` | done |
-| MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights | |
-| MP22 | `HM-READER` for PDF | |
+| MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights; lists of what a page may ask a browser to lay out, alike on the server and in the page, and a net for what still stops one | done |
+| MP22 | `HM-READER` for PDF | begun |
 | MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | |
 | MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | |
 
@@ -95,7 +95,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| MP25 | `HM-LFS`: LFS content on disk for a disk repository, with garbage collection and backup | |
+| MP25 | `HM-LFS`: LFS content on disk for a disk repository, with garbage collection and backup | begun |
 | MP26 | The terminal twins checked, words in mr-l10n, the attack surface documents, release notes, and the last full run with its fixes | |
 
 A screen's terminal twin comes with the screen.
@@ -111,15 +111,19 @@ and its findings are fixed.
 | B | MP5, then MP6 | MP10 | MP11 | reviewed, merged |
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
-| E | MP13 | MP16 | MP21 | MP13 and MP16 reviewed, merged; MP21 in its fixes |
-| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, merged; MP22 waits for MP21; then the first full run |
-| G | MP18 | MP25 | | MP18 begun |
+| E | MP13 | MP16 | MP21 | reviewed, merged |
+| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, merged; MP22 begun; then the first full run |
+| G | MP18 | MP25 | | MP18 reviewed, merged; MP25 begun |
 | H | MP19 | MP23 | | |
 | I | MP24 | | | |
 | J | MP26 | | | with the last full run |
 
 To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
 check for each picture of a grid (MP6), the reader's frame inside the apps (MP21).
+
+**Between the batches:** the framework is getting a change of forms (submitted in the background) and of the watch on entities. The screens
+that are on GitHub when it is merged are checked by its own work. Those made after that push are checked here: Media's, and Household's for
+trusted households, for how they save, what they show meanwhile, and what they draw again as records change.
 
 ## 4. Decisions
 
@@ -339,6 +343,26 @@ Each part was reviewed by itself, and again after its fixes.
 | FM73 | Who may not share outside could still bring a song to a guest, by an answer under Problems or a corrected album | One rule (`whyNotSend`, `keptAlbums`) for adding, answering and correcting; Undo goes by the server's own record |
 | FM74 | Sentences on albums had no words for music, looked up by the whole sentence | Both wordings stand beside each other where the sentence is made |
 | FM75 | An entity without an organization rule and five notices that nobody declared reached master | The specs that check all of a kind (OrganizationRules, FilteredGrantWrites, SecurityDocuments, BOSS's Notifications) are in every batch's checks |
+
+**The book reader** (MP21, batch E)
+
+| # | Found | Done |
+| --- | --- | --- |
+| FM76 | A book of a few KB could stop Firefox's whole application for a minute, by nested layouts, selectors or one long line of a drawing. Limits on each case never ended | A narrow list of layouts, selectors, sizes and points is let through, in Rust and in the page alike, compared by a test. 24 real books look the same |
+| FM77 | What still slips by would catch a person at each opening | A chapter's note stands until it was really drawn; one that did not get there is shown again only when asked for ("Show it anyway") |
+| FM78 | A client spec passed or failed by the machine's load: `isAt("0%")` is also true at "100%" | The match is exact. The picture that a failed spec leaves is taken by resizing the page, so it is no proof of the state before |
+| FM79 | Two agents tried things in one worktree, and one's test book came into the other's server | A harness names its own server's runtime folder by its process id |
+
+**Places and files** (MP18, batch G)
+
+| # | Found | Done |
+| --- | --- | --- |
+| FM80 | A place that waited in one device won over a later one of another, and came back after everything was forgotten | A post carries the revision that it was made on; revisions never begin again; the time of the last forgetting refuses what was made before it |
+| FM81 | Two files of one size and one time that swapped names were not told apart, so a share showed the other one. The spec for it failed one time in many, by the clock of the disk | The tag of a disk's file has the time of its rename (ctime; on Windows the file's index). Where a disk keeps none (FAT, FUSE, SMB) files with one tag are told by content at each scan. Copies are named by content |
+| FM82 | Folders of the server were not scanned as it starts, and files whose tag changes are closed to shares until then | They are due at each start |
+
+MP19 needs `Media/place` for guests under `MediaOpen`, and each of MP19, MP23 and MP24 adds its page to `OPENS` in `Progress.js` for Continue. Probes that are kept
+go by path, size and time still.
 
 For later phases: an audiobook's parts are entries with a `group`, and need their true lengths (MP24). A place is of the file, not of the book. `watch` and a
 `progress` path serve MP18. A page adds a film's tracks again after `showVideo` (MP19). In the desktop and phone apps a queue is not kept over a reload.

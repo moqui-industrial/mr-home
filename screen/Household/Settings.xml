@@ -53,6 +53,11 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><if condition="!ec.message.hasError()"><message type="success">It is trusted no more. What had opened by it is closed from the next click on.</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="childWriting" method="post">
+        <service-call name="mantle.party.HouseholdServices.store#ChildWriting" in-map="{organizationPartyId:householdPartyId, trustedOnly:(trustedOnly === 'Y')}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Changed</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <!-- for who sees the household alone, whom get#Household answers -->
     <transition name="picture" method="get" read-only="true">
         <actions><script><![CDATA[
@@ -86,7 +91,9 @@ along with this software (see the LICENSE.md file). If not, see
             localeName = home?.locale ? Array.from(ec.l10n.getAvailableLocales()).find(row => row.locale === home.locale)?.name || home.locale : ec.l10n.localize('Not chosen')
             homeRows = home ? [['Name', home.householdName], ['Time zone', home.timeZone || ec.l10n.localize('Not chosen')], ['Language', localeName],
                 ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
-            pictureUrl = home?.hasPicture ? sri.buildUrl('picture').getUrlWithParams() : null
+            // with the time of its record, so that another picture has another address and the page shows it
+            const pictureOf = home?.hasPicture ? ec.entity.find('mantle.party.HouseholdProfile').condition('organizationPartyId', householdPartyId).useCache(false).disableAuthz().one() : null
+            pictureUrl = pictureOf ? sri.buildUrl('picture').addParameter('v', String(Number(pictureOf.lastUpdatedStamp))).getUrlWithParams() : null
             const trustRow = row => ({trustedPartyId: row.organizationPartyId, name: row.isClosed ? ec.resource.expand('${name} (closed)', '', row) : row.name, guestText: Array.from(row.guestNameList).join(', '),
                 sinceText: row.fromDate ? ec.l10n.format(row.fromDate, 'd MMM yyyy') : ''})
             trustedList = Array.from(trust?.trustedList || []).map(trustRow)
@@ -174,7 +181,9 @@ along with this software (see the LICENSE.md file). If not, see
                     </box-body-nopad></container-box>
                 </widgets></section>
                 <container-box><box-header title="Trusted households"/><box-body>
-                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media. Guests from there can see what is in a child's own library, once the child or somebody else shares it with them."/>
+                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media. A child here can share files, folders, calendars, events, contact books, a live location and albums of their own with guests who live there, until the trust ends. With other guests a child shares nothing by name, unless they may invite guests."/>
+                    <label type="p" text="A child from here who is a guest there and the people there can write to each other first and call, and what they share with the child by name arrives. Where they trust this household too, everybody who lives in the two finds each other, children too. A child can then ask somebody who lives there to be a guest here, by sharing one thing of their own with them. You are told when they agree, and their place ends with the trust unless you keep them as a guest."/>
+                    <label type="p" text="Without trust a child who is a guest somewhere and the people there write and call only in the rooms with others that they share. A chat of the two alone, also a room that the others have left, stays to be read until there is trust or somebody else is in it."/>
                     <label type="p" text="It gives them no place here and shows them nothing else, and they are not told."/>
                     <section name="Trusted" condition="trustedList.length"><widgets>
                         <form-list name="TrustedHouseholds" list="trustedList" skip-form="true" paginate="false">
@@ -203,6 +212,12 @@ along with this software (see the LICENSE.md file). If not, see
                     </widgets></section>
                     <label type="p" style="text-caption m-muted q-mb-none" condition="mayTrust &amp;&amp; !offerList.length"
                             text="There is no other to choose. A household can be trusted when somebody who lives there is a guest here, or somebody who lives here is a guest there, or a child is invited there."/>
+                </box-body></container-box>
+                <container-box><box-header title="Whom children write to first"/><box-body>
+                    <label type="p" condition="!trust?.childWritesTrustedOnly" text="A child here may write first to every guest of the household, and call them."/>
+                    <label type="p" condition="trust?.childWritesTrustedOnly" text="A child here may write first only to guests who live in a trusted household, and call them. With other guests they write in the rooms with others that they share, and in a conversation that the guest began."/>
+                    <link url="childWriting" text="Only to guests from trusted households" link-type="hidden-form" style="m-touch" condition="mayTrust &amp;&amp; !trust.childWritesTrustedOnly" parameter-map="{trustedOnly:'Y'}"/>
+                    <link url="childWriting" text="To every guest" link-type="hidden-form" style="m-touch" recent-auth="true" condition="mayTrust &amp;&amp; trust.childWritesTrustedOnly" parameter-map="{trustedOnly:'N'}"/>
                 </box-body></container-box>
                 <container-box><box-header title="Who runs this server"/><box-body>
                     <label type="p" condition="serverNames" text="${serverNames}"/>

@@ -146,7 +146,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="showLocation"/>
             <parameter name="thruDate"><description>The last day of it, 2026-07-04</description></parameter>
         </in-parameters>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareThing', context)</script></actions>
+        <out-parameters><parameter name="message"><description>That it is shared, or that somebody is asked to be a guest first (Mantle's TrustedGuests.js)</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareThing', context) || {})</script></actions>
     </service>
     <service verb="search" noun="Found" allow-remote="false" read-only="true">
         <description>Media for the palette of the shell and the page of Search: albums, libraries and photos by their words, tags, albums and days, each opening in Media, or for who has no Media where a guest finds what was shared.</description>

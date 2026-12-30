@@ -32,8 +32,9 @@ function permissionText(userPermissionId) {
 const kinds = {HmkMember: "Member", HmkChild: "Child", HmkGuest: "Guest"}
 
 // One thing a guest is invited to: "Folder: Trip (Household)"
-function thingText({typeText, name, whereText, mayEdit}) {
+function thingText({typeText, name, whereText, mayEdit, lessText}) {
     const what = (typeText ? typeText + ": " : "") + name + (whereText ? " (" + whereText + ")" : "")
+    if (lessText) return what + ", " + lessText
     return mayEdit ? ec.resource.expand("${what}, to change too", "", {what}) : what
 }
 
@@ -58,5 +59,12 @@ function someThingsText(list) {
     const first = thingsText(Array.from(list).slice(0, SHOWN))
     return rest > 0 ? first + "; " + ec.resource.expand("and ${count} more", "", {count: rest}) : first
 }
+// What a child who is a guest of another household does not have there while their own does not trust it, for who organizes theirs (design-core-apps.md §4.8)
+const withoutTrustText = names =>
+    ec.resource.expand(
+        "While this household does not trust ${household}, ${name} and the people there write to each other and call only in the rooms with others that they share. To those of them who are guests of this household ${name} writes as to its other guests. Files, calendars, events, contacts and live locations that they share with ${name} by name do not arrive, nor photos unless ${name} has Media.",
+        "",
+        names
+    )
 
-;({permissionText, inOrder, kindText, thingText, thingsText, missedText, someThingsText, lastDayText})
+;({withoutTrustText, permissionText, inOrder, kindText, thingText, thingsText, missedText, someThingsText, lastDayText})
