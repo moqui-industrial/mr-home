@@ -56,6 +56,11 @@ const atWork = (name, service, parameters) =>
             ec.artifactExecution.pop()
         }
     })
+const names = found =>
+    found
+        .map(row => row.partyId.replace("HCF_", ""))
+        .sort()
+        .join()
 // those of the texts that the page has
 const has = (text, ...parts) => parts.filter(part => text.includes(part)).join()
 const sorted = (list, field) =>
@@ -443,6 +448,37 @@ feature("the files of a home are one's own, the household's and what somebody th
     }
 })
 
+// a child invites no guest; who is one has a place already (design-core-apps.md §4.8, T2)
+feature("a child shares a file of their own and an event of theirs with a guest of the household, and with nobody who has no place there", {
+    when() {
+        const driveId = json("SAM", "Files/filesData", {}).personalDriveId
+        const {defaultCalendarId: calendarId} = json("SAM", "Calendar/calendarSetup", {})
+        posted("SAM", "Files/saveText", {driveId, path: "", name: "hcf-poem.txt", text: "The oak and I"})
+        const share = name =>
+            posted("SAM", "Files/share", {driveId, path: "hcf-poem.txt", permissionEnumId: "RspView", shareWith: "user:" + id(name)})
+        const made = posted("SAM", "Calendar/createEvent", {
+            start: day + " 16:00",
+            end: day + " 17:00",
+            workEffortName: "HCF Recital",
+            calendarId
+        })
+        const {workEffortId} = JSON.parse(made || "{}")
+        const invites = name => posted("SAM", "Calendar/EventDetail/addAttendees", {workEffortId, partyIds: id(name)})
+        return {
+            shared: ["GUS", "LEE"].map(share),
+            read: page("GUS", "Files/download", {driveId, path: "hcf-poem.txt"}),
+            invited: ["GUS", "LEE"].map(name => invites(name).startsWith("error:")),
+            on: names(rows("mantle.work.effort.WorkEffortParty", {workEffortId}))
+        }
+    },
+    then({shared, read, invited, on}) {
+        shared[0].startsWith("error:") == false
+        shared[1].includes("Share with somebody of the household, or with all of it")
+        read == "The oak and I"
+        invited == [false, true]
+        on == "GUS,SAM"
+    }
+})
 feature("the user groups that Accounting offers an administrator of every organization are no household's", {
     when() {
         const Accounting = () => ec.resource.script("component://mr-boss/service/ironstone/accounting/Accounting.js")
