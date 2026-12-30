@@ -66,7 +66,7 @@ decisions and the questions still open:
 - [Media](plan/design-media.md), with [its implementation plan](plan/impl-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
   [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
 
-Of the apps, six are there, and the libraries, photos and albums of a seventh, Media. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
+Of the apps, six are there, and the libraries, photos, albums and music of a seventh, Media. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
 person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, the households it trusts and whom its children write to first, and help for a child to sign in. Commons has the calendar, files with what is shared, tasks (private
 or the household's), notes, the household's pages and contacts, and a vault for passwords, on BOSS's screens with a home's words. Search, in Today and in the header, finds the household's
 things, and one's own that nobody else finds. Comms has chat, mail, calls and whiteboards with the people of one's households, of one that trusts it and is trusted, one's rooms and, for an adult, one's contacts, and no public rooms. Home Lab has one's own devices and storage,
@@ -82,7 +82,7 @@ Shared outside lists what reaches people without a place there. What a child may
   an item of it, the counts, quick create), `HouseholdTodayServices` (what of Household waits for a person), `AccessServices` (who may use and do what), `PeopleServices`
   (adding, inviting and leaving, and what trusting another household opens), `SetUpServices` (making a household), and `Apps.js`, the list of apps, with the services by which an app sets
   itself up and says what somebody who leaves has in it (`LeavingFiles.js` for the files of Commons); `CommsServices` (whom one reaches, which rooms are a household's, a task or an event from a
-  message), `HomeLabServices` (services, backups, storage), `MediaServices` (the pages of Media's libraries and of Media storage), `PhotoServices` (Media's Photos, on its Home and on a map), `AlbumServices` (albums, sharing, what was shared, and Media in the search), and the profile of Maps
+  message), `HomeLabServices` (services, backups, storage), `MediaServices` (the pages of Media's libraries and of Media storage), `PhotoServices` (Media's Photos, on its Home and on a map), `AlbumServices` (albums, sharing, what was shared, and Media in the search), `MusicServices` (Media's Music and what the player is told), and the profile of Maps
 - `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first
   (`Shared/MountPolicy.js` is what the screens it mounts from BOSS and Comms leave out, and HOME's words in them)
 - `screen-extend/`: the App List's groups Home and Business (`screen/Shared/Launcher.js`)

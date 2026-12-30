@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of Music (List.xml, Music.qvue): albums, artists, songs or playlists as a list, with the same filters. A terminal plays nothing. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Music" default-menu-include="false">
+    <parameter name="tab"/><parameter name="mediaLibraryId"/><parameter name="artist"/><parameter name="genre"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="pageIndex"/>
+    <actions>
+        <service-call name="ironstone.home.MusicServices.get#MusicChoices" in-map="{mediaLibraryId, artist}" out-map="choices"/>
+        <script><![CDATA[
+            const MOST = 50
+            const L = words => ec.l10n.localize(words)
+            const wanted = ['albums', 'artists', 'songs', 'playlists'].includes(tab) ? tab : 'albums'
+            shownTab = wanted
+            filters = {tab: wanted, mediaLibraryId: mediaLibraryId || null, artist: artist || null, genre: genre || null, favorites: favorites || null, search: search || null, orderBy: orderBy || null}
+            const all = text => [{key: '', text: L(text)}]
+            libraryOptions = all('All libraries').concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
+            genreOptions = all('All genres').concat(Array.from(choices.genreList, row => ({key: row.genre, text: row.genre})))
+            pageNow = Math.max(0, Number(pageIndex) || 0)
+            const read = (noun, parameters) => ec.service.sync().name('ironstone.home.MusicServices.get#' + noun).parameters(parameters).call() || {}
+            // one more than a page, which says whether there is another
+            const page = {...filters, from: pageNow * MOST, count: MOST + 1}
+            const found = wanted === 'albums' ? read('MusicAlbums', page).albumList : wanted === 'artists' ? read('MusicArtists', page).artistList
+                : wanted === 'songs' ? read('MusicSongs', page).songList : read('MusicPlaylists', {}).playlistList
+            const rows = Array.from(found || [])
+            hasMore = wanted !== 'playlists' && rows.length > MOST
+            const list = hasMore ? rows.slice(0, MOST) : rows
+            albumList = list; artistList = list; songList = list; playlistList = list
+            isEmpty = !list.length
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="h5" text="Music"/>
+        <container>
+            <link url="." text="Albums##Music" link-type="anchor" condition="shownTab !== 'albums'" parameter-map="{...filters, tab:'albums', orderBy:null}"/>
+            <link url="." text="Artists" link-type="anchor" condition="shownTab !== 'artists'" parameter-map="{tab:'artists', mediaLibraryId:filters.mediaLibraryId}"/>
+            <link url="." text="Songs" link-type="anchor" condition="shownTab !== 'songs'" parameter-map="{...filters, tab:'songs', orderBy:null}"/>
+            <link url="." text="Playlists" link-type="anchor" condition="shownTab !== 'playlists'" parameter-map="{tab:'playlists'}"/>
+        </container>
+        <label type="h6" text="${choices.artistName}" condition="choices.artistName"/>
+        <section name="MusicNarrowed" condition="shownTab !== 'playlists'"><widgets>
+            <form-single name="MusicFilter" transition=".">
+                <field name="tab"><default-field><hidden default-value="${shownTab}"/></default-field></field>
+                <field name="artist"><default-field><hidden/></default-field></field>
+                <field name="search"><default-field title="Find"><text-line/></default-field></field>
+                <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="genre"><default-field title="Genre"><drop-down><list-options list="genreOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Music"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="Title"/><option key="artist" text="Artist"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="showButton"><default-field title="Show"><submit/></default-field></field>
+            </form-single>
+        </widgets></section>
+        <label type="p" condition="isEmpty" text="Nothing here."/>
+        <section name="AlbumsShown" condition="shownTab === 'albums' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="MusicAlbumRows" list="albumList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Album"><link url="../AlbumTui" text="${title}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                <field name="line"><default-field title="Artist"><display/></default-field></field>
+                <field name="aboutText"><default-field title="About it"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="ArtistsShown" condition="shownTab === 'artists' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="MusicArtistRows" list="artistList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Artist"><link url="." text="${title}" link-type="anchor" parameter-map="{tab:'albums', artist:id, mediaLibraryId:filters.mediaLibraryId}"/></default-field></field>
+                <field name="aboutText"><default-field title="Music"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="SongsShown" condition="shownTab === 'songs' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="MusicSongRows" list="songList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Title"><display/></default-field></field>
+                <field name="artistName"><default-field title="Artist"><display/></default-field></field>
+                <field name="albumTitle"><default-field title="Album"><link url="../AlbumTui" text="${albumTitle}" link-type="anchor" condition="albumId" parameter-map="{mediaItemId:albumId}"/></default-field></field>
+                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="problem"><default-field title="Note"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="PlaylistsShown" condition="shownTab === 'playlists' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="MusicPlaylistRows" list="playlistList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Playlist"><link url="../PlaylistTui" text="${title}" link-type="anchor" parameter-map="{mediaCollectionId:id}"/></default-field></field>
+                <field name="aboutText"><default-field title="About it"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <container>
+            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, pageIndex:pageNow - 1}"/>
+            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...filters, pageIndex:pageNow + 1}"/>
+        </container>
+    </widgets>
+</screen>

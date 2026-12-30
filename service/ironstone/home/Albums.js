@@ -5,6 +5,7 @@ const {call} = ec.resource.script("component://mr-mantle/service/mantle/ledger/E
 const {read} = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const routes = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 const {text, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const home = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const {
     L,
     say,
@@ -18,32 +19,24 @@ const {
     stillOpen,
     mayTextOf,
     takesPlaceOut
-} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+} = home
+const {listText, guestText, childText, readerNames, mayMake} = home
 const {photoOf, address, inUtc} = ec.resource.script("component://mr-home/service/ironstone/home/Photos.js")
 const COLLECTIONS = "mantle.media.MediaCollectionServices."
 const ACCESS = "mantle.media.MediaAccessServices."
 const ITEMS = "mantle.media.MediaItemServices."
 const ALBUM = "MctAlbum"
+const PLAYLIST = "MctPlaylist"
+const MUSIC = "MlkMusic"
 const NOT_THERE = "This is not available to you. It may not be shared any more, or it is gone."
 
 // ----- words -----
-const listText = names => {
-    if (names.length < 2) return names.join("")
-    return say("${names} and ${last}", {names: names.slice(0, -1).join(", "), last: names.at(-1)})
-}
-const guestText = name => say("${name} (guest)", {name})
-const childText = name => say("${name} (child)", {name})
-// Who has an album beside the person, as names in a list; empty for nobody
-function readerNames(readers) {
-    if (!readers) return []
-    const people = Array.from(readers.personList)
-    const guests = people.filter(person => person.isGuest).map(person => guestText(person.name))
-    const others = readers.withHousehold
-        ? [L("everyone in the household")]
-        : people.filter(person => !person.isGuest).map(person => person.name)
-    const all = others.concat(guests)
-    return readers.hasOthers ? all.concat(L("others whom you do not know")) : all
-}
+// What is said of an album or a library of photos, and beside it what is said of a playlist or a library of music: both where the sentence is made, so that neither is changed
+// without the other
+const wordsOf =
+    ({isMusic}) =>
+    (ofPhotos, ofMusic, values) =>
+        say(isMusic ? ofMusic : ofPhotos, values)
 const daysText = ({firstDay, lastDay}) => {
     if (!firstDay) return ""
     const month = day => inUtc(day + "T00:00:00Z", "MMM yyyy")
@@ -59,6 +52,11 @@ const SORTS = {
 const pictureOf = file => (file ? address(file, "&size=320") : null)
 function albumOf(row) {
     const names = readerNames(row.readers)
+    const isMusic = row.collectionTypeEnumId === PLAYLIST
+    const countWords = isMusic ? ["${count} song", "${count} songs"] : ["${count} photo or video", "${count} photos and videos"]
+    const seenWords = isMusic
+        ? "What is in it, and what is added later, is heard by ${names}"
+        : "What is in it, and what is added later, is seen by ${names}"
     return {
         id: row.mediaCollectionId,
         kind: "collection",
@@ -67,11 +65,11 @@ function albumOf(row) {
         description: row.description,
         count: row.itemCount,
         version: row.version,
-        countText: row.itemCount
-            ? countText(row.itemCount, "${count} photo or video", "${count} photos and videos")
-            : L("Nothing yet"),
+        countText: row.itemCount ? countText(row.itemCount, ...countWords) : L("Nothing yet"),
+        isMusic,
         daysText: daysText(row),
-        picture: pictureOf(row.coverFile),
+        // that of a playlist is a cover of its songs, not of the first file in it (playlistCovers)
+        picture: isMusic ? null : pictureOf(row.coverFile),
         placeholder: row.placeholder,
         coverItemId: row.coverItemId,
         sortEnumId: row.sortEnumId,
@@ -83,8 +81,8 @@ function albumOf(row) {
         seenText: !row.readers
             ? ""
             : names.length
-              ? say("What is in it, and what is added later, is seen by ${names}", {names: listText(names)})
-              : L("Nobody else sees it"),
+              ? say(seenWords, {names: listText(names)})
+              : L(isMusic ? "Nobody else hears it" : "Nobody else sees it"),
         isShared: names.length > 0,
         hasGuest: !!row.readers?.hasGuest
     }
@@ -108,12 +106,6 @@ const deletedAlbums = () => ({
         untilText: say("It can be had back until ${day}", {day: dateText(row.endDate)})
     }))
 })
-// Whoever lives there; a guest keeps none
-const mayMake = () => {
-    const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
-    const mode = households.mode()
-    return !!mode && (households.inside(mode) || !mode.householdPartyId)
-}
 // change#Album: what the page does with one, with what it sends to take it back
 function change({action, albumId, fields}) {
     const mediaCollectionId = albumId || null
@@ -198,8 +190,18 @@ function sharedThing(asked) {
         const row = out?.library
         if (!row || row.closedDate) return failure
         const {libraryName: name, description, mediaKindEnumId} = row
+        const isMusic = mediaKindEnumId === MUSIC
         return {
-            thing: {id, kind, name, description, unopenedText: unopenedText(mediaKindEnumId), ...share(), url: urlOf(kind, id)}
+            thing: {
+                id,
+                kind,
+                name,
+                description,
+                isMusic,
+                unopenedText: unopenedText(mediaKindEnumId),
+                ...share(),
+                ...placesOf(kind, id, isMusic)
+            }
         }
     }
     const {out} = read(COLLECTIONS + "get#MediaCollection", {mediaCollectionId: id})
@@ -209,16 +211,32 @@ function sharedThing(asked) {
                   ...albumOf(out.collection),
                   sortList: Object.entries(SORTS).map(([value, words]) => ({value, label: L(words)})),
                   ...share(),
-                  url: urlOf(kind, id)
+                  ...placesOf(kind, id, out.collection.collectionTypeEnumId === PLAYLIST)
               }
           }
         : failure
 }
 // Its page in Media, for who has Media
 const PAGES = {library: "page.mediaLibrary", collection: "page.mediaAlbum", item: "page.mediaPhoto"}
-const urlOf = (kind, id) => routes.page(PAGES[kind], {[FIELDS[kind]]: id})?.url || null
+const MUSIC_PAGES = {library: "page.mediaMusic", collection: "page.mediaPlaylist"}
+const urlOf = (kind, id, isMusic) => routes.page((isMusic ? MUSIC_PAGES : PAGES)[kind], {[FIELDS[kind]]: id})?.url || null
+// Its page in Media, and that of a playlist or a library of music under the page of what was shared (MediaOpen.xml)
+const placesOf = (kind, id, isMusic) => ({
+    url: urlOf(kind, id, isMusic),
+    musicPath: !isMusic
+        ? null
+        : (kind === "library" ? "Music/List?tab=songs&mediaLibraryId=" : "Music/PlaylistDetail?mediaCollectionId=") +
+          encodeURIComponent(id)
+})
 // Its page anywhere: in Media, or where a guest finds what was shared
-const openUrl = (kind, id) => urlOf(kind, id) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
+const openUrl = (kind, id, isMusic) =>
+    urlOf(kind, id, isMusic) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
+// A cover of the songs of each playlist
+function playlistCovers(albums) {
+    if (!albums.some(album => album.isMusic)) return new Map()
+    const {playlistList} = call("mantle.media.MediaPlaylistServices.get#MediaPlaylists")
+    return new Map(Array.from(playlistList, row => [row.mediaCollectionId, pictureOf(Array.from(row.coverFileList)[0])]))
+}
 // get#SharedWithMe: what others shared with the person in the household in use, by name or with everyone there, the last first and each once
 function sharedWithMe({limit}) {
     const seen = new Set()
@@ -235,6 +253,7 @@ function sharedWithMe({limit}) {
               ])
             : []
     )
+    const covers = playlistCovers(Array.from(albumsById.values()))
     const itemIds = some.filter(row => row.targetKind === "item").map(row => row.mediaItemId)
     const itemsById = new Map(
         itemIds.length
@@ -257,17 +276,18 @@ function sharedWithMe({limit}) {
                     kind,
                     field: FIELDS[kind],
                     name: share.targetName || L("(no title)"),
-                    kindText: item?.kind === "video" ? L("Video") : L(KINDS[kind]),
+                    kindText: L(item?.kind === "video" ? "Video" : album?.isMusic ? "Playlist" : KINDS[kind]),
+                    isMusic: !!album?.isMusic,
                     countText: album?.countText || "",
-                    picture: album?.picture || item?.pictures[320] || null,
+                    picture: album?.picture || covers.get(id) || item?.pictures[320] || null,
                     placeholder: album?.placeholder || item?.placeholder || null,
                     ...shareWords(share)
                 }
             })
-            // a playlist or a book has pages of its own
+            // books cannot be opened here yet
             .filter(
                 row =>
-                    (row.kind !== "collection" || albumsById.get(row.id)?.typeEnumId === ALBUM) &&
+                    (row.kind !== "collection" || [ALBUM, PLAYLIST].includes(albumsById.get(row.id)?.typeEnumId)) &&
                     (row.kind !== "item" || itemsById.has(row.id))
             ),
         hasMore: shares.length > some.length
@@ -307,7 +327,7 @@ function strips() {
                 photoList: thingList.map(row =>
                     asCard(row, {
                         line: [row.kindText, row.fromText].filter(Boolean).join(", "),
-                        icon: kindIcons[row.kind],
+                        icon: row.isMusic ? "sym_o_queue_music" : kindIcons[row.kind],
                         path: "MediaOpen?" + row.field + "=" + row.id
                     })
                 )
@@ -322,19 +342,23 @@ function albumPhotos({mediaCollectionId, from, count}) {
 }
 
 // ----- the share dialog -----
-// What a share gives, by what is shared: the words of its choices
+// What a share gives, by what is shared: the words of its choices, of photos and of music
 const PERMISSIONS = {
     library: [
-        ["MshView", "Look at what is in it"],
-        ["MshContribute", "Look, add files, and share single items"],
-        ["MshManage", "Manage it: its folders, and who can see it"]
+        ["MshView", "Look at what is in it", "Listen to what is in it"],
+        ["MshContribute", "Look, add files, and share single items", "Listen, add files, and share single songs"],
+        ["MshManage", "Manage it: its folders, and who can see it", "Manage it: its folders, and who can hear it"]
     ],
     collection: [
-        ["MshView", "Look at what is in it"],
-        ["MshContribute", "Look, and add photos of their own"],
-        ["MshManage", "Look, add, and change the album and who can see it"]
+        ["MshView", "Look at what is in it", "Listen to what is in it"],
+        ["MshContribute", "Look, and add photos of their own", "Listen, and add songs of their own"],
+        [
+            "MshManage",
+            "Look, add, and change the album and who can see it",
+            "Listen, add, and change the playlist and who can hear it"
+        ]
     ],
-    item: [["MshView", "Look at it"]]
+    item: [["MshView", "Look at it", "Listen to it"]]
 }
 function targetOf(asked) {
     const kind = kindOf(asked)
@@ -342,8 +366,8 @@ function targetOf(asked) {
     if (!kind) return null
     const {thing} = sharedThing(asked)
     if (!thing) return null
-    const {name, isVideo, unopenedText} = thing
-    return {kind, id, name, isVideo, unopenedText, ids: {[FIELDS[kind]]: id}}
+    const {name, isVideo, isMusic, unopenedText} = thing
+    return {kind, id, name, isVideo, isMusic: !!isMusic, unopenedText, ids: {[FIELDS[kind]]: id}}
 }
 // get#ShareDialog
 function shareDialog(asked) {
@@ -362,11 +386,18 @@ function shareDialog(asked) {
     ]
     const {out: audience} = read(ACCESS + "get#MediaAudience", target.ids)
     const guests = new Set(people.filter(isGuest).map(person => person.userId))
+    const of = wordsOf(target)
     return {
-        target: {kind: target.kind, id: target.id, name: target.name || L("(no title)"), field: FIELDS[target.kind]},
+        target: {
+            kind: target.kind,
+            id: target.id,
+            name: target.name || L("(no title)"),
+            field: FIELDS[target.kind],
+            isMusic: target.isMusic
+        },
         householdName: choices.householdName,
         whomList,
-        permissionList: PERMISSIONS[target.kind].map(([key, words]) => ({key, text: L(words)})),
+        permissionList: PERMISSIONS[target.kind].map(([key, ...words]) => ({key, text: of(...words)})),
         peopleList: Array.from(audience?.shareList || [], share => {
             const isMe = share.userId === ec.user.userId
             const isHere = share.via === target.kind
@@ -381,15 +412,21 @@ function shareDialog(asked) {
                         ? share.withName
                         : say("Everyone in ${householdName}", {householdName: share.withName}),
                 plainName: share.withName,
-                mayText: sayMay(share),
+                mayText: sayMay(share, target.isMusic),
                 viaText: isHere
                     ? ""
-                    : L({library: "By its library", album: "By its album", collection: "By an album it is in"}[share.via]),
+                    : L(
+                          {
+                              library: "By its library",
+                              album: "By its album",
+                              collection: target.isMusic ? "By a playlist it is in" : "By an album it is in"
+                          }[share.via]
+                      ),
                 shutText: share.isShut ? L("Does not open for them now") : "",
                 untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
                 endText: still.length
                     ? say("${what}.", {what: still.join(". ")})
-                    : L("They do not see it from their next click on."),
+                    : of("They do not see it from their next click on.", "They do not hear it from their next click on."),
                 canEnd: isHere && !isMe && !!share.mediaShareId
             }
         }),
@@ -403,9 +440,9 @@ function shareDialog(asked) {
     }
 }
 // A share of an album gives files and places of what is in libraries that who made it may add to, and to look at the rest: of how many, where that is not all
-function sayMay(share) {
+function sayMay(share, isMusic) {
     const {mayDownload, showLocation, itemCount: total, makerCount: count} = share
-    const what = mayTextOf(share, showLocation === true)
+    const what = mayTextOf(share, showLocation === true, isMusic)
     if (!(mayDownload || showLocation) || !(count < total)) return what
     return say(
         mayDownload && showLocation
@@ -424,27 +461,59 @@ function giverNames(content) {
     return content?.hasOtherGivers ? names.concat(L("others whom you do not know")) : names
 }
 // What a guest has of an album of what others put there, and what stays hidden from them, in sentences
-function guestLines({content, isByTrust}, guest) {
+function guestLines({content, isByTrust}, guest, of) {
     const givers = giverNames(content)
-    const hidden = Array.from(content.hiddenList || [], ({userId, name, memberKindEnumId, itemCount: count}) =>
-        say(
-            userId === ec.user.userId
-                ? count === 1
-                    ? "One photo that you added stays hidden from ${guest}."
-                    : "${count} photos that you added stay hidden from ${guest}."
-                : count === 1
-                  ? "One photo of ${name} stays hidden from ${guest}."
-                  : "${count} photos of ${name} stay hidden from ${guest}.",
-            {count, guest, name: memberKindEnumId === "HmkChild" ? childText(name) : name}
+    const hidden = Array.from(content.hiddenList || [], ({userId, name: giver, memberKindEnumId, itemCount: count}) => {
+        const values = {count, guest, name: memberKindEnumId === "HmkChild" ? childText(giver) : giver}
+        const isMine = userId === ec.user.userId
+        if (isMine && count === 1)
+            return of(
+                "One photo that you added stays hidden from ${guest}.",
+                "One song that you added stays hidden from ${guest}.",
+                values
+            )
+        if (isMine)
+            return of(
+                "${count} photos that you added stay hidden from ${guest}.",
+                "${count} songs that you added stay hidden from ${guest}.",
+                values
+            )
+        return count === 1
+            ? of("One photo of ${name} stays hidden from ${guest}.", "One song of ${name} stays hidden from ${guest}.", values)
+            : of(
+                  "${count} photos of ${name} stay hidden from ${guest}.",
+                  "${count} songs of ${name} stay hidden from ${guest}.",
+                  values
+              )
+    })
+    if (content.hasOtherHidden)
+        hidden.push(
+            of(
+                "Photos of somebody whom you do not know stay hidden from ${guest}.",
+                "Songs of somebody whom you do not know stay hidden from ${guest}.",
+                {guest}
+            )
         )
-    )
-    if (content.hasOtherHidden) hidden.push(say("Photos of somebody whom you do not know stay hidden from ${guest}.", {guest}))
     if (hidden.length) hidden.push(L("A guest is shown only what may be shared with them by who added it."))
     const shown = givers.length
-        ? [say("In it are photos that ${names} added. They go to ${guest} too.", {names: listText(givers), guest})]
+        ? [
+              of(
+                  "In it are photos that ${names} added. They go to ${guest} too.",
+                  "In it are songs that ${names} added. They go to ${guest} too.",
+                  {names: listText(givers), guest}
+              )
+          ]
         : []
     // a child's word is for what is their own alone
-    const own = isByTrust ? [say("${guest} can see what is in it from your own library.", {guest})] : []
+    const own = isByTrust
+        ? [
+              of(
+                  "${guest} can see what is in it from your own library.",
+                  "${guest} can hear what is in it from your own library.",
+                  {guest}
+              )
+          ]
+        : []
     return shown.concat(own, hidden)
 }
 // For who may invite a guest, and has the page that does
@@ -455,6 +524,7 @@ function inviteUrl() {
 }
 // What is open beside these shares, and what a share means, in sentences
 function linesOf(target, choices, audience) {
+    const of = wordsOf(target)
     const lines = []
     for (const {text: words, nameList} of Array.from(audience?.driveList || []))
         lines.push(
@@ -473,10 +543,16 @@ function linesOf(target, choices, audience) {
     const hasIt = new Set(Array.from(audience?.shareList || [], share => share.userId))
     for (const person of Array.from(choices.personList))
         if (hasIt.has(person.userId)) {
-            if (person.content) lines.push(...guestLines(person, guestText(person.name)))
+            if (person.content) lines.push(...guestLines(person, guestText(person.name), of))
             if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         }
-    if (audience?.hasOthers) lines.push(L("Somebody whom you do not know sees it too. Who manages the library is told who."))
+    if (audience?.hasOthers)
+        lines.push(
+            of(
+                "Somebody whom you do not know sees it too. Who manages the library is told who.",
+                "Somebody whom you do not know hears it too. Who manages the library is told who."
+            )
+        )
     return lines
 }
 // What else opens the thing to whom a share would be with, beside the share it takes the place of: {text: by what, name: of one person, for a share with all, files, places}
@@ -523,6 +599,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     const target = targetOf(asked)
     const {out: choices} = target ? read(ACCESS + "get#MediaShareChoices", target.ids) : {}
     if (!choices || !text(whom)) return {lineList: []}
+    const of = wordsOf(target)
     const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
     const {organizationPartyId: home, householdName} = choices
     const isAll = whom === "household"
@@ -542,7 +619,14 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
             ...whomLines(),
             ...(target.unopenedText ? [target.unopenedText] : []),
             ...(target.kind === "collection" ? albumLines() : []),
-            ...(target.kind === "library" ? [L("They see everything that is in the library, and all that is added later.")] : []),
+            ...(target.kind === "library"
+                ? [
+                      of(
+                          "They see everything that is in the library, and all that is added later.",
+                          "They hear everything that is in the library, and all that is added later."
+                      )
+                  ]
+                : []),
             ...fileLines(),
             ...(saves
                 ? []
@@ -557,8 +641,15 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                 : moreLines(
                       others,
                       "places",
-                      "By ${what} they can see where photos were taken.",
-                      "By a share of their own ${names} can see where photos were taken."
+                      ...(target.isMusic
+                          ? [
+                                "By ${what} they get what a file says of where it was recorded.",
+                                "By a share of their own ${names} get what a file says of where it was recorded."
+                            ]
+                          : [
+                                "By ${what} they can see where photos were taken.",
+                                "By a share of their own ${names} can see where photos were taken."
+                            ])
                   )),
             ...endLines()
         ]
@@ -569,8 +660,9 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         if (isAll) {
             const all = namesIn(households, home)
             lines.push(
-                say(
+                of(
                     "Everyone in ${householdName} sees it, children too: ${names}. Whoever joins the household later does as well, and its guests do not.",
+                    "Everyone in ${householdName} hears it, children too: ${names}. Whoever joins the household later does as well, and its guests do not.",
                     {householdName, names: listText(all)}
                 )
             )
@@ -582,11 +674,15 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                 })
             )
             if (person.isByTrust && target.kind !== "collection")
-                lines.push(say("${name} can see what is in your own library.", {name: person.name}))
+                lines.push(
+                    of("${name} can see what is in your own library.", "${name} can hear what is in your own library.", {
+                        name: person.name
+                    })
+                )
             if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         } else if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         else {
-            lines.push(say("${name} sees it.", {name: person.name}))
+            lines.push(of("${name} sees it.", "${name} hears it.", {name: person.name}))
             const without = withoutMedia(home).filter(row => row.partyId === person.partyId)
             if (without.length) lines.push(withoutMediaText(without))
         }
@@ -610,62 +706,99 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     function albumLines() {
         if (person?.content)
             return [
-                L("They see what is in the album, and what is added to it later, of those who may share it with them."),
-                ...guestLines(person, person.name),
+                of(
+                    "They see what is in the album, and what is added to it later, of those who may share it with them.",
+                    "They hear what is in the playlist, and what is added to it later, of those who may share it with them."
+                ),
+                ...guestLines(person, person.name, of),
                 ...(isGuest
                     ? [
-                          say("While ${name} has the album, only who may share with them adds photos of their own to it.", {
-                              name: person.name
-                          })
+                          of(
+                              "While ${name} has the album, only who may share with them adds photos of their own to it.",
+                              "While ${name} has the playlist, only who may share with them adds songs of their own to it.",
+                              {name: person.name}
+                          )
                       ]
                     : [])
             ]
         return [
-            L(
-                "They see every photo and video that is in the album, and each that is added later, as long as who added it may share it."
+            of(
+                "They see every photo and video that is in the album, and each that is added later, as long as who added it may share it.",
+                "They hear every song that is in the playlist, and each that is added later, as long as who added it may share it."
             ),
             ...(level > 0
                 ? [
-                      L(
-                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with that guest too."
+                      of(
+                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with that guest too.",
+                          "What they add, everybody hears who has the playlist, as long as they may share it. A guest hears it only if they may share with that guest too."
                       )
                   ]
                 : [])
         ]
     }
     function fileLines() {
-        if (adds) return [L("They can save the files, and see where photos were taken.")]
+        if (adds)
+            return [
+                of(
+                    "They can save the files, and see where photos were taken.",
+                    "They can save the files as they are, with all that is written in them."
+                )
+            ]
         const {itemCount = 0, sharerCount = 0} = content || {}
         const isAlbum = target.kind === "collection"
         const lines = [
-            L(
-                saves
-                    ? places
-                        ? "They can save the files as they are, with all that the camera wrote in them."
-                        : "They can save copies. Of photos and videos these do not say where they were taken, nor with which camera."
-                    : "By this share they look at it here, and are offered no file to save. A picture on a screen can always be copied."
-            ),
-            L(
-                places
-                    ? "They see where photos were taken, on a map too."
-                    : "By this share they are not shown where photos were taken, here or on a map."
-            )
+            !saves
+                ? of(
+                      "By this share they look at it here, and are offered no file to save. A picture on a screen can always be copied.",
+                      "By this share they listen to it here, and are offered no file to save. What is played can always be recorded."
+                  )
+                : places
+                  ? of(
+                        "They can save the files as they are, with all that the camera wrote in them.",
+                        "They can save the files as they are, with all that is written in them."
+                    )
+                  : of(
+                        "They can save copies. Of photos and videos these do not say where they were taken, nor with which camera.",
+                        "They can save copies, which do not say where something was recorded."
+                    ),
+            places
+                ? of(
+                      "They see where photos were taken, on a map too.",
+                      "What a file says of where it was recorded, they get too."
+                  )
+                : of(
+                      "By this share they are not shown where photos were taken, here or on a map.",
+                      "By this share they are not told where something was recorded."
+                  )
         ]
         if (isAlbum && (saves || places))
             lines.push(
-                L(
-                    saves && places
-                        ? "This gives files and places only of what is in libraries that you may add to. The rest they look at."
-                        : saves
-                          ? "This gives files only of what is in libraries that you may add to. The rest they look at."
-                          : "This shows places only of what is in libraries that you may add to."
-                ),
+                saves && places
+                    ? of(
+                          "This gives files and places only of what is in libraries that you may add to. The rest they look at.",
+                          "This gives files and places only of what is in libraries that you may add to. The rest they listen to."
+                      )
+                    : saves
+                      ? of(
+                            "This gives files only of what is in libraries that you may add to. The rest they look at.",
+                            "This gives files only of what is in libraries that you may add to. The rest they listen to."
+                        )
+                      : of(
+                            "This shows places only of what is in libraries that you may add to.",
+                            "This tells places only of what is in libraries that you may add to."
+                        ),
                 ...(itemCount
-                    ? [say("In the album now these are ${count} of ${total}.", {count: sharerCount, total: itemCount})]
+                    ? [
+                          of(
+                              "In the album now these are ${count} of ${total}.",
+                              "In the playlist now these are ${count} of ${total}.",
+                              {count: sharerCount, total: itemCount}
+                          )
+                      ]
                     : [])
             )
         // these are read in the page itself, so also by who is offered no file
-        if (!(saves && places) && target.kind === "library")
+        if (!(saves && places) && target.kind === "library" && !target.isMusic)
             lines.push(
                 L("PDF and EPUB files are given as they are, with what is written in them, as the names of who made them.")
             )
@@ -673,15 +806,24 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         const isHidden = target.kind === "item" ? target.isVideo && !places : !places || isAlbum
         if (isHidden && !takesPlaceOut())
             lines.push(
-                L(
-                    target.kind === "library"
-                        ? "By this share videos and music do not play for them, as this server has no media helper that can take the place out of the file."
-                        : target.kind === "item"
-                          ? "By this share it does not play for them, as this server has no media helper that can take the place out of the file."
-                          : places
-                            ? "A video from a library that you may not add to does not play for them by this share, as this server has no media helper that can take the place out of the file."
-                            : "By this share videos do not play for them, as this server has no media helper that can take the place out of the file."
-                )
+                target.kind === "library"
+                    ? of(
+                          "By this share videos and music do not play for them, as this server has no media helper that can take the place out of the file.",
+                          "By this share songs do not play for them, as this server has no media helper that can take what else a file may say out of it."
+                      )
+                    : target.kind === "item"
+                      ? L(
+                            "By this share it does not play for them, as this server has no media helper that can take the place out of the file."
+                        )
+                      : places
+                        ? of(
+                              "A video from a library that you may not add to does not play for them by this share, as this server has no media helper that can take the place out of the file.",
+                              "A song from a library that you may not add to does not play for them by this share, as this server has no media helper that can take what else a file may say out of it."
+                          )
+                        : of(
+                              "By this share videos do not play for them, as this server has no media helper that can take the place out of the file.",
+                              "By this share songs do not play for them, as this server has no media helper that can take what else a file may say out of it."
+                          )
             )
         return lines
     }
@@ -697,12 +839,17 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                           ? "It goes on until you end it, or your household trusts theirs no more."
                           : "It goes on until you end it."
                   ),
-            L("When it ends, they see it by this share no more, from their next click on."),
+            of(
+                "When it ends, they see it by this share no more, from their next click on.",
+                "When it ends, they hear it by this share no more, from their next click on."
+            ),
             ...moreLines(
                 others.map(other => ({...other, isOpen: true})),
                 "isOpen",
                 "They have it still by ${what}.",
-                "${names} can see it still, by a share of their own."
+                target.isMusic
+                    ? "${names} can hear it still, by a share of their own."
+                    : "${names} can see it still, by a share of their own."
             ),
             ...inFiles.map(line => say("${what}.", {what: line})),
             L("A file that somebody saved stays with them, and what a browser has shown may stay in it for a day.")
@@ -743,13 +890,17 @@ function search({text: asked, limit}) {
     const found = call("mantle.media.MediaSearchServices.search#Media", {text: asked, limit: most})
     const rows = [
         ...Array.from(found.collectionList)
-            .filter(row => row.collectionTypeEnumId === ALBUM)
-            .map(row => ({
-                title: row.collectionName,
-                subtitle: row.isMine ? L("Your album") : say("Album from ${name}", {name: row.ownerName || L("somebody")}),
-                icon: ICONS.album,
-                url: openUrl("collection", row.mediaCollectionId)
-            })),
+            .filter(row => [ALBUM, PLAYLIST].includes(row.collectionTypeEnumId))
+            .map(row => {
+                const isMusic = row.collectionTypeEnumId === PLAYLIST
+                const [mine, theirs] = isMusic ? ["Your playlist", "Playlist from ${name}"] : ["Your album", "Album from ${name}"]
+                return {
+                    title: row.collectionName,
+                    subtitle: row.isMine ? L(mine) : say(theirs, {name: row.ownerName || L("somebody")}),
+                    icon: isMusic ? "sym_o_queue_music" : ICONS.album,
+                    url: openUrl("collection", row.mediaCollectionId, isMusic)
+                }
+            }),
         ...Array.from(found.libraryList, row => ({
             title: row.libraryName,
             subtitle: L("Media library"),
