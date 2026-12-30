@@ -547,8 +547,9 @@ usual checks.
 | Guest | Open what was shared with them, by its link and from Shared with me | See the library, its other items, its members or its storage |
 | Server operator | Register and offer storage, see its size and errors | Get titles or progress from these screens. The operator of a server can technically read its disks and database, and Media does not say otherwise |
 
-What is shared with a child within the household they can open, also while Media is not turned on for them, under Shared
-with you. A child's access is by library. A household that wants some films kept from a child puts them in a library shared with
+What is shared with a child within their household they can open, also while Media is not turned on for them, under Shared
+with you. What another household shares with them as its guest opens only while Media is on for them in a household of their
+own, and who shares it is not told how that household has it. A child's access is by library. A household that wants some films kept from a child puts them in a library shared with
 chosen people. There is no rating system that decides by age. A notice about a library problem names the file only to
 that library's managers.
 
@@ -688,7 +689,7 @@ The user's, December 29, 2026:
 | Use foliate-js | Vendor its position, highlight and search modules (MIT) at a pinned commit, and write our own paging inside our frame. It has no releases and says that its API changes |
 | Does "household" as an audience include children | Yes: every current member. The share dialog names them. For less, choose people |
 | Who may make household libraries | Organizers and members. An organizer can add it for a child |
-| May a child without Media open what is shared with them | Yes, what is shared within the household |
+| May a child without Media open what is shared with them | Yes, what is shared within their household. Not what another household shares with them as its guest |
 | Do guests of an album see a child's photos in it | No, unless that child may share outside the household |
 | Show photo locations in a household library | Off until a manager turns it on for the library |
 | Where do new household libraries go by default | In HOME (a folder drive), with a disk folder suggested for videos when one is offered |
