@@ -144,6 +144,25 @@ feature("a person goes on where they were, by whichever version, and Home has it
     }
 })
 
+feature("who manages the library makes a version a video of its own, and takes that back", {
+    when() {
+        return visit("BOB", go => {
+            const its = () => go.json(VIDEOS + "video", {mediaItemId: id("HEAT")}).versionList
+            const change = (action, fields) =>
+                go.post(VIDEOS + "change", {action, idsJson: JSON.stringify([id("HEAT")]), fieldsJson: JSON.stringify(fields)})
+            const {mediaEditionId} = its().find(row => !row.isMain)
+            const {partedId, wasHeld} = change("part", {mediaEditionId})
+            const apart = [its().length, go.json(VIDEOS + "video", {mediaItemId: partedId}).versionList.length]
+            change("join", {partedId, wasHeld})
+            return {apart, wasHeld, names: its().map(row => row.name)}
+        })
+    },
+    then({apart, wasHeld, names}) {
+        apart == [1, 1] && wasHeld == false
+        names == ["This version", "2160p"]
+    }
+})
+
 feature("a child and a guest watch what was shared with them, each at a place of their own, and see no more of the library", {
     when() {
         const place = {
