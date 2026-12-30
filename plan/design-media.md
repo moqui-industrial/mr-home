@@ -492,7 +492,8 @@ level (none, view, contribute, manage), may download, may see the location. The 
 2. A current share of the item.
 3. A current share of a collection that holds it: view only, and only while the person who put it there may still share
    it, which takes contribute on its library. This is Files' own rule that a share works while its maker keeps the
-   right.
+   right. For a guest, the person who put it there must be one who may share outside the household too, so a child's
+   photos in somebody else's album stay hidden from its guests unless that child has `MEDIA_SHARE_OUTSIDE`.
 
 **The same answer in Files, DAV, SFTP, git and by URL.** Each of these asks `FileServices.get#DriveAccess` today. Mantle
 already has a rule on it (`FileHousehold.secas.xml`), which keeps a request of HOME to the drives its household knows.
@@ -546,7 +547,8 @@ usual checks.
 | Guest | Open what was shared with them, by its link and from Shared with me | See the library, its other items, its members or its storage |
 | Server operator | Register and offer storage, see its size and errors | Get titles or progress from these screens. The operator of a server can technically read its disks and database, and Media does not say otherwise |
 
-A child's access is by library. A household that wants some films kept from a child puts them in a library shared with
+What is shared with a child within the household they can open, also while Media is not turned on for them, under Shared
+with you. A child's access is by library. A household that wants some films kept from a child puts them in a library shared with
 chosen people. There is no rating system that decides by age. A notice about a library problem names the file only to
 that library's managers.
 
@@ -686,6 +688,8 @@ The user's, December 29, 2026:
 | Use foliate-js | Vendor its position, highlight and search modules (MIT) at a pinned commit, and write our own paging inside our frame. It has no releases and says that its API changes |
 | Does "household" as an audience include children | Yes: every current member. The share dialog names them. For less, choose people |
 | Who may make household libraries | Organizers and members. An organizer can add it for a child |
+| May a child without Media open what is shared with them | Yes, what is shared within the household |
+| Do guests of an album see a child's photos in it | No, unless that child may share outside the household |
 | Show photo locations in a household library | Off until a manager turns it on for the library |
 | Where do new household libraries go by default | In HOME (a folder drive), with a disk folder suggested for videos when one is offered |
 | Share by a link without an account | Not in the first release. Files has links; Media's would need the same limits and a page of its own |
