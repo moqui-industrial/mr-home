@@ -37,6 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!its.isFavorite" parameter-map="{mediaItemId, itemId:its.id, isFavorite:'Y'}"/>
             <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="its.isFavorite" parameter-map="{mediaItemId, itemId:its.id, isFavorite:'N'}"/>
             <label type="p" text="Music plays in the browser alone."/>
+            <link url="../../Libraries/AudiobookTurn" text="It is a book, not music" link-type="anchor" condition="its.managedLibraryId" parameter-map="{mediaLibraryId:its.managedLibraryId, mediaItemIds:its.id, answer:'book'}"/>
             <form-list name="AlbumSongRows" list="songList" skip-form="true" paginate="false" row-open-field="title">
                 <field name="discNum"><default-field title="Disc"><display/></default-field></field>
                 <field name="trackNum"><default-field title="Track##Music"><display/></default-field></field>

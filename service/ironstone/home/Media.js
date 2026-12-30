@@ -44,6 +44,7 @@ function attentionOf(row) {
         [row.goneCount, "problems", "${count} folder is not connected any more", "${count} folders are not connected any more"],
         [row.missingCount, "problems", "${count} file was not found", "${count} files were not found"],
         [row.unclearCount, "problems", "${count} new file needs an answer", "${count} new files need an answer"],
+        [row.audiobookCount, "problems", "${count} album may be an audiobook", "${count} albums may be audiobooks"],
         [
             row.unreadableCount,
             "problems",
@@ -477,7 +478,7 @@ function library(asked) {
 }
 
 // ----- what the looks for changes could not settle -----
-// get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, songList, sameList, unreadableList, unreadList, moreText}. A picture is there
+// get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, songList, spokenList, bookList, sameList, unreadableList, unreadList, moreText}. A picture is there
 // for a file that is
 const LISTED = 100
 // What a press acts on is what was shown: a file with its content and its state then, as one word of a parameter, and those of several with a comma between
@@ -529,6 +530,8 @@ function problems({mediaLibraryId}) {
         unclearList: unclear.filter(row => !row.isReplaced && !row.isForAlbum),
         replacedList: unclear.filter(row => row.isReplaced),
         songList: unclear.filter(row => row.isForAlbum),
+        // albums that may be audiobooks
+        spokenList: ec.resource.script("component://mr-home/service/ironstone/home/Audiobooks.js").possible({mediaLibraryId}),
         // books of one title and author in two folders
         bookList: Array.from(bookList || [], ({book, other}) => ({
             pairKey: [book.mediaItemId, other.mediaItemId].join(" "),

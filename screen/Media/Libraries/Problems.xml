@@ -77,6 +77,26 @@ along with this software (see the LICENSE.md file). If not, see
         </actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <!-- it is said first what an answer changes (AudiobookTurn.xml). An album is music already, and is not asked about again; but one may be a book by now, or have people's notes from when it was -->
+    <transition name="saySpoken" method="post">
+        <actions>
+            <if condition="!['book', 'music'].includes(answer)"><return error="true" message="Say whether they are books or music"/></if>
+            <if condition="spokenIds == null || String(spokenIds) === ''"><return error="true" message="Choose something first"/></if>
+            <set field="mediaItemIds" from="typeof spokenIds === 'string' ? spokenIds : Array.from(spokenIds).join(',')"/>
+            <service-call name="ironstone.home.AudiobookServices.get#AudiobookChange" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, isBook:answer === 'book'}" out-map="change"/>
+            <set field="isAsked" from="answer === 'book' || !!change?.itemCount || !!change?.marksText"/>
+            <if condition="!isAsked &amp;&amp; !ec.message.hasError()">
+                <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, isBook:false}" out-map="turned"/>
+                <if condition="!ec.message.hasError()"><script><![CDATA[
+                    if (turned.doneText) ec.message.addMessage(turned.doneText, 'success')
+                    for (const line of Array.from(turned.warningList)) ec.message.addMessage(line, 'warning')
+                    undoIds = turned.undoIds
+                ]]></script></if>
+            </if>
+        </actions>
+        <conditional-response url="../AudiobookTurn" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:answer}"><condition><expression>isAsked</expression></condition></conditional-response>
+        <default-response url="." parameter-map="{mediaLibraryId:mediaLibraryId, undoId:undoIds, undoKind:'spoken'}"/><error-response url="."/>
+    </transition>
     <transition name="keep" method="post">
         <service-call name="mantle.media.MediaItemServices.keep#MediaProblems" in-map="{shownList:ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(shownKeys)}" out-map="kept"/>
         <actions><if condition="!ec.message.hasError()"><script><![CDATA[
@@ -100,6 +120,11 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="undo" method="post">
         <actions>
+            <if condition="undoKind === 'spoken'">
+                <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:undoId, isUndo:true}" out-map="turned"/>
+                <if condition="!ec.message.hasError()"><script>for (const line of [turned.doneText, ...Array.from(turned.warningList)].filter(Boolean)) ec.message.addMessage(line, 'success')</script></if>
+                <return/>
+            </if>
             <if condition="undoKind === 'trash'"><service-call name="mantle.media.MediaItemServices.restore#MediaOriginal" in-map="{mediaItemIdList:[undoId]}"/>
                 <else><service-call name="mantle.media.MediaItemServices.restore#MediaItem" in-map="{mediaItemIdList:[undoId]}" out-map="back"/></else></if>
             <if condition="!ec.message.hasError()"><if condition="back?.trashedCount"><message type="warning">A file of it is in the trash now. Put it back on the page Taken out and trash</message>
@@ -133,12 +158,14 @@ along with this software (see the LICENSE.md file). If not, see
             replacedList = listOf('replacedList')
             songList = listOf('songList')
             bookList = listOf('bookList')
+            spokenList = listOf('spokenList')
             sameList = listOf('sameList')
             unreadableList = listOf('unreadableList')
             unreadList = listOf('unreadList')
-            isClear = !!page && ![goneList, missingList, unclearList, replacedList, songList, bookList, sameList, unreadableList, unreadList].some(list => list.length)
+            isClear = !!page && ![goneList, missingList, unclearList, replacedList, songList, bookList, spokenList, sameList, unreadableList, unreadList].some(list => list.length)
             answerOptions = [{key: 'same', text: ec.l10n.localize('The same pictures, edited')}, {key: 'other', text: ec.l10n.localize('Other pictures')}]
             bookOptions = [{key: 'same', text: ec.l10n.localize('The same book')}, {key: 'other', text: ec.l10n.localize('Two books')}]
+            spokenOptions = [{key: 'book', text: ec.l10n.localize('Books')}, {key: 'music', text: ec.l10n.localize('Music')}]
             songOptions = [{key: 'same', text: ec.l10n.localize('Songs of that album')}, {key: 'other', text: ec.l10n.localize('Songs of another album')}]
         ]]></script>
     </actions>
@@ -151,7 +178,7 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="h5" text="Problems of ${page.library.libraryName}"/>
             <link url="../LibraryDetail" text="Back to the library" icon="sym_o_arrow_back" link-type="anchor-button" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
             <link url="../Removed" text="Taken out and trash" icon="sym_o_restore_from_trash" link-type="anchor-button" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
-            <container style="q-mt-sm"><link url="undo" link-type="hidden-form" text="${undoKind === 'trash' ? 'Undo: take it out of the trash' : 'Undo: put it back in the library'}" icon="sym_o_undo" style="m-touch" condition="undoId"
+            <container style="q-mt-sm"><link url="undo" link-type="hidden-form" text="${undoKind === 'trash' ? 'Undo: take it out of the trash' : undoKind === 'spoken' ? 'Undo: ask again whether it is a book' : 'Undo: put it back in the library'}" icon="sym_o_undo" style="m-touch" condition="undoId"
                     parameter-map="{mediaLibraryId:mediaLibraryId, undoId:undoId, undoKind:undoKind}"/></container>
             <label type="p" style="q-mt-md" condition="isClear" text="There is nothing to answer."/>
             <label type="p" style="text-caption m-muted q-mt-sm" condition="page.moreText" text="${page.moreText}"/>
@@ -236,6 +263,30 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="same"><default-field title=""><link url="sayBooks" link-type="hidden-form-link" text="The same book" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, pairKeys:pairKey, answer:'same'}"/></default-field></field>
                         <field name="other"><default-field title=""><link url="sayBooks" link-type="hidden-form-link" text="Two books" icon="sym_o_call_split" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, pairKeys:pairKey, answer:'other'}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="title"/><field-ref name="path"/><field-ref name="otherPath"/><field-ref name="same"/><field-ref name="other"/></column></columns>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+
+            <section name="AlbumsSpoken" condition="spokenList.length"><widgets>
+                <container-box><box-header title="Albums that may be audiobooks"/><box-body>
+                    <label type="p" text="They are music until you say else. A book has its parts and chapters under Books, and everybody's own place in it. What saying so changes is said before. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <form-list name="SpokenList" list="spokenList" transition="saySpoken" multi="true" paginate="false">
+                        <row-selection id-field="mediaItemId" parameter="spokenIds" list-mode="true">
+                            <action>
+                                <form-single name="SaySpoken" transition="saySpoken">
+                                    <field name="mediaLibraryId"><default-field><hidden/></default-field></field>
+                                    <field name="answer"><default-field title="The chosen ones are"><drop-down allow-empty="true"><list-options list="spokenOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                                    <field name="submitButton"><default-field title="Say so"><submit/></default-field></field>
+                                    <field-layout><field-row-big><field-ref name="answer"/><field-ref name="submitButton"/></field-row-big></field-layout>
+                                </form-single>
+                            </action>
+                        </row-selection>
+                        <field name="title"><default-field title="Album"><link url="../../Music/AlbumDetail" text="${title}" link-type="anchor" style="m-touch" parameter-map="{mediaItemId:mediaItemId}"/><label type="div" style="text-caption m-muted" text="${aboutText}"/></default-field></field>
+                        <field name="path"><default-field title="Folder"><display/></default-field></field>
+                        <field name="whyText"><default-field title="Why"><display/></default-field></field>
+                        <field name="book"><default-field title=""><link url="../AudiobookTurn" link-type="anchor-button" text="It is a book" icon="sym_o_menu_book" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemId, answer:'book'}"/></default-field></field>
+                        <field name="music"><default-field title=""><link url="saySpoken" link-type="hidden-form-link" text="It is music" icon="sym_o_library_music" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, spokenIds:mediaItemId, answer:'music'}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="title"/><field-ref name="path"/><field-ref name="whyText"/><field-ref name="book"/><field-ref name="music"/></column></columns>
                     </form-list>
                 </box-body></container-box>
             </widgets></section>

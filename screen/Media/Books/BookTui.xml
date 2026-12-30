@@ -35,6 +35,10 @@ along with this software (see the LICENSE.md file). If not, see
             editionList = Array.from(found.editionList || [])
             rating = its?.rating || ''
             starOptions = [1, 2, 3, 4, 5].map(count => ({key: count, text: '★'.repeat(count)}))
+            const heard = editionList.find(({listenText, problem}) => listenText && !problem)
+            audiobook = heard ? ec.service.sync().name('ironstone.home.AudiobookServices.get#Audiobook').parameters({mediaEditionId: heard.id}).call() : {}
+            heardLine = audiobook?.audiobook ? [audiobook.audiobook.placeText, audiobook.audiobook.leftText, audiobook.audiobook.speedText].filter(Boolean).join(' · ') : ''
+            chapterList = Array.from(audiobook?.chapterList || [])
             const marksOf = id => ec.service.sync().name('ironstone.home.BookServices.get#BookMarks').parameters({mediaEditionId: id}).call()
             markList = editionList.flatMap(({id, kindText}) => { const {highlightList, bookmarkList} = marksOf(id); return [...bookmarkList, ...highlightList].map(mark => ({...mark, kindText})) })
         ]]></script>
@@ -53,14 +57,27 @@ along with this software (see the LICENSE.md file). If not, see
             <link url="." text="${its.nextBook?.text}" link-type="anchor" condition="its.nextBook" parameter-map="{mediaItemId:its.nextBook?.id}"/>
             <form-list name="BookEditions" list="editionList" skip-form="true" paginate="false" row-open-field="kindText">
                 <field name="kindText"><default-field title="What"><link url="../ReadTui" text="${readText || kindText}" link-type="anchor" condition="isRead &amp;&amp; !problem" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id}"/>
-                    <label text="${kindText}" condition="!isRead || problem"/></default-field></field>
+                    <label text="${problem ? kindText : listenText}" condition="!isRead || problem"/></default-field></field>
                 <field name="aboutText"><default-field title="Edition"><display/></default-field></field>
                 <field name="placeText"><default-field title="You"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
                 <field name="finish"><default-field title=""><link url="act" text="${isFinished ? 'Read it again' : 'Mark as finished'}" link-type="hidden-form-link" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:(isFinished ? 'restart' : 'finish')}"/></default-field></field>
                 <field name="forget"><default-field title=""><link url="act" text="Forget my place" link-type="hidden-form-link" condition="hasPlace" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:'forget'}"/></default-field></field>
             </form-list>
+            <section name="BookHeard" condition="audiobook?.audiobook"><widgets>
+                <label type="h6" text="Audiobook"/>
+                <label type="p" text="Audiobooks play in the browser alone."/>
+                <label type="p" condition="audiobook.audiobook.changedText" text="${audiobook.audiobook.changedText}"/>
+                <label type="p" condition="audiobook.audiobook.goneText" text="${audiobook.audiobook.goneText}"/>
+                <form-list name="BookChapters" list="chapterList" skip-form="true" paginate="false" row-open-field="title">
+                    <field name="title"><default-field title="Chapter"><display/></default-field></field>
+                    <field name="atText"><default-field title="At"><display/></default-field></field>
+                    <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+            <link url="../../Libraries/AudiobookTurn" text="It is music, not a book" link-type="anchor" condition="its.musicLibraryId" parameter-map="{mediaLibraryId:its.musicLibraryId, mediaItemIds:its.id, answer:'music'}"/>
             <label type="h6" text="Only you see this"/>
+            <label type="p" condition="heardLine" text="${heardLine}"/>
             <form-single name="BookStars" transition="rate">
                 <field name="mediaItemId"><default-field><hidden/></default-field></field>
                 <field name="rating"><default-field title="Your stars"><drop-down allow-empty="true"><list-options list="starOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
