@@ -268,7 +268,7 @@ feature("two books of one title and author in two folders are asked about under 
                 })
             }
         })
-        return visit("BOB", go => {
+        const out = visit("BOB", go => {
             const PAGE = "Media/Libraries/Problems"
             for (const name of ["GATE1", "GATE2"])
                 go.post(BOOKS + "mark", {action: "save", mediaEditionId: id(name), fieldsJson: JSON.stringify({ref: name, pageNumber: 1, cfi: "epubcfi(/6/2!/4/2)", memberPath: "c0.xhtml"})})
@@ -280,8 +280,24 @@ feature("two books of one title and author in two folders are asked about under 
             const counted = () => Number(ec.entity.find(M + "MediaItem").condition({...library, removedDate: null}).disableAuthz().useCache(false).count())
             return {asked, headings, page, error: said.error || null, left: counted(), after: go.page(PAGE, library)}
         })
+        // two of one kind and language, for who sees the names of files and for who does not
+        const change = (name, values) =>
+            system(() => ec.entity.find(M + "MediaEdition").condition({mediaEditionId: id(name)}).updateAll(values))
+        for (const name of ["GATE1", "GATE2"]) change(name, {editionTypeEnumId: "MetEpub"})
+        const {mediaItemId} = system(() => ec.entity.find(M + "MediaItem").condition({...library, removedDate: null}).one())
+        kit.doing("BOB", () =>
+            make(M + "MediaShare", {mediaItemId, userId: id("CAROL"), permissionEnumId: "MshView", fromDate: 0})
+        )
+        const read = who => visit(who, go => go.json(BOOKS + "book", {mediaItemId}).editionList.map(row => row.readText))
+        const [named, numbered] = [read("BOB"), read("CAROL")]
+        change("GATE1", {publishedYear: 1999})
+        change("GATE2", {publishedYear: 2004})
+        return {...out, named, numbered, dated: read("CAROL")}
     },
-    then({asked, headings, page, error, left, after}) {
+    then({asked, headings, page, error, left, after, named, dated, numbered}) {
+        named == ["Read (EPUB, gate.epub)", "Read (EPUB, gate.pdf)"]
+        numbered == ["Read (EPUB 1)", "Read (EPUB 2)"]
+        dated == ["Read (EPUB, 1999)", "Read (EPUB, 2004)"]
         headings == ["## HBK Gate, by Bo Moe", "## HBK Gate, by Bo Moe"]
         asked.title == "HBK Gate · Bo Moe" && [asked.path, asked.otherPath].sort() == ["one/gate.epub", "two/gate.pdf"]
         page.includes("Books that may be the same") && page.includes("two/gate.pdf")

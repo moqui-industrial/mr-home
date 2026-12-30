@@ -15,6 +15,7 @@ const SHELF = "MctBookshelf"
 const SIZES = [320, 960, 2048]
 const FORMATS = {MetEpub: "epub", MetPdf: "pdf"}
 const MOST = 1000
+const MOST_APART = 60
 const NOT_THERE = "This book is not available to you."
 
 // ----- words -----
@@ -145,7 +146,7 @@ function book({mediaItemId}) {
     const {out} = read(BOOKS + "get#Book", {mediaItemId: mediaItemId || "-"})
     if (!out?.book) return {failure: L(NOT_THERE)}
     const {book: found} = out
-    const editionList = Array.from(out.editionList, editionOf)
+    const editionList = editionsOf(out)
     const mine = editionList.filter(edition => edition.isRead)
     const last = lastRead(mine) || mine[0] || null
     const {nextBook} = found
@@ -168,15 +169,32 @@ function book({mediaItemId}) {
         editionList
     }
 }
-const millisOf = value => (value == null ? 0 : new Date(value).getTime())
+const millisOf = value => Number(value) || 0
 const lastRead = editions =>
     editions
         .filter(edition => edition.savedAt)
         .reduce((last, edition) => (!last || edition.savedAt > last.savedAt ? edition : last), null)
-function editionOf(row) {
+function editionsOf({book: found, editionList}) {
+    const rows = Array.from(editionList)
+    const apart = apartOf(rows, found.title)
+    return rows.map(row => editionOf(row, apart.get(row.mediaEditionId)))
+}
+// What tells editions of one kind and language apart, by the edition: its own title, else its year, its publisher or its file's name, whichever each of them has another of, else a number
+function apartOf(rows, title) {
+    const apart = new Map()
+    const ways = [row => row.editionName || title, row => row.publishedYear, row => row.publisher, row => row.fileName]
+    for (const same of Map.groupBy(rows, row => [row.editionTypeEnumId, row.languageTag].join()).values()) {
+        if (same.length < 2) continue
+        const saidBy = way => same.map(row => text(way(row)).slice(0, MOST_APART))
+        const said = ways.map(saidBy).find(words => words.every(Boolean) && new Set(words).size === same.length)
+        for (const [index, row] of same.entries()) apart.set(row.mediaEditionId, said ? ", " + said[index] : " " + (index + 1))
+    }
+    return apart
+}
+function editionOf(row, apart = "") {
     const format = FORMATS[row.editionTypeEnumId] || null
     const place = row.progress
-    const kind = {MetEpub: "EPUB", MetPdf: "PDF"}[row.editionTypeEnumId]
+    const kind = ({MetEpub: "EPUB", MetPdf: "PDF"}[row.editionTypeEnumId] || L("Audiobook")) + apart
     const problem = row.isMissing
         ? L("Its file is not there.")
         : row.isUnreadable
@@ -185,7 +203,7 @@ function editionOf(row) {
     return {
         id: row.mediaEditionId,
         isRead: !!format,
-        kindText: kind || L("Audiobook"),
+        kindText: kind,
         readText: format ? say("Read (${kind})", {kind}) : null,
         aboutText: joined([
             row.languageTag ? languageText(row.languageTag) : null,
@@ -270,11 +288,11 @@ function readable({mediaItemId, mediaEditionId}) {
     const there = editions.filter(row => row.file && !row.isUnreadable)
     const last = lastRead(there.map(row => ({row, savedAt: millisOf(row.progress?.savedDate)})))?.row
     const edition = asked ? editions.find(row => row.mediaEditionId === asked) : last || there[0] || editions[0]
-    return {found: out?.book, edition, editions}
+    return {found: out?.book, edition, editions, shownList: out?.book ? editionsOf(out) : []}
 }
 // open#Book: what the reader page begins with. The place that is answered is the person's, and what another device had that was not taken is told this once
 function open({mediaItemId, mediaEditionId, device}) {
-    const {found, edition, editions} = readable({mediaItemId, mediaEditionId})
+    const {found, edition, editions, shownList} = readable({mediaItemId, mediaEditionId})
     if (!edition) return {failure: L(found ? "There is nothing to read of this book." : NOT_THERE)}
     if (!edition.file || edition.isUnreadable)
         return {failure: edition.problemText || L("Its file is not there."), title: found.title}
@@ -286,7 +304,7 @@ function open({mediaItemId, mediaEditionId, device}) {
         file: {mediaFileId: edition.file.mediaFileId, revision: edition.file.revision},
         otherList: editions
             .filter(row => row !== edition && row.file && !row.isUnreadable)
-            .map(row => ({id: row.mediaEditionId, text: editionOf(row).readText})),
+            .map(row => ({id: row.mediaEditionId, text: shownList.find(shown => shown.id === row.mediaEditionId).readText})),
         ...progress.open({mediaEditionId: id, device}),
         ...marks({mediaEditionId: id})
     }
