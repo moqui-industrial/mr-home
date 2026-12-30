@@ -197,6 +197,15 @@ along with this software (see the LICENSE.md file). If not, see
         </in-parameters>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/People.js').end(context)</script></actions>
     </service>
+    <service verb="trust" noun="Household" allow-remote="false">
+        <description>Trust another household (mantle.party.HouseholdServices.add#TrustedHousehold) and say what opens by that, for whom, in sentences.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="trustedPartyId" required="true"/>
+        </in-parameters>
+        <out-parameters><parameter name="lineList" type="List"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').trustHousehold(context))</script></actions>
+    </service>
     <service verb="find" noun="ServerPeople" allow-remote="false" read-only="true">
         <description>The names of who may read the household's records because they run the server: its administrators, and who may sign in as
             another person. For the people of the household.</description>

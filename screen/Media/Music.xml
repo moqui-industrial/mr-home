@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Media's Music (plan/design-media.md §1, §2, §6): the albums, artists, songs and playlists that the person sees. List is the page, AlbumDetail an album and PlaylistDetail a playlist, all three of
+    Music.qvue. What they read and do goes through the JSON transitions here, each a service of ironstone.home.MusicServices; playSource is asked by the player, from any page. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Music" default-menu-index="3" menu-image="sym_o_library_music" menu-image-type="icon">
+    <transition name="albums" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="artist"/><parameter name="genre"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicAlbums').parameters({mediaLibraryId, artist, genre, favorites, search, orderBy, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="songs" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="artist"/><parameter name="genre"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicSongs').parameters({mediaLibraryId, artist, genre, favorites, search, orderBy, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="artists" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="search"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicArtists').parameters({mediaLibraryId, search, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="choices" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="artist"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicChoices').parameters({mediaLibraryId, artist}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="album" method="get" read-only="true">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicAlbum').parameters({mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="playlists" method="get" read-only="true">
+        <parameter name="onlyToAdd"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicPlaylists').parameters({onlyToAdd}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="playlist" method="get" read-only="true">
+        <parameter name="mediaCollectionId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicPlaylist').parameters({mediaCollectionId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="playlistFile" method="get" read-only="true">
+        <parameter name="mediaCollectionId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicPlaylistFile').parameters({mediaCollectionId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="song" method="get" read-only="true">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicSong').parameters({mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what was chosen may be more than an address holds: posts that change nothing -->
+    <transition name="queue" method="post">
+        <parameter name="mediaCollectionId"/><parameter name="itemSeqId"/><parameter name="albumId"/><parameter name="startItemId"/><parameter name="mixed"/><parameter name="mediaLibraryId"/><parameter name="artist"/><parameter name="genre"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="idsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicQueue').parameters({mediaCollectionId, itemSeqId, albumId, startItemId, mixed, mediaLibraryId, artist, genre, favorites, search, orderBy, idList: idsJson ? JSON.parse(idsJson) : null}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="correction" method="post">
+        <parameter name="idsJson"/><parameter name="isAlbum"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicCorrection').parameters({idList: JSON.parse(idsJson || '[]'), isAlbum: isAlbum === 'true'}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="change" method="post">
+        <parameter name="action"/><parameter name="idsJson"/><parameter name="fieldsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.change#Music').parameters({action, idList: JSON.parse(idsJson || '[]'), fields: JSON.parse(fieldsJson || '{}')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="importPlaylist" method="post">
+        <parameter name="m3uText"/><parameter name="fileName"/><parameter name="mediaCollectionId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.import#MusicPlaylist').parameters({m3uText, fileName, mediaCollectionId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- the source of the player for each song (mr-moqui docs/ui/Qvt-Client.md, "The player"): asked before each play, so that access is what it is then -->
+    <transition name="playSource" method="post">
+        <parameter name="id"/><parameter name="isUnplayed"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.MusicServices.get#MusicSource').parameters({mediaItemId: id, isUnplayed}).call()
+            if (ec.message.hasError()) ec.web.sendJsonResponse({})
+            else if (out.failure) ec.web.sendJsonError(404, out.failure)
+            else ec.web.sendJsonResponse(out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <subscreens default-item="List"/>
+    <widgets><subscreens-active/></widgets>
+</screen>

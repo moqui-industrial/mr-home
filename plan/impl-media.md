@@ -68,7 +68,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP11 | `HM-UPLOAD`: `org.moqui.resource.UploadServices` ([Uploads](../../../../../docs/data/Uploads.md)), `moqui.uploads` and `m-upload-tracker` (`JS/WebrootUploads.js`), used by BOSS's Files too | done |
 | MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
 | MP13 | `mantle.media.MediaItemServices` (`get#MediaTimeline` and the reads and changes beside it), Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 100,000 photos | done |
-| MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
+| MP14 | `mantle.media.MediaCollectionServices`, `MediaSearchServices`, `MediaMapServices`, `get#MediaShareChoices`; albums, the sharing page, Shared with you (`Shared/MediaOpen`), notices, `HM-SEARCH` by the catalog, `HM-PHOTO-MAP`; the rules for children and guests. `MediaSharingWalk`, `MediaChildWalk` | done |
+| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, Media's rule for a child without Media, and T1 of [design-core-apps §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count). T2, T3 and T6 to T9 are P28 of [impl-core-apps](impl-core-apps.md). By trust a child shares only what is their own (their library, their albums), asked at each read | done |
 
 ### Stage 3: music and videos (ME3, ME4)
 
@@ -76,7 +77,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | --- | --- | --- |
 | MP15 | `HM-APP-RANGE`: `moqui_client::ranges`, parts of at most 4 MiB; `HM-SOUND`: `moqui.sound.claim`, `data-sound`; `HM-ANDROID-MEDIA`: `artworkUrl` of the account's own server, and nothing named on a lock screen that hides private content | done |
 | MP16 | `HM-PLAYER`: `moqui.media`, `m-media-bar` and `m-media-queue` (`JS/WebrootMediaPlayer.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Player` | done |
-| MP17 | `HM-TAGS`; Music, AlbumDetail, playlists with M3U8, NowPlaying | |
+| MP17 | `HM-TAGS` (`read#SoundInfo`); Music, AlbumDetail, playlists with M3U8, NowPlaying; albums matched for a whole scan (`MediaAlbums.js`), corrections with Undo | done |
 | MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue | |
 | MP19 | `HM-SUBTITLES`; Videos, VideoDetail, Watch, the converted copy | |
 
@@ -111,8 +112,8 @@ and its findings are fixed.
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
 | E | MP13 | MP16 | MP21 | MP13 and MP16 reviewed, merged; MP21 in its fixes |
-| F | MP14 | MP17 | MP22 | MP14 and MP17 begun, as they need nothing of MP21; then the first full run |
-| G | MP18 | MP25 | | |
+| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, merged; MP22 waits for MP21; then the first full run |
+| G | MP18 | MP25 | | MP18 begun |
 | H | MP19 | MP23 | | |
 | I | MP24 | | | |
 | J | MP26 | | | with the last full run |
@@ -150,6 +151,11 @@ The user took the nine recommended answers of the design's open points on Decemb
 - An item is shared to view, and a share of it or of a collection counts only while its maker may contribute to its library. A photo's
   original takes the right to download; sound, films and books play without it (MP6).
 - `MEDIA_SHARE_OUTSIDE` lets nobody in who has no place in the household: they are invited as a guest first (MP6).
+- By the user's decisions of December 29, 2026: what is shared within their household a child opens also without Media, and what comes from another
+  household only while Media is on for them in a household of their own, or when their household trusts that one (MP14b). A child's photos in somebody else's album are hidden
+  from its guests unless that child has `MEDIA_SHARE_OUTSIDE`; what an adult puts in from the household's library is the adult's to show (MP14).
+- Search asks the catalog, not a search document as the design's `HM-SEARCH` has it: an index would need the access rule a second time. With 100,000
+  photos a word took 40 to 200 ms (MP14's review).
 - Of the smaller pictures only those of 320 pixels are made ahead, and the larger ones as a photo is first opened (MP10).
 - Lossy WebP (a C library) and the crate `jpeg-encoder` (its license) would save 40 and 20 percent of the pictures' room. Neither is taken unless the user
   decides so (MP10).
@@ -322,6 +328,17 @@ Each part was reviewed by itself, and again after its fixes.
 | FM67 | Two posts of a place from one browser looked like two devices | Posts carry `tab` and an `at` that rises; the server's rule is in Qvt-Client.md, for MP18 |
 | FM68 | Two parts that each passed gave the shell's script one name twice, and it did not load | One record of typed fields; every join is parsed and tested before it is merged |
 | FM69 | The shell's script needed a document as it loads, and the desktop's bundled screens were not made anew after batch D | Corrected; `cargo test -p moqui-core --lib -- precompile` is in every batch's checks |
+
+**Batch F** (MP14, MP14b and MP17)
+
+| # | Found | Done |
+| --- | --- | --- |
+| FM70 | An album shared with a guest showed them photos of a child, and of who may not share outside | `hiddenBy` in `MediaAccess.js`, asked as it is read; the share page says before what stays hidden |
+| FM71 | With a trusted household a child could give away the household's library, and what they had given stayed open when the trust ended | Trust counts for the child's own library and albums alone (`isOwnOf`), at each read (`childGives`) |
+| FM72 | Two albums that swapped titles gave a guest songs that nobody shared | Songs whose tags changed wait until the library's files are read, then albums are matched together; a song that would come into an album that others have waits under Problems |
+| FM73 | Who may not share outside could still bring a song to a guest, by an answer under Problems or a corrected album | One rule (`whyNotSend`, `keptAlbums`) for adding, answering and correcting; Undo goes by the server's own record |
+| FM74 | Sentences on albums had no words for music, looked up by the whole sentence | Both wordings stand beside each other where the sentence is made |
+| FM75 | An entity without an organization rule and five notices that nobody declared reached master | The specs that check all of a kind (OrganizationRules, FilteredGrantWrites, SecurityDocuments, BOSS's Notifications) are in every batch's checks |
 
 For later phases: an audiobook's parts are entries with a `group`, and need their true lengths (MP24). A place is of the file, not of the book. `watch` and a
 `progress` path serve MP18. A page adds a film's tracks again after `showVideo` (MP19). In the desktop and phone apps a queue is not kept over a reload.

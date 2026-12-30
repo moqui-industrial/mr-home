@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where photos were taken, for the terminal: the map with its points, a line for each, and the photos of one. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Photos on a map" default-menu-include="false">
+    <parameter name="placeId"/>
+    <transition-include name="getConfig" location="component://mr-home/screen/Shared/LocalMap.xml"/>
+    <actions><script><![CDATA[
+        const get = (noun, parameters) => ec.service.sync().name('ironstone.home.PhotoServices.get#' + noun).parameters(parameters).call()
+        const {features, truncated} = get('PhotoPlaces', {})
+        placeList = Array.from(features.features).map(({id, geometry, properties}) => ({id, label: properties.text, lon: geometry.coordinates[0], lat: geometry.coordinates[1]}))
+        isCut = truncated
+        photoList = placeId ? Array.from(get('PlacePhotos', {placeId, count: 100}).photoList) : []
+    ]]></script></actions>
+    <widgets>
+        <link url="../ListTui" text="Photos" link-type="anchor"/>
+        <label type="h5" text="Photos on a map"/>
+        <label type="p" condition="!placeList.length" text="Of no photo here you see where it was taken."/>
+        <section name="PlacesShown" condition="placeList.length &amp;&amp; !placeId"><widgets>
+            <map-view id="PhotoMapView" config-transition="getConfig" profile="HOME" points="placeList" height="360px"/>
+            <label type="p" condition="isCut" text="These are the places with the most photos."/>
+            <form-list name="PhotoPlaces" list="placeList" skip-form="true" paginate="false" row-open-field="label">
+                <field name="label"><default-field title="Photos and videos"><link url="." text="${label}" link-type="anchor" parameter-map="{placeId:id}"/></default-field></field>
+                <field name="at" from="lat.toFixed(3) + ', ' + lon.toFixed(3)"><default-field title="Where"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="PlaceShown" condition="placeId"><widgets>
+            <link url="." text="All places" link-type="anchor" parameter-map="{placeId:null}"/>
+            <form-list name="PlacePhotos" list="photoList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="What"><link url="../ViewTui" text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                <field name="line"><default-field title="When"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

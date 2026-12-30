@@ -38,6 +38,8 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Search" location="component://mr-boss/screen/Commons/Search.xml" menu-index="3" menu-include="true"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+        <!-- in this menu, as a guest has no Media -->
+        <subscreens-item name="MediaOpen" location="component://mr-home/screen/Shared/MediaOpen.xml" menu-index="4" menu-include="true"/>
     </subscreens>
 
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
@@ -62,12 +64,16 @@ along with this software (see the LICENSE.md file). If not, see
         <notification-topic topic="EventInvitation"/>
         <notification-topic topic="EventInvitationResponse"/>
         <notification-topic topic="FileShare"/>
+        <notification-topic topic="MediaShared"/>
         <notification-topic topic="AccountReminder"/>
         <notification-topic topic="VaultMember"/>
         <notification-topic topic="LocationShared"/>
         <notification-topic topic="LocationSharedXmpp"/>
         <notification-topic topic="LocationAudienceJoined"/>
         <notification-topic topic="LocationOngoingReminder"/>
+
+        <!-- photos, albums and libraries of Media in the search of the header, each for who may see it: here, as a guest has no Media and finds what was shared -->
+        <palette-source group="Media" label="Media" icon="sym_o_photo_library" service="ironstone.home.AlbumServices.search#Found" sequence="47"/>
 
         <!-- whom one may find, write to, call and share a place on the map with: said here, as somebody may have HOME's maps and not its Comms -->
         <chat-target name="home.people" service="ironstone.home.CommsServices.check#Targets"/>

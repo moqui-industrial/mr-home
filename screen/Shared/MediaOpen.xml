@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What was shared of Media, and the one address of each shared library, album and photo (plan/design-media.md §1, §2, §8), mounted hidden under each root of HOME, as LocalMap is: a guest, who has
+    no Media, finds here what they were invited to and what was shared with them, and a page of another app shows a photo that it links to. With the id of a thing it shows that, and with none the
+    list of all. It opens nothing by itself: every read asks Mantle's services of Media as the person, and one that is gone, one whose share ended and one that never was theirs have one answer.
+    Collections.xml has these transitions too. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Shared with you" default-menu-include="false" menu-image="sym_o_photo_library" menu-image-type="icon">
+    <transition name="shared" method="get" read-only="true">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AlbumServices.get#SharedWithMe').parameters({}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="thing" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="mediaCollectionId"/><parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AlbumServices.get#SharedThing').parameters({mediaLibraryId, mediaCollectionId, mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="months" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PhotoMonths').parameters({mediaLibraryId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- of an album by its order, of a library by month -->
+    <transition name="photos" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="mediaCollectionId"/><parameter name="groupId"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = mediaCollectionId ? ec.service.sync().name('ironstone.home.AlbumServices.get#AlbumPhotos').parameters({mediaCollectionId, from, count}).call()
+                : ec.service.sync().name('ironstone.home.PhotoServices.get#Photos').parameters({mediaLibraryId, groupId, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="photo" method="get" read-only="true">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#Photo').parameters({mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="favorite" method="post">
+        <parameter name="mediaItemId"/><parameter name="isFavorite"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.change#Photos').parameters({action: isFavorite === 'Y' ? 'favorite' : 'unfavorite', idList: [mediaItemId]}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="changeAlbum" method="post">
+        <parameter name="action"/><parameter name="albumId"/><parameter name="fieldsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AlbumServices.change#Album').parameters({action, albumId, fields: JSON.parse(fieldsJson || '{}')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what was shared with the person by name, which they want no more -->
+    <transition name="endShare" method="post">
+        <parameter name="mediaShareId"/>
+        <service-call name="mantle.media.MediaAccessServices.end#MediaShare" in-map="{mediaShareId}"/>
+        <actions><script>ec.web.sendJsonResponse({})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <subscreens default-item="Page" always-use-full-path="true">
+        <subscreens-item name="Page" location="component://mr-home/screen/Shared/MediaOpen/Page.xml" menu-include="false"/>
+        <subscreens-item name="Tui" location="component://mr-home/screen/Shared/MediaOpen/Tui.xml" menu-include="false"/>
+        <!-- a playlist or a library of music that was shared: the pages of Media's Music, for who has no Media too. Each shows what the person sees -->
+        <subscreens-item name="Music" location="component://mr-home/screen/Media/Music.xml" menu-include="false"/>
+        <subscreens-item name="NowPlaying" location="component://mr-home/screen/Media/NowPlaying.xml" menu-include="false"/>
+    </subscreens>
+    <widgets><subscreens-active/></widgets>
+</screen>

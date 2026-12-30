@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What Media's Music shows and does (plan/design-media.md §6, Music), in the words of its pages, over service/ironstone/home/Music.js: what a person sees and may do is answered
+    by mantle.media's services as the person. An album is as m-media-grid takes an item, and a queue as moqui.media.play does. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="MusicAlbums" allow-remote="false" read-only="true">
+        <description>A page of albums, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="artist"><description>As a page of artists names one</description></parameter>
+            <parameter name="genre"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="search"><description>Words of the title or the artist</description></parameter>
+            <parameter name="orderBy"><description>title, artist, year, album or added</description></parameter>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="albumList" type="List"/>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('albums', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicSongs" allow-remote="false" read-only="true">
+        <description>A page of songs, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="artist"><description>As a page of artists names one</description></parameter>
+            <parameter name="genre"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="search"><description>Words of the title or the artist</description></parameter>
+            <parameter name="orderBy"><description>title, artist, year, album or added</description></parameter>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="songList" type="List"/>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('songs', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicArtists" allow-remote="false" read-only="true">
+        <description>A page of artists, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="search"><description>Words of the title or the artist</description></parameter>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="artistList" type="List"><description>{id, title, aboutText}</description></parameter>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('artists', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicChoices" allow-remote="false" read-only="true">
+        <description>By what music may be narrowed, and the name of the artist whose music is shown.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="artist"><description>As a page of artists names one</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="libraryList" type="List"/>
+            <parameter name="genreList" type="List"/>
+            <parameter name="artistName"/>
+            <parameter name="mayMake" type="Boolean"><description>Whether the person may keep playlists here</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('choices', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicAlbum" allow-remote="false" read-only="true">
+        <description>One album with its songs.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="album" type="Map"/>
+            <parameter name="songList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('album', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicPlaylists" allow-remote="false" read-only="true">
+        <description>The playlists that the person has.</description>
+        <in-parameters>
+            <parameter name="onlyToAdd"><description>Y for those that they may add to</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="playlistList" type="List"><description>With seenText, who hears what is put there, for who may</description></parameter>
+            <parameter name="mayMake" type="Boolean"/>
+            <parameter name="deletedList" type="List"><description>The person's own that can be had back: {id, title, untilText}; none with onlyToAdd</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('playlists', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicPlaylist" allow-remote="false" read-only="true">
+        <description>One playlist with its songs.</description>
+        <in-parameters>
+            <parameter name="mediaCollectionId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="playlist" type="Map"/>
+            <parameter name="songList" type="List"><description>As get#MusicSongs, with itemSeqId and mayTakeOut</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('playlist', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicPlaylistFile" allow-remote="false" read-only="true">
+        <description>A playlist as an M3U8 file.</description>
+        <in-parameters>
+            <parameter name="mediaCollectionId" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="m3uText"/>
+            <parameter name="fileName"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('playlistFile', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicQueue" allow-remote="false" read-only="true">
+        <description>What the player is given of a playlist, an album, some songs (idList) or a list of them, 1,000 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="itemSeqId"><description>The place in the playlist to begin at</description></parameter>
+            <parameter name="albumId"/>
+            <parameter name="idList" type="List"/>
+            <parameter name="startItemId"/>
+            <parameter name="mixed"><description>Y for songs of the whole list by chance</description></parameter>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="artist"><description>As a page of artists names one</description></parameter>
+            <parameter name="genre"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="search"><description>Words of the title or the artist</description></parameter>
+            <parameter name="orderBy"><description>title, artist, year, album or added</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="itemList" type="List"/>
+            <parameter name="startIndex" type="Integer"/>
+            <parameter name="itemCount" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('queue', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicSource" allow-remote="false" read-only="true">
+        <description>Where a song's file is, asked each time before it plays.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+            <parameter name="isUnplayed"><description>true when the browser did not play the file</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="url"/>
+            <parameter name="title"/>
+            <parameter name="line"/>
+            <parameter name="artwork"/>
+            <parameter name="length" type="Double"><description>Seconds</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('source', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicSong" allow-remote="false" read-only="true">
+        <description>One song, for the page of what plays; nothing for one that the person does not see.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="song" type="Map"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('song', context))</script></actions>
+    </service>
+    <service verb="get" noun="MusicCorrection" allow-remote="false" read-only="true">
+        <description>Of songs or albums that were chosen those that the person may correct (idList), with what is said of all of them.</description>
+        <in-parameters>
+            <parameter name="idList" type="List" required="true"/>
+            <parameter name="isAlbum" type="Boolean"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="foundCount" type="Integer"/>
+            <parameter name="idList" type="List"/>
+            <parameter name="values" type="Map"/>
+            <parameter name="mixedList" type="List"><description>The fields that they differ in</description></parameter>
+            <parameter name="heldList" type="List"><description>The fields that somebody corrected</description></parameter>
+            <parameter name="keptList" type="List"><description>Of songs, the albums into which the person puts none: {title, artistName, keptText (why)}</description></parameter>
+            <parameter name="albumArtistList" type="List"><description>With any in keptList, whose an album is that is given with no artist</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('correction', context))</script></actions>
+    </service>
+    <service verb="change" noun="Music" allow-remote="false">
+        <description>Do something with albums, songs or a playlist: all of it, or none with why not.</description>
+        <in-parameters>
+            <parameter name="action" required="true"><description>favorite or unfavorite (with fields.isUndo what is not seen any more is left out), correct (with fields of mantle.media.MediaMusicServices.update#MusicItems) and takeBack (fields.undoList of it); createPlaylist (fields.title), and with fields.mediaCollectionId updatePlaylist (title, description), deletePlaylist, restorePlaylist, addToPlaylist, takeOut (entryList), putBack (removalId) and move (itemSeqIdList, beforeItemSeqId, or undoList with sortEnumId)</description></parameter>
+            <parameter name="idList" type="List"/>
+            <parameter name="fields" type="Map"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="doneCount" type="Integer"/>
+            <parameter name="leftCount" type="Integer"><description>Of what is taken back, those that somebody changed since, or that are gone</description></parameter>
+            <parameter name="changedIdList" type="List"/>
+            <parameter name="undoList" type="List"/>
+            <parameter name="unsharedCount" type="Integer"><description>Of those put into a playlist, the ones that only who sees them anyway hears there</description></parameter>
+            <parameter name="sortEnumId"><description>Of move, for its undo</description></parameter>
+            <parameter name="removalId"/>
+            <parameter name="mediaCollectionId"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('change', context))</script></actions>
+    </service>
+    <service verb="import" noun="MusicPlaylist" allow-remote="false">
+        <description>Make a playlist of an M3U or M3U8 file.</description>
+        <in-parameters>
+            <parameter name="m3uText" required="true" allow-html="any"/>
+            <parameter name="fileName"/>
+            <parameter name="mediaCollectionId"><description>One to add to</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="addedCount" type="Integer"/>
+            <parameter name="title"><description>What the playlist is called, or would be</description></parameter>
+            <parameter name="perhapsList" type="List"><description>What may be a song of the file, for the person to say: {said, id, title, line}</description></parameter>
+            <parameter name="notFoundList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('importPlaylist', context))</script></actions>
+    </service>
+</services>

@@ -1,0 +1,383 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One album, one library or one photo that was shared, and with no id the list of what was shared (plan/design-media.md §2, §8), over the transitions of ../MediaOpen.xml: the page of an album in
+    Media (Collections/CollectionDetail.xml) and the one address where a guest finds what they were given. An album's photos stand in its order, a library's by month. What may be done is what the
+    server says of the person: who manages the album names, orders and shares it, and who put a photo there takes it out. mediaItemId beside the id of an album or a library is the photo that is
+    open over it. One that is gone and one that is not theirs have the same words. -->
+<template><div class="m-page-fill home-thing">
+    <m-media-grid v-if="view === 'list'" key="list" ref="list" kind="covers" :ratio="1" :lines="3" :label="t('Shared with you')" :groups="thingGroups" :items="thingItems" source-key="things" @open="openThing">
+        <template #header><h1 class="text-h5 q-my-none">{{t('Shared with you')}}</h1></template>
+        <template #empty><div class="q-pa-lg text-center"><q-icon name="sym_o_photo_library" size="48px" class="m-muted"></q-icon>
+            <p class="q-mt-md">{{t('Nothing of Media is shared with you now.')}}</p><p class="m-muted">{{t('Photos, albums and libraries that somebody shares with you are here.')}}</p></div></template>
+    </m-media-grid>
+    <div v-else-if="view === 'gone'" class="q-pa-lg text-center home-thing-gone" role="alert"><q-icon name="sym_o_visibility_off" size="48px" class="m-muted"></q-icon>
+        <p class="q-mt-md">{{failure}}</p><q-btn v-if="isOpen" outline no-caps color="primary" :label="t('What is shared with you')" @click="toList"></q-btn>
+        <q-btn v-else outline no-caps color="primary" :label="t('Albums')" @click="go('Media/Collections/List')"></q-btn></div>
+    <div v-else-if="view === 'failed'" class="q-pa-lg text-center" role="alert"><p>{{t('It could not be loaded.')}}</p><q-btn outline no-caps :label="t('Try again')" @click="load"></q-btn></div>
+    <div v-else-if="view === 'wait'" class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+    <m-media-grid v-else :key="'thing ' + thing.id" ref="grid" :label="thing.name" :groups="groups" :items="items" :source-key="thing.kind + ' ' + thing.id" v-model:selected="selected"
+            @open="open" @favorite="toggleFavorite" @loaded="onLoaded">
+        <template #header>
+            <div v-if="placing" class="row items-center no-wrap q-gutter-x-xs home-thing-bar" role="status">
+                <span class="col">{{countText(placing.length, 'Choose the photo that it goes before', 'Choose the photo that the {count} go before')}}</span>
+                <q-btn flat dense no-caps class="m-touch" :label="t('Cancel')" @click="placing = null"></q-btn></div>
+            <div v-else-if="selected.length" class="row items-center no-wrap q-gutter-x-xs home-thing-bar" role="group" :aria-label="t('What to do with the chosen photos')">
+                <q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="t('Choose none')" @click="chooseNone"></q-btn>
+                <span class="col ellipsis">{{t('{count} chosen', { count: selected.length.toLocaleString() })}}</span>
+                <q-btn flat dense no-caps icon="sym_o_star" class="m-touch" :label="isNarrow ? undefined : t('Favorite')" :aria-label="t('Mark as favorites')" :disable="isBusy" @click="mark(selected, true)"></q-btn>
+                <q-btn v-if="isAlbum && takeable.length" flat dense no-caps icon="sym_o_remove_circle_outline" class="m-touch" :label="isNarrow ? undefined : t('Take out')" :aria-label="t('Take out of the album')" :disable="isBusy" @click="takeOut(takeable)"></q-btn>
+                <q-btn v-if="isAlbum && thing.manages" flat round dense icon="sym_o_more_vert" class="m-touch" :disable="isBusy" :aria-label="t('More to do with them')"><q-menu auto-close><q-list style="min-width:220px">
+                    <q-item v-if="selected.length === 1" clickable @click="useAsCover(selected[0])"><q-item-section avatar><q-icon name="sym_o_wallpaper"></q-icon></q-item-section><q-item-section>{{t('Use as the cover')}}</q-item-section></q-item>
+                    <q-item clickable @click="toStart"><q-item-section avatar><q-icon name="sym_o_first_page"></q-icon></q-item-section><q-item-section>{{t('Move to the start')}}</q-item-section></q-item>
+                    <q-item clickable @click="placing = selected.slice()"><q-item-section avatar><q-icon name="sym_o_move_down"></q-icon></q-item-section><q-item-section>{{t('Move before …')}}</q-item-section></q-item>
+                    <q-item clickable @click="move(selected, null)"><q-item-section avatar><q-icon name="sym_o_last_page"></q-icon></q-item-section><q-item-section>{{t('Move to the end')}}</q-item-section></q-item>
+                </q-list></q-menu></q-btn>
+            </div>
+            <div v-else class="row items-center no-wrap q-gutter-x-sm home-thing-bar">
+                <h1 class="text-h5 q-my-none col ellipsis">{{thing.name || t('(no title)')}}</h1>
+                <q-btn v-if="isAlbum && !isMusic && thing.mayAdd && inMedia" outline no-caps color="primary" icon="sym_o_add_photo_alternate" class="m-touch" :label="isNarrow ? undefined : t('Add photos')" :aria-label="t('Add photos')" @click="go('Media/Photos/List?addTo=' + encodeURIComponent(thing.id))"></q-btn>
+                <m-dynamic-dialog v-if="isAlbum && !isMusic && thing.manages && inMedia" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="isNarrow ? undefined : t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
+                <q-btn v-if="hasMore" flat round dense icon="sym_o_more_vert" class="m-touch" :aria-label="t('More')"><q-menu auto-close><q-list style="min-width:220px">
+                    <q-item v-if="isAlbum && !isMusic && thing.manages" clickable @click="edit"><q-item-section avatar><q-icon name="sym_o_edit"></q-icon></q-item-section><q-item-section>{{t('Name, words and order')}}</q-item-section></q-item>
+                    <q-item v-if="!inMedia && thing.url" clickable @click="$root.setUrl(thing.url)"><q-item-section avatar><q-icon name="sym_o_photo_library"></q-icon></q-item-section><q-item-section>{{t('Open in Media')}}</q-item-section></q-item>
+                    <q-item v-if="thing.shareId" clickable @click="leaveShare"><q-item-section avatar><q-icon name="sym_o_visibility_off"></q-icon></q-item-section><q-item-section>{{t('Stop seeing it')}}</q-item-section></q-item>
+                    <q-item v-if="isAlbum && !isMusic && thing.isMine" clickable @click="remove"><q-item-section avatar><q-icon name="sym_o_delete"></q-icon></q-item-section>
+                        <q-item-section>{{t('Delete the album')}}<q-item-label caption>{{t('The photos stay in their libraries')}}</q-item-label></q-item-section></q-item>
+                </q-list></q-menu></q-btn>
+            </div>
+            <div v-if="lineText" class="text-caption m-muted">{{lineText}}</div>
+            <div v-if="isAlbum && thing.seenText" class="text-caption row items-center no-wrap q-gutter-x-xs"><q-icon :name="thing.isShared ? 'sym_o_group' : 'sym_o_lock'" size="16px"></q-icon><span>{{thing.seenText}}</span></div>
+            <p v-if="thing.description" class="home-thing-words">{{thing.description}}</p>
+        </template>
+        <template #empty><div v-if="thing.isMusic" class="q-pa-lg text-center"><q-icon :name="isAlbum ? 'sym_o_queue_music' : 'sym_o_library_music'" size="48px" class="m-muted"></q-icon>
+                <p class="q-mt-md">{{isAlbum ? t('A playlist') : t('A library of music')}}</p><q-btn unelevated no-caps color="primary" icon="sym_o_play_arrow" class="m-touch" :label="t('Listen to it')" @click="$root.setUrl(thing.url || linkBase() + '/' + thing.musicPath)"></q-btn></div>
+            <div v-else class="q-pa-lg text-center"><q-icon name="sym_o_photo_album" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{thing.unopenedText || (thing.kind === 'library' ? t('No photo or video is in it.') : t('Nothing is in it yet.'))}}</p></div></template>
+    </m-media-grid>
+
+    <m-media-viewer ref="viewer" v-model="shown" v-model:details="hasDetails" :label="t('Photo')" :neighbor="neighbor" @closed="onClosed" @favorite="toggleFavorite">
+        <template #actions="{ item }">
+            <q-btn flat round :icon="item.isFavorite ? 'star' : 'sym_o_star'" :color="item.isFavorite ? 'amber' : undefined" :aria-label="t('Favorite')" :title="t('Favorite')" :aria-pressed="String(!!item.isFavorite)" @click="toggleFavorite(item)"></q-btn>
+            <q-btn v-if="item.download" flat round icon="sym_o_download" :aria-label="t('Download')" :title="t('Download')" :href="item.download" download></q-btn>
+        </template>
+        <template #details>
+            <div v-if="its" class="home-thing-details"><h2 class="text-h6 q-my-none">{{its.title}}</h2><p v-if="its.description" class="home-thing-words">{{its.description}}</p>
+                <dl><dt>{{t('When')}}</dt><dd>{{its.whenText}}</dd>
+                    <template v-if="its.placeText"><dt>{{t('Where')}}</dt><dd>{{its.placeText}}</dd></template>
+                    <template v-if="its.libraryText"><dt>{{t('Library')}}</dt><dd>{{its.libraryText}}</dd></template>
+                    <template v-if="!its.mayDownload"><dt>{{t('File')}}</dt><dd>{{t('The original was not shared with you.')}}</dd></template></dl></div>
+            <div v-else class="row justify-center q-pa-md" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+        </template>
+    </m-media-viewer>
+
+    <q-dialog v-model="editing.isOpen"><q-card style="width:520px;max-width:94vw" :aria-label="t('Name, words and order')"><form @submit.prevent="saveEdit">
+        <q-card-section class="text-h6 q-pb-none">{{t('Name, words and order')}}</q-card-section>
+        <q-card-section class="q-gutter-y-md">
+            <q-input dense outlined stack-label autofocus v-model="editing.name" name="albumName" for="album-name" :label="t('Name')" maxlength="200" :error="editing.needsName" :error-message="t('Give it a name.')" hide-bottom-space></q-input>
+            <q-input dense outlined stack-label autogrow v-model="editing.description" name="albumDescription" for="album-description" :label="t('Words about it')" maxlength="4000"></q-input>
+            <q-select dense outlined stack-label emit-value map-options v-model="editing.sortEnumId" :options="thing ? thing.sortList : []" :label="t('Order')" for="album-order"></q-select>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :loading="isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+</div></template>
+
+<script>
+const UNDO_MS = 10000;
+// as many as a service takes, and gives, at once
+const MOST = 1000, MOST_READ = 500, MOST_LOOKS = 20;
+const IDS = { library: 'mediaLibraryId', collection: 'mediaCollectionId', item: 'mediaItemId' };
+
+module.exports = {
+    inject: { mScreen: { default: null } },
+    data() { return { thing: null, failure: '', hasFailed: false, selected: [], placing: null, isBusy: false, shown: null, its: null, hasDetails: false, editing: { isOpen: false }, entryCount: 0 }; },
+    computed: {
+        path() { return this.mScreen ? this.mScreen.path : this.$root.basePath + '/Today/MediaOpen/Page'; },
+        base() { return this.path.replace(/\/(Page|CollectionDetail)$/, ''); },
+        inMedia() { return /\/Media\/Collections$/.test(this.base); },
+        isOpen() { return !this.inMedia; },
+        ids() { const asked = this.asked; return Object.fromEntries(Object.values(IDS).filter((name) => asked[name]).map((name) => [name, asked[name]])); },
+        // the thing alone: a photo beside an album or a library is the one that is open in it
+        thingIds() { const { mediaLibraryId, mediaCollectionId, mediaItemId } = this.ids; return mediaLibraryId ? { mediaLibraryId } : mediaCollectionId ? { mediaCollectionId } : mediaItemId ? { mediaItemId } : {}; },
+        view() { return !Object.keys(this.thingIds).length ? (this.isOpen ? 'list' : 'gone') : this.failure ? 'gone' : this.thing ? 'thing' : this.hasFailed ? 'failed' : 'wait'; },
+        isNarrow() { return this.$q.screen.lt.sm; },
+        isAlbum() { return !!this.thing && this.thing.kind === 'collection'; },
+        // a playlist or a library of music has its songs on the pages of Music; here is what it is, and the way there
+        isMusic() { return !!this.thing && !!this.thing.isMusic; },
+        hasMore() { const thing = this.thing; return (this.isAlbum && !this.isMusic && (thing.manages || thing.isMine)) || !!thing.shareId || (!this.inMedia && !!thing.url); },
+        lineText() { const thing = this.thing; return [thing.countText, thing.daysText, thing.fromText || (this.isAlbum && !thing.isMine ? thing.whoseText : ''), thing.untilText].filter(Boolean).join(' · '); },
+        shareUrl() { return moqui.withPageParameters(this.base.replace(/\/Collections$/, '/Share') + '?mediaCollectionId=' + encodeURIComponent(this.thing.id)); },
+        // of the chosen what the person may take out
+        takeable() { return this.selected.filter((id) => { const entry = this.entries.get(id); return !!entry && entry.mayTakeOut; }); }
+    },
+    watch: {
+        shown(now, before) {
+            if (this.address) this.address.sync();
+            if (!now || (before && before.id === now.id && this.its)) return;
+            this.its = null;
+            clearTimeout(this.detailsTimer);
+            this.detailsTimer = setTimeout(() => this.loadDetails(), before ? 250 : 0);
+        }
+    },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
+        go(screen) { this.$root.setUrl(this.$root.linkBasePath + '/' + screen); },
+        linkBase() { return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length); },
+        toList() { this.$root.setUrl(this.linkBase()); },
+        async get(name, params, signal) { return (await moqui.request(this.base + '/' + name, { params, signal })).json || {}; },
+        async post(name, params) { return (await moqui.request(this.base + '/' + name, { method: 'POST', params })).json || {}; },
+        async load() {
+            if (!Object.keys(this.thingIds).length) { if (this.inMedia) this.failure = this.t('No album was asked for.'); return; }
+            this.hasFailed = false;
+            try {
+                const { thing, failure } = await this.get('thing', this.thingIds);
+                if (this.isGone) return;
+                this.thing = thing || null;
+                this.failure = thing ? '' : failure || this.t('This is not available to you.');
+                if (!thing) this.shown = null;
+            } catch (error) { if (this.thing) moqui.handleAjaxError(error); else this.hasFailed = true; }
+        },
+
+        // ---- the list ----
+        async thingGroups() {
+            const { thingList } = await this.get('shared', {});
+            if (!thingList) throw new Error('no list');
+            this.things = thingList;
+            return thingList.length ? [{ id: 'all', count: thingList.length }] : [];
+        },
+        async thingItems(group, { from, count }) {
+            return this.things.slice(from, from + count).map((thing) => ({ id: thing.kind + ' ' + thing.id, thing, title: thing.name, line: [thing.kindText, thing.fromText, thing.untilText].filter(Boolean).join(' · '),
+                pictures: thing.picture ? { 320: thing.picture } : null, placeholder: thing.placeholder }));
+        },
+        openThing({ thing }) { this.$root.setUrl(this.linkBase() + '?' + thing.field + '=' + encodeURIComponent(thing.id)); },
+
+        // ---- the photos of the thing ----
+        async groups() {
+            const thing = this.thing;
+            if (thing.isMusic) return [];
+            if (thing.kind === 'item') return [{ id: 'one', count: 1 }];
+            if (thing.kind === 'collection') {
+                // what may be taken out is said with each photo, so with another right they are read again
+                const right = thing.manages ? ' manages' : thing.mayAdd ? ' adds' : '';
+                return thing.count ? [{ id: 'all', count: thing.count, version: thing.version + right }] : [];
+            }
+            const { groupList } = await this.get('months', { mediaLibraryId: thing.id });
+            if (!groupList) throw new Error('no months');
+            return groupList;
+        },
+        async items(group, { from, count, signal }) {
+            const thing = this.thing;
+            if (thing.kind === 'item') {
+                const { photo } = await this.get('photo', { mediaItemId: thing.id });
+                return photo ? [photo] : [];
+            }
+            const { photoList } = await this.get('photos', thing.kind === 'collection' ? { mediaCollectionId: thing.id, from, count } : { mediaLibraryId: thing.id, groupId: group.id, from, count }, signal);
+            if (!photoList) throw new Error('no photos');
+            photoList.forEach((photo) => { if (photo.entryId) this.entries.set(photo.id, { entryId: photo.entryId, mayTakeOut: photo.mayTakeOut }); });
+            // an album stands in its own order, not by its days
+            return thing.kind === 'collection' ? photoList.map((photo) => Object.assign({}, photo, { day: undefined })) : photoList;
+        },
+        neighbor(item, by) { return this.$refs.grid ? this.$refs.grid.neighbor(item, by) : null; },
+        async refresh(removed) {
+            clearTimeout(this.refreshTimer);
+            this.refreshTimer = null;
+            if (this.view === 'list') { if (this.$refs.list) await this.$refs.list.refresh({}); return; }
+            await this.load();
+            if (this.$refs.grid) await this.$refs.grid.refresh({ removed });
+            if (this.$refs.viewer) this.$refs.viewer.refresh();
+        },
+        refreshSoon(ms) { if (!this.refreshTimer) this.refreshTimer = setTimeout(() => this.refresh(), ms); },
+        shellRefresh() { return this.refresh(); },
+
+        // ---- the viewer ----
+        open(item) { if (this.placing) this.move(this.placing, item.id); else this.shown = item; },
+        onClosed(item) { if (item && this.$refs.grid) this.$refs.grid.focusItem(item); },
+        onLoaded() {
+            this.isLoaded = true;
+            if (this.thing.kind === 'item' && !this.wasOpened) { this.wasOpened = true; this.openAsked(this.thing.id); }
+            this.located();
+        },
+        async openAsked(mediaItemId) {
+            const isAsked = () => !this.isGone && (!this.address || this.address.asks(mediaItemId));
+            try {
+                const { photo, details, failure, groupId, itemIndex } = await this.get('photo', this.thingIds.mediaLibraryId ? { mediaItemId, mediaLibraryId: this.thingIds.mediaLibraryId } : { mediaItemId });
+                if (!isAsked()) return;
+                if (!photo) { this.tell(failure || this.t('This photo is not available to you.'), 'warning'); return; }
+                this.its = details;
+                this.shown = photo;
+                this.place = this.thingIds.mediaLibraryId ? { groupId, itemIndex } : null;
+                if (this.thingIds.mediaCollectionId) await this.findPlace(mediaItemId);
+                this.located();
+            } catch (error) { if (isAsked()) moqui.handleAjaxError(error); }
+        },
+        // where in the album the photo of the address stands, for the ones beside it
+        async findPlace(id) {
+            for (let look = 0; look < MOST_LOOKS && this.shown && this.shown.id === id; look++) {
+                const list = await this.items(null, { from: look * MOST_READ, count: MOST_READ });
+                const at = list.findIndex((photo) => photo.id === id);
+                if (at >= 0) { this.place = { groupId: 'all', itemIndex: look * MOST_READ + at }; return; }
+                if (list.length < MOST_READ) return;
+            }
+        },
+        located() {
+            if (!this.place || !this.place.groupId || !this.isLoaded || !this.$refs.grid || !this.shown) return;
+            const { groupId, itemIndex } = this.place;
+            this.place = null;
+            if (this.$refs.grid.locate(this.shown, groupId, itemIndex)) this.$nextTick(() => this.$refs.viewer && this.$refs.viewer.refresh());
+        },
+        async loadDetails() {
+            const item = this.shown;
+            if (!item || this.its) return;
+            try { const { details } = await this.get('photo', { mediaItemId: item.id }); if (this.shown && this.shown.id === item.id) this.its = details || null; } catch (error) { /* the photo is there without them */ }
+        },
+
+        // ---- what is done ----
+        tell(message, type, undo) {
+            this.$q.notify({ type: type || 'positive', message, group: false, timeout: undo ? UNDO_MS : 5000, actions: undo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] });
+        },
+        run(work) {
+            const done = (this.running || Promise.resolve()).then(async () => {
+                this.isBusy = true;
+                try { return await work(); } catch (error) { moqui.handleAjaxError(error); await this.showAsIs(error); return null; } finally { this.isBusy = false; }
+            });
+            this.running = done;
+            return done;
+        },
+        // after a refusal: somebody may have changed or ended since what the page shows
+        async showAsIs({ status }) {
+            if (!status || status === 401 || this.isGone) return;
+            this.selected = [];
+            await this.refresh();
+            if (this.view === 'thing') this.tell(this.t('It may have been changed since. You see it as it is now.'), 'info');
+        },
+        change(action, fields) { return this.post('changeAlbum', { action, albumId: this.thing.id, fieldsJson: JSON.stringify(fields || {}) }); },
+        chooseNone() { this.selected = []; if (this.$refs.grid) this.$refs.grid.focus(); },
+        entryIds(ids) { return ids.map((id) => (this.entries.get(id) || {}).entryId).filter(Boolean); },
+        left(count) { if (count) this.tell(this.countText(count, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning'); },
+        takeOut(given) {
+            const ids = Array.from(given);
+            return this.run(async () => {
+                const removals = [];
+                let count = 0, leftCount = 0;
+                for (let from = 0; from < ids.length; from += MOST) {
+                    const { doneCount, leftCount: left, removalId } = await this.change('takeOut', { entryList: ids.slice(from, from + MOST).map((id) => ({ itemSeqId: (this.entries.get(id) || {}).entryId, mediaItemId: id })) });
+                    count += doneCount || 0;
+                    leftCount += left || 0;
+                    if (removalId) removals.push(removalId);
+                }
+                await this.refresh(ids);
+                this.left(leftCount);
+                if (count) this.tell(this.countText(count, 'One is out of the album. It stays in its library', '{count} are out of the album. They stay in their libraries'), 'positive', removals.length ? () => this.run(async () => {
+                    let leftCount = 0;
+                    for (const removalId of removals) leftCount += (await this.change('putBack', { removalId })).leftCount || 0;
+                    await this.refresh();
+                    this.left(leftCount);
+                }) : undefined);
+            });
+        },
+        async toStart() {
+            const [first] = await this.items(null, { from: 0, count: 1 });
+            return this.move(this.selected, first ? first.id : null);
+        },
+        // before one photo, or at the end
+        move(given, beforeId) {
+            const ids = Array.from(given);
+            this.placing = null;
+            if (ids.length > MOST) { this.tell(this.t('Choose {count} at the most to move', { count: MOST }), 'warning'); return; }
+            const before = beforeId ? (this.entries.get(beforeId) || {}).entryId : null;
+            return this.run(async () => {
+                const { doneCount, leftCount, undoList, sortEnumId } = await this.change('move', { itemSeqIdList: this.entryIds(ids), beforeItemSeqId: before });
+                await this.refresh();
+                this.tell(this.countText(doneCount || 0, 'One is moved', '{count} are moved'), 'positive', sortEnumId ? () => this.run(async () => {
+                    const back = await this.change('move', { backList: undoList, sortEnumId });
+                    await this.refresh();
+                    this.left(back.leftCount);
+                }) : undefined);
+                this.left(leftCount);
+            });
+        },
+        useAsCover(id) {
+            return this.run(async () => { await this.change('update', { coverItemId: id }); await this.refresh(); this.tell(this.t('It is the cover of the album')); });
+        },
+        edit() { const { name, description, sortEnumId } = this.thing; this.editing = { isOpen: true, name, description: description || '', sortEnumId, needsName: false }; },
+        saveEdit() {
+            const now = this.editing, was = this.thing, fields = {};
+            now.needsName = !now.name.trim();
+            if (now.needsName) return;
+            if (now.name.trim() !== was.name) fields.collectionName = now.name.trim();
+            if (now.description.trim() !== (was.description || '')) fields.description = now.description.trim();
+            if (now.sortEnumId !== was.sortEnumId) fields.sortEnumId = now.sortEnumId;
+            if (!Object.keys(fields).length) { now.isOpen = false; return; }
+            return this.run(async () => { await this.change('update', fields); this.editing.isOpen = false; await this.refresh(); this.tell(this.t('It is saved')); });
+        },
+        remove() {
+            const { id, name, isShared } = this.thing;
+            this.$q.dialog({ title: this.t('Delete the album {name}?', { name }), message: isShared ? this.t('Who has it by a share sees it no more. The photos stay in their libraries.') : this.t('The photos stay in their libraries.'),
+                cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'negative', label: this.t('Delete') } }).onOk(() => this.run(async () => {
+                await this.change('delete');
+                // the notice outlives this page
+                const root = this.$root, url = this.base + '/changeAlbum', back = root.linkBasePath + '/Media/Collections/CollectionDetail?mediaCollectionId=' + encodeURIComponent(id);
+                this.tell(this.t('The album {name} is deleted. For 30 days it can be had back in Albums', { name }), 'positive', () => moqui.request(url, { method: 'POST', params: { action: 'restore', albumId: id } }).then(() => root.setUrl(back), moqui.handleAjaxError));
+                this.go('Media/Collections/List');
+            }));
+        },
+        leaveShare() {
+            const { name, shareId } = this.thing;
+            this.$q.dialog({ title: this.t('Stop seeing {name}?', { name }), message: this.t('It is gone for you until somebody shares it with you again.'), cancel: { flat: true, noCaps: true, label: this.t('Cancel') },
+                ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Stop seeing it') } }).onOk(() => this.run(async () => { await this.post('endShare', { mediaShareId: shareId }); if (this.inMedia) this.go('Media/Collections/List'); else this.toList(); }));
+        },
+        toggleFavorite(item) { this.mark([item.id], !item.isFavorite); },
+        show(ids, isFavorite) {
+            if (this.$refs.grid) this.$refs.grid.update(ids.map((id) => ({ id, isFavorite })));
+            if (this.shown && ids.includes(this.shown.id)) this.shown = Object.assign({}, this.shown, { isFavorite });
+        },
+        mark(given, isFavorite) {
+            const ids = Array.from(given);
+            return this.run(async () => { for (const mediaItemId of ids) { await this.post('favorite', { mediaItemId, isFavorite: isFavorite ? 'Y' : 'N' }); this.show([mediaItemId], isFavorite); } });
+        },
+        // who has the album is said on the page as soon as the dialog that shares it is closed
+        watchShare(dialog) {
+            if (!dialog || dialog === this.shareDialog) return;
+            this.shareDialog = dialog;
+            this.$watch(() => dialog.isShown, (isShown) => { if (!isShown && !this.isGone) this.refresh(); });
+        }
+    },
+    created() {
+        this.asked = Object.assign({}, this.$root.currentParameters);
+        // of each photo of the album its place there
+        this.entries = new Map();
+        const { mediaItemId, ...rest } = this.ids;
+        if (Object.keys(rest).length) {
+            this.address = moqui.layerAddress({ shell: this.$root, name: 'mediaItemId', params: () => Object.assign({}, this.$root.currentParameters), shown: () => this.shown && this.shown.id,
+                close: () => { this.shown = null; }, open: (id) => this.openAsked(id), layer: '.m-media-viewer', asked: mediaItemId });
+            if (mediaItemId) this.address.open(mediaItemId);
+        }
+        this.load();
+        if (moqui.watch) moqui.watch.follow(this, this.base, () => this.refreshSoon(500), [Object.keys(this.thingIds).length ? 'thing' : 'shared']);
+    },
+    beforeUnmount() {
+        this.isGone = true;
+        if (this.address) this.address.stop();
+        clearTimeout(this.detailsTimer);
+        clearTimeout(this.refreshTimer);
+    }
+};
+</script>
+
+<style>
+.home-thing { position:relative; }
+.home-thing-bar { min-height:44px; }
+.home-thing-words { white-space:pre-line; overflow-wrap:anywhere; margin:4px 0; }
+.home-thing-details dt { font-size:12px; opacity:.75; margin-top:12px; }
+.home-thing-details dd { margin:0; overflow-wrap:anywhere; }
+</style>

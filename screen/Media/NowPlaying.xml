@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the player of the shell plays, large, with its queue: the page that a press on the title in the player's bar opens. A terminal plays nothing. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Now playing" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
+    <widgets>
+        <render-mode><text type="qvue" location="component://mr-home/screen/Media/NowPlaying.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "text", text: ec.l10n.localize("Music plays in the browser alone.")}, {t: "link", id: "NowPlayingMusic", text: ec.l10n.localize("Music"), url: sri.buildUrl("../Music/ListTui").getUrlWithParams()}])}]]></text></render-mode>
+    </widgets>
+</screen>

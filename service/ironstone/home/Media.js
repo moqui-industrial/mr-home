@@ -219,15 +219,17 @@ function folder(row) {
 
 // ----- who sees it -----
 const MAY_SHARE = {MshContribute: "Can add files", MshManage: "Manages it"}
-const mayTextOf = ({permissionEnumId, mayDownload}, seesPlace) =>
-    L(
-        MAY_SHARE[permissionEnumId] ||
-            (!mayDownload
-                ? "Can look, and not save the files"
-                : seesPlace
-                  ? "Can look, and save the files"
-                  : "Can look, and save copies that do not say where they were made")
-    )
+// Of photos and of music
+const LOOKS = {
+    noFile: ["Can look, and not save the files", "Can listen, and not save the files"],
+    files: ["Can look, and save the files", "Can listen, and save the files"],
+    copies: [
+        "Can look, and save copies that do not say where they were made",
+        "Can listen, and save copies that do not say where they were made"
+    ]
+}
+const mayTextOf = ({permissionEnumId, mayDownload}, seesPlace, isMusic = false) =>
+    L(MAY_SHARE[permissionEnumId] || LOOKS[!mayDownload ? "noFile" : seesPlace ? "files" : "copies"][Number(isMusic)])
 // The media helper: {state, isOld}. isOld: it answers, and is from before the copies without metadata
 function helperState() {
     try {
@@ -250,7 +252,7 @@ const hiddenText = () =>
             ? "They have films and music without the place, which this server's media helper takes out."
             : "Films and music do not play for them, as this server has no media helper that can take the place out of the file. Once you show the place, they play."
     )
-// The people of a household who do not have Media, but for its guests: what is shared with everyone there is not seen by them until it is turned on
+// The people of a household who do not have Media, but for its guests: what is shared with them, or with everyone there, they open at the address of guests
 function withoutMedia(organizationPartyId) {
     const now = ec.user.nowTimestamp
     const inEffect = query => Array.from(query.conditionDate("fromDate", "thruDate", now).list())
@@ -266,8 +268,65 @@ function withoutMedia(organizationPartyId) {
     )
     const isOn = ({householdMemberId}) =>
         inEffect(find("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"})).length > 0
-    return people.filter(row => accounts.has(row.partyId) && !isOn(row)).map(row => partyName(row.partyId, {stored: true}))
+    return people
+        .filter(row => accounts.has(row.partyId) && !isOn(row))
+        .map(({partyId}) => ({partyId, name: partyName(partyId, {stored: true})}))
 }
+// What that is for them, in a sentence
+const withoutMediaText = people =>
+    say(
+        people.length === 1
+            ? "Media is not turned on for ${names}, who opens it under Today, Shared with you."
+            : "Media is not turned on for ${names}, who open it under Today, Shared with you.",
+        {names: people.map(person => person.name).join(", ")}
+    )
+// Of a child their own household decides whether they can open something, and who does not live there is not told what it chose
+const childElsewhereText = ({name}) => say("Whether ${name} can open it is for their own household to decide.", {name})
+const kindIn = (organizationPartyId, partyId) => households.membershipOf(organizationPartyId, partyId)?.memberKindEnumId
+const livesThere = organizationPartyId => ["HmkMember", "HmkChild"].includes(kindIn(organizationPartyId, ec.user.partyId))
+// What a share with a household as a whole is for who does not have Media there, in sentences
+function openedLines(organizationPartyId) {
+    const without = withoutMedia(organizationPartyId)
+    if (livesThere(organizationPartyId)) return without.length ? [withoutMediaText(without)] : []
+    const isChild = partyId => kindIn(organizationPartyId, partyId) === "HmkChild"
+    const others = without.filter(({partyId}) => !isChild(partyId))
+    const children = Array.from(households.peopleOf(organizationPartyId)).filter(isChild)
+    return [
+        ...(others.length ? [withoutMediaText(others)] : []),
+        ...children.map(partyId => childElsewhereText({name: partyName(partyId, {stored: true})}))
+    ]
+}
+// Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
+const UNOPENED = {
+    MlkBooks: "Books cannot be opened here yet.",
+    MlkVideos: "Films cannot be opened here yet."
+}
+const unopenedText = kindEnumId => (UNOPENED[kindEnumId] ? L(UNOPENED[kindEnumId]) : "")
+// ----- who has an album or a playlist, and who may make one -----
+const listText = names => {
+    if (names.length < 2) return names.join("")
+    return say("${names} and ${last}", {names: names.slice(0, -1).join(", "), last: names.at(-1)})
+}
+const guestText = name => say("${name} (guest)", {name})
+const childText = name => say("${name} (child)", {name})
+// Who has an album beside the person, as names in a list; empty for nobody
+function readerNames(readers) {
+    if (!readers) return []
+    const people = Array.from(readers.personList)
+    const guests = people.filter(person => person.isGuest).map(person => guestText(person.name))
+    const others = readers.withHousehold
+        ? [L("everyone in the household")]
+        : people.filter(person => !person.isGuest).map(person => person.name)
+    const all = others.concat(guests)
+    return readers.hasOthers ? all.concat(L("others whom you do not know")) : all
+}
+// Whoever lives there; a guest keeps none
+const mayMake = () => {
+    const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+    const mode = households.mode()
+    return !!mode && (households.inside(mode) || !mode.householdPartyId)
+}
+
 // What else opens a library to whom one share of it is with, in sentences: ending that share does not shut them out then
 function stillOpen(share, {shareList, driveList, fileShareList}) {
     const others = Array.from(shareList).filter(other => other.mediaShareId !== share.mediaShareId)
@@ -313,10 +372,11 @@ function endShare({mediaLibraryId, mediaShareId}) {
     return {stillList: share ? stillOpen(share, audience) : []}
 }
 // get#MediaAudience of a library in words: {audienceText, peopleList, lineList}. A line says what is open beside the library, or what a share opens
-function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
+function audienceOf(mediaLibraryId, {isHousehold, showLocation, mediaKindEnumId}, sources) {
     const {out, failure} = read("mantle.media.MediaAccessServices.get#MediaAudience", {mediaLibraryId})
     if (!out) return {audienceText: failure, peopleList: [], lineList: []}
     const sees = share => share.showLocation ?? showLocation
+    const isMusic = mediaKindEnumId === "MlkMusic"
     const peopleList = Array.from(out.shareList || [], share => {
         const isMe = share.userId === ec.user.userId
         const still = isMe ? [] : stillOpen(share, out)
@@ -324,7 +384,7 @@ function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
             mediaShareId: share.mediaShareId,
             withName: isMe ? say("${name} (you)", {name: share.withName}) : share.withName,
             plainName: share.withName,
-            mayText: mayTextOf(share, sees(share)),
+            mayText: mayTextOf(share, sees(share), isMusic),
             untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
             endText: still.length ? say("${what}.", {what: still.join(". ")}) : L("They do not see it from their next click on."),
             // who made a library of the household has it by a share, and does not shut themself out here
@@ -352,18 +412,12 @@ function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
         })
     const home = Array.from(out.shareList || []).find(share => share.withKind === "household")
     if (home) {
-        lineList.push({text: L("The children of the household see it too. Its guests do not.")})
-        const names = withoutMedia(householdOf(home.userGroupId))
-        if (names.length)
-            lineList.push({
-                isWider: true,
-                text: say(
-                    "Media is not turned on for ${names}, so they do not see it. An organizer turns it on in Household, Apps and access.",
-                    {
-                        names: names.join(", ")
-                    }
-                )
-            })
+        const organizationPartyId = householdOf(home.userGroupId)
+        const isAtHome = livesThere(organizationPartyId)
+        const words = isAtHome
+            ? "The children of the household see it too. Its guests do not."
+            : "The guests of the household do not see it by this."
+        lineList.push(...[L(words), ...openedLines(organizationPartyId)].map(text => ({text})))
     }
     if (views.length) {
         const isHidden = !views.every(sees)
@@ -429,7 +483,7 @@ function library(asked) {
 }
 
 // ----- what the looks for changes could not settle -----
-// get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, sameList, unreadableList, unreadList, moreText}. A picture is there
+// get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, songList, sameList, unreadableList, unreadList, moreText}. A picture is there
 // for a file that is
 const LISTED = 100
 // What a press acts on is what was shown: a file with its content and its state then, as one word of a parameter, and those of several with a comma between
@@ -478,8 +532,9 @@ function problems({mediaLibraryId}) {
             sinceText: say("Not found since ${day}", {day: dateText(row.missingDate)}),
             canRemove: !!row.mediaItemId && row.isWholeMissing
         })),
-        unclearList: unclear.filter(row => !row.isReplaced),
+        unclearList: unclear.filter(row => !row.isReplaced && !row.isForAlbum),
         replacedList: unclear.filter(row => row.isReplaced),
+        songList: unclear.filter(row => row.isForAlbum),
         sameList: ofKind("duplicate").map(group => {
             const fileList = Array.from(group.fileList, file => pictured(placed(file)))
             const isOnly = file => file.isAlone && !!file.mediaItemId
@@ -735,6 +790,18 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     summaryOf,
     helperState,
     takesPlaceOut,
+    withoutMedia,
+    withoutMediaText,
+    childElsewhereText,
+    openedLines,
+    unopenedText,
+    listText,
+    guestText,
+    childText,
+    readerNames,
+    mayMake,
+    stillOpen,
+    mayTextOf,
     shownOf,
     fileOptions,
     countText,
