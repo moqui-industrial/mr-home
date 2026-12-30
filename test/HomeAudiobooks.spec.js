@@ -154,7 +154,14 @@ feature("a bookmark has its time and a note, sent twice it is one, a note that w
             const written = mark({note: "The boat", wasList: [{note: ""}]})
             const late = mark({note: "The ship", wasList: [{note: ""}]})
             const {markList} = go.json(BOOKS + "Listen/audiobook", EDITION)
+            // the answer to the first note was lost, and the person wrote on
+            const noted = (note, sent) => bookmark({position: 70, clientRef: "r2", note, wasListJson: JSON.stringify(sent.map(one => ({note: one})))})
+            const typed = [noted("One", []), noted("One two", ["One"]), noted("Three", ["One"])]
+            const {id: goneId} = typed[0]
+            go.post(BOOKS + "mark", {action: "remove", mediaBookmarkId: goneId, ...EDITION, fieldsJson: "{}"})
             return {
+                typed: typed.map(out => [out.id === goneId, out.isChangedElsewhere, out.note]),
+                gone: noted("One two", ["One two"]).isRemoved,
                 isOne: first.id === again.id,
                 written: written.isChangedElsewhere,
                 late: [late.isChangedElsewhere, late.note],
@@ -167,6 +174,7 @@ feature("a bookmark has its time and a note, sent twice it is one, a note that w
     },
     then({carol, bob}) {
         carol.isOne && !carol.written
+        carol.typed == [[true, false, "One"], [true, false, "One two"], [true, true, "One two"]] && carol.gone
         carol.late == [true, "The boat"]
         carol.marks == [[id("BAY2"), 65.5, "1:01:06, chapter 2: Noon", "The boat"]]
         carol.notes.includes("- 1:01:06, chapter 2: Noon · ") && carol.notes.includes("The boat")

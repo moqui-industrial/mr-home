@@ -178,17 +178,19 @@ function source({mediaFileId, isUnplayed}) {
         revision
     }
 }
-// keep#AudiobookMark: a bookmark at a time, of the player's button or of the page with a note. clientRef is its own key, so that one which is sent twice is one
-function keep({mediaFileId, position, fraction, chapter, clientRef, note}) {
+// keep#AudiobookMark: a bookmark at a time, of the player's button or of the page with a note. clientRef is its own key, so that one which is sent twice is one;
+// wasList is what the page sent of it before without an answer, so that another text is taken for a change of its own
+function keep({mediaFileId, position, fraction, chapter, clientRef, note, wasList}) {
     const out = call(PROGRESS + "save#MediaBookmark", {
         mediaFileId: mediaFileId || "-",
         offsetMs: Math.max(0, Math.round(Number(position) * 1000)) || 0,
         fraction: fraction === "" ? null : fraction,
         chapterTitle: chapter,
         clientRef,
-        ...(note === undefined || note === null ? {} : {noteText: note})
+        ...(note === undefined || note === null ? {} : {noteText: note}),
+        wasList: Array.from(wasList || [], was => ({noteText: was.note, color: was.color}))
     })
-    return {id: out.mediaBookmarkId, isRemoved: out.isRemoved}
+    return {id: out.mediaBookmarkId, isRemoved: out.isRemoved, isChangedElsewhere: out.isChangedElsewhere, note: out.noteText}
 }
 
 // ----- an album that is a book, or a book that is music -----

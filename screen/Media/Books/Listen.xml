@@ -46,10 +46,11 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response type="none"/>
     </transition>
     <transition name="bookmark" method="post">
-        <parameter name="id"/><parameter name="position"/><parameter name="fraction"/><parameter name="chapter" allow-html="any"/><parameter name="clientRef"/><parameter name="note" allow-html="any"/>
+        <parameter name="id"/><parameter name="position"/><parameter name="fraction"/><parameter name="chapter" allow-html="any"/><parameter name="clientRef"/><parameter name="note" allow-html="any"/><parameter name="wasListJson" allow-html="any"/>
         <actions><script><![CDATA[
-            const out = ec.service.sync().name('ironstone.home.AudiobookServices.keep#AudiobookMark').parameters({mediaFileId: id, position, fraction, chapter, clientRef, note}).call()
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+            const out = ec.service.sync().name('ironstone.home.AudiobookServices.keep#AudiobookMark').parameters({mediaFileId: id, position, fraction, chapter, clientRef, note, wasList: JSON.parse(wasListJson || '[]')}).call()
+            // the player says that a bookmark was not kept, and the page keeps the note
+            if (ec.message.hasError()) { const errors = ec.message.getErrorsString(); ec.message.clearErrors(); ec.web.sendJsonError(400, errors) } else ec.web.sendJsonResponse(out)
         ]]></script></actions>
         <default-response type="none"/>
     </transition>

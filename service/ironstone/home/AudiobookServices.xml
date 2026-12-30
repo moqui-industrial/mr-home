@@ -73,10 +73,13 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="chapter" allow-html="any"/>
             <parameter name="clientRef"><description>Its own key: sent twice it is one</description></parameter>
             <parameter name="note" allow-html="any"/>
+            <parameter name="wasList" type="List" allow-html="any"><description>[{note}]: what the page sent of it before without an answer</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="id"/>
             <parameter name="isRemoved" type="Boolean"/>
+            <parameter name="isChangedElsewhere" type="Boolean"><description>Nothing was taken: its note is another than any that the page sent</description></parameter>
+            <parameter name="note" allow-html="any"><description>As it is now</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('keep', context))</script></actions>
     </service>
