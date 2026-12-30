@@ -29,8 +29,6 @@ along with this software (see the LICENSE.md file). If not, see
             const wanted = ['albums', 'artists', 'songs', 'playlists'].includes(tab) ? tab : 'albums'
             shownTab = wanted
             filters = {tab: wanted, mediaLibraryId: mediaLibraryId || null, artist: artist || null, genre: genre || null, favorites: favorites || null, search: search || null, orderBy: orderBy || null}
-            // as a link says them: '' where none is chosen, else a row's own field of that name would be the filter
-            kept = Object.fromEntries(Object.entries(filters).map(([name, value]) => [name, value ?? '']))
             const all = text => [{key: '', text: L(text)}]
             libraryOptions = all('All libraries').concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
             genreOptions = all('All genres').concat(Array.from(choices.genreList, row => ({key: row.genre, text: row.genre})))
@@ -50,10 +48,10 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <label type="h5" text="Music"/>
         <container>
-            <link url="." text="Albums##Music" link-type="anchor" condition="shownTab !== 'albums'" parameter-map="{...kept, tab:'albums', orderBy:'', pageIndex:''}"/>
-            <link url="." text="Artists" link-type="anchor" condition="shownTab !== 'artists'" parameter-map="{tab:'artists', mediaLibraryId:kept.mediaLibraryId, artist:'', genre:'', favorites:'', search:'', orderBy:'', pageIndex:''}"/>
-            <link url="." text="Songs" link-type="anchor" condition="shownTab !== 'songs'" parameter-map="{...kept, tab:'songs', orderBy:'', pageIndex:''}"/>
-            <link url="." text="Playlists" link-type="anchor" condition="shownTab !== 'playlists'" parameter-map="{tab:'playlists', mediaLibraryId:'', artist:'', genre:'', favorites:'', search:'', orderBy:'', pageIndex:''}"/>
+            <link url="." text="Albums##Music" link-type="anchor" condition="shownTab !== 'albums'" parameter-map="{...filters, tab:'albums', orderBy:null, pageIndex:null}"/>
+            <link url="." text="Artists" link-type="anchor" condition="shownTab !== 'artists'" parameter-map="{tab:'artists', mediaLibraryId:filters.mediaLibraryId, artist:null, genre:null, favorites:null, search:null, orderBy:null, pageIndex:null}"/>
+            <link url="." text="Songs" link-type="anchor" condition="shownTab !== 'songs'" parameter-map="{...filters, tab:'songs', orderBy:null, pageIndex:null}"/>
+            <link url="." text="Playlists" link-type="anchor" condition="shownTab !== 'playlists'" parameter-map="{tab:'playlists', mediaLibraryId:null, artist:null, genre:null, favorites:null, search:null, orderBy:null, pageIndex:null}"/>
         </container>
         <label type="p" text="Music plays in the browser alone."/>
         <label type="p" condition="choices.mayMake" text="In a browser you can also make playlists, add songs to them, and correct what is said of songs."/>
@@ -80,7 +78,7 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="ArtistsShown" condition="shownTab === 'artists' &amp;&amp; !isEmpty"><widgets>
             <form-list name="MusicArtistRows" list="artistList" skip-form="true" paginate="false" row-open-field="title">
-                <field name="title"><default-field title="Artist"><link url="." text="${title}" link-type="anchor" parameter-map="{...kept, tab:'albums', artist:id, search:'', orderBy:'', pageIndex:''}"/></default-field></field>
+                <field name="title"><default-field title="Artist"><link url="." text="${title}" link-type="anchor" parameter-map="{...filters, tab:'albums', artist:id, search:null, orderBy:null, pageIndex:null}"/></default-field></field>
                 <field name="aboutText"><default-field title="Music"><display/></default-field></field>
             </form-list>
         </widgets></section>
@@ -92,8 +90,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
                 <field name="acts"><default-field title="">
-                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...kept, pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>
-                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="isFavorite" parameter-map="{...kept, pageIndex:pageNow, itemId:id, isFavorite:'N'}"/>
+                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...filters, pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>
+                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="isFavorite" parameter-map="{...filters, pageIndex:pageNow, itemId:id, isFavorite:'N'}"/>
                 </default-field></field>
             </form-list>
         </widgets></section>
@@ -104,8 +102,8 @@ along with this software (see the LICENSE.md file). If not, see
             </form-list>
         </widgets></section>
         <container>
-            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...kept, pageIndex:pageNow - 1}"/>
-            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...kept, pageIndex:pageNow + 1}"/>
+            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, pageIndex:pageNow - 1}"/>
+            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...filters, pageIndex:pageNow + 1}"/>
         </container>
     </widgets>
 </screen>
