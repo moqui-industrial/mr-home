@@ -95,7 +95,7 @@ Added on December 28, 2026, by the user's decision to go on with slices 7 to 9 a
 | P25 | Slice 8: HOME's map profile and routes, HC-GEOCODER, the words of a location share with the household (`service/HomeMaps.secas.xml`, Mantle's `MapsHousehold.secas.xml`) | done |
 | P26 | Slice 9: Search with the palette's sources (Mantle's `search/HomeSearch.js`), and the Vault | done |
 | P27 | Slice 9: calls and whiteboards in HOME's Comms, and Home Lab's Storage | done |
-| P28 | Trusted households beyond Media ([design §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count)): T2, T3 and T6 to T10, in Chat, Calls, Files, Calendar, Maps and invitations. After MP14b of [impl-media](impl-media.md), which makes the relationship and its choice in Settings | begun |
+| P28 | Trusted households beyond Media ([design §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count)): T2, T3 and T6 to T10, in Chat, Calls, Files, Calendar, Maps and invitations. After MP14b of [impl-media](impl-media.md), which makes the relationship and its choice in Settings | done |
 
 ## 3. Order
 
@@ -1138,6 +1138,19 @@ Open after P27:
 - A new, empty whiteboard saves a version with nothing drawn, in BOSS too. A guest's last day is told in the reader's time zone where the household has none. Who is invited to a household's event also gets "Event Updated".
 - The words of `Settings/PhoneDevices` about registering are in English only.
 - For their apps: chores and school items in `TodayOneItemWalk`, a project in `GuestReunionWalk`, the libraries of Media in Storage.
+
+### P28
+
+| Found | Done |
+| --- | --- |
+| Words reached a child by the notice of a file that did not open, and by the title of an event | Whatever carries somebody's words or a name they chose is not told where the two are apart; who shares is not told either |
+| One group room together, or a private room of the two alone, opened everything again | A room counts for itself alone; one whose only people are two who are apart rests, whatever its type |
+| A child who is a guest here and has no home here had no rule | They are apart from whoever is not trusted, as nobody's trust covers them |
+| A live location was ended by the services and not as it is read | Asked at each read and push |
+| An invitation gave more than the child chose | The chosen permission is kept exactly |
+| A search spec failed by people whom another spec had left | A spec's names are its own; the specs that leave records clean them up |
+
+A call that is going on as a trust ends is not cut off.
 
 ### T1: what comes after the client telemetry
 
