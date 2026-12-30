@@ -214,7 +214,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <container-box><box-header title="Folders that are not connected any more"/><box-body-nopad>
                     <form-list name="GoneFolders" list="goneList" skip-form="true" paginate="false">
                         <field name="placeText"><default-field title="Folder"><label type="div" text="${placeText}"/><label type="div" style="text-caption m-muted" text="${stateNote}"/></default-field></field>
-                        <field name="again" align="right"><default-field title=""><link url="connectAgain" link-type="hidden-form-link" text="Connect it again" icon="sym_o_undo" style="m-touch" condition="mayConnect" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:mediaSourceId}"/></default-field></field>
+                        <field name="again" align="right"><default-field title=""><link url="connectAgain" link-type="hidden-form-link" text="Connect it again" icon="sym_o_undo" style="m-touch" condition="mayConnect" parameter-map="{mediaLibraryId:mediaLibraryId, folderId:mediaSourceId, mediaSourceId:''}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="placeText"/><field-ref name="again"/></column></columns>
                     </form-list>
                 </box-body-nopad></container-box>

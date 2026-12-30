@@ -31,6 +31,8 @@ along with this software (see the LICENSE.md file). If not, see
             const first = ['film', 'episode', 'home'].find(kind => kinds.includes(kind))
             shownTab = ['films', 'series', 'home'].includes(tab) ? tab : {episode: 'series', home: 'home'}[first] || 'films'
             filters = {tab: shownTab, mediaLibraryId: mediaLibraryId || null, favorites: favorites || null, search: search || null, orderBy: orderBy || null}
+            // as a link says them: '' where none is chosen, else a row's own field of that name would be the filter
+            kept = Object.fromEntries(Object.entries(filters).map(([name, value]) => [name, value ?? '']))
             libraryOptions = [{key: '', text: L('All libraries')}].concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
             pageNow = Math.max(0, Number(pageIndex) || 0)
             const found = mediaSeriesId ? read('VideoSeries', {mediaSeriesId}) : null
@@ -57,9 +59,9 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets><fail-widgets>
             <label type="h5" text="Videos"/>
             <container>
-                <link url="." text="Films" link-type="anchor" condition="shownTab !== 'films'" parameter-map="{...filters, tab:'films', orderBy:'', pageIndex:''}"/>
-                <link url="." text="Series##Videos" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{...filters, tab:'series', orderBy:'', pageIndex:''}"/>
-                <link url="." text="Home videos" link-type="anchor" condition="shownTab !== 'home'" parameter-map="{...filters, tab:'home', orderBy:'', pageIndex:''}"/>
+                <link url="." text="Films" link-type="anchor" condition="shownTab !== 'films'" parameter-map="{...kept, tab:'films', orderBy:'', pageIndex:''}"/>
+                <link url="." text="Series##Videos" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{...kept, tab:'series', orderBy:'', pageIndex:''}"/>
+                <link url="." text="Home videos" link-type="anchor" condition="shownTab !== 'home'" parameter-map="{...kept, tab:'home', orderBy:'', pageIndex:''}"/>
             </container>
             <label type="p" text="Videos play in the browser alone."/>
             <section name="VideosGoingShown" condition="goingList.length"><widgets>
@@ -89,14 +91,14 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="stateText"><default-field title="Watched"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
                 <field name="acts"><default-field title="">
-                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; !isFavorite" parameter-map="{...filters, mediaSeriesId:shownSeriesId, pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>
-                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; isFavorite" parameter-map="{...filters, mediaSeriesId:shownSeriesId, pageIndex:pageNow, itemId:id, isFavorite:'N'}"/>
+                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; !isFavorite" parameter-map="{...kept, mediaSeriesId:(shownSeriesId || ''), pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>
+                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; isFavorite" parameter-map="{...kept, mediaSeriesId:(shownSeriesId || ''), pageIndex:pageNow, itemId:id, isFavorite:'N'}"/>
                 </default-field></field>
             </form-list>
         </widgets></section>
         <container>
-            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, pageIndex:pageNow - 1}"/>
-            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...filters, pageIndex:pageNow + 1}"/>
+            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...kept, pageIndex:pageNow - 1}"/>
+            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...kept, pageIndex:pageNow + 1}"/>
         </container>
     </widgets>
 </screen>

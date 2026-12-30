@@ -125,9 +125,9 @@ feature("a guest finds what was shared at its one address, with no place, and no
             media: go.json(ALBUM + "thing", album).thing,
             text: go.page(OPEN + "Tui", album)
         }))
-        return {...asGuest, hits: found("DAN", "HAX"), hers: found("CAROL", "HAX"), his: found("BOB", "Harbor")}
+        return {...asGuest, hits: found("DAN", "HAX"), hers: found("CAROL", "HAX"), his: found("BOB", "Harbor"), blank: found("BOB", "  ")}
     },
-    then({shared, photos, place, library, none, changed, media, text, hits, hers, his}) {
+    then({shared, photos, place, library, none, changed, media, text, hits, hers, his, blank}) {
         shared == ["HAX Summer"]
         photos == [id("HARBOR"), id("LANTERN")]
         place == null
@@ -138,6 +138,7 @@ feature("a guest finds what was shared at its one address, with no place, and no
         hits == ["HAX Summer", "HAX HARBOR", "HAX LANTERN"].map(title => title + " /qapps/Today/MediaOpen")
         hers == []
         his == ["HAX HARBOR /qapps/Media/Photos/View"]
+        blank == []
     }
 })
 

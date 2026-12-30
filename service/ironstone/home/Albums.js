@@ -1067,8 +1067,9 @@ function dealt(kinds, most) {
 function search({text: asked, limit}) {
     const most = Math.min(50, Math.max(1, Number(limit) || 5))
     const words = text(asked)
+    if (!words) return {rows: []}
     const found = call("mantle.media.MediaSearchServices.search#Media", {text: words, limit: most})
-    const byTitle = words ? foundByTitle(words, Math.min(most, MOST_OF_A_KIND)) : []
+    const byTitle = foundByTitle(words, Math.min(most, MOST_OF_A_KIND))
     const kinds = [
         Array.from(found.collectionList)
             .map(row => {

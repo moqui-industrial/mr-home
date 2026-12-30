@@ -253,15 +253,17 @@ feature("a terminal has Music, an album and a playlist as text", {
             const favorite = {mediaItemId: id("BLUE"), itemId: id("SNOW"), isFavorite: "Y"}
             return {
                 marked: go.post(MUSIC + "AlbumTui/favorite", favorite).error || "",
-                albums: go.page(MUSIC + "ListTui"),
+                songs: go.page(MUSIC + "ListTui", {tab: "songs"}),
                 album: go.page(MUSIC + "AlbumTui", {mediaItemId: id("BLUE")}),
                 playlist: go.page(MUSIC + "PlaylistTui", {mediaCollectionId})
             }
         })
     },
-    then({marked, albums, album, playlist}) {
+    then({marked, songs, album, playlist}) {
         marked == "" && album.includes("Favorite no longer")
-        albums.includes("HMX BLUE") && albums.includes("HMX RED")
+        songs.includes("HMX BLUE") && songs.includes("HMX RED")
+        // a song's own artist is no filter of the list that comes back once it is marked
+        !songs.includes(id("ANN"))
         album.includes("HMX SNOW") && album.includes("Ann Lee") && !album.includes("HMX SUN")
         playlist.includes("HMX SUN")
     }
