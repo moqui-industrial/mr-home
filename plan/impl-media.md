@@ -69,7 +69,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
 | MP13 | `mantle.media.MediaItemServices` (`get#MediaTimeline` and the reads and changes beside it), Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 100,000 photos | done |
 | MP14 | `mantle.media.MediaCollectionServices`, `MediaSearchServices`, `MediaMapServices`, `get#MediaShareChoices`; albums, the sharing page, Shared with you (`Shared/MediaOpen`), notices, `HM-SEARCH` by the catalog, `HM-PHOTO-MAP`; the rules for children and guests. `MediaSharingWalk`, `MediaChildWalk` | done |
-| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, Media's rule for a child without Media, and T1 of [design-core-apps §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count). T2, T3 and T6 to T9 are P28 of [impl-core-apps](impl-core-apps.md) | |
+| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, Media's rule for a child without Media, and T1 of [design-core-apps §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count). T2, T3 and T6 to T9 are P28 of [impl-core-apps](impl-core-apps.md). By trust a child shares only what is their own (their library, their albums), asked at each read | done |
 
 ### Stage 3: music and videos (ME3, ME4)
 
@@ -112,7 +112,7 @@ and its findings are fixed.
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
 | E | MP13 | MP16 | MP21 | MP13 and MP16 reviewed, merged; MP21 in its fixes |
-| F | MP14 | MP17 | MP22 | MP14 reviewed, merged; MP14b begun; MP17 in its review; then the first full run |
+| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, its last small points; then the first full run |
 | G | MP18 | MP25 | | |
 | H | MP19 | MP23 | | |
 | I | MP24 | | | |
