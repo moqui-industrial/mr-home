@@ -232,10 +232,14 @@ function correction({idList, isAlbum}) {
         values[name] = all.size === 1 ? Array.from(all)[0] : ""
         if (all.size > 1) mixedList.push(name)
     }
+    const ownIds = own.map(row => row.mediaItemId)
+    const {albumList, artistList} = isAlbum || !ownIds.length ? {} : call(MUSIC + "get#SharedAlbums", {mediaItemIdList: ownIds})
     const held = isAlbum ? [] : own.flatMap(row => Array.from(row.heldFieldList)).map(name => HELD[name] || name)
     return {
         foundCount: rows.length,
-        idList: own.map(row => row.mediaItemId),
+        idList: ownIds,
+        keptList: Array.from(albumList || [], ({title, artistName, keptText}) => ({title, artistName, keptText})),
+        albumArtistList: Array.from(artistList || []),
         values,
         mixedList,
         heldList: Array.from(new Set(held)).filter(name => names.includes(name))

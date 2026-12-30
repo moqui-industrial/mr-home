@@ -163,6 +163,7 @@ along with this software (see the LICENSE.md file). If not, see
         <q-card-section class="q-gutter-y-md">
             <q-input v-for="field in editing.fields" :key="field.name" dense outlined stack-label v-model="editing.values[field.name]" :name="'music-' + field.name" :for="'music-edit-' + field.name" :label="field.label" :type="field.isNumber ? 'number' : 'text'" :placeholder="field.isMixed ? t('Several, which stay') : undefined" maxlength="255"
                 :hint="field.hint" :hide-hint="!field.hint" hide-bottom-space></q-input>
+            <div v-if="keptText" class="text-caption text-warning" role="status">{{keptText}}</div>
             <div v-if="editing.held.length" class="text-caption">{{t('A person corrected some of this.')}} <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use what the files say again')" :disable="isBusy" @click="fileSays"></q-btn></div>
             <div class="text-caption m-muted">{{t('The files themselves are not changed.')}}</div>
         </q-card-section>
@@ -197,13 +198,21 @@ module.exports = {
             path, askedId: asked[/AlbumDetail$/.test(path) ? 'mediaItemId' : 'mediaCollectionId'],
             filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, artistName: '', rows: Vue.markRaw([]), its: null, failure: '', hasFailed: false, isLoaded: false, hasAlbums: null,
             chosen: [], isPicking: false, isBusy: false, isFiltering: false, listHeight: 400, dragging: null, said: '',
-            adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, name: '', description: '' }, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, held: [], ids: [], isAlbum: false }, found: { isOpen: false, title: '', list: [], perhaps: [], chosen: [], into: null, name: '' }, deleted: [], media: moqui.media.state
+            adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, name: '', description: '' }, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, held: [], kept: [], artists: [], ids: [], isAlbum: false }, found: { isOpen: false, title: '', list: [], perhaps: [], chosen: [], into: null, name: '' }, deleted: [], media: moqui.media.state
         };
     },
     computed: {
         view() { return (/\/(AlbumDetail|PlaylistDetail)$/.exec(this.path) || [])[1] || 'List'; },
         base() { return this.path.replace(/\/(List|AlbumDetail|PlaylistDetail)$/, ''); },
         inMedia() { return /\/Media\/Music$/.test(this.base); },
+        // why the songs do not go to the album that is written in the editor, where a guest has it
+        keptText() {
+            const { values, was, kept, artists } = this.editing, plain = (value) => String(value || '').trim().toLowerCase(), lead = (value) => plain(String(value || '').split(/[;,]/)[0]), title = plain(values.albumTitle), by = plain(values.albumArtistName);
+            const theirs = artists.map(lead), whose = by ? [lead(by)] : theirs;
+            if (!title || (title === plain(was.albumTitle) && whose.every((one) => theirs.includes(one)))) return '';
+            const found = kept.find((one) => plain(one.title) === title && whose.includes(lead(one.artistName)));
+            return found ? found.keptText : '';
+        },
         mayMake() { return !!this.choices && this.choices.mayMake; },
         // the page above Music, under which what plays now has its page too
         above() { return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length).replace(/\/Music$/, ''); },
@@ -631,7 +640,7 @@ module.exports = {
         edit(ids, isAlbum) {
             const t = this.t;
             return this.run(async () => {
-                const { foundCount, idList, values, mixedList, heldList } = await this.post('correction', { idsJson: JSON.stringify(ids), isAlbum: String(!!isAlbum) });
+                const { foundCount, idList, values, mixedList, heldList, keptList, albumArtistList } = await this.post('correction', { idsJson: JSON.stringify(ids), isAlbum: String(!!isAlbum) });
                 if (!idList || !idList.length) { this.tell(t('Who manages the library corrects this, or who added it.'), 'warning'); return; }
                 const isOne = idList.length === 1, several = t('Several names have ; between them');
                 const field = (name, label, more) => Object.assign({ name, label, isMixed: mixedList.includes(name) }, more);
@@ -640,7 +649,7 @@ module.exports = {
                         field('discNum', t('Disc'), { isNumber: true }), field('releaseYear', t('Year'), { isNumber: true }), field('genre', t('Genre'))];
                 const was = Object.assign({ albumArtistName: '' }, values);
                 const left = foundCount - idList.length;
-                this.editing = { isOpen: true, ids: idList, isAlbum: !!isAlbum, held: heldList, was, values: Object.assign({}, was), fields: fields.filter((one) => one),
+                this.editing = { isOpen: true, ids: idList, isAlbum: !!isAlbum, held: heldList, kept: keptList || [], artists: albumArtistList || [], was, values: Object.assign({}, was), fields: fields.filter((one) => one),
                     title: (isOne ? t('Correct what is said of it') : isAlbum ? t('Correct {count} albums', { count: idList.length }) : t('Correct {count} songs', { count: idList.length })) + (left ? ' (' + this.countText(left, 'one is not yours to correct', '{count} are not yours to correct') + ')' : '') };
             });
         },

@@ -187,6 +187,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="values" type="Map"/>
             <parameter name="mixedList" type="List"><description>The fields that they differ in</description></parameter>
             <parameter name="heldList" type="List"><description>The fields that somebody corrected</description></parameter>
+            <parameter name="keptList" type="List"><description>Of songs, the albums into which the person puts none: {title, artistName, keptText (why)}</description></parameter>
+            <parameter name="albumArtistList" type="List"><description>With any in keptList, whose an album is that is given with no artist</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Music.js').execute('correction', context))</script></actions>
     </service>
