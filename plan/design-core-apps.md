@@ -753,7 +753,8 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   says first who they are.
 - **What stays** as a switch goes off: links until they end, and mail accounts of other servers. The page says so, and that the child ends them.
 - **HouseholdSettings:** name, picture, address and its map location, language, time zone, units; "Who runs this server"
-  (§3.8); the household's export (§15). Currency is Money's to set once books exist.
+  (§3.8); the household's export (§15). Currency is Money's to set once books exist. Organizers also choose the **trusted households** there: a
+  `PartyRelationship` `PrtTrustedHousehold` to another household ([design-media §8](design-media.md#8-privacy-and-access)), which Media asks for first.
 - **SetUp** has two parts at one address. The server's administrator: 1 name the household, 2 the first organizer (yourself or someone
   else, by an invitation), 3 address, zone, units. The first organizer, once in: what the household shares, the address, the people and their
   apps, and who looks after the money, since the administrator has no say in a household that somebody is in. `ADMIN` has a grant for
@@ -766,6 +767,29 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   organization setting `OrganizationTimeZone` as well, which its services and Money's book day read. It never makes a
   `PrtOrgRollup` between a household and a business.
 - **Needs:** HC-MEMBER, HC-AUDIENCE, HC-BUNDLE.
+
+### 4.8 Trusted households, and where they could count
+
+A household names those it trusts in its settings (§4.7). The relationship gives nothing by itself; each rule that asks for it says what it
+opens. Media asks for it for what is shared with a child without Media ([design-media §8](design-media.md#8-privacy-and-access)). The others are
+from a look through the rules between households, decided by the user on December 29, 2026.
+
+| | Rule before | With a trusted household | Decided |
+| --- | --- | --- | --- |
+| **Closed today, could open** | | | |
+| T1 | A child's photos in somebody else's album, and anything a child shares, stay hidden from guests without `MEDIA_SHARE_OUTSIDE` | Guests who live in a trusted household see them, and a child may share with them | yes |
+| T2 | A child invites no guest (`HOUSEHOLD_GUEST_INVITE` is `add`) | A child may let somebody of a trusted household into something of the child's own: a file, an album, an event | yes |
+| T3 | Two people of two households find each other only when one is the other's guest, by a room, or by an adult's contacts | Where both households trust each other, their people find and message each other, children too | yes, both ways only |
+| T4 | A guest sees nobody's presence and nobody sees theirs | People of a trusted household do, where the person shows it | later |
+| T5 | Sharing takes one person at a time, who is a guest first | "Everyone in Gran's household" as somebody to share with | later: it tells who lives there |
+| **Open today, could need trust** | | | |
+| T6 | A child who is a guest elsewhere can be written to and called first by everybody of that household | Only in the rooms they are in there, unless their own household trusts that one | yes |
+| T7 | In that household its people share files, calendars and live locations with such a child by name | Only from a trusted household, as with Media | yes |
+| T8 | An organizer agrees when another household invites their child, and is not asked again about what the child is given later | The page says whether that household is trusted, and offers to trust it then | yes |
+| T9 | A child may write first to any guest of their own household, a tutor or a tradesman too | Only to guests of trusted households; to others in their rooms | a setting of the household, off at first |
+
+Trust changes none of these: what a guest reaches of the household's own things, Money, Kitchen, vaults, Home Lab, links without an
+account, a child's outside mail, sites and phone numbers, agents and captions around a child, and help with a child's sign-in.
 
 ## 5. Today
 

@@ -68,7 +68,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP11 | `HM-UPLOAD`: `org.moqui.resource.UploadServices` ([Uploads](../../../../../docs/data/Uploads.md)), `moqui.uploads` and `m-upload-tracker` (`JS/WebrootUploads.js`), used by BOSS's Files too | done |
 | MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
 | MP13 | `mantle.media.MediaItemServices` (`get#MediaTimeline` and the reads and changes beside it), Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 100,000 photos | done |
-| MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
+| MP14 | `mantle.media.MediaCollectionServices`, `MediaSearchServices`, `MediaMapServices`, `get#MediaShareChoices`; albums, the sharing page, Shared with you (`Shared/MediaOpen`), notices, `HM-SEARCH` by the catalog, `HM-PHOTO-MAP`; the rules for children and guests. `MediaSharingWalk`, `MediaChildWalk` | done |
+| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, Media's rule for a child without Media, and T1 of [design-core-apps §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count). T2, T3 and T6 to T9 are P28 of [impl-core-apps](impl-core-apps.md) | |
 
 ### Stage 3: music and videos (ME3, ME4)
 
@@ -111,7 +112,7 @@ and its findings are fixed.
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
 | E | MP13 | MP16 | MP21 | MP13 and MP16 reviewed, merged; MP21 in its fixes |
-| F | MP14 | MP17 | MP22 | MP14 and MP17 begun, as they need nothing of MP21; then the first full run |
+| F | MP14 | MP17 | MP22 | MP14 reviewed, merged; MP14b begun; MP17 in its review; then the first full run |
 | G | MP18 | MP25 | | |
 | H | MP19 | MP23 | | |
 | I | MP24 | | | |
@@ -150,6 +151,11 @@ The user took the nine recommended answers of the design's open points on Decemb
 - An item is shared to view, and a share of it or of a collection counts only while its maker may contribute to its library. A photo's
   original takes the right to download; sound, films and books play without it (MP6).
 - `MEDIA_SHARE_OUTSIDE` lets nobody in who has no place in the household: they are invited as a guest first (MP6).
+- By the user's decisions of December 29, 2026: what is shared within their household a child opens also without Media, and what comes from another
+  household only while Media is on for them in a household of their own, or when their household trusts that one (MP14b). A child's photos in somebody else's album are hidden
+  from its guests unless that child has `MEDIA_SHARE_OUTSIDE`; what an adult puts in from the household's library is the adult's to show (MP14).
+- Search asks the catalog, not a search document as the design's `HM-SEARCH` has it: an index would need the access rule a second time. With 100,000
+  photos a word took 40 to 200 ms (MP14's review).
 - Of the smaller pictures only those of 320 pixels are made ahead, and the larger ones as a photo is first opened (MP10).
 - Lossy WebP (a C library) and the crate `jpeg-encoder` (its license) would save 40 and 20 percent of the pictures' room. Neither is taken unless the user
   decides so (MP10).

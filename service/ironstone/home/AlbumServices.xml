@@ -58,6 +58,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="alreadyCount" type="Integer"/>
             <parameter name="nowSharedCount" type="Integer"><description>Of those that were in it, how many who has the album sees from now on by the person</description></parameter>
             <parameter name="unsharedCount" type="Integer"><description>Those that are not the person's to show others</description></parameter>
+            <parameter name="hiddenCount" type="Integer"><description>Those that a guest who has the album does not see</description></parameter>
             <parameter name="leftCount" type="Integer"/>
             <parameter name="removalId"/>
             <parameter name="undoList" type="List"/>

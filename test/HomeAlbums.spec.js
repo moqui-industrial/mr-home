@@ -102,12 +102,11 @@ feature("the page that shares says with whom and what it does, before it is done
         has(page, "HAX Summer", "Everyone in", "(guest)") == "HAX Summer,Everyone in,(guest)"
         has(
             words,
-            "by this share sees this and nothing beside it",
-            "each that is added later",
+            "gives them this, and nothing beside it",
+            "what is added to it later",
             "do not say where they were taken",
             "until you end it"
-        ) ==
-            "by this share sees this and nothing beside it,each that is added later,do not say where they were taken,until you end it"
+        ) == "gives them this, and nothing beside it,what is added to it later,do not say where they were taken,until you end it"
         error == undefined
         after == "What is in it, and what is added later, is seen by DAN Jones (guest)"
     }
@@ -158,5 +157,38 @@ feature("a map has the places of the person's photos, and the photos of one of t
         photoCount == 2
         first == id("HARBOR")
         away == 0
+    }
+})
+
+feature("who does not live with a child is told that the child's own household decides, and of no notice", {
+    when() {
+        const library = {mediaLibraryId: id("DANS")}
+        system(() => {
+            person("TESS", true)
+            const householdMemberId = joins("TESS", "JONES", "Child", "CHILD")
+            for (const row of kit.rows("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"}))
+                row.setAll({thruDate: new Date(Date.now() - 1000)}).update()
+            make("mantle.party.OrganizationPermission", {
+                organizationPartyId: HOME,
+                userId: id("DAN"),
+                userPermissionId: "MEDIA_SHARE_OUTSIDE",
+                fromDate: 0
+            })
+            make(M + "MediaLibrary", {...library, libraryName: "HAX Dan's", mediaKindEnumId: "MlkPhotos", ownerUserId: id("DAN")})
+        })
+        const words = (who, target) =>
+            visit(who, go => {
+                // which puts the household in use
+                go.json(OPEN + "shared")
+                const service = ec.service.sync().name("ironstone.home.AlbumServices.get#ShareWords")
+                const form = {...target, whom: id("TESS"), permissionEnumId: "MshView"}
+                return service.parameters(form).disableAuthz().call().lineList.join(" ")
+            })
+        return {guest: words("DAN", library), resident: words("BOB", {mediaLibraryId: id("BOBS")})}
+    },
+    then({guest, resident}) {
+        const parts = ["for their own household to decide", "TESS Jones sees it", "Media is not turned on", "notice"]
+        has(guest, ...parts) == "for their own household to decide"
+        has(resident, ...parts) == "TESS Jones sees it,Media is not turned on,notice"
     }
 })

@@ -95,6 +95,7 @@ Added on December 28, 2026, by the user's decision to go on with slices 7 to 9 a
 | P25 | Slice 8: HOME's map profile and routes, HC-GEOCODER, the words of a location share with the household (`service/HomeMaps.secas.xml`, Mantle's `MapsHousehold.secas.xml`) | done |
 | P26 | Slice 9: Search with the palette's sources (Mantle's `search/HomeSearch.js`), and the Vault | done |
 | P27 | Slice 9: calls and whiteboards in HOME's Comms, and Home Lab's Storage | done |
+| P28 | Trusted households beyond Media ([design §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count)): T2, T3 and T6 to T9, in Chat, Calls, Files, Calendar, Maps and invitations. After MP14b of [impl-media](impl-media.md), which makes the relationship and its choice in Settings | |
 
 ## 3. Order
 
