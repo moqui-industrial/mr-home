@@ -1,7 +1,7 @@
 # IronStone HOME — Media implementation
 
 December 30, 2026 — all phases (MP1 to MP26, MP14b) are built, reviewed and merged, with their focused specs and the acceptance walks of the design. The full
-run over them follows, and what only a real phone, headset, disk or screen reader shows is listed in mr-moqui's `plans/Testing-Needed.md`.
+run over them is done (FM103), and what only a real phone, headset, disk or screen reader shows is listed in mr-moqui's `plans/Testing-Needed.md`.
 
 How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
 design's sections and needs (`HM-`), and the design stays the place for detail. During the build it is the log: status and
@@ -116,7 +116,7 @@ and its findings are fixed.
 | G | MP18 | MP25 | | reviewed (MP25 twice), merged |
 | H | MP19 | MP23 | | both reviewed, merged |
 | I | MP24 | | | reviewed in two parts, merged |
-| J | MP26 | | | reviewed, merged; the full run follows |
+| J | MP26 | | | reviewed, merged, and the full run |
 
 To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
 check for each picture of a grid (MP6), the reader's frame inside the apps (MP21).
@@ -388,6 +388,7 @@ Each part was reviewed by itself, and again after its fixes.
 | FM100 | "It is music" took other people's notes after a day without a word, and the promised Undo did not hold after a join | It asks first, with the number of people; the Undo holds after joins |
 | FM101 | A search with words of many tags took 25 s in a database without statistics yet | Written so that the plan does not depend on them |
 | FM102 | `WebrootVue.qvt.fields` failed once in twelve runs, before Media's last changes too: a menu that closes takes the focus back from the field that was refused | The spec waits for the menu. A person who presses Save that fast may still see the focus go back: for the framework |
+| FM103 | The one full run over all of Media, trusted households, large files and the security changes of December 30 (mr-moqui e48b9de0de, mr-home ef6d3ae, mr-mantle d7b4e8c1e, mr-boss c02371b0a, mr-l10n afa5190), instead of one after batch F, since another full run had covered Media up to MP17 the night before. Failed: a function of the book reader that is not used where images are left out, the count of the Chinese files, a loose comparison of BOSS's Account page, a test database that could not start beside another test ("Text file busy", not seen again) | Corrected, and rechecked with the failed checks. None of Media's specs is over 15 s on a release build. HOME's budget was over before Media, by the core apps' specs |
 
 MP23 writes `structureTag` as `pages:<count>` for a PDF, and saves `pageNumber` and `y`. Its byte route answers ranges with `cache: "no-store"`, or Chrome
 asks for them one by one.
