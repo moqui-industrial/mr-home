@@ -32,7 +32,9 @@ What this release includes:
   or in one that who looks after the server offers. A library says where its folders are and whether they are there, who can see it, and what waits for an answer: files not found, edited or doubled, and an empty folder.
   What was taken out, and the files in the trash, are on a page of their own, to put back or to delete for good.
   A household from before Media: an organizer turns it on for each person in Household, Apps and access, and making libraries of the household on the person's page.
-  Home Lab's Media storage has the server's disks, what is offered to which household, the small pictures and the media helper. Pages to look, listen, watch and read come next.
+  Home Lab's Media storage has the server's disks, what is offered to which household, the small pictures and the media helper. Pages to watch and read come next.
+- Media's Music: albums, artists, songs and playlists of all the libraries one has, to find by words, library, genre and favorites. Music goes on from page to page, with Now playing for its cover and queue. What the files say of an album or of
+  many songs is corrected in the catalog, with Undo. Playlists are put in order by hand or by keys, and come from and go to M3U8 files. The terminal has the lists.
 - Maps, with a profile of HOME's: the place of a contact's address or of an event is chosen on the map, and a location is shared with the household, which says how many people see it and as of when. Nobody of a household searches addresses at a service
   outside the server unless its operator grants `MAPS_OUTSIDE_SEARCH`.
 - Guests, invited to chosen chat rooms, drives, folders, files, calendars, events and tasks, until a last day if there is one. When their time is over these end with it, but not between people who also work together or share another household.

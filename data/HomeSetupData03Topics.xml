@@ -18,9 +18,9 @@ along with this software (see the LICENSE.md file). If not, see
 <entity-facade-xml type="seed">
     <moqui.security.user.NotificationTopicLink topic="HouseholdJoined" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Household/People/MemberDetail?householdPartyId=${organizationPartyId}&amp;householdMemberId=${householdMemberId}"/>
-    <!-- who is there no more has what they share by name, and their households, under Today -->
+    <!-- who is there no more has what they share by name, and their households, under Today; with nobody in it, it is of whom the household trusts -->
     <moqui.security.user.NotificationTopicLink topic="HouseholdAccessChanged" topicLinkId="HOME" sequenceNum="1"
-            linkTemplate="${endReason ? '/qapps/Today/Settings/Households' : '/qapps/Household/People/MemberDetail?householdPartyId=' + organizationPartyId + '&amp;householdMemberId=' + householdMemberId}"/>
+            linkTemplate="${endReason ? '/qapps/Today/Settings/Households' : householdMemberId ? '/qapps/Household/People/MemberDetail?householdPartyId=' + organizationPartyId + '&amp;householdMemberId=' + householdMemberId : '/qapps/Household/Settings?householdPartyId=' + organizationPartyId}"/>
     <moqui.security.user.NotificationTopicLink topic="HouseholdInvitation" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Household/${householdMemberId ? 'People/MemberDetail' : 'Invitations'}?householdPartyId=${organizationPartyId}${householdMemberId ? '&amp;householdMemberId=' + householdMemberId : ''}"/>
     <moqui.security.user.NotificationTopicLink topic="WorkItemChanged" topicLinkId="HOME" sequenceNum="20"
@@ -35,6 +35,9 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.user.NotificationTopicLink topic="MediaOfferStopped" topicLinkId="HOME" sequenceNum="1" linkTemplate="/qapps/HomeLab/MediaStorage"/>
     <moqui.security.user.NotificationTopicLink topic="MediaLibraryManager" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId=${organizationPartyId}&amp;mediaLibraryId=${mediaLibraryId}"/>
+    <!-- the thing itself, for a guest too, who has no Media -->
+    <moqui.security.user.NotificationTopicLink topic="MediaShared" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/qapps/Today/MediaOpen?householdPartyId=${organizationPartyId}${mediaCollectionId ? '&amp;mediaCollectionId=' + mediaCollectionId : mediaLibraryId ? '&amp;mediaLibraryId=' + mediaLibraryId : '&amp;mediaItemId=' + mediaItemId}"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSecurity" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountReminder" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>

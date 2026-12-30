@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One album for the terminal: its photos as rows in its order, with what who manages it does with each, and its name, words, order and end. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Album" default-menu-include="false">
+    <parameter name="mediaCollectionId" required="true"/><parameter name="pageIndex"/>
+    <transition name="change" method="post">
+        <parameter name="action"/><parameter name="itemSeqId"/><parameter name="mediaItemId"/><parameter name="toStart"/><parameter name="firstSeqId"/><parameter name="backTo"/>
+        <actions><script><![CDATA[
+            const fields = action === 'takeOut' ? {entryList: [{itemSeqId, mediaItemId}]} : action === 'move' ? {itemSeqIdList: [itemSeqId], beforeItemSeqId: toStart === 'Y' ? firstSeqId : null}
+                : action === 'update' ? {coverItemId: mediaItemId} : {}
+            ec.service.sync().name('ironstone.home.AlbumServices.change#Album').parameters({action, albumId: mediaCollectionId, fields}).call()
+        ]]></script></actions>
+        <conditional-response url="//Media/Collections/List"><condition><expression>action === 'delete'</expression></condition></conditional-response>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="save" method="post">
+        <parameter name="name"/><parameter name="description"/><parameter name="sortEnumId"/>
+        <service-call name="ironstone.home.AlbumServices.change#Album" in-map="{action:'update', albumId:mediaCollectionId, fields:{collectionName:name, description:(description || ''), sortEnumId}}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions><script><![CDATA[
+        const MOST = 50
+        const get = (noun, parameters) => ec.service.sync().name('ironstone.home.AlbumServices.get#' + noun).parameters(parameters).call()
+        const found = get('SharedThing', {mediaCollectionId})
+        album = found.thing || null
+        failure = found.failure || null
+        pageNow = Math.max(0, Number(pageIndex) || 0)
+        photoList = album ? Array.from(get('AlbumPhotos', {mediaCollectionId, from: pageNow * MOST, count: MOST}).photoList) : []
+        hasMore = !!album && (pageNow + 1) * MOST < Number(album.count)
+        firstId = photoList.length && !pageNow ? photoList[0].entryId : album?.count ? get('AlbumPhotos', {mediaCollectionId, from: 0, count: 1}).photoList[0]?.entryId : null
+        lineText = album ? [album.countText, album.daysText, album.isMine ? '' : album.whoseText, album.untilText].filter(Boolean).join(' · ') : ''
+    ]]></script></actions>
+    <widgets>
+        <link url="../List" text="Albums" link-type="anchor"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="AlbumShown" condition="album"><widgets>
+            <label type="h5" text="${album.name}"/>
+            <label type="p" condition="lineText" text="${lineText}"/>
+            <label type="p" condition="album.seenText" text="${album.seenText}"/>
+            <label type="p" condition="album.description" text="${album.description}"/>
+            <link url="//Media/Share" text="Share" link-type="anchor" condition="album.manages" parameter-map="{mediaCollectionId:mediaCollectionId}"/>
+            <form-list name="AlbumRows" list="photoList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="What"><link url="//Media/Photos/ViewTui" text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                <field name="line"><default-field title="When"><display/></default-field></field>
+                <field name="acts"><default-field title="">
+                    <link url="change" text="Take out" link-type="hidden-form-link" condition="mayTakeOut" parameter-map="{mediaCollectionId, pageIndex, action:'takeOut', itemSeqId:entryId, mediaItemId:id}"/>
+                    <link url="change" text="To the start" link-type="hidden-form-link" condition="album.manages &amp;&amp; entryId !== firstId" parameter-map="{mediaCollectionId, pageIndex, action:'move', itemSeqId:entryId, toStart:'Y', firstSeqId:firstId}"/>
+                    <link url="change" text="To the end" link-type="hidden-form-link" condition="album.manages" parameter-map="{mediaCollectionId, pageIndex, action:'move', itemSeqId:entryId}"/>
+                    <link url="change" text="As the cover" link-type="hidden-form-link" condition="album.manages &amp;&amp; album.coverItemId !== id" parameter-map="{mediaCollectionId, pageIndex, action:'update', mediaItemId:id}"/>
+                </default-field></field>
+            </form-list>
+            <link url="." text="Back" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{mediaCollectionId, pageIndex:pageNow - 1}"/>
+            <link url="." text="More" link-type="anchor" condition="hasMore" parameter-map="{mediaCollectionId, pageIndex:pageNow + 1}"/>
+            <section name="AlbumNamedShown" condition="album.manages"><widgets>
+                <form-single name="AlbumNamed" transition="save" map="album">
+                    <field name="mediaCollectionId" from="mediaCollectionId"><default-field><hidden/></default-field></field>
+                    <field name="name"><default-field title="Name" required="true"><text-line size="40" maxlength="200"/></default-field></field>
+                    <field name="description"><default-field title="Words about it"><text-area rows="2" cols="40" maxlength="4000"/></default-field></field>
+                    <field name="sortEnumId"><default-field title="Order"><drop-down><list-options list="Array.from(album.sortList)" key="${value}" text="${label}"/></drop-down></default-field></field>
+                    <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+            </widgets></section>
+            <link url="change" text="Delete the album" link-type="hidden-form-link" condition="album.isMine" parameter-map="{mediaCollectionId, action:'delete'}"
+                    confirmation="Delete the album ${album.name}? The photos stay in their libraries."/>
+        </widgets></section>
+    </widgets>
+</screen>

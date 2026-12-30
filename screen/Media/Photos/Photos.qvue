@@ -23,6 +23,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="t('Choose none')" @click="chooseNone"><q-tooltip>{{t('Choose none')}}</q-tooltip></q-btn>
                 <span class="col ellipsis">{{t('{count} chosen', { count: selected.length.toLocaleString() })}}</span>
                 <q-btn flat dense no-caps icon="sym_o_star" class="m-touch" :label="isNarrow ? undefined : t('Favorite')" :aria-label="t('Mark as favorites')" :disable="isBusy" @click="mark(selected, true)"></q-btn>
+                <q-btn v-if="addTo" unelevated dense no-caps color="primary" icon="sym_o_photo_album" class="q-px-sm m-touch" :label="isNarrow ? t('Add##Files') : t('Add to {name}', { name: addTo.name })" :disable="isBusy" @click="addToAlbum(selected, addTo)"></q-btn>
+                <q-btn v-else flat dense no-caps icon="sym_o_photo_album" class="m-touch" :label="isNarrow ? undefined : t('Add to album')" :aria-label="t('Add to album')" :disable="isBusy" @click="askAlbum(selected)"></q-btn>
                 <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_download" class="m-touch" :label="t('Download')" :disable="isBusy" @click="download(selected)"></q-btn>
                 <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_calendar_month" class="m-touch" :label="t('Change date')" :disable="isBusy" @click="askDays(selected)"></q-btn>
                 <q-btn flat round dense icon="sym_o_more_vert" class="m-touch" :disable="isBusy" :aria-label="t('More to do with them')">
@@ -42,9 +44,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <h1 class="text-h5 q-my-none col ellipsis">{{t('Photos')}}</h1>
                 <q-btn v-if="isNarrow" flat round dense icon="sym_o_tune" class="m-touch" :color="filterCount ? 'primary' : undefined" :aria-label="filterCount ? t('Filter, {count} on', { count: filterCount }) : t('Filter')"
                         @click="isFiltering = true"><q-badge v-if="filterCount" floating>{{filterCount}}</q-badge></q-btn>
+                <q-btn flat round dense icon="sym_o_map" class="m-touch" :aria-label="t('On a map')" @click="go('Media/Photos/Map')"><q-tooltip>{{t('Where they were taken, on a map')}}</q-tooltip></q-btn>
                 <q-btn v-if="mayAdd" unelevated no-caps color="primary" icon="sym_o_add_photo_alternate" class="m-touch" :round="isNarrow" :dense="isNarrow" :label="isNarrow ? undefined : t('Add photos')" :aria-label="t('Add photos')"
                         @click="pick"></q-btn>
             </div>
+            <div v-if="addTo" class="q-mt-sm home-photos-note" role="status"><q-icon name="sym_o_photo_album" size="20px"></q-icon><span class="col">{{t('Choose photos for the album {name}.', { name: addTo.name })}} {{addTo.seenText + '.'}}</span>
+                <q-btn flat dense no-caps class="q-px-sm m-touch" :label="t('Back to the album')" @click="go('Media/Collections/CollectionDetail?mediaCollectionId=' + encodeURIComponent(addTo.id))"></q-btn></div>
             <!-- they stay while some are chosen, so that no photo moves away from the pointer -->
             <div v-if="!isNarrow && hasFilters" class="home-photos-filters q-mt-sm">
                 <q-select v-for="one in filterList" :key="one.key" dense outlined options-dense emit-value map-options :clearable="!!filter[one.key]" class="home-photos-filter" :model-value="filter[one.key] || ''"
@@ -83,6 +88,9 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-item v-if="item.download && isNarrow" clickable @click="downloadOne(item)"><q-item-section avatar><q-icon name="sym_o_download"></q-icon></q-item-section><q-item-section>{{t('Download')}}</q-item-section></q-item>
                     <q-item clickable @click="copyLink(item)"><q-item-section avatar><q-icon name="sym_o_link"></q-icon></q-item-section>
                         <q-item-section>{{t('Copy its address')}}<q-item-label caption>{{t('It opens for who may see the photo')}}</q-item-label></q-item-section></q-item>
+                    <q-item clickable @click="askAlbum([item.id])"><q-item-section avatar><q-icon name="sym_o_photo_album"></q-icon></q-item-section><q-item-section>{{t('Add to album')}}</q-item-section></q-item>
+                    <q-item v-if="its && its.mayShare" clickable @click="openDialog('Share', { mediaItemId: item.id })"><q-item-section avatar><q-icon name="sym_o_group_add"></q-icon></q-item-section><q-item-section>{{t('Share')}}</q-item-section></q-item>
+                    <q-item v-if="its && its.placeText" clickable @click="showPlace(item)"><q-item-section avatar><q-icon name="sym_o_map"></q-icon></q-item-section><q-item-section>{{t('Show on a map')}}</q-item-section></q-item>
                     <template v-if="its && its.mayChange">
                         <q-item clickable @click="edit"><q-item-section avatar><q-icon name="sym_o_edit"></q-icon></q-item-section><q-item-section>{{t('Correct what is said of it')}}</q-item-section></q-item>
                         <q-separator></q-separator>
@@ -100,14 +108,14 @@ along with this software (see the LICENSE.md file). If not, see
                 <p v-if="its.description" class="home-photo-words">{{its.description}}</p>
                 <dl>
                     <dt>{{t('When')}}</dt><dd>{{its.whenText}}<div v-if="its.whenNote" class="text-caption m-muted">{{its.whenNote}}</div></dd>
-                    <template v-if="its.placeText"><dt>{{t('Where')}}</dt><dd>{{its.placeText}}</dd></template>
+                    <template v-if="its.placeText"><dt>{{t('Where')}}</dt><dd>{{its.placeText}}<div><q-btn flat dense no-caps size="sm" color="primary" icon="sym_o_map" :label="t('Show on a map')" @click="showPlace(its)"></q-btn></div></dd></template>
                     <template v-if="its.cameraText || its.lensText"><dt>{{t('Camera')}}</dt><dd>{{its.cameraText}}<div v-if="its.lensText" class="text-caption m-muted">{{its.lensText}}</div></dd></template>
                     <dt>{{its.fileList.length > 1 ? t('Files') : t('File')}}</dt>
                     <dd><div v-for="(file, index) in its.fileList" :key="index" class="q-mb-xs"><span v-if="its.fileList.length > 1">{{file.kindText}}: </span>{{file.text}}
                         <div v-if="file.path" class="text-caption m-muted home-photo-path">{{file.path}}</div><div v-if="file.note" class="text-caption">{{file.note}}</div></div>
                         <div v-if="!its.mayDownload" class="text-caption m-muted">{{t('The original was not shared with you.')}}</div></dd>
                     <template v-if="its.libraryText"><dt>{{t('Library')}}</dt><dd>{{its.libraryText}}<div v-if="its.addedText" class="text-caption m-muted">{{its.addedText}}</div></dd></template>
-                    <template v-if="its.albumList.length"><dt>{{t('Albums')}}</dt><dd>{{its.albumList.join(', ')}}</dd></template>
+                    <template v-if="its.albumList.length"><dt>{{t('Albums')}}</dt><dd><div v-for="album in its.albumList" :key="album.id"><m-link :href="$root.linkBasePath + '/Media/Collections/CollectionDetail?mediaCollectionId=' + encodeURIComponent(album.id)">{{album.name}}</m-link></div></dd></template>
                     <template v-if="its.seenBy"><dt>{{t('Who can see it')}}</dt><dd>{{its.seenBy.audienceText}}<div v-if="its.seenBy.nameList.length" class="text-caption m-muted">{{its.seenBy.nameList.join(', ')}}</div></dd></template>
                 </dl>
             </div>
@@ -115,6 +123,24 @@ along with this software (see the LICENSE.md file). If not, see
             <div v-else class="row justify-center q-pa-md" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
         </template>
     </m-media-viewer>
+
+    <!-- the dialogs that are screens of their own, opened from the menus: only their buttons are not shown -->
+    <div class="hidden"><m-dynamic-dialog v-if="dialog" :key="dialog.key" :ref="watchDialog" :id="dialog.id" :url="dialog.url" :title="dialog.title" :width="dialog.width" open-dialog></m-dynamic-dialog></div>
+
+    <q-dialog v-model="toAlbum.isOpen"><q-card style="width:520px;max-width:94vw" :aria-label="t('Add to album')"><form @submit.prevent="saveToAlbum">
+        <q-card-section class="text-h6 q-pb-none">{{countText(toAlbum.ids.length, 'Add one to an album', 'Add {count} to an album')}}</q-card-section>
+        <q-card-section v-if="!toAlbum.list" class="row justify-center" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></q-card-section>
+        <q-card-section v-else class="q-pt-sm">
+            <q-list role="radiogroup" :aria-label="t('Which album')" class="home-photos-albums">
+                <q-item v-if="toAlbum.mayMake" tag="label" class="q-px-none"><q-item-section side><q-radio v-model="toAlbum.albumId" val="" name="toAlbum"></q-radio></q-item-section><q-item-section>{{t('A new album')}}<q-item-label caption>{{t('Nobody else sees it until you share it.')}}</q-item-label></q-item-section></q-item>
+                <q-item v-if="toAlbum.mayMake && toAlbum.albumId === ''" class="q-px-none"><q-item-section><q-input dense outlined stack-label autofocus v-model="toAlbum.name" name="newAlbumName" for="new-album-name" :label="t('Its name')" maxlength="200" :error="toAlbum.needsName && !toAlbum.name.trim()" :error-message="t('Give it a name.')" hide-bottom-space></q-input></q-item-section></q-item>
+                <q-item v-for="album in toAlbum.list" :key="album.id" tag="label" class="q-px-none"><q-item-section side><q-radio v-model="toAlbum.albumId" :val="album.id" name="toAlbum"></q-radio></q-item-section>
+                    <q-item-section>{{album.name}}<q-item-label caption>{{album.isMine ? album.countText : album.countText + ' · ' + album.whoseText}}</q-item-label><q-item-label caption><q-icon :name="album.isShared ? 'sym_o_group' : 'sym_o_lock'"></q-icon> {{album.seenText}}</q-item-label></q-item-section></q-item>
+            </q-list>
+            <p v-if="!toAlbum.list.length && !toAlbum.mayMake" class="m-muted">{{t('There is no album that you may add to.')}}</p>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Add##Files')" :disable="toAlbum.albumId === null" :loading="isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
 
     <q-dialog v-model="isFiltering" position="bottom" no-route-dismiss><q-card class="home-photos-sheet" :aria-label="t('Filter')">
         <q-card-section class="q-gutter-y-md">
@@ -201,6 +227,7 @@ module.exports = {
         return {
             filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), choices: null, selected: [], size: 0, seconds: 5, isSelecting: false, isBusy: false, isFiltering: false, failure: '',
             shown: null, its: null, detailsFailed: false, hasDetails: false, isOver: false, kept,
+            addTo: null, dialog: null, toAlbum: { isOpen: false, ids: [], list: null, albumId: null, name: '', mayMake: false, needsName: false },
             adding: { isOpen: false, files: [], sizeText: '', mediaLibraryId: null }, editing: { isOpen: false }, days: { isOpen: false, ids: [], how: 'day', takenDay: '', amount: 1, unit: 'hours', way: 1 }
         };
     },
@@ -484,6 +511,74 @@ module.exports = {
             });
         },
 
+        // ---- albums, sharing and the map ----
+        // the album that photos are chosen for, by the address: a page of the album came here for them
+        async loadAddTo(mediaCollectionId) {
+            try { const { thing } = await this.get('thing', { mediaCollectionId }); this.addTo = thing && thing.mayAdd ? thing : null; } catch (error) { /* the photos are there without it */ }
+        },
+        async askAlbum(given) {
+            this.toAlbum = { isOpen: true, ids: Array.from(given), list: null, albumId: null, name: '', mayMake: false, needsName: false };
+            try {
+                const { albumList, mayMake } = await this.get('albums', {});
+                if (!albumList) { this.toAlbum.isOpen = false; return; }
+                Object.assign(this.toAlbum, { list: albumList, mayMake, albumId: albumList.length || !mayMake ? null : '' });
+            } catch (error) { this.toAlbum.isOpen = false; moqui.handleAjaxError(error); }
+        },
+        async saveToAlbum() {
+            const now = this.toAlbum;
+            if (now.albumId === null) return;
+            if (now.albumId) { if (await this.addToAlbum(now.ids, now.list.find((album) => album.id === now.albumId))) now.isOpen = false; return; }
+            now.needsName = !now.name.trim();
+            if (now.needsName) return;
+            const name = now.name.trim();
+            const made = await this.run(() => this.post('changeAlbum', { action: 'create', fieldsJson: JSON.stringify({ collectionName: name }) }));
+            if (!made || !made.albumId) return;
+            // an album that was made is there, whatever becomes of its photos
+            now.isOpen = false;
+            await this.addToAlbum(now.ids, { id: made.albumId, name });
+        },
+        addToAlbum(given, album) {
+            const ids = Array.from(given), post = (action, fields) => this.post('changeAlbum', { action, albumId: album.id, fieldsJson: JSON.stringify(fields) });
+            return this.run(async () => {
+                const all = { doneCount: 0, alreadyCount: 0, nowSharedCount: 0, unsharedCount: 0, hiddenCount: 0, undoList: [], error: null };
+                for (let from = 0; from < ids.length; from += MOST) {
+                    let answer;
+                    try { answer = await post('add', { idList: ids.slice(from, from + MOST) }); } catch (error) { if (!from) throw error; all.error = error; break; }
+                    ['doneCount', 'alreadyCount', 'nowSharedCount', 'unsharedCount', 'hiddenCount'].forEach((name) => { all[name] += answer[name] || 0; });
+                    all.undoList.push(...(answer.undoList || []));
+                }
+                this.selected = [];
+                const undo = all.undoList.length ? () => this.run(async () => {
+                    let leftCount = 0;
+                    for (let from = 0; from < all.undoList.length; from += MOST) leftCount += (await post('takeOut', { entryList: all.undoList.slice(from, from + MOST) })).leftCount || 0;
+                    if (leftCount) this.tell(this.countText(leftCount, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning');
+                }) : undefined;
+                this.tellDone(all, all.doneCount ? this.t(all.doneCount === 1 ? 'One is added to {name}' : '{count} are added to {name}', { count: all.doneCount.toLocaleString(), name: album.name }) : this.t('They were in {name} already', { name: album.name }), undo);
+                if (all.nowSharedCount) this.tell(this.countText(all.nowSharedCount, 'One was there already by somebody who may not show it to others. By you, who has the album sees it now.', '{count} were there already by somebody who may not show them to others. By you, who has the album sees them now.'));
+                if (all.hiddenCount) this.tell(this.countText(all.hiddenCount, 'A guest who has the album does not see one of them, as somebody whose it is may not share with guests.', 'A guest who has the album does not see {count} of them, as somebody whose they are may not share with guests.'), 'warning');
+                if (all.unsharedCount && album.isShared) this.tell(this.countText(all.unsharedCount, 'One of them is not yours to show others. In the album it is seen only by who sees it anyway.', '{count} of them are not yours to show others. In the album they are seen only by who sees them anyway.'), 'warning');
+                return true;
+            });
+        },
+        openDialog(name, params) {
+            const isShare = name === 'Share', query = Object.entries(params).map(([key, value]) => key + '=' + encodeURIComponent(value)).join('&');
+            this.dialog = { key: Date.now(), id: isShare ? 'ShareMediaDialog' : 'LocalMapDialog', title: this.t(isShare ? 'Share' : 'Where it was taken'), width: isShare ? '640' : '760',
+                url: moqui.withPageParameters(this.base.replace(/\/Photos$/, '/' + name) + '?' + query) };
+        },
+        showPlace(item) { this.openDialog('LocalMap', { adapterKey: 'homePhotos', recordKey: JSON.stringify({ mediaItemId: item.id }) }); },
+        // who sees the photo is said anew once the dialog is closed
+        watchDialog(shown) {
+            if (!shown || shown === this.shownDialog) return;
+            this.shownDialog = shown;
+            const isShare = this.dialog.id === 'ShareMediaDialog';
+            let wasShown = false;
+            this.$watch(() => shown.isShown, (isShown) => {
+                if (isShown) { wasShown = true; return; }
+                if (!wasShown || this.isGone) return;
+                if (isShare && this.shown) this.loadDetails(true);
+            });
+        },
+
         // ---- downloads ----
         save(url) {
             const link = document.createElement('a');
@@ -651,7 +746,8 @@ module.exports = {
         this.loadChoices();
         // of each photo what it was when it was shown, for what is taken away
         this.shownLists = new Map();
-        const { mediaItemId } = this.$root.currentParameters || {};
+        const { mediaItemId, addTo } = this.$root.currentParameters || {};
+        if (addTo) this.loadAddTo(addTo);
         this.address = moqui.layerAddress({ shell: this.$root, name: 'mediaItemId', params: () => this.parametersOf(), shown: () => this.shown && this.shown.id, close: () => { this.shown = null; },
             open: (id) => this.openAsked(id), layer: '.m-media-viewer', asked: mediaItemId });
         readCopies();
@@ -678,6 +774,7 @@ module.exports = {
 .home-photos-filter { min-width:150px; }
 .home-photos-note { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--m-border); border-radius:8px; }
 .home-photos-note > .col { flex:1 1 12rem; overflow-wrap:anywhere; }
+.home-photos-albums { max-height:50vh; overflow:auto; }
 .home-photos-empty { max-width:28rem; margin:0 auto; }
 .home-photos-drop { position:absolute; inset:0; z-index:5; display:grid; place-items:center; text-align:center; border:3px dashed var(--q-primary); border-radius:12px; background:color-mix(in srgb, var(--m-page-bg, #fff) 88%, transparent); pointer-events:none; }
 .home-photos-sheet { width:100%; max-width:560px; }

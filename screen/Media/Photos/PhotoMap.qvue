@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Photos on a map, over the transitions places and placePhotos of ../Photos.xml: what the map shows is asked for by its area as it is moved, and many near each other are one point with their number.
+    A point shows its photos below, which open in the viewer. The basemap and what it asks of others is that of the household's map profile (../../Shared/LocalMap.xml). -->
+<template><div class="m-page-fill home-photo-map">
+    <div class="row items-center no-wrap q-gutter-x-sm q-mb-sm"><q-btn flat round dense icon="sym_o_arrow_back" class="m-touch" :aria-label="t('Back to all photos')" @click="go('Media/Photos/List')"></q-btn>
+        <h1 class="text-h5 q-my-none col ellipsis">{{t('Photos on a map')}}</h1></div>
+    <div v-if="hasFailed" role="alert" class="q-pa-lg text-center"><p>{{t('It could not be loaded.')}}</p><q-btn outline no-caps :label="t('Try again')" @click="start"></q-btn></div>
+    <div v-else-if="!config" class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+    <div v-else-if="!config.extent" class="q-pa-lg text-center"><q-icon name="sym_o_map" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{t('Of no photo here you see where it was taken.')}}</p>
+        <p class="m-muted">{{t('A camera or phone writes the place in the file, when it is set to.')}}</p></div>
+    <template v-else>
+        <m-map id="PhotoMapView" :config="config" :config-url="configUrl" :height="$q.screen.lt.sm ? '46vh' : '52vh'" @view-change="onView" @select="choose"></m-map>
+        <p v-if="isCut" class="text-caption m-muted q-my-xs" role="note">{{t('There are more places here than the map shows. Go nearer to see them.')}}</p>
+        <p v-if="!place" class="q-my-sm m-muted">{{t('Choose a point to see its photos.')}}</p>
+        <m-media-grid v-else ref="grid" height="300px" :label="t('Photos of this place')" :groups="groups" :items="items" :source-key="place.id" @open="shown = $event">
+            <template #header><div class="row items-center no-wrap"><h2 class="text-subtitle1 q-my-none col">{{countText}}</h2><q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="t('Close')" @click="place = null"></q-btn></div></template>
+            <template #empty><p class="q-pa-md">{{t('They are not there any more.')}}</p></template>
+        </m-media-grid>
+    </template>
+    <m-media-viewer v-model="shown" :label="t('Photo')" :neighbor="(item, by) => ($refs.grid ? $refs.grid.neighbor(item, by) : null)" @closed="(item) => item && $refs.grid && $refs.grid.focusItem(item)">
+        <template #actions="{ item }"><q-btn flat round icon="sym_o_photo_library" :aria-label="t('Open it in Photos')" :title="t('Open it in Photos')" @click="go('Media/Photos/View?mediaItemId=' + encodeURIComponent(item.id))"></q-btn></template>
+    </m-media-viewer>
+</div></template>
+
+<script>
+module.exports = {
+    inject: { mScreen: { default: null } },
+    data() { return { config: null, hasFailed: false, isCut: false, place: null, shown: null, photoCount: 0 }; },
+    computed: {
+        base() { return (this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Photos/Map').replace(/\/Map$/, ''); },
+        configUrl() { return this.base.replace(/\/Photos$/, '/LocalMap/getConfig'); },
+        countText() { return this.photoCount === 1 ? this.t('One photo or video') : this.t('{count} photos and videos', { count: this.photoCount.toLocaleString() }); }
+    },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        go(screen) { this.$root.setUrl(this.$root.linkBasePath + '/' + screen); },
+        async get(name, params, signal) { return (await moqui.request(this.base + '/' + name, { params, signal })).json || {}; },
+        async start() {
+            this.hasFailed = false;
+            try {
+                const { features, extent, truncated } = await this.get('places', {});
+                if (!features) { this.hasFailed = true; return; }
+                this.isCut = !!truncated;
+                // the points of the area that is shown are asked for as soon as the map says which it is
+                this.config = { profileId: 'HOME', extent, features };
+            } catch (error) { this.hasFailed = true; }
+        },
+        onView({ extent }) {
+            clearTimeout(this.viewTimer);
+            this.viewTimer = setTimeout(() => this.look(extent), 200);
+        },
+        // of answers that come out of order the last asked for is shown
+        async look(extent) {
+            const now = this.lookCount = (this.lookCount || 0) + 1;
+            const [west, south, east, north] = extent;
+            try {
+                const { features, truncated } = await this.get('places', { west, south, east, north });
+                if (now !== this.lookCount || this.isGone || !features) return;
+                this.isCut = !!truncated;
+                this.config = Object.assign({}, this.config, { features });
+            } catch (error) { /* what was there stays, and the next move asks again */ }
+        },
+        choose({ id }) { if (id) { this.place = { id }; this.photoCount = 0; } },
+        async groups() {
+            const { photoList, photoCount } = await this.get('placePhotos', { placeId: this.place.id, from: 0, count: 100 });
+            if (!photoList) throw new Error('no photos');
+            this.photoCount = photoCount;
+            return photoCount ? [{ id: 'all', count: photoCount }] : [];
+        },
+        async items(group, { from, count, signal }) {
+            const { photoList } = await this.get('placePhotos', { placeId: this.place.id, from, count }, signal);
+            if (!photoList) throw new Error('no photos');
+            return photoList;
+        }
+    },
+    created() { this.start(); },
+    beforeUnmount() { this.isGone = true; clearTimeout(this.viewTimer); }
+};
+</script>
+
+<style>
+.home-photo-map h2 { font-weight:600; }
+</style>

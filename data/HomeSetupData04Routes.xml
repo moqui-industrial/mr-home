@@ -33,6 +33,9 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.maps.MapRoute mapRouteId="HOME_MEMBER" routeKey="page.member" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Household.xml" description="Person"
             urlTemplate="/qapps/Household/People/MemberDetail?householdPartyId={householdPartyId}&amp;householdMemberId={householdMemberId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_ADD_PERSON" routeKey="page.addPerson" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Household.xml" description="Add a person"
+            urlTemplate="/qapps/Household/People/AddPerson?householdPartyId={householdPartyId}"/>
 
     <!-- Today. A page of its settings is a person's own, in whichever household -->
     <moqui.maps.MapRoute mapRouteId="HOME_NOTIFICATIONS" routeKey="page.notifications" routeApp="home" componentName="mr-home" priority="10"
@@ -58,6 +61,22 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_LIBRARY" routeKey="page.mediaLibrary" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Media.xml" description="Library"
             urlTemplate="/qapps/Media/Libraries/LibraryDetail?householdPartyId={householdPartyId}&amp;mediaLibraryId={mediaLibraryId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_ALBUM" routeKey="page.mediaAlbum" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Album"
+            urlTemplate="/qapps/Media/Collections/CollectionDetail?householdPartyId={householdPartyId}&amp;mediaCollectionId={mediaCollectionId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_PHOTO" routeKey="page.mediaPhoto" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Photo"
+            urlTemplate="/qapps/Media/Photos/View?householdPartyId={householdPartyId}&amp;mediaItemId={mediaItemId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_PLAYLIST" routeKey="page.mediaPlaylist" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Playlist"
+            urlTemplate="/qapps/Media/Music/PlaylistDetail?householdPartyId={householdPartyId}&amp;mediaCollectionId={mediaCollectionId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_MUSIC" routeKey="page.mediaMusic" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Music"
+            urlTemplate="/qapps/Media/Music/List?householdPartyId={householdPartyId}&amp;tab=songs&amp;mediaLibraryId={mediaLibraryId}"/>
+    <!-- what was shared, for who has no Media, as a guest -->
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_SHARED" routeKey="page.mediaShared" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Today.xml" description="Shared with you"
+            urlTemplate="/qapps/Today/MediaOpen?householdPartyId={householdPartyId}"/>
 
     <!-- Commons -->
     <moqui.maps.MapRoute mapRouteId="HOME_TASK" routeKey="page.task" routeApp="home" componentName="mr-home" priority="10"

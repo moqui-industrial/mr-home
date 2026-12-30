@@ -56,6 +56,7 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="QuickCreate" location="component://mr-home/screen/Today/QuickCreate.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+        <subscreens-item name="MediaOpen" location="component://mr-home/screen/Shared/MediaOpen.xml" menu-include="false"/>
     </subscreens>
 
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
