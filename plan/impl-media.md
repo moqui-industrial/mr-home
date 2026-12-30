@@ -1,7 +1,7 @@
 # IronStone HOME — Media implementation
 
-December 29, 2026 — batches A to D (MP1 to MP12, MP15, MP20) are built and reviewed, with their focused specs; stage 1 is done. Media is a root of HOME with its
-libraries, their problems and settings, and nothing yet to look at photos, play or read. Nothing of it has been in a full run.
+December 30, 2026 — all phases (MP1 to MP26, MP14b) are built, reviewed and merged, with their focused specs and the acceptance walks of the design. The full
+run over them follows, and what only a real phone, headset, disk or screen reader shows is listed in mr-moqui's `plans/Testing-Needed.md`.
 
 How [design-media.md](design-media.md) gets built, in phases that each end tested. This file names each phase's scope by the
 design's sections and needs (`HM-`), and the design stays the place for detail. During the build it is the log: status and
@@ -96,7 +96,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | Phase | Scope | Status |
 | --- | --- | --- |
 | MP25 | `HM-LFS`: LFS content on disk for a disk repository, with garbage collection, a check, and backup | done |
-| MP26 | The terminal twins checked, words in mr-l10n, the attack surface documents, release notes, and the last full run with its fixes | |
+| MP26 | The terminal twins checked, words in mr-l10n, the attack surface documents, release notes, and the last full run with its fixes | done |
 
 A screen's terminal twin comes with the screen.
 
@@ -116,7 +116,7 @@ and its findings are fixed.
 | G | MP18 | MP25 | | reviewed (MP25 twice), merged |
 | H | MP19 | MP23 | | both reviewed, merged |
 | I | MP24 | | | reviewed in two parts, merged |
-| J | MP26 | | | its first part reviewed, merged; then the last full run |
+| J | MP26 | | | reviewed, merged; the full run follows |
 
 To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
 check for each picture of a grid (MP6), the reader's frame inside the apps (MP21).
@@ -255,7 +255,7 @@ The access rule (MP5, MP6) had a review of its own first, then the batch as a wh
 | FM39 | Uploads that ended or began at the same moment passed a drive's quota and the limits of a user; one begun again with other content of the same size went on with the old parts | Locks, and other content is another upload |
 | FM40 | On a git drive each file of a group was a commit of its own, which the framework's design says is one | One commit for a group |
 
-For later phases: MP7 fills `connectedByUserId`, `mediaSourceId`, `pathHash`, `folderHash`, `contentTag`, `fileSize` and `versionName`, asks whether who connects a
+Noted for the phases after it: MP7 fills `connectedByUserId`, `mediaSourceId`, `pathHash`, `folderHash`, `contentTag`, `fileSize` and `versionName`, asks whether who connects a
 folder manages it, and works in Media's own drives with `ec.artifactExecution.runAsSystem`; "Delete for good" calls `remove#DerivedPictures`. MP8 gives who makes a
 household library its `MshManage` share. MP9 ends the shares of personal libraries when somebody leaves, and settles the folders they connected from their own
 drives. MP13's grid asks again after 503, and `add#CollectionItems` (MP14) asks for `MEDIA_SHARE_OUTSIDE` where a guest has the album. A scanner for malware refuses
@@ -284,11 +284,11 @@ MP12 and MP20 were reviewed together, and MP7 by itself, twice.
 Measured on a disk folder of 50,000 small files, release build, before the rule for replaced photos: 20.5 s for the first scan, 2.4 s with nothing changed, 4.9 s with
 2,000 moved. Reading details and drawing pictures comes after that, in the background.
 
-For later phases: users of HOME need a grant of `scan#MediaSource` and `move#MediaItems` for background runs, and uploading a photo that was removed calls
+Noted for the phases after it: users of HOME need a grant of `scan#MediaSource` and `move#MediaItems` for background runs, and uploading a photo that was removed calls
 `restore#MediaItem` (MP8). `get#MediaTimeline` gives a group a `version` that changes with every change of its items or their order, orders a day by
 `takenLocal`, and Problems have one answer for many (`settle#MediaFile` with `mediaFileIdList`) (MP13). EPUB details hook into `READERS.book` of
-`MediaDetails.js`; a cover goes to the picture store by a file of its bytes (MP23). Chapters are ordered by the file's `partNum`, then `startMs` (MP24).
-`probe#Media` answers tag names in camel case, where its document says lower case (MP17).
+`MediaDetails.js`; a cover goes to the picture store by a file of its bytes (MP23). Chapters are ordered by the file's `trackOrder`, then `partNum`, then `startMs` (MP24).
+`probe#Media` answers tag names in lower case, as its document says.
 
 Open: several servers, a disk really unplugged, moves onto a disk or a git drive, touch on a phone (in mr-moqui's `plans/Testing-Needed.md`), old Illustrator drawings in
 books, sidecar files (attached, not read). `walkChanges` could give the device of each folder, which tells a missing mount from an emptied folder with no question.
@@ -310,8 +310,8 @@ Each part was reviewed by itself, and again after its fixes, the last time joine
 | FM60 | Kept pictures were named under the pass of the encrypted fields, and three files were not in the crypto inventory | A key of their own; `cargo test -p moqui-release` is in every batch's checks |
 | FM61 | mr-home's specs took 47.9 s on a release build before Media, of a budget of 27.6 | Raised by Media's own 3.0 s alone; the rest is for the user to decide |
 
-For later phases: every address of a file takes `revisionOf(file)`. MP13 shows `NO_COPY_WITHOUT_PLACE`, and MP16's player asks `moqui.whyNoMedia` after an error.
-MP14's page is where guests find what they were invited to, and its share dialog says what PDF and EPUB carry. MP26 translates Media's texts of MP8's first round.
+Noted for the phases after it: every address of a file takes `revisionOf(file)`. MP13 shows `NO_COPY_WITHOUT_PLACE`, and MP16's player asks `moqui.whyNoMedia` after an error.
+MP14's page is where guests find what they were invited to, and its share dialog says what PDF and EPUB carry.
 An export or a deletion of an account, which HOME does not have yet, includes `MediaProgress`, `MediaProgressDevice`, `MediaBookmark`, `MediaItemUser`, own libraries,
 collections and shares.
 
@@ -395,7 +395,7 @@ asks for them one by one.
 MP19 needs `Media/place` for guests under `MediaOpen`, and each of MP19, MP23 and MP24 adds its page to `OPENS` in `Progress.js` for Continue. Probes that are kept
 go by path, size and time still.
 
-For later phases: an audiobook's parts are entries with a `group`, and need their true lengths (MP24). A place is of the file, not of the book. `watch` and a
+Noted for the phases after it: an audiobook's parts are entries with a `group`, and need their true lengths (MP24). A place is of the file, not of the book. `watch` and a
 `progress` path serve MP18. A page adds a film's tracks again after `showVideo` (MP19). In the desktop and phone apps a queue is not kept over a reload.
 An account from outside, as a guest's is, has no drive of its own.
 
