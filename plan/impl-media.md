@@ -89,7 +89,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights; lists of what a page may ask a browser to lay out, alike on the server and in the page, and a net for what still stops one | done |
 | MP22 | `HM-READER` for PDF, drawn in the reader's two frames with a worker that parses and one that draws; pdf.js's text layer, character maps and fonts | done |
 | MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | done |
-| MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | begun |
+| MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | done |
 
 ### Stage 5: large files and the end (ME7)
 
@@ -115,8 +115,8 @@ and its findings are fixed.
 | F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; all reviewed, merged; then the first full run |
 | G | MP18 | MP25 | | reviewed (MP25 twice), merged |
 | H | MP19 | MP23 | | both reviewed, merged |
-| I | MP24 | | | MP24's player and Mantle's side reviewed; its pages begun |
-| J | MP26 | | | with the last full run |
+| I | MP24 | | | reviewed in two parts, merged |
+| J | MP26 | | | its first part reviewed, merged; then the last full run |
 
 To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
 check for each picture of a grid (MP6), the reader's frame inside the apps (MP21).
@@ -384,6 +384,10 @@ Each part was reviewed by itself, and again after its fixes.
 | FM96 | An agent that acts for a person could ask for their favorites in music, films and photos | It is told none, as of places and stars |
 | FM97 | In the last minute of the sleep timer the first pause of a headset did not pause | A pause always pauses; the five minutes are added as well |
 | FM98 | "The backup leaves this out" had one entry more since MP25, and HomeLab's spec was not among that batch's checks | The spec names the entry. A change of the backup's page runs HomeLab and AdminBackups |
+| FM99 | The page to listen had its own copy of the reader's sending of notes, and lost a text when an answer was lost | One script for both, `moqui.mediaMarks` |
+| FM100 | "It is music" took other people's notes after a day without a word, and the promised Undo did not hold after a join | It asks first, with the number of people; the Undo holds after joins |
+| FM101 | A search with words of many tags took 25 s in a database without statistics yet | Written so that the plan does not depend on them |
+| FM102 | `WebrootVue.qvt.fields` failed once in twelve runs, before Media's last changes too: a menu that closes takes the focus back from the field that was refused | The spec waits for the menu. A person who presses Save that fast may still see the focus go back: for the framework |
 
 MP23 writes `structureTag` as `pages:<count>` for a PDF, and saves `pageNumber` and `y`. Its byte route answers ranges with `cache: "no-store"`, or Chrome
 asks for them one by one.
