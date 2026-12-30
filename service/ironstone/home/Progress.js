@@ -73,7 +73,7 @@ function save(parameters) {
 }
 // open#Place: where to begin, for a page or the source of an entry, and what another device had that was not taken, which is told this once
 function open({mediaEditionId, mediaFileId, device}) {
-    const {progress, revision} = call(PROGRESS + "get#MediaProgress", {mediaEditionId, mediaFileId})
+    const {progress, revision} = call(PROGRESS + "open#MediaProgress", {mediaEditionId, mediaFileId})
     const {place} = progress ? call(PROGRESS + "offer#DevicePlace", {mediaEditionId, mediaFileId, deviceKey: device}) : {}
     return {
         revision,
