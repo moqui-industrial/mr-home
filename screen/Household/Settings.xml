@@ -53,6 +53,8 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><if condition="!ec.message.hasError()"><message type="success">It is trusted no more. What had opened by it is closed from the next click on.</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
     <transition name="childWriting" method="post">
         <service-call name="mantle.party.HouseholdServices.store#ChildWriting" in-map="{organizationPartyId:householdPartyId, trustedOnly:(trustedOnly === 'Y')}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Changed</message></if></actions>
@@ -104,6 +106,7 @@ along with this software (see the LICENSE.md file). If not, see
     </actions>
     <widgets>
         <label text="Settings of ${householdName}" type="h5"/>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
         <label type="p" style="text-negative" condition="failure" text="${failure}"/>
         <section name="HomeSettings" condition="home"><widgets><container-row>
             <row-col lg="6">
