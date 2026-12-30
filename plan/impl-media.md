@@ -86,8 +86,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | Phase | Scope | Status |
 | --- | --- | --- |
 | MP20 | `HM-EPUB`: `MediaServices.read#BookPackage`, `get#BookMember`, `search#Book` (`CORE/service/book`, [Books](../../../../../docs/interfaces/Books.md)), setting `media/books` | done |
-| MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights | |
-| MP22 | `HM-READER` for PDF | |
+| MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights; lists of what a page may ask a browser to lay out, alike on the server and in the page, and a net for what still stops one | done |
+| MP22 | `HM-READER` for PDF | begun |
 | MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | |
 | MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | |
 
@@ -111,8 +111,8 @@ and its findings are fixed.
 | B | MP5, then MP6 | MP10 | MP11 | reviewed, merged |
 | C | MP7 | MP12 | MP20 | reviewed, merged |
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
-| E | MP13 | MP16 | MP21 | MP13 and MP16 reviewed, merged; MP21 in its fixes |
-| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, merged; MP22 waits for MP21; then the first full run |
+| E | MP13 | MP16 | MP21 | reviewed, merged |
+| F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; MP17 reviewed, merged; MP22 begun; then the first full run |
 | G | MP18 | MP25 | | MP18 begun |
 | H | MP19 | MP23 | | |
 | I | MP24 | | | |
@@ -339,6 +339,15 @@ Each part was reviewed by itself, and again after its fixes.
 | FM73 | Who may not share outside could still bring a song to a guest, by an answer under Problems or a corrected album | One rule (`whyNotSend`, `keptAlbums`) for adding, answering and correcting; Undo goes by the server's own record |
 | FM74 | Sentences on albums had no words for music, looked up by the whole sentence | Both wordings stand beside each other where the sentence is made |
 | FM75 | An entity without an organization rule and five notices that nobody declared reached master | The specs that check all of a kind (OrganizationRules, FilteredGrantWrites, SecurityDocuments, BOSS's Notifications) are in every batch's checks |
+
+**The book reader** (MP21, batch E)
+
+| # | Found | Done |
+| --- | --- | --- |
+| FM76 | A book of a few KB could stop Firefox's whole application for a minute, by nested layouts, selectors or one long line of a drawing. Limits on each case never ended | A narrow list of layouts, selectors, sizes and points is let through, in Rust and in the page alike, compared by a test. 24 real books look the same |
+| FM77 | What still slips by would catch a person at each opening | A chapter's note stands until it was really drawn; one that did not get there is shown again only when asked for ("Show it anyway") |
+| FM78 | A client spec passed or failed by the machine's load: `isAt("0%")` is also true at "100%" | The match is exact. The picture that a failed spec leaves is taken by resizing the page, so it is no proof of the state before |
+| FM79 | Two agents tried things in one worktree, and one's test book came into the other's server | A harness names its own server's runtime folder by its process id |
 
 For later phases: an audiobook's parts are entries with a `group`, and need their true lengths (MP24). A place is of the file, not of the book. `watch` and a
 `progress` path serve MP18. A page adds a film's tracks again after `showVideo` (MP19). In the desktop and phone apps a queue is not kept over a reload.
