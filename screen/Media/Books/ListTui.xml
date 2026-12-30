@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of Books (List.xml, Books.qvue): books, authors, series or shelves as a list, with the same filters. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Books" default-menu-include="false">
+    <parameter name="tab"/><parameter name="mediaLibraryId"/><parameter name="author"/><parameter name="series"/><parameter name="genre"/><parameter name="language"/><parameter name="state"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="pageIndex"/>
+    <actions>
+        <service-call name="ironstone.home.BookServices.get#BookChoices" in-map="{mediaLibraryId, author, series}" out-map="choices"/>
+        <script><![CDATA[
+            const MOST = 50
+            const L = words => ec.l10n.localize(words)
+            const wanted = ['books', 'authors', 'series', 'shelves'].includes(tab) ? tab : 'books'
+            shownTab = wanted
+            filters = {tab: wanted, mediaLibraryId: mediaLibraryId || null, author: author || null, series: series || null, genre: genre || null, language: language || null, state: state || null, favorites: favorites || null, search: search || null, orderBy: orderBy || null}
+            const all = text => [{key: '', text: L(text)}]
+            libraryOptions = all('All libraries').concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
+            genreOptions = all('All subjects').concat(Array.from(choices.genreList, row => ({key: row.genre, text: row.genre})))
+            languageOptions = all('All languages').concat(Array.from(choices.languageList, row => ({key: row.language, text: row.text})))
+            pageNow = Math.max(0, Number(pageIndex) || 0)
+            const read = (noun, parameters) => ec.service.sync().name('ironstone.home.BookServices.get#' + noun).parameters(parameters).call() || {}
+            // one more than a page, which says whether there is another
+            const page = {...filters, from: pageNow * MOST, count: MOST + 1}
+            const found = wanted === 'books' ? read('Books', page).bookList : wanted === 'authors' ? read('BookAuthors', page).rowList
+                : wanted === 'series' ? read('BookSeries', page).rowList : read('Shelves', {}).shelfList
+            const rows = Array.from(found || [])
+            hasMore = wanted !== 'shelves' && rows.length > MOST
+            const list = hasMore ? rows.slice(0, MOST) : rows
+            bookList = list; authorList = list; seriesList = list; shelfList = list
+            isEmpty = !list.length
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="h5" text="Books"/>
+        <container>
+            <link url="." text="Books" link-type="anchor" condition="shownTab !== 'books'" parameter-map="{...filters, tab:'books', orderBy:null}"/>
+            <link url="." text="Authors" link-type="anchor" condition="shownTab !== 'authors'" parameter-map="{tab:'authors', mediaLibraryId:filters.mediaLibraryId}"/>
+            <link url="." text="Series##Books" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{tab:'series', mediaLibraryId:filters.mediaLibraryId}"/>
+            <link url="." text="Shelves##Books" link-type="anchor" condition="shownTab !== 'shelves'" parameter-map="{tab:'shelves'}"/>
+        </container>
+        <label type="h6" text="${choices.authorName || choices.seriesName}" condition="choices.authorName || choices.seriesName"/>
+        <section name="BooksNarrowed" condition="shownTab !== 'shelves'"><widgets>
+            <form-single name="BookFilter" transition=".">
+                <field name="tab"><default-field><hidden default-value="${shownTab}"/></default-field></field>
+                <field name="author"><default-field><hidden/></default-field></field>
+                <field name="series"><default-field><hidden/></default-field></field>
+                <field name="search"><default-field title="Find"><text-line/></default-field></field>
+                <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="genre"><default-field title="Subject##Books"><drop-down><list-options list="genreOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="language"><default-field title="Language"><drop-down><list-options list="languageOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="state"><default-field title="You"><drop-down><option key="" text="All##Books"/><option key="reading" text="You are reading it"/><option key="finished" text="Finished"/><option key="new" text="Not begun"/></drop-down></default-field></field>
+                <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Books"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="Title"/><option key="author" text="Author"/><option key="series" text="Series##Books"/><option key="year" text="Year"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="showButton"><default-field title="Show"><submit/></default-field></field>
+            </form-single>
+        </widgets></section>
+        <label type="p" condition="isEmpty" text="Nothing here."/>
+        <section name="BooksShown" condition="shownTab === 'books' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="BookRows" list="bookList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Title"><link url="../BookTui" text="${title}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                <field name="authorText"><default-field title="Author"><display/></default-field></field>
+                <field name="seriesLine"><default-field title="Series##Books"><display/></default-field></field>
+                <field name="stateText"><default-field title="You"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="AuthorsShown" condition="shownTab === 'authors' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="BookAuthorRows" list="authorList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Author"><link url="." text="${title}" link-type="anchor" parameter-map="{tab:'books', author:id, mediaLibraryId:filters.mediaLibraryId}"/></default-field></field>
+                <field name="aboutText"><default-field title="Books"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="SeriesShown" condition="shownTab === 'series' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="BookSeriesRows" list="seriesList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Series##Books"><link url="." text="${title}" link-type="anchor" parameter-map="{tab:'books', series:id, orderBy:'series', mediaLibraryId:filters.mediaLibraryId}"/></default-field></field>
+                <field name="aboutText"><default-field title="Books"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="ShelvesShown" condition="shownTab === 'shelves' &amp;&amp; !isEmpty"><widgets>
+            <form-list name="BookShelfRows" list="shelfList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Shelf"><link url="../ShelfTui" text="${title}" link-type="anchor" parameter-map="{mediaCollectionId:id}"/></default-field></field>
+                <field name="aboutText"><default-field title="About it"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <container>
+            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, pageIndex:pageNow - 1}"/>
+            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...filters, pageIndex:pageNow + 1}"/>
+        </container>
+    </widgets>
+</screen>

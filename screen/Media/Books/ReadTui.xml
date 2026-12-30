@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of the reader (Read.xml): an EPUB as plain text, a part of it at a time. The place is kept as one goes on to another part. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Reader" default-menu-include="false">
+    <parameter name="mediaItemId"/><parameter name="mediaEditionId"/><parameter name="chapterNum"/>
+    <transition name="keepPlace" method="post">
+        <actions>
+            <service-call name="ironstone.home.BookServices.get#BookText" in-map="{mediaItemId:mediaItemId, mediaEditionId:mediaEditionId, chapterNum:Number(chapterNum) || null}" out-map="found"/>
+            <if condition="found.place?.cfi"><service-call name="ironstone.home.ProgressServices.save#Place"
+                    in-map="{mediaEditionId:found.mediaEditionId, cfi:found.place.cfi, memberPath:found.place.memberPath, structureTag:found.place.structureTag, fraction:found.place.fraction, moved:true, revision:revision, device:'terminal', at:Date.now()}"/></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions>
+        <service-call name="ironstone.home.BookServices.get#BookText" in-map="{mediaItemId:mediaItemId, mediaEditionId:mediaEditionId, chapterNum:Number(chapterNum) || null}" out-map="found"/>
+        <script><![CDATA[
+            const {progress, revision: now} = found.mediaEditionId ? ec.service.sync().name('mantle.media.MediaProgressServices.get#MediaProgress').parameters({mediaEditionId: found.mediaEditionId}).call() : {}
+            revision = now
+            place = {mediaItemId, mediaEditionId: found.mediaEditionId, revision}
+        ]]></script>
+    </actions>
+    <widgets>
+        <link url="../BookTui" text="${found.title || ec.l10n.localize('Book')}" link-type="anchor" parameter-map="{mediaItemId:mediaItemId}"/>
+        <label type="p" condition="found.failure" text="${found.failure}"/>
+        <section name="BookTextFound" condition="!found.failure"><widgets>
+            <label type="p" text="${found.aboutText}"/>
+            <link url="keepPlace" text="Back" link-type="hidden-form-link" condition="found.chapterNum &gt; 1" parameter-map="{...place, chapterNum:found.chapterNum - 1}"/>
+            <link url="keepPlace" text="Next" link-type="hidden-form-link" condition="found.chapterNum &lt; found.chapterCount" parameter-map="{...place, chapterNum:found.chapterNum + 1}"/>
+            <section-iterate name="BookText" list="Array.from(found.paragraphList || [])" entry="one"><widgets><label type="p" text="${one.text}"/></widgets></section-iterate>
+            <link url="keepPlace" text="Next" link-type="hidden-form-link" condition="found.chapterNum &lt; found.chapterCount" parameter-map="{...place, chapterNum:found.chapterNum + 1}"/>
+        </widgets></section>
+    </widgets>
+</screen>

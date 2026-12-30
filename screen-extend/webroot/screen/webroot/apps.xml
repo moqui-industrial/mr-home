@@ -31,9 +31,11 @@ along with this software (see the LICENSE.md file). If not, see
             const given = name => (asked[name] == null ? null : String(asked[name]))
             const size = given('size')
             const isSize = size == null || /^[0-9]{1,5}$/.test(size)
+            // a part that is asked for with If-Range may be answered with all of the file
+            const range = ec.web?.request.getHeader('If-Range') ? null : ec.web?.request.getHeader('Range')
             const out = ec.user.userId && isSize ? ec.service.sync().name('mantle.media.MediaItemServices.open#MediaFile')
                     .parameters({mediaFileId: given('mediaFileId'), revision: given('revision'), size: size == null ? null : Number(size),
-                        download: given('download') === 'true', playable: given('playable') === 'true'}).disableAuthz().call() : null
+                        download: given('download') === 'true', playable: given('playable') === 'true', range}).disableAuthz().call() : null
             if (out?.location) {
                 // the file that the service answered, whose drive nobody has a grant for here
                 const wasDisabled = ec.artifactExecution.disableAuthz()
@@ -51,6 +53,39 @@ along with this software (see the LICENSE.md file). If not, see
             else if (out?.reasonCode === 'notPlayable') ec.web.sendJsonError(404, ec.l10n.localize(
                     'This browser does not play this file, and no copy that it plays can be made here'))
             else ec.web.sendJsonError(404, ec.l10n.localize('Not available'))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- an EPUB by its parts, for the reader (screen/Media/Books/Reader.qvue): part is package, member (memberPath) or search (query, after). 503 asks for it again, 409 says that
+        the file or its order is another now, and 422 that a page is too much to be shown -->
+    <transition name="mediaBook" method="get" read-only="true">
+        <parameter name="mediaFileId"/>
+        <parameter name="revision"/>
+        <parameter name="part"/>
+        <parameter name="memberPath"/>
+        <parameter name="structureTag"/>
+        <parameter name="query"/>
+        <parameter name="after"/>
+        <actions><script><![CDATA[
+            const asked = ec.web?.requestParameters || {}
+            const given = name => (asked[name] == null || asked[name] === '' ? null : String(asked[name]))
+            const services = {package: 'read#BookPackage', member: 'get#BookMember', search: 'search#Book'}
+            const names = {package: [], member: ['memberPath', 'structureTag'], search: ['query', 'after', 'structureTag']}
+            const part = Object.hasOwn(services, given('part')) ? given('part') : null
+            const out = ec.user.userId && part ? ec.service.sync().name('mantle.media.MediaBookServices.' + services[part])
+                    .parameters(Object.fromEntries(['mediaFileId', 'revision'].concat(names[part]).map(name => [name, given(name)])))
+                    .disableAuthz().call() : null
+            const member = out?.member
+            if (out?.bookPackage || out?.found) ec.web.sendJsonResponse(out.bookPackage || out.found)
+            else if (member?.text != null) ec.web.sendTextResponse(member.text, member.contentType, null)
+            else if (member?.contentBytes) ec.web.sendBytesResponse(member.contentBytes, member.contentType, true, null)
+            // a book that is damaged, locked or too large says so to the reader
+            else if (part === 'package' && ['badInput', 'refused', 'unsupported'].includes(out?.reasonCode)) ec.web.sendJsonResponse({reasonCode: out.reasonCode, message: out.message})
+            else {
+                const status = {busy: 503, changed: 409, tooComplicated: 422, refused: 422}[out?.reasonCode] || 404
+                if (status === 503) ec.web.response.setHeader('Retry-After', '2')
+                ec.web.sendJsonError(status, out?.message || ec.l10n.localize('Not available'))
+            }
         ]]></script></actions>
         <default-response type="none"/>
     </transition>

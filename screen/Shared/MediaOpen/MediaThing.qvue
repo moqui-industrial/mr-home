@@ -46,13 +46,13 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
             <div v-else class="row items-center no-wrap q-gutter-x-sm home-thing-bar">
                 <h1 class="text-h5 q-my-none col ellipsis">{{thing.name || t('(no title)')}}</h1>
-                <q-btn v-if="isAlbum && !isMusic && thing.mayAdd && inMedia" outline no-caps color="primary" icon="sym_o_add_photo_alternate" class="m-touch" :label="isNarrow ? undefined : t('Add photos')" :aria-label="t('Add photos')" @click="go('Media/Photos/List?addTo=' + encodeURIComponent(thing.id))"></q-btn>
-                <m-dynamic-dialog v-if="isAlbum && !isMusic && thing.manages && inMedia" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="isNarrow ? undefined : t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
+                <q-btn v-if="isAlbum && !isElsewhere && thing.mayAdd && inMedia" outline no-caps color="primary" icon="sym_o_add_photo_alternate" class="m-touch" :label="isNarrow ? undefined : t('Add photos')" :aria-label="t('Add photos')" @click="go('Media/Photos/List?addTo=' + encodeURIComponent(thing.id))"></q-btn>
+                <m-dynamic-dialog v-if="isAlbum && !isElsewhere && thing.manages && inMedia" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="isNarrow ? undefined : t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
                 <q-btn v-if="hasMore" flat round dense icon="sym_o_more_vert" class="m-touch" :aria-label="t('More')"><q-menu auto-close><q-list style="min-width:220px">
-                    <q-item v-if="isAlbum && !isMusic && thing.manages" clickable @click="edit"><q-item-section avatar><q-icon name="sym_o_edit"></q-icon></q-item-section><q-item-section>{{t('Name, words and order')}}</q-item-section></q-item>
+                    <q-item v-if="isAlbum && !isElsewhere && thing.manages" clickable @click="edit"><q-item-section avatar><q-icon name="sym_o_edit"></q-icon></q-item-section><q-item-section>{{t('Name, words and order')}}</q-item-section></q-item>
                     <q-item v-if="!inMedia && thing.url" clickable @click="$root.setUrl(thing.url)"><q-item-section avatar><q-icon name="sym_o_photo_library"></q-icon></q-item-section><q-item-section>{{t('Open in Media')}}</q-item-section></q-item>
                     <q-item v-if="thing.shareId" clickable @click="leaveShare"><q-item-section avatar><q-icon name="sym_o_visibility_off"></q-icon></q-item-section><q-item-section>{{t('Stop seeing it')}}</q-item-section></q-item>
-                    <q-item v-if="isAlbum && !isMusic && thing.isMine" clickable @click="remove"><q-item-section avatar><q-icon name="sym_o_delete"></q-icon></q-item-section>
+                    <q-item v-if="isAlbum && !isElsewhere && thing.isMine" clickable @click="remove"><q-item-section avatar><q-icon name="sym_o_delete"></q-icon></q-item-section>
                         <q-item-section>{{t('Delete the album')}}<q-item-label caption>{{t('The photos stay in their libraries')}}</q-item-label></q-item-section></q-item>
                 </q-list></q-menu></q-btn>
             </div>
@@ -62,6 +62,8 @@ along with this software (see the LICENSE.md file). If not, see
         </template>
         <template #empty><div v-if="thing.isMusic" class="q-pa-lg text-center"><q-icon :name="isAlbum ? 'sym_o_queue_music' : 'sym_o_library_music'" size="48px" class="m-muted"></q-icon>
                 <p class="q-mt-md">{{isAlbum ? t('A playlist') : t('A library of music')}}</p><q-btn unelevated no-caps color="primary" icon="sym_o_play_arrow" class="m-touch" :label="t('Listen to it')" @click="$root.setUrl(thing.url || linkBase() + '/' + thing.musicPath)"></q-btn></div>
+            <div v-else-if="thing.isBooks" class="q-pa-lg text-center"><q-icon name="sym_o_menu_book" size="48px" class="m-muted"></q-icon>
+                <p class="q-mt-md">{{isAlbum ? t('A bookshelf') : thing.kind === 'library' ? t('A library of books') : t('A book')}}</p><q-btn unelevated no-caps color="primary" icon="sym_o_auto_stories" class="m-touch" :label="t('Open it')" @click="$root.setUrl(thing.url || linkBase() + '/' + thing.bookPath)"></q-btn></div>
             <div v-else class="q-pa-lg text-center"><q-icon name="sym_o_photo_album" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{thing.unopenedText || (thing.kind === 'library' ? t('No photo or video is in it.') : t('Nothing is in it yet.'))}}</p></div></template>
     </m-media-grid>
 
@@ -114,7 +116,9 @@ module.exports = {
         isAlbum() { return !!this.thing && this.thing.kind === 'collection'; },
         // a playlist or a library of music has its songs on the pages of Music; here is what it is, and the way there
         isMusic() { return !!this.thing && !!this.thing.isMusic; },
-        hasMore() { const thing = this.thing; return (this.isAlbum && !this.isMusic && (thing.manages || thing.isMine)) || !!thing.shareId || (!this.inMedia && !!thing.url); },
+        // and a book, a shelf or a library of books on those of Books
+        isElsewhere() { return this.isMusic || (!!this.thing && !!this.thing.isBooks); },
+        hasMore() { const thing = this.thing; return (this.isAlbum && !this.isElsewhere && (thing.manages || thing.isMine)) || !!thing.shareId || (!this.inMedia && !!thing.url); },
         lineText() { const thing = this.thing; return [thing.countText, thing.daysText, thing.fromText || (this.isAlbum && !thing.isMine ? thing.whoseText : ''), thing.untilText].filter(Boolean).join(' · '); },
         shareUrl() { return moqui.withPageParameters(this.base.replace(/\/Collections$/, '/Share') + '?mediaCollectionId=' + encodeURIComponent(this.thing.id)); },
         // of the chosen what the person may take out
@@ -165,7 +169,7 @@ module.exports = {
         // ---- the photos of the thing ----
         async groups() {
             const thing = this.thing;
-            if (thing.isMusic) return [];
+            if (this.isElsewhere) return [];
             if (thing.kind === 'item') return [{ id: 'one', count: 1 }];
             if (thing.kind === 'collection') {
                 // what may be taken out is said with each photo, so with another right they are read again
@@ -205,7 +209,7 @@ module.exports = {
         onClosed(item) { if (item && this.$refs.grid) this.$refs.grid.focusItem(item); },
         onLoaded() {
             this.isLoaded = true;
-            if (this.thing.kind === 'item' && !this.wasOpened) { this.wasOpened = true; this.openAsked(this.thing.id); }
+            if (this.thing.kind === 'item' && !this.isElsewhere && !this.wasOpened) { this.wasOpened = true; this.openAsked(this.thing.id); }
             this.located();
         },
         async openAsked(mediaItemId) {

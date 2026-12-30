@@ -1,0 +1,194 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The reader of Media (plan/design-media.md §6, §7) over m-book-reader (mr-moqui docs/ui/Qvt-Client.md, "Book reader"): a book in one of its editions, at the person's place or at one of their marks (markId). An EPUB comes by its parts from
+    /apps/mediaBook, and a PDF by ranges from /apps/mediaFile, each asked for with the revision that the page was opened with. The place is sent by moqui.mediaProgress some seconds after the person
+    moved, and at once as the page is left; when another device was elsewhere the person says which it is to be. How the reader looks is kept in this browser for the account. -->
+<template><div class="m-page-fill home-reader">
+    <div v-if="failure" class="q-pa-lg text-center" role="alert"><q-icon name="sym_o_menu_book" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{failure}}</p>
+        <q-btn v-if="hasFailed" outline no-caps color="primary" class="q-mr-sm" :label="t('Try again')" @click="load"></q-btn><q-btn outline no-caps color="primary" :label="t('Back to the book')" @click="leave"></q-btn></div>
+    <div v-else-if="!opened" class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+    <template v-else>
+        <m-media-ask v-if="ask" :text="ask.text" can-go @go="answer(true)" @stay="answer(false)"></m-media-ask>
+        <div ref="room"><m-book-reader ref="reader" :source-key="opened.mediaEditionId" :format="opened.format" :title="opened.title" :height="height + 'px'" :load-package="isPdf ? undefined : loadPackage" :load-member="loadMember" :search-book="isPdf ? undefined : searchBook"
+                :position="start" :highlights="highlights" :bookmarks="bookmarks" :settings="settings" is-closable @update:settings="keepSettings" @position="onPosition" @close="leave" @highlight="addMark" @highlight-change="changeMark" @highlight-remove="removeMark"
+                @bookmark="addMark" @bookmark-remove="removeMark">
+            <template v-if="opened.otherList.length" #actions="{ isDark }"><q-btn v-for="one in opened.otherList" :key="one.id" flat dense no-caps class="m-touch gt-xs" :dark="isDark" :label="one.text" @click="other(one.id)"></q-btn></template>
+        </m-book-reader></div>
+    </template>
+</div></template>
+
+<script>
+// how long a page is open before it is the place
+const SAVE_MS = 5000;
+
+module.exports = {
+    inject: { mScreen: { default: null } },
+    // path as it was opened: the shell's address is another one while this page goes
+    data() { return { path: this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Books/Read', opened: null, start: null, failure: '', hasFailed: false, highlights: [], bookmarks: [], settings: {}, ask: null, height: 480 }; },
+    computed: {
+        base() { return this.path.replace(/\/Read$/, ''); },
+        // the place is taken by Media's root, or by that of what was shared, for who has no Media
+        placePath() { return this.base.replace(/\/Books$/, '') + '/place'; },
+        isPdf() { return this.opened.format === 'pdf'; },
+        key() { return 'e:' + this.opened.mediaEditionId; }
+    },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        async post(name, params) { return (await moqui.request(this.base + '/' + name, { method: 'POST', params })).json || {}; },
+        go(screen, params) { this.$root.setUrl(this.$root.linkBasePath + this.base.slice(this.$root.basePath.length) + '/' + screen + '?' + new URLSearchParams(params)); },
+        leave() { this.go('BookDetail', { mediaItemId: this.asked.mediaItemId || '' }); },
+        other(mediaEditionId) { this.go('Read', { mediaItemId: this.asked.mediaItemId, mediaEditionId }); },
+
+        // ---- opening ----
+        async load() {
+            this.failure = '';
+            this.hasFailed = false;
+            try {
+                this.places = await moqui.mediaProgress.ready();
+                const { mediaItemId, mediaEditionId, markId } = this.asked;
+                const out = await this.post('open', { mediaItemId, mediaEditionId, device: this.places.deviceKey() });
+                if (this.isGone) return;
+                if (!out.file) { this.failure = out.failure || this.t('This book is not available to you.'); return; }
+                this.settings = this.keptSettings(out.format);
+                this.places.known('e:' + out.mediaEditionId, out.revision);
+                this.highlights = out.highlightList;
+                this.bookmarks = out.bookmarkList;
+                const mark = markId && this.highlights.concat(this.bookmarks).find((one) => one.id === markId);
+                this.start = mark || (out.start ? this.positionOf(out.start) : null);
+                // after a question was answered the page may be read anew, and its place is the one that was taken
+                this.ask = out.offer ? { text: out.offer.text, position: this.positionOf(out.offer) } : null;
+                this.opened = out;
+                this.$nextTick(() => this.measure());
+            } catch (error) { if (!this.isGone) { this.hasFailed = true; this.failure = this.t('It could not be loaded.'); } }
+        },
+        // as the reader takes a place, of what ProgressServices tells of one
+        positionOf({ locator, quoteText, fraction, structureTag }) { const { cfi, memberPath, page, top } = locator || {}; return { cfi, memberPath, pageNumber: page, y: top, text: quoteText, fraction, structureTag }; },
+        address(part, more) { const { mediaFileId, revision } = this.opened.file; return '/apps/mediaBook?' + new URLSearchParams(Object.assign({ mediaFileId, revision, part }, more)); },
+        loadPackage() { return fetch(this.address('package')); },
+        // a browser asks for the parts of one address one after another, unless it keeps none of them
+        loadMember(memberPath, { what, range, structureTag, signal }) {
+            const { mediaFileId, revision } = this.opened.file;
+            if (what === 'range') return fetch('/apps/mediaFile?' + new URLSearchParams({ mediaFileId, revision }), { headers: { Range: range }, cache: 'no-store', signal });
+            return fetch(this.address('member', { memberPath, structureTag }), { signal });
+        },
+        searchBook({ query, after, signal }) { return fetch(this.address('search', after ? { query, after } : { query }), { signal }); },
+
+        // ---- the place ----
+        onPosition(position) {
+            this.place = position;
+            if (!position.isMoved) return;
+            this.isUnsent = true;
+            clearTimeout(this.saveTimer);
+            this.saveTimer = setTimeout(() => this.send(), position.isEnd ? 0 : SAVE_MS);
+        },
+        send(isLeaving) {
+            clearTimeout(this.saveTimer);
+            // while the person has not said which place it is to be, the other one stays
+            if (!this.isUnsent || !this.place || (this.ask && this.ask.revision != null)) return;
+            const { cfi, memberPath, pageNumber, y, text, chapter, structureTag, fraction, isEnd } = this.place, { mediaEditionId } = this.opened;
+            this.isUnsent = false;
+            const params = { mediaEditionId, cfi, memberPath, page: pageNumber, top: y, text, chapter, structureTag, fraction, moved: true, event: isEnd ? 'end' : 'read' };
+            this.places.send({ key: this.key, path: this.placePath, params: Object.fromEntries(Object.entries(params).filter(([, value]) => value != null && value !== '')), isLeaving, isEnd,
+                onAnswer: ({ conflict, revision }) => { if (conflict && !this.isGone) this.ask = { text: conflict.text, position: this.positionOf(conflict), revision }; } });
+        },
+        async answer(isGo) {
+            const { position, revision } = this.ask;
+            this.ask = null;
+            if (revision != null) this.places.settle(this.key, revision);
+            if (isGo) { clearTimeout(this.saveTimer); this.isUnsent = false; if (this.$refs.reader) await this.$refs.reader.goTo(position); return; }
+            // of an offer at the opening there is nothing to send: where they are is what was taken
+            if (revision != null) { this.isUnsent = true; this.send(); }
+        },
+
+        // ---- marks ----
+        // shown at once; what cannot be kept goes again, and is said
+        async addMark(one) {
+            const ref = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+            const name = one.color ? 'highlights' : 'bookmarks', mark = Object.assign({ fraction: this.place && this.place.fraction, structureTag: this.place && this.place.structureTag }, one, { id: ref });
+            this[name] = this[name].concat([mark]);
+            const { cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color } = mark;
+            const done = this.sendMark('save', null, { ref, cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color }).then(({ id }) => { this.ids.set(ref, id); }, (error) => { this[name] = this[name].filter((other) => other.id !== ref); moqui.handleAjaxError(error); });
+            this.adding.set(ref, done);
+        },
+        // the id of a mark by the server, once it has one
+        async idOf(id) { if (this.adding.has(id)) await this.adding.get(id); return this.adding.has(id) ? this.ids.get(id) : id; },
+        async sendMark(action, mediaBookmarkId, fields) {
+            const out = await this.post('mark', { action, mediaBookmarkId, mediaEditionId: this.opened.mediaEditionId, fieldsJson: JSON.stringify(fields || {}) });
+            if (!out.id) throw { message: this.t('It was not kept.') };
+            return out;
+        },
+        async changeMark({ id, color, note }) {
+            const was = this.highlights;
+            this.highlights = was.map((one) => (one.id === id ? Object.assign({}, one, { color, note }) : one));
+            try { await this.sendMark('save', await this.idOf(id), { color, note }); } catch (error) { this.highlights = was; moqui.handleAjaxError(error); }
+        },
+        async removeMark({ id }) {
+            const name = this.highlights.some((one) => one.id === id) ? 'highlights' : 'bookmarks', mark = this[name].find((one) => one.id === id);
+            if (!mark) return;
+            const back = () => { if (!this[name].some((one) => one.id === id)) this[name] = this[name].concat([mark]); };
+            this[name] = this[name].filter((one) => one.id !== id);
+            try {
+                const known = await this.idOf(id);
+                await this.sendMark('remove', known);
+                // a bookmark is set and taken with one key; a highlight may have a note
+                if (name === 'highlights') this.$q.notify({ type: 'positive', message: this.t('It is gone'), group: false, timeout: 10000, actions: [{ label: this.t('Undo'), noCaps: true, handler: () => this.sendMark('putBack', known).then(back, moqui.handleAjaxError) }] });
+            } catch (error) { back(); moqui.handleAjaxError(error); }
+        },
+
+        // ---- how it looks ----
+        settingsKey(format) { return moqui.scopedKey('moqui.mediaReader.' + (moqui.unsentOwner || '') + '/' + format); },
+        keptSettings(format) { try { return JSON.parse(localStorage.getItem(this.settingsKey(format))) || {}; } catch (error) { return {}; } },
+        keepSettings(settings) { this.settings = settings; try { localStorage.setItem(this.settingsKey(this.opened.format), JSON.stringify(settings)); } catch (error) { /* no storage: until the page is left */ } },
+        measure() { const { room } = this.$refs; if (room && room.getBoundingClientRect) this.height = Math.max(320, Math.floor(moqui.contentHeight(room, 320))); },
+        // the page again after a save elsewhere: the reader stays as it is, with the marks of now
+        async shellRefresh() {
+            if (!this.opened) return this.load();
+            const { json } = await moqui.request(this.base + '/marks', { params: { mediaEditionId: this.opened.mediaEditionId } });
+            if (!json || !json.bookmarkList) return;
+            this.adding.clear();
+            this.highlights = json.highlightList;
+            this.bookmarks = json.bookmarkList;
+        }
+    },
+    created() {
+        this.asked = Object.assign({}, this.$root.currentParameters);
+        this.adding = new Map();
+        this.ids = new Map();
+        this.load();
+    },
+    mounted() {
+        this.onResize = () => this.measure();
+        this.onHide = () => { if (document.visibilityState === 'hidden') this.send(true); };
+        this.onLeave = () => this.send(true);
+        window.addEventListener('resize', this.onResize);
+        window.addEventListener('pagehide', this.onLeave);
+        document.addEventListener('visibilitychange', this.onHide);
+        this.sizes = moqui.observeContent(this.$el, this.onResize);
+    },
+    updated() { this.measure(); },
+    beforeUnmount() {
+        this.send(true);
+        this.isGone = true;
+        window.removeEventListener('resize', this.onResize);
+        window.removeEventListener('pagehide', this.onLeave);
+        document.removeEventListener('visibilitychange', this.onHide);
+        if (this.sizes) this.sizes.disconnect();
+    }
+};
+</script>
+
+<style>
+/* the shell's button for the windows stands at the bottom of the page */
+@media (min-width:600px) { .home-reader .m-book-foot-tools { padding-inline-start:36px; } }
+</style>

@@ -8,7 +8,14 @@ const {lengthText} = ec.resource.script("component://mr-home/service/ironstone/h
 const PROGRESS = "mantle.media.MediaProgressServices."
 // The pages that open something at its place, each {itemTypeEnumId, editionTypeEnumIds, url, parametersOf(row)}. A phase that makes one names it here, and Home shows
 // what is to go on with there: videos (MP19), books (MP23), audiobooks (MP24)
-const OPENS = []
+const OPENS = [
+    {
+        itemTypeEnumId: "MitBook",
+        editionTypeEnumIds: ["MetEpub", "MetPdf"],
+        url: "../Books/Read",
+        parametersOf: ({mediaItemId, mediaEditionId}) => ({mediaItemId, mediaEditionId})
+    }
+]
 
 const percentOf = fraction => (fraction == null ? null : Math.floor(fraction * 100))
 // A place in a few words, to stand after "at"

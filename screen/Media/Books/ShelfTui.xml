@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of a bookshelf (ShelfDetail.xml, Books.qvue). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Shelf" default-menu-include="false">
+    <parameter name="mediaCollectionId"/>
+    <actions>
+        <service-call name="ironstone.home.BookServices.get#Shelf" in-map="{mediaCollectionId:mediaCollectionId}" out-map="found"/>
+        <script>its = found.shelf || null; failure = found.failure || null; bookList = Array.from(found.bookList || [])</script>
+    </actions>
+    <widgets>
+        <link url="../ListTui" text="Shelves##Books" link-type="anchor" parameter-map="{tab:'shelves'}"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="ShelfFound" condition="its"><widgets>
+            <label type="h5" text="${its.title}"/>
+            <label type="p" condition="its.description" text="${its.description}"/>
+            <label type="p" text="${its.aboutText}"/>
+            <label type="p" condition="its.seenText" text="${its.seenText}"/>
+            <form-list name="ShelfBooks" list="bookList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Title"><link url="../BookTui" text="${title}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                <field name="authorText"><default-field title="Author"><display/></default-field></field>
+                <field name="stateText"><default-field title="You"><display/></default-field></field>
+                <field name="note"><default-field title="Note"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>
