@@ -768,6 +768,29 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   `PrtOrgRollup` between a household and a business.
 - **Needs:** HC-MEMBER, HC-AUDIENCE, HC-BUNDLE.
 
+### 4.8 Trusted households, and where they could count
+
+A household names those it trusts in its settings (§4.7). The relationship gives nothing by itself; each rule that asks for it says what it
+opens. Decided: Media, for what is shared with a child without Media ([design-media §8](design-media.md#8-privacy-and-access)). The rest are
+**proposals of December 29, 2026, not decided**, from a look through the rules between households as they are built or designed.
+
+| | Rule today | With a trusted household | Proposed |
+| --- | --- | --- | --- |
+| **Closed today, could open** | | | |
+| T1 | A child's photos in somebody else's album, and anything a child shares, stay hidden from guests without `MEDIA_SHARE_OUTSIDE` | Guests who live in a trusted household see them, and a child may share with them | yes |
+| T2 | A child invites no guest (`HOUSEHOLD_GUEST_INVITE` is `add`) | A child may let somebody of a trusted household into something of the child's own: a file, an album, an event | yes |
+| T3 | Two people of two households find each other only when one is the other's guest, by a room, or by an adult's contacts | Where both households trust each other, their people find and message each other, children too | yes, both ways only |
+| T4 | A guest sees nobody's presence and nobody sees theirs | People of a trusted household do, where the person shows it | later |
+| T5 | Sharing takes one person at a time, who is a guest first | "Everyone in Gran's household" as somebody to share with | later: it tells who lives there |
+| **Open today, could need trust** | | | |
+| T6 | A child who is a guest elsewhere can be written to and called first by everybody of that household | Only in the rooms they are in there, unless their own household trusts that one | yes |
+| T7 | In that household its people share files, calendars and live locations with such a child by name | Only from a trusted household, as with Media | yes |
+| T8 | An organizer agrees when another household invites their child, and is not asked again about what the child is given later | The page says whether that household is trusted, and offers to trust it then | yes |
+| T9 | A child may write first to any guest of their own household, a tutor or a tradesman too | Only to guests of trusted households; to others in their rooms | the household's choice, off as shipped |
+
+Trust changes none of these: what a guest reaches of the household's own things, Money, Kitchen, vaults, Home Lab, links without an
+account, a child's outside mail, sites and phone numbers, agents and captions around a child, and help with a child's sign-in.
+
 ## 5. Today
 
 ### 5.1 How BOSS does it, and what HOME needs
