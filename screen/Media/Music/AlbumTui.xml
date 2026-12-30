@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of an album (AlbumDetail.xml, Music.qvue): what is said of it, and its songs. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Album" default-menu-include="false">
+    <parameter name="mediaItemId"/>
+    <actions>
+        <service-call name="ironstone.home.MusicServices.get#MusicAlbum" in-map="{mediaItemId:mediaItemId}" out-map="found"/>
+        <script>its = found.album || null; failure = found.failure || null; songList = Array.from(found.songList || [])</script>
+    </actions>
+    <widgets>
+        <link url="../ListTui" text="Albums##Music" link-type="anchor" parameter-map="{tab:'albums'}"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="MusicAlbumFound" condition="its"><widgets>
+            <label type="h5" text="${its.title}"/>
+            <link url="../ListTui" text="${its.artistText}" link-type="anchor" condition="its.artist" parameter-map="{tab:'albums', artist:its.artist}"/>
+            <label type="p" condition="!its.artist" text="${its.artistText}"/>
+            <label type="p" condition="its.genreText" text="${its.genreText}"/>
+            <label type="p" text="${its.aboutText}"/>
+            <form-list name="AlbumSongRows" list="songList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="discNum"><default-field title="Disc"><display/></default-field></field>
+                <field name="trackNum"><default-field title="Track"><display/></default-field></field>
+                <field name="title"><default-field title="Title"><display/></default-field></field>
+                <field name="artistName"><default-field title="Artist"><display/></default-field></field>
+                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="problem"><default-field title="Note"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

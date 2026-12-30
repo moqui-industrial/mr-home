@@ -27,9 +27,11 @@ along with this software (see the LICENSE.md file). If not, see
     <subscreens default-item="Home" always-use-full-path="true">
         <subscreens-item name="Home" menu-index="1" location="component://mr-home/screen/Media/Home.xml"/>
         <subscreens-item name="Photos" menu-index="2" location="component://mr-home/screen/Media/Photos.xml"/>
+        <subscreens-item name="Music" menu-index="3" location="component://mr-home/screen/Media/Music.xml"/>
         <subscreens-item name="Libraries" menu-index="7" location="component://mr-home/screen/Media/Libraries.xml"/>
         <subscreens-item name="Settings" menu-index="8" location="component://mr-home/screen/Media/Settings.xml"/>
         <subscreens-item name="HomePhotos" location="component://mr-home/screen/Media/HomePhotos.xml" menu-include="false"/>
+        <subscreens-item name="NowPlaying" location="component://mr-home/screen/Media/NowPlaying.xml" menu-include="false"/>
         <!-- how far a look for changes is, of template/BackgroundRun.xml -->
         <subscreens-item name="BackgroundRun" location="component://mr-boss/screen/Shared/BackgroundRun.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
