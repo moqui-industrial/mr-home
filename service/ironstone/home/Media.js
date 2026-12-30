@@ -31,6 +31,7 @@ const KINDS = {
     MlkMixed: ["Some of everything", "sym_o_perm_media", "${count} item", "${count} items"]
 }
 const kindOf = enumId => KINDS[enumId] || KINDS.MlkMixed
+const iconOf = enumId => kindOf(enumId)[1]
 const kindOptions = () => Object.entries(KINDS).map(([key, [text]]) => ({key, text: L(text)}))
 
 // ----- a library -----
@@ -295,11 +296,6 @@ function openedLines(organizationPartyId) {
         ...children.map(partyId => childElsewhereText({name: partyName(partyId, {stored: true})}))
     ]
 }
-// Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
-const UNOPENED = {
-    MlkVideos: "Films cannot be opened here yet."
-}
-const unopenedText = kindEnumId => (UNOPENED[kindEnumId] ? L(UNOPENED[kindEnumId]) : "")
 // ----- who has an album or a playlist, and who may make one -----
 const listText = names => {
     if (names.length < 2) return names.join("")
@@ -786,6 +782,7 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
 ;({
     execute: (name, parameters) => operations[name](parameters),
     kindOptions,
+    iconOf,
     everyOptions,
     placeOptions,
     places,
@@ -801,7 +798,6 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     withoutMediaText,
     childElsewhereText,
     openedLines,
-    unopenedText,
     listText,
     guestText,
     childText,

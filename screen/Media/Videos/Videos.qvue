@@ -1,0 +1,422 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Music (plan/design-media.md §6): the albums, artists, songs and playlists that a person sees (List), one album (AlbumDetail) and one playlist (PlaylistDetail), over the JSON transitions of ../Music.xml.
+<!-- Videos (plan/design-media.md §6): the films, series and home videos that a person sees, and with mediaSeriesId one series by its seasons (List), and what a video is, with its versions, sounds, subtitles and
+    chapters (VideoDetail), over the JSON transitions of ../Videos.xml. What a list shows is in its address, so a reload, a link and Back come to the same one, and Back to the place in it too. Watch.qvue plays one. Under
+    MediaOpen.xml these are the pages of a video or a library of videos that was shared, for who has no Media too. -->
+<template><div class="m-page-fill home-videos" @keydown.esc="stopChoosing">
+    <template v-if="view === 'List' && !filter.mediaSeriesId">
+        <div v-if="chosen.length" class="row items-center no-wrap q-gutter-x-xs home-videos-bar" role="group" :aria-label="t('What to do with what was chosen')">
+            <q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="t('Choose none')" @click="stopChoosing"></q-btn>
+            <span class="col ellipsis">{{t('{count} chosen', { count: chosen.length.toLocaleString() })}}</span>
+            <q-btn v-for="act in chosenActs" :key="act.key" flat dense no-caps :icon="act.icon" class="m-touch" :label="isNarrow ? undefined : act.label" :aria-label="act.label" :disable="isBusy" @click="act.run"></q-btn>
+        </div>
+        <div v-else class="row items-center no-wrap home-videos-bar"><h1 class="text-h5 q-my-none col ellipsis">{{t('Videos')}}</h1></div>
+        <div class="row items-center home-videos-tools">
+            <q-tabs v-if="tabs.length > 1" :model-value="tab" dense no-caps inline-label align="left" active-color="primary" indicator-color="primary" class="home-videos-tabs" :aria-label="t('What to show')" @update:model-value="show($event)">
+                <q-tab v-for="one in tabs" :key="one.name" :name="one.name" :label="one.label" class="m-touch"></q-tab></q-tabs>
+            <q-input v-model="words" dense outlined clearable type="search" name="videoSearch" for="video-search" class="home-videos-find" :placeholder="findText" :aria-label="findText" debounce="300">
+                <template #prepend><q-icon name="sym_o_search" size="20px"></q-icon></template></q-input>
+            <q-select v-for="one in filterList" :key="one.key" dense outlined options-dense emit-value map-options stack-label class="home-videos-filter" :model-value="filter[one.key] || ''" :options="one.options" :label="one.label"
+                :for="'video-filter-' + one.key" @update:model-value="narrow({ [one.key]: $event || null })"></q-select>
+            <q-btn v-if="tab !== 'series'" dense no-caps :outline="!filter.favorites" :unelevated="!!filter.favorites" color="primary" class="q-px-sm m-touch" icon="sym_o_star" :aria-label="t('Favorites')" :title="t('Favorites')" :aria-pressed="String(!!filter.favorites)" @click="narrow({ favorites: filter.favorites ? null : 'Y' })"></q-btn>
+        </div>
+        <m-media-grid v-if="choices" ref="grid" kind="covers" :ratio="hasPosters ? 0.667 : 1.778" :lines="3" :label="(tabs.find((one) => one.name === tab) || {}).label || t('Videos')" :groups="groups" :items="items" :source-key="sourceKey" v-model:selected="chosen"
+            @open="open" @favorite="tab === 'series' ? null : mark([$event.id], !$event.isFavorite, true)" @loaded="onLoaded">
+            <template #header><section v-if="goingList.length" :aria-label="t('Go on watching')"><h2 class="text-subtitle1 q-my-xs">{{t('Go on watching')}}</h2>
+                <ul class="home-videos-going"><li v-for="one in goingList" :key="one.id"><button type="button" class="home-videos-chapter" :aria-label="one.label" @click="watch(one.id)">
+                    <span class="home-videos-thumb"><m-media-picture v-if="one.pictures[320]" :src="one.pictures[320]" :placeholder="one.placeholder"></m-media-picture><q-icon v-else name="sym_o_movie" size="24px"></q-icon></span><home-video-words :item="one"></home-video-words></button></li></ul></section></template>
+            <template #card="{ item }"><home-video-words :item="item"></home-video-words></template>
+            <template #empty><div class="q-pa-lg text-center home-videos-empty"><q-icon name="sym_o_movie" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{emptyText}}</p>
+                <q-btn v-if="isNarrowed" outline no-caps color="primary" :label="t('Show all')" @click="showAll"></q-btn>
+                <q-btn v-else-if="inMedia" outline no-caps color="primary" icon="sym_o_folder_special" :label="t('Libraries')" @click="$root.setUrl($root.linkBasePath + '/Media/Libraries/List')"></q-btn></div></template>
+        </m-media-grid>
+        <div v-else-if="hasFailed" role="alert" class="q-pa-md">{{t('This could not be loaded.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="load"></q-btn></div>
+        <div v-else class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+    </template>
+    <div v-else class="home-videos-one scroll">
+        <div class="row items-center no-wrap q-gutter-x-xs"><q-btn flat dense no-caps icon="sym_o_arrow_back" class="m-touch q-px-sm" :label="backText" @click="goBack"></q-btn></div>
+        <p v-if="failure" role="alert" class="q-pa-md">{{failure}}</p>
+        <div v-else-if="hasFailed" role="alert" class="q-pa-md">{{t('This could not be loaded.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="load"></q-btn></div>
+        <div v-else-if="!its" class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+        <template v-else>
+            <div class="home-videos-card">
+                <div class="home-videos-picture" :class="{ 'is-poster': its.isPoster }"><m-media-picture v-if="its.pictures[960]" :key="its.pictures[960]" :src="its.pictures[960]" :placeholder="its.placeholder"></m-media-picture><q-icon v-else name="sym_o_movie" size="56px" class="m-muted"></q-icon></div>
+                <div class="home-videos-words">
+                    <div v-if="its.mediaSeriesId"><m-link :href="linkTo('List', { tab: 'series', mediaSeriesId: its.mediaSeriesId })">{{its.seriesName}}</m-link></div>
+                    <h1 class="text-h5 q-my-none">{{its.title}}</h1>
+                    <div class="text-caption m-muted">{{[isSeries ? its.line : its.aboutText, its.libraryName].filter((part) => part).join(' · ')}}</div>
+                    <p v-if="its.description" class="q-my-xs home-videos-description">{{its.description}}</p>
+                    <div v-if="its.problem" class="text-warning" role="status">{{its.problem}}</div>
+                    <div v-if="its.placeText" class="text-caption">{{its.placeText}}</div>
+                    <q-linear-progress v-if="its.percent" :value="its.percent / 100" class="home-videos-seen" :aria-label="t('{percent}% seen', { percent: its.percent })"></q-linear-progress>
+                    <div class="row items-center q-mt-sm home-videos-acts">
+                        <q-btn v-if="isSeries && its.next" unelevated no-caps color="primary" icon="sym_o_play_arrow" class="m-touch" :label="its.next.isBegun ? t('Go on with {name}', { name: its.next.numberText }) : t('Play {name}', { name: its.next.numberText })" @click="watch(its.next.id)"></q-btn>
+                        <template v-if="!isSeries">
+                            <q-btn unelevated no-caps color="primary" icon="sym_o_play_arrow" class="m-touch" :label="its.percent ? t('Go on') : t('Play')" :disable="!!its.problem" @click="watch(its.id)"></q-btn>
+                            <q-btn flat round :icon="its.isFavorite ? 'star' : 'sym_o_star'" :color="its.isFavorite ? 'amber-8' : undefined" class="m-touch" :aria-label="t('Favorite')" :aria-pressed="String(!!its.isFavorite)" @click="mark([its.id], !its.isFavorite, true)"></q-btn>
+                            <m-dynamic-dialog v-if="its.mayShare && inMedia" id="ShareMediaDialog" :url="shareUrl" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="isNarrow ? undefined : t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
+                            <q-btn flat round icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with it')"><q-menu auto-close><q-list style="min-width:240px">
+                                <q-item v-for="act in itsActs" :key="act.key" clickable :disable="isBusy" @click="act.run"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
+                            </q-list></q-menu></q-btn>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            <template v-if="isSeries">
+                <q-tabs v-if="seasons.length > 1" :model-value="season.id" dense no-caps align="left" active-color="primary" indicator-color="primary" outside-arrows mobile-arrows :aria-label="t('Seasons')" @update:model-value="seasonId = $event">
+                    <q-tab v-for="one in seasons" :key="one.id" :name="one.id" :label="one.title" class="m-touch"></q-tab></q-tabs>
+                <ul class="home-videos-list" :aria-label="season.title"><li v-for="one in season.episodeList" :key="one.id" class="home-videos-row">
+                    <button type="button" class="home-videos-go" :aria-label="one.label" @click="one.problem ? go('VideoDetail', { mediaItemId: one.id }) : watch(one.id)">
+                        <span class="home-videos-thumb"><m-media-picture v-if="one.pictures[320]" :src="one.pictures[320]" :placeholder="one.placeholder"></m-media-picture><q-icon v-else name="sym_o_movie" size="24px"></q-icon></span>
+                        <span class="col home-videos-text"><span class="home-videos-title">{{(one.episodeText ? one.episodeText + '. ' : '') + one.title}}</span><home-video-words :item="one" short></home-video-words></span></button>
+                    <q-btn flat round dense icon="sym_o_info" class="m-touch" :aria-label="t('About {title}', { title: one.title })" @click="go('VideoDetail', { mediaItemId: one.id })"></q-btn>
+                </li></ul>
+            </template>
+            <template v-else>
+                <nav v-if="found.previous || found.next" class="row q-gutter-sm q-mb-md" :aria-label="t('Other episodes')">
+                    <q-btn v-if="found.previous" outline no-caps icon="sym_o_chevron_left" class="m-touch" :label="found.previous.numberText" :title="found.previous.title" @click="go('VideoDetail', { mediaItemId: found.previous.id })"></q-btn>
+                    <q-btn v-if="found.next" outline no-caps icon-right="sym_o_chevron_right" class="m-touch" :label="found.next.numberText" :title="found.next.title" @click="go('VideoDetail', { mediaItemId: found.next.id })"></q-btn></nav>
+                <section v-if="found.chapterList.length > 1" :aria-label="t('Chapters')"><h2 class="text-subtitle1 q-my-sm">{{t('Chapters')}}</h2>
+                    <ul class="home-videos-chapters"><li v-for="one in found.chapterList" :key="one.number"><button type="button" class="home-videos-chapter" @click="watch(its.id, one.start)">
+                        <span class="home-videos-thumb"><m-media-picture v-if="one.picture" :src="one.picture"></m-media-picture></span><span class="home-videos-title">{{one.title}}</span><span class="home-videos-line">{{one.timeText}}</span></button></li></ul></section>
+                <section :aria-label="t('Versions')"><h2 class="text-subtitle1 q-my-sm">{{found.versionList.length > 1 ? t('Versions') : t('The file')}}</h2>
+                    <div v-for="one in found.versionList" :key="one.id" class="home-videos-version"><div class="col home-videos-text"><div v-if="found.versionList.length > 1">{{one.name}}</div><div>{{one.aboutText}}</div>
+                            <div v-if="one.soundText" class="text-caption m-muted">{{t('Sound: {said}', { said: one.soundText })}}</div><div v-if="one.path" class="text-caption m-muted">{{one.path}}</div><div v-if="one.note" class="text-warning">{{one.note}}</div></div>
+                        <q-btn v-if="one.download" flat round dense icon="sym_o_download" class="m-touch" :href="one.download" download :aria-label="t('Download {name}', { name: one.name })"></q-btn>
+                        <q-btn v-if="its.manages && !one.isMain" flat round dense icon="sym_o_call_split" class="m-touch" :disable="isBusy" :title="t('Make it a video of its own')" :aria-label="t('Make {name} a video of its own', { name: one.name })" @click="part(its, one)"></q-btn></div></section>
+                <p v-if="!its.problem && !found.versionList.some((one) => one.download)" class="text-caption m-muted">{{t('It was shared to watch, and not to save.')}}</p>
+                <section v-if="found.subtitleList.length" :aria-label="t('Subtitles')"><h2 class="text-subtitle1 q-my-sm">{{t('Subtitles')}}</h2><p>{{found.subtitleList.map((one) => one.label).join(', ')}}</p></section>
+                <section v-if="found.collectionList.length && inMedia" :aria-label="t('Albums')"><h2 class="text-subtitle1 q-my-sm">{{t('Albums')}}</h2>
+                    <m-link v-for="one in found.collectionList" :key="one.id" class="q-mr-md" :href="$root.linkBasePath + '/Media/Collections/CollectionDetail?mediaCollectionId=' + encodeURIComponent(one.id)">{{one.title}}</m-link></section>
+            </template>
+        </template>
+    </div>
+
+    <q-dialog v-model="editing.isOpen"><q-card style="width:520px;max-width:94vw" :aria-label="editing.title"><form @submit.prevent="saveEdit">
+        <q-card-section class="text-h6 q-pb-none">{{editing.title}}</q-card-section>
+        <q-card-section class="q-gutter-y-md">
+            <q-input v-for="field in editing.fields" :key="field.name" dense outlined stack-label v-model="editing.values[field.name]" :name="'video-' + field.name" :for="'video-edit-' + field.name" :label="field.label" :type="field.isNumber ? 'number' : 'text'" :placeholder="field.isMixed ? t('Several, which stay') : undefined" maxlength="255"
+                :hint="field.hint" :hide-hint="!field.hint" hide-bottom-space></q-input>
+            <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
+            <div v-if="editing.held.length" class="text-caption">{{t('A person corrected some of this.')}} <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use what the files say again')" :disable="isBusy" @click="fileSays"></q-btn></div>
+            <div class="text-caption m-muted">{{t('The files themselves are not changed.')}}</div>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :disable="isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+</div></template>
+
+<script>
+const UNDO_MS = 10000, MOST = 1000, MOST_EDITED = 100;
+const FILTERS = ['tab', 'mediaSeriesId', 'mediaLibraryId', 'favorites', 'search', 'orderBy'];
+const KINDS = { films: 'film', series: 'episode', home: 'home' };
+// what is under a picture: the title, a line, and how much of it the person saw
+const Words = {
+    name: 'homeVideoWords',
+    props: { item: { type: Object, required: true }, short: { type: Boolean, default: false } },
+    render() {
+        const { item, short } = this, h = Vue.h, t = moqui.t;
+        const line = item.problem || (short ? item.lengthText : item.line);
+        return h('span', { class: 'home-videos-under' }, [
+            short ? null : h('span', { class: 'home-videos-title' }, item.title),
+            h('span', { class: 'home-videos-line' }, [item.isFinished ? h(Vue.resolveComponent('q-icon'), { name: 'sym_o_check_circle', size: '16px', role: 'img', 'aria-label': t('Watched') }) : null, item.isFinished ? ' ' : null, line]),
+            item.percent ? h('span', { class: 'home-videos-seen', role: 'img', 'aria-label': t('{percent}% seen', { percent: item.percent }) }, [h('span', { style: { width: item.percent + '%' } })]) : null]);
+    }
+};
+
+module.exports = {
+    inject: { mScreen: { default: null } },
+    components: { homeVideoWords: Words },
+    data() {
+        const asked = this.$root.currentParameters || {};
+        return {
+            // as it was opened: the shell's address is another one while this page goes
+            path: this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Videos/List', askedId: asked.mediaItemId,
+            filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, its: null, found: null, seasons: [], seasonId: null, failure: '', hasFailed: false, hasPosters: false,
+            chosen: [], isBusy: false, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, mixed: [], held: [], ids: [], note: '' }
+        };
+    },
+    computed: {
+        view() { return /\/VideoDetail$/.test(this.path) ? 'VideoDetail' : 'List'; },
+        isSeries() { return this.view === 'List'; },
+        base() { return this.path.replace(/\/(List|VideoDetail)$/, ''); },
+        inMedia() { return /\/Media\/Videos$/.test(this.base); },
+        above() { return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length); },
+        shareUrl() { return moqui.withPageParameters(this.base.replace(/\/Videos$/, '/Share') + '?mediaItemId=' + encodeURIComponent(this.its.id)); },
+        isNarrow() { return this.$q.screen.lt.sm; },
+        tabs() {
+            const t = this.t, has = this.choices ? this.choices.kindList : [];
+            return [{ name: 'films', label: t('Films') }, { name: 'series', label: t('Series##Videos') }, { name: 'home', label: t('Home videos') }].filter((one) => has.includes(KINDS[one.name]) || one.name === this.filter.tab);
+        },
+        tab() { return KINDS[this.filter.tab] ? this.filter.tab : (this.tabs[0] || { name: 'films' }).name; },
+        findText() { return { films: this.t('Find a film'), series: this.t('Find a series'), home: this.t('Find a video') }[this.tab]; },
+        goingList() { return this.isNarrowed || !this.choices ? [] : this.choices.goingList; },
+        isNarrowed() { return ['mediaLibraryId', 'favorites', 'search'].some((name) => this.filter[name]); },
+        emptyText() { return this.isNarrowed ? this.t('No video here is like that.') : this.t('There are no videos yet. A library of videos has the films and series that are in its folders.'); },
+        sourceKey() { return JSON.stringify([this.tab, this.filter]); },
+        filterList() {
+            const t = this.t, { choices } = this, list = [];
+            if (!choices) return list;
+            if (choices.libraryList.length > 1 || this.filter.mediaLibraryId) list.push({ key: 'mediaLibraryId', label: t('Library'), options: [{ label: t('All libraries'), value: '' }].concat(choices.libraryList.map((row) => ({ label: row.libraryName, value: row.mediaLibraryId }))) });
+            const byTitle = { label: t('Title'), value: this.tab === 'home' ? 'title' : '' }, byDay = { label: t('Newest first'), value: '' };
+            list.push({ key: 'orderBy', label: t('Order'), options: (this.tab === 'home' ? [byDay, byTitle] : this.tab === 'films' ? [byTitle, { label: t('Year'), value: 'year' }] : [byTitle]).concat({ label: t('Added last'), value: 'added' }) });
+            return list;
+        },
+        season() { return this.seasons.find((one) => one.id === this.seasonId) || this.seasons[0] || { episodeList: [] }; },
+        backText() { return this.view === 'List' ? this.t('All series') : this.its && this.its.mediaSeriesId ? this.its.seriesName : this.t('Videos'); },
+        chosenActs() {
+            const t = this.t, ids = this.chosen;
+            if (this.tab === 'series') return [];
+            return [{ key: 'favorite', icon: 'sym_o_star', label: t('Mark as favorites'), run: () => this.mark(ids, true) }, { key: 'finish', icon: 'sym_o_check_circle', label: t('Watched'), run: () => this.settle('finish', ids) },
+                { key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of them'), run: () => this.edit(ids) }];
+        },
+        itsActs() {
+            const t = this.t, { its } = this, ids = [its.id], acts = [];
+            if (!its.isFinished) acts.push({ key: 'finish', icon: 'sym_o_check_circle', label: t('I watched it'), run: () => this.settle('finish', ids) });
+            if (its.isFinished || its.placeText) acts.push({ key: 'forget', icon: 'sym_o_restart_alt', label: t('Forget where I am'), run: () => this.settle('forget', ids) });
+            if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit(ids) });
+            if (its.manages) acts.push({ key: 'keep', icon: 'sym_o_save', label: t('Keep the converted version'), run: () => this.keep(its) });
+            return acts;
+        }
+    },
+    watch: { words(words) { const search = (words || '').trim() || null; if (search !== this.filter.search) this.narrow({ search }); } },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
+        linkTo(screen, params) {
+            const query = Object.entries(params || {}).filter(([, value]) => value != null && value !== '').map(([name, value]) => name + '=' + encodeURIComponent(value)).join('&');
+            return this.above + '/' + screen + (query ? '?' + query : '');
+        },
+        go(screen, params) { this.$root.setUrl(this.linkTo(screen, params)); },
+        watch(mediaItemId, at) { this.go('Watch', { mediaItemId, at }); },
+        goBack() { if (this.view === 'List') this.go('List', { tab: 'series' }); else if (this.its && this.its.mediaSeriesId) this.go('List', { tab: 'series', mediaSeriesId: this.its.mediaSeriesId }); else this.go('List', { tab: this.its && this.its.type === 'home' ? 'home' : null }); },
+        async get(name, params, signal) { return (await moqui.request(this.base + '/' + name, { params, signal })).json || {}; },
+        async post(name, params) { return (await moqui.request(this.base + '/' + name, { method: 'POST', params })).json || {}; },
+        async change(action, ids, fields) {
+            if (ids.length > MOST) throw { message: this.t('Choose {count} at the most', { count: MOST }) };
+            return this.post('change', { action, idsJson: JSON.stringify(ids), fieldsJson: JSON.stringify(fields || {}) });
+        },
+
+        // ---- what is shown ----
+        asked(more) { return Object.assign(Object.fromEntries(['mediaLibraryId', 'favorites', 'search', 'orderBy'].filter((name) => this.filter[name]).map((name) => [name, this.filter[name]])), more); },
+        async readPart(params, signal) {
+            const isSeries = this.tab === 'series', answer = await this.get(isSeries ? 'seriesList' : 'videos', this.asked(isSeries ? params : Object.assign({ kind: KINDS[this.tab] }, params)), signal);
+            const list = isSeries ? answer.seriesList : answer.videoList;
+            if (!list) throw new Error('no videos');
+            return { list, itemCount: answer.itemCount };
+        },
+        // the grid's one group, whose first part says how many there are, and whether they have posters
+        async groups() {
+            const { list, itemCount } = await this.readPart({ from: 0, count: 60 });
+            this.hasPosters = list.filter((one) => one.isPoster).length * 2 > list.length;
+            return itemCount ? [{ id: 'all', count: itemCount }] : [];
+        },
+        async items(group, { from, count, signal }) {
+            const { list } = await this.readPart({ from, count }, signal);
+            list.forEach((one, n) => this.places.set(one.id, from + n));
+            return list;
+        },
+        // what is there stays until the answer comes; an answer that a later question overtook is dropped
+        async load() {
+            const now = this.asking = (this.asking || 0) + 1, isNow = () => now === this.asking && !this.isGone;
+            this.hasFailed = false;
+            try {
+                if (this.view === 'VideoDetail') {
+                    const found = await this.get('video', { mediaItemId: this.askedId });
+                    if (!isNow()) return;
+                    if (!found.video) { this.its = null; this.failure = found.failure || this.t('This video is not available to you.'); return; }
+                    this.found = found;
+                    this.its = found.video;
+                } else if (this.filter.mediaSeriesId) {
+                    const { series, seasonList, failure } = await this.get('series', { mediaSeriesId: this.filter.mediaSeriesId });
+                    if (!isNow()) return;
+                    if (!series) { this.its = null; this.failure = failure || this.t('This series is not available to you.'); return; }
+                    this.seasons = seasonList;
+                    this.its = series;
+                    if (!this.seasonId && series.next) this.seasonId = (seasonList.find((one) => one.episodeList.some(({ id }) => id === series.next.id)) || {}).id || null;
+                } else {
+                    const choices = await this.get('choices');
+                    if (!choices.kindList) throw new Error('no choices');
+                    if (isNow()) this.choices = choices;
+                }
+                if (isNow()) this.failure = '';
+            } catch (error) { if (isNow()) this.hasFailed = true; }
+        },
+        async refresh() { await this.load(); if (this.$refs.grid) await this.$refs.grid.refresh(); },
+        refreshSoon() { clearTimeout(this.refreshTimer); this.refreshTimer = setTimeout(() => this.refresh(), 500); },
+        shellRefresh() { return this.refresh(); },
+
+        // ---- the address, and the place in a list ----
+        parametersOf() {
+            const now = Object.assign({}, this.$root.currentParameters);
+            FILTERS.forEach((name) => { if (this.filter[name]) now[name] = this.filter[name]; else delete now[name]; });
+            return now;
+        },
+        show(tab) { this.narrow({ tab, orderBy: null, favorites: tab === 'series' ? null : this.filter.favorites }); },
+        narrow(change) { this.chosen = []; this.filter = Object.assign({}, this.filter, change); this.address.sync(); this.notePlace(null); },
+        showAll() { this.words = ''; this.narrow({ mediaLibraryId: null, favorites: null, search: null }); },
+        notePlace(place) { const { state } = window.history; window.history.replaceState(Object.assign({}, state, { homeVideos: place }), '', window.location.href); },
+        onLoaded() { const place = this.back; this.back = null; if (place && place.id && this.$refs.grid) { this.$refs.grid.locate({ id: place.id }, 'all', place.index); this.$refs.grid.focusItem({ id: place.id }); } },
+        open(item) {
+            this.notePlace({ id: item.id, index: this.places.get(item.id) || 0 });
+            if (this.tab === 'series') this.go('List', { tab: 'series', mediaSeriesId: item.id }); else this.go('VideoDetail', { mediaItemId: item.id });
+        },
+
+        // ---- what is done ----
+        stopChoosing() { this.chosen = []; },
+        tell(message, type, undo) { return this.$q.notify({ type: type || 'positive', message, group: false, timeout: undo ? UNDO_MS : 5000, actions: undo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] }); },
+        // one thing at a time; an Undo waits for it
+        run(work) {
+            const done = (this.running || Promise.resolve()).then(async () => {
+                this.isBusy = true;
+                try { return await work(); } catch (error) { moqui.handleAjaxError(error); return null; } finally { this.isBusy = false; }
+            });
+            this.running = done;
+            return done;
+        },
+        undoBy(action, ids, fields) {
+            return () => this.run(async () => {
+                const { leftCount } = await this.change(action, ids, fields);
+                await this.refresh();
+                if (leftCount) this.tell(this.countText(leftCount, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning');
+            });
+        },
+        mark(given, isFavorite, isOne) {
+            const ids = Array.from(given);
+            return this.run(async () => {
+                const { changedIdList } = await this.change(isFavorite ? 'favorite' : 'unfavorite', ids);
+                if (this.its && ids.includes(this.its.id)) this.its = Object.assign({}, this.its, { isFavorite });
+                if (this.$refs.grid) { if (this.filter.favorites) await this.refresh(); else this.$refs.grid.update(ids.map((id) => ({ id, isFavorite }))); }
+                if (isOne) return;
+                this.stopChoosing();
+                this.tell(this.countText(changedIdList.length, 'One more favorite', '{count} more favorites'), 'positive', changedIdList.length ? this.undoBy('unfavorite', changedIdList, { isUndo: true }) : null);
+            });
+        },
+        // the person's own place: watched to the end, or never begun
+        settle(action, given) {
+            const ids = Array.from(given);
+            return this.run(async () => {
+                await this.change(action, ids);
+                this.stopChoosing();
+                await this.refresh();
+                this.tell(action === 'finish' ? this.t('It counts as watched') : this.t('It begins at the start again'));
+            });
+        },
+        keep({ id, title }) {
+            this.$q.dialog({ title: this.t('Keep the converted version'), message: this.t('Of {title} the version that was made for a browser is kept as a file beside the original. Else it is thrown away some weeks after it was watched last.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Keep it') } })
+                .onOk(() => this.run(async () => { const { fileName } = await this.change('keep', [id]); if (fileName) this.tell(this.t('It is kept as {name}', { name: fileName })); await this.refresh(); }));
+        },
+        // a file that is no version of this film after all
+        part({ id }, { mediaEditionId, name }) {
+            return this.run(async () => {
+                const { partedId, wasHeld } = await this.change('part', [id], { mediaEditionId });
+                await this.refresh();
+                this.tell(this.t('{name} is a video of its own now', { name }), 'positive', this.undoBy('join', [id], { partedId, wasHeld }));
+            });
+        },
+
+        // ---- corrections ----
+        edit(given) {
+            const t = this.t, ids = Array.from(given);
+            if (ids.length > MOST_EDITED) { this.tell(t('Choose {count} at the most', { count: MOST_EDITED }), 'warning'); return null; }
+            return this.run(async () => {
+                const { foundCount, idList, values, mixedList, heldList } = await this.post('correction', { idsJson: JSON.stringify(ids) });
+                if (!idList || !idList.length) { this.tell(t('Who manages the library corrects this, or who added it.'), 'warning'); return; }
+                const isOne = idList.length === 1, left = foundCount - idList.length, field = (name, label, more) => Object.assign({ name, label, isMixed: mixedList.includes(name) }, more);
+                const fields = [isOne && field('title', t('Title')), field('releaseYear', t('Year'), { isNumber: true }), field('seriesName', t('Series##Videos'), { hint: t('Of an episode. Empty for a film') }), field('season', t('Season'), { isNumber: true, hint: t('0 for the specials') }), isOne && field('episodeText', t('Episode'), { hint: t('2, or 2-3 for two in one') })];
+                this.editing = { isOpen: true, note: '', ids: idList, mixed: mixedList, held: heldList, was: values, values: Object.assign({}, values), fields: fields.filter((one) => one),
+                    title: (isOne ? t('Correct what is said of it') : t('Correct {count} videos', { count: idList.length })) + (left ? ' (' + this.countText(left, 'one is not yours to correct', '{count} are not yours to correct') + ')' : '') };
+            });
+        },
+        changedText(values) { return this.t('Somebody changed this meanwhile. It is now: {said}. Save again to have yours.', { said: values.map((value) => value || this.t('(empty)')).join(' · ') }); },
+        // was: as it was when it was opened, and what is changed here alone is sent. Of what somebody else changed meanwhile the person is told, and a second Save has theirs
+        saveEdit() {
+            const { ids, values, was, fields } = this.editing, changed = {};
+            fields.forEach(({ name }) => { const now = String(values[name] == null ? '' : values[name]).trim(); if (now !== was[name]) changed[name] = now; });
+            if (!Object.keys(changed).length) { this.editing.isOpen = false; return null; }
+            return this.correct(ids, changed, this.t('It is saved'), this.editing);
+        },
+        fileSays() { return this.correct(this.editing.ids, { fileFieldList: this.editing.held }, this.t('It is as the files say, as soon as they are read')); },
+        correct(ids, fields, message, asked) {
+            return this.run(async () => {
+                if (asked) {
+                    const { idList, values, mixedList } = await this.post('correction', { idsJson: JSON.stringify(ids) }), goneCount = ids.length - (idList || []).length;
+                    if (goneCount) {
+                        asked.ids = idList || [];
+                        asked.note = this.countText(goneCount, 'One of them is not there any more, or not yours to correct.', '{count} of them are not there any more, or not yours to correct.') + (asked.ids.length ? ' ' + this.t('Save again to change the others.') : '');
+                        return;
+                    }
+                    const isMixed = (name) => mixedList.includes(name);
+                    const others = Object.keys(fields).filter((name) => (isMixed(name) ? !asked.mixed.includes(name) : values[name] !== asked.was[name] && values[name] !== fields[name]));
+                    if (others.length) {
+                        asked.mixed = mixedList;
+                        asked.was = Object.assign({}, asked.was, values);
+                        asked.note = this.changedText(others.map((name) => (isMixed(name) ? this.t('(several)') : values[name])));
+                        return;
+                    }
+                }
+                const { undoList } = await this.change('correct', ids, fields);
+                this.editing.isOpen = false;
+                this.stopChoosing();
+                await this.refresh();
+                this.tell(message, 'positive', undoList && undoList.length ? this.undoBy('takeBack', [], { undoList }) : null);
+            });
+        }
+    },
+    created() {
+        this.places = new Map();
+        this.back = (window.history.state || {}).homeVideos || null;
+        // for the filters alone: nothing opens over this page
+        this.address = moqui.layerAddress({ shell: this.$root, name: 'open', params: () => this.parametersOf(), shown: () => null, close: () => null, open: () => Promise.resolve() });
+        this.load();
+        if (moqui.watch) moqui.watch.follow(this, this.base, () => this.refreshSoon(), this.view === 'VideoDetail' ? ['video'] : this.filter.mediaSeriesId ? ['series'] : ['videos', 'seriesList']);
+    },
+    beforeUnmount() { this.isGone = true; this.address.stop(); clearTimeout(this.refreshTimer); }
+};
+</script>
+
+<style>
+.home-videos-bar { min-height:44px; }
+.home-videos-tools { gap:8px; margin-block:4px 8px; }
+.home-videos-tabs { flex:none; max-width:100%; }
+.home-videos-find { flex:1 1 180px; max-width:360px; }
+.home-videos-filter { min-width:130px; }
+.home-videos-empty { max-width:28rem; margin:0 auto; }
+.home-videos-one { height:100%; overflow-wrap:anywhere; }
+.home-videos-card { display:flex; gap:20px; padding:4px 4px 16px; }
+.home-videos-picture { flex:none; position:relative; display:grid; place-items:center; width:min(42%, 420px); aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:color-mix(in srgb, var(--m-text) 8%, transparent); }
+.home-videos-picture.is-poster { width:min(30%, 220px); aspect-ratio:2/3; }
+.home-videos-words { flex:1; min-width:0; }
+.home-videos-description { white-space:pre-line; }
+.home-videos-acts { gap:8px; }
+.home-videos-under, .home-videos-title, .home-videos-line { display:block; min-width:0; }
+.home-videos-title, .home-videos-line { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.home-videos-line { font-size:.8rem; color:var(--m-text-muted); }
+.home-videos-under .home-videos-seen { display:block; height:4px; margin-top:4px; border-radius:2px; overflow:hidden; background:color-mix(in srgb, var(--m-text) 14%, transparent); }
+.home-videos-under .home-videos-seen > span { display:block; height:100%; background:var(--q-primary); }
+.home-videos-words > .home-videos-seen { max-width:320px; margin-top:6px; border-radius:2px; }
+.home-videos-list, .home-videos-chapters { list-style:none; margin:8px 0; padding:0; }
+.home-videos-row { display:flex; align-items:center; gap:8px; border-radius:8px; }
+.home-videos-row:hover { background:color-mix(in srgb, var(--m-text) 6%, transparent); }
+.home-videos-go { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:12px; padding:6px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.home-videos-thumb { position:relative; flex:none; display:grid; place-items:center; width:128px; aspect-ratio:16/9; border-radius:6px; overflow:hidden; color:var(--m-text-muted); background:color-mix(in srgb, var(--m-text) 8%, transparent); }
+.home-videos-text { min-width:0; }
+.home-videos-going { display:flex; gap:12px; margin:0 0 12px; padding:0; list-style:none; overflow-x:auto; }
+.home-videos-going > li { flex:none; width:180px; }
+.home-videos-chapters { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+.home-videos-chapter { display:block; width:100%; padding:0; border:0; border-radius:6px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.home-videos-chapter .home-videos-thumb { width:100%; }
+.home-videos-version { display:flex; max-width:720px; align-items:center; gap:8px; padding:6px 0; }
+@media (max-width:599px) { .home-videos-card { flex-direction:column; } .home-videos-picture { width:100%; } .home-videos-picture.is-poster { width:50%; align-self:center; } .home-videos-find { flex:1 1 100%; max-width:none; } .home-videos-thumb { width:104px; } }
+</style>

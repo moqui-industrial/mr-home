@@ -79,7 +79,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP16 | `HM-PLAYER`: `moqui.media`, `m-media-bar` and `m-media-queue` (`JS/WebrootMediaPlayer.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Player` | done |
 | MP17 | `HM-TAGS` (`read#SoundInfo`); Music, AlbumDetail, playlists with M3U8, NowPlaying; albums matched for a whole scan (`MediaAlbums.js`), corrections with Undo | done |
 | MP18 | `HM-PROGRESS`: places, conflicts, bookmarks, clearing history, and the browser's queue (`moqui.mediaProgress`); `MediaProgressKept`, a year for what was removed | done |
-| MP19 | `HM-SUBTITLES`; Videos, VideoDetail, Watch, the converted copy | begun |
+| MP19 | `HM-SUBTITLES` (SRT and VTT in process, those inside a film by the helper, protocol 5); Videos, VideoDetail, Watch, versions, series, the converted copy | done |
 
 ### Stage 4: books and audiobooks (ME5, ME6)
 
@@ -114,7 +114,7 @@ and its findings are fixed.
 | E | MP13 | MP16 | MP21 | reviewed, merged |
 | F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; all reviewed, merged; then the first full run |
 | G | MP18 | MP25 | | MP18 reviewed, merged; MP25 begun |
-| H | MP19 | MP23 | | MP19 begun |
+| H | MP19 | MP23 | | MP19 reviewed, merged; MP23 begun |
 | I | MP24 | | | |
 | J | MP26 | | | with the last full run |
 
@@ -372,6 +372,8 @@ Each part was reviewed by itself, and again after its fixes.
 | FM84 | A PDF of 16 KB took 9 GB of memory before it was broken off | Memory is summed for a page and for all pages, by the device's |
 | FM85 | A menu or a dialog acted on what stood at its row by then, not on the record it was opened for (playlists, the player's queue, albums, songs) | They hold the record's id and version as they open; what somebody else changed meanwhile is told |
 | FM86 | A form that asks who one is reads its values after the question. Drawn in place meanwhile, another household was trusted than the one confirmed | The framework's (`submitGo`), told to the user. Household's Settings is loaded whole until then |
+| FM87 | A renamed or corrected episode took the next file of its old name as a version of itself (MP19) | In correction: a new file joins only a film whose present name gives the same |
+| FM88 | A framework spec asks each screen with `recent-auth` for the terminal's question, which Household's Settings lacked | Corrected; RecentAuthOperations is in the checks of such screens |
 
 MP23 writes `structureTag` as `pages:<count>` for a PDF, and saves `pageNumber` and `y`. Its byte route answers ranges with `cache: "no-store"`, or Chrome
 asks for them one by one.

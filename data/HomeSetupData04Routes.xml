@@ -73,6 +73,12 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_MUSIC" routeKey="page.mediaMusic" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Media.xml" description="Music"
             urlTemplate="/qapps/Media/Music/List?householdPartyId={householdPartyId}&amp;tab=songs&amp;mediaLibraryId={mediaLibraryId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_VIDEOS" routeKey="page.mediaVideos" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Videos"
+            urlTemplate="/qapps/Media/Videos/List?householdPartyId={householdPartyId}&amp;mediaLibraryId={mediaLibraryId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_VIDEO" routeKey="page.mediaVideo" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Video"
+            urlTemplate="/qapps/Media/Videos/VideoDetail?householdPartyId={householdPartyId}&amp;mediaItemId={mediaItemId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_BOOK" routeKey="page.mediaBook" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Media.xml" description="Book"
             urlTemplate="/qapps/Media/Books/BookDetail?householdPartyId={householdPartyId}&amp;mediaItemId={mediaItemId}"/>

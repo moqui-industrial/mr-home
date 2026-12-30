@@ -15,7 +15,7 @@ const {
     withoutMediaText,
     childElsewhereText,
     openedLines,
-    unopenedText,
+    iconOf,
     stillOpen,
     mayTextOf,
     takesPlaceOut
@@ -29,6 +29,7 @@ const ITEMS = "mantle.media.MediaItemServices."
 const ALBUM = "MctAlbum"
 const PLAYLIST = "MctPlaylist"
 const MUSIC = "MlkMusic"
+const FILMS = "MlkVideos"
 const [SHELF, BOOKS] = ["MctBookshelf", "MlkBooks"]
 const NOT_THERE = "This is not available to you. It may not be shared any more, or it is gone."
 
@@ -180,17 +181,20 @@ function sharedThing(asked) {
         const {out} = read(ITEMS + "get#MediaItem", {mediaItemId: id})
         const item = out?.item
         if (item?.itemTypeEnumId === "MitBook")
-            return {thing: {id, kind, name: item.title, isBooks: true, count: 1, ...share(), ...placesOf(kind, id, false, true)}}
+            return {thing: {id, kind, name: item.title, isBooks: true, count: 1, ...share(), ...placesOf(kind, id, "books")}}
+        const isVideo = item?.itemTypeEnumId === "MitVideo"
+        const isVideos = isVideo && isWatched(Array.from(call(ITEMS + "get#MediaItemList", {mediaItemIdList: [id]}).itemList)[0])
         return ["MitPhoto", "MitVideo"].includes(item?.itemTypeEnumId)
             ? {
                   thing: {
                       id,
                       kind,
                       name: item.title,
-                      isVideo: item.itemTypeEnumId === "MitVideo",
+                      isVideo,
+                      isVideos,
                       count: 1,
                       ...share(),
-                      url: urlOf(kind, id)
+                      ...placesOf(kind, id, isVideos && "videos")
                   }
               }
             : failure
@@ -201,6 +205,7 @@ function sharedThing(asked) {
         if (!row || row.closedDate) return failure
         const {libraryName: name, description, mediaKindEnumId} = row
         const isMusic = mediaKindEnumId === MUSIC
+        const isVideos = mediaKindEnumId === FILMS
         const isBooks = mediaKindEnumId === BOOKS
         return {
             thing: {
@@ -210,9 +215,9 @@ function sharedThing(asked) {
                 description,
                 isMusic,
                 isBooks,
-                unopenedText: unopenedText(mediaKindEnumId),
+                isVideos,
                 ...share(),
-                ...placesOf(kind, id, isMusic, isBooks)
+                ...placesOf(kind, id, whatOf({isMusic, isBooks, isVideos}))
             }
         }
     }
@@ -223,39 +228,41 @@ function sharedThing(asked) {
                   ...albumOf(out.collection),
                   sortList: Object.entries(SORTS).map(([value, words]) => ({value, label: L(words)})),
                   ...share(),
-                  ...placesOf(
-                      kind,
-                      id,
-                      out.collection.collectionTypeEnumId === PLAYLIST,
-                      out.collection.collectionTypeEnumId === SHELF
-                  )
+                  ...placesOf(kind, id, whatOf(albumOf(out.collection)))
               }
           }
         : failure
 }
 // Its page in Media, for who has Media
-const PAGES = {library: "page.mediaLibrary", collection: "page.mediaAlbum", item: "page.mediaPhoto"}
-const MUSIC_PAGES = {library: "page.mediaMusic", collection: "page.mediaPlaylist"}
-const BOOK_PAGES = {library: "page.mediaBooks", collection: "page.mediaShelf", item: "page.mediaBook"}
-const urlOf = (kind, id, isMusic, isBooks) =>
-    routes.page((isMusic ? MUSIC_PAGES : isBooks ? BOOK_PAGES : PAGES)[kind], {[FIELDS[kind]]: id})?.url || null
-// Its page in Media, and that of a playlist or a library of music under the page of what was shared (MediaOpen.xml)
-const BOOK_PATHS = {
-    library: "Books/List?mediaLibraryId=",
-    collection: "Books/ShelfDetail?mediaCollectionId=",
-    item: "Books/BookDetail?mediaItemId="
+const PAGES = {
+    photos: {library: "page.mediaLibrary", collection: "page.mediaAlbum", item: "page.mediaPhoto"},
+    music: {library: "page.mediaMusic", collection: "page.mediaPlaylist"},
+    videos: {library: "page.mediaVideos", item: "page.mediaVideo"},
+    books: {library: "page.mediaBooks", collection: "page.mediaShelf", item: "page.mediaBook"}
 }
-const placesOf = (kind, id, isMusic, isBooks) => ({
-    url: urlOf(kind, id, isMusic, isBooks),
-    bookPath: isBooks ? BOOK_PATHS[kind] + encodeURIComponent(id) : null,
-    musicPath: !isMusic
-        ? null
-        : (kind === "library" ? "Music/List?tab=songs&mediaLibraryId=" : "Music/PlaylistDetail?mediaCollectionId=") +
-          encodeURIComponent(id)
+// A film, or a video as long as one, has the page of a video, where the place in it is kept. Any other is shown as photos are
+const LONG_MS = 600000
+const isWatched = row => !!row?.isVideo && (row.isFilm || row.durationMs >= LONG_MS)
+const urlOf = (kind, id, what) => routes.page(PAGES[what || "photos"][kind], {[FIELDS[kind]]: id})?.url || null
+// Which pages a thing has, by what is said of it here, or by the kind of a library; photos have those of the others
+const whatOf = ({isMusic, isBooks, isVideos}) => (isMusic ? "music" : isBooks ? "books" : isVideos ? "videos" : null)
+const OF_KIND = {[MUSIC]: "music", [FILMS]: "videos", [BOOKS]: "books"}
+// Its page in Media, and that of music, videos or books under the page of what was shared (MediaOpen.xml)
+const OPEN_PATHS = {
+    music: {library: "Music/List?tab=songs&mediaLibraryId=", collection: "Music/PlaylistDetail?mediaCollectionId="},
+    videos: {library: "Videos/List?mediaLibraryId=", item: "Videos/VideoDetail?mediaItemId="},
+    books: {
+        library: "Books/List?mediaLibraryId=",
+        collection: "Books/ShelfDetail?mediaCollectionId=",
+        item: "Books/BookDetail?mediaItemId="
+    }
+}
+const placesOf = (kind, id, what) => ({
+    url: urlOf(kind, id, what),
+    openPath: what ? OPEN_PATHS[what][kind] + encodeURIComponent(id) : null
 })
 // Its page anywhere: in Media, or where a guest finds what was shared
-const openUrl = (kind, id, isMusic, isBooks) =>
-    urlOf(kind, id, isMusic, isBooks) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
+const openUrl = (kind, id, what) => urlOf(kind, id, what) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
 // Books as the list of what was shared takes them, by their ids
 const BOOK_SERVICES = "mantle.media.MediaBookServices."
 const booksOf = ({bookList}) => {
@@ -285,6 +292,15 @@ function sharedWithMe({limit}) {
             : []
     )
     const covers = playlistCovers(Array.from(albumsById.values()))
+    // the icon of a library says its kind
+    const libraryIcons = new Map(
+        some.some(row => row.targetKind === "library")
+            ? Array.from(call("mantle.media.MediaLibraryServices.get#MediaLibraries").libraryList, row => [
+                  row.mediaLibraryId,
+                  iconOf(row.mediaKindEnumId)
+              ])
+            : []
+    )
     const itemIds = some.filter(row => row.targetKind === "item").map(row => row.mediaItemId)
     const itemsById = new Map(
         itemIds.length
@@ -323,6 +339,7 @@ function sharedWithMe({limit}) {
                     ),
                     isMusic: !!album?.isMusic,
                     isBooks: !!album?.isBooks || item?.kind === "book",
+                    icon: libraryIcons.get(id) || null,
                     countText: album?.countText || "",
                     picture: album?.picture || covers.get(id) || item?.pictures[320] || null,
                     placeholder: album?.placeholder || item?.placeholder || null,
@@ -369,7 +386,7 @@ function strips() {
                 photoList: thingList.map(row =>
                     asCard(row, {
                         line: [row.kindText, row.fromText].filter(Boolean).join(", "),
-                        icon: row.isMusic ? "sym_o_queue_music" : row.isBooks ? "sym_o_menu_book" : kindIcons[row.kind],
+                        icon: row.icon || (row.isMusic ? "sym_o_queue_music" : row.isBooks ? "sym_o_menu_book" : kindIcons[row.kind]),
                         path: "MediaOpen?" + row.field + "=" + row.id
                     })
                 )
@@ -408,8 +425,8 @@ function targetOf(asked) {
     if (!kind) return null
     const {thing} = sharedThing(asked)
     if (!thing) return null
-    const {name, isVideo, isMusic, isBooks, unopenedText} = thing
-    return {kind, id, name, isVideo, isMusic: !!isMusic, isBooks: !!isBooks, unopenedText, ids: {[FIELDS[kind]]: id}}
+    const {name, isVideo, isMusic, isBooks} = thing
+    return {kind, id, name, isVideo, isMusic: !!isMusic, isBooks: !!isBooks, ids: {[FIELDS[kind]]: id}}
 }
 const trustedGuests = () => ec.resource.script("component://mr-mantle/service/mantle/party/TrustedGuests.js")
 // get#ShareDialog
@@ -689,7 +706,6 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     return {
         lineList: [
             ...whomLines(),
-            ...(target.unopenedText ? [target.unopenedText] : []),
             ...(target.kind === "collection" ? albumLines() : []),
             ...(target.kind === "library"
                 ? [
@@ -991,20 +1007,20 @@ function search({text: asked, limit}) {
                     title: row.collectionName,
                     subtitle: row.isMine ? L(mine) : say(theirs, {name: row.ownerName || L("somebody")}),
                     icon: isMusic ? "sym_o_queue_music" : isBooks ? "sym_o_shelves" : ICONS.album,
-                    url: openUrl("collection", row.mediaCollectionId, isMusic, isBooks)
+                    url: openUrl("collection", row.mediaCollectionId, whatOf({isMusic, isBooks}))
                 }
             }),
         ...Array.from(found.libraryList, row => ({
             title: row.libraryName,
             subtitle: L("Media library"),
             icon: ICONS.library,
-            url: openUrl("library", row.mediaLibraryId)
+            url: openUrl("library", row.mediaLibraryId, OF_KIND[row.mediaKindEnumId])
         })),
         ...Array.from(ofBooks.bookList, row => ({
             title: row.title,
             subtitle: [L("Book"), row.authorName].filter(Boolean).join(" · "),
             icon: "sym_o_menu_book",
-            url: openUrl("item", row.mediaItemId, false, true)
+            url: openUrl("item", row.mediaItemId, "books")
         })),
         ...Array.from(found.itemList, row => ({
             title: row.title || L("Photo"),
@@ -1012,7 +1028,7 @@ function search({text: asked, limit}) {
                 .filter(Boolean)
                 .join(" · "),
             icon: row.isVideo ? ICONS.video : ICONS.photo,
-            url: openUrl("item", row.mediaItemId)
+            url: openUrl("item", row.mediaItemId, isWatched(row) && "videos")
         }))
     ].filter(row => row.url)
     return {

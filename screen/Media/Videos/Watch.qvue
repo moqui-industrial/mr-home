@@ -1,0 +1,314 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Music (plan/design-media.md §6): the albums, artists, songs and playlists that a person sees (List), one album (AlbumDetail) and one playlist (PlaylistDetail), over the JSON transitions of ../Music.xml.
+<!-- Plays a video (plan/design-media.md §6, Video player) in the player of the shell (mr-moqui docs/ui/Qvt-Client.md, "The player"), whose one <video> this page takes: full screen, picture in picture, speed, volume, chapters,
+    versions, the sounds of a file where the browser gives them, and subtitles, one at a time as a <track> that is read when it is chosen. Who comes back to a longer video is asked whether to go on or start again. Going
+    away pauses it, but for picture in picture. The next episode is offered, and begins by itself for who turned that on; it plays in this same page, so that full screen stays. -->
+<template><div class="m-page-fill home-watch">
+    <div class="row items-center no-wrap"><q-btn flat dense no-caps icon="sym_o_arrow_back" class="m-touch q-px-sm" :label="backText" @click="goBack"></q-btn></div>
+    <p v-if="failure" role="alert" class="q-pa-md">{{failure}} <q-btn v-if="hasFailed" flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="open(id)"></q-btn></p>
+    <template v-else>
+        <div ref="box" class="home-watch-box" :class="[{ 'is-quiet': isQuiet, 'is-full': isFull }, 'is-size-' + looks.size, 'is-ground-' + looks.ground]" tabindex="0" role="group" :aria-label="its ? t('Video: {title}', { title: its.title }) : t('Video')"
+            @keydown="onKey" @pointermove="stir" @pointerdown="stir" @focusin="stir">
+            <m-media-picture v-if="its && !isHere && its.pictures[960]" class="home-watch-still" :src="its.pictures[960]" :placeholder="its.placeholder"></m-media-picture>
+            <div ref="film" class="home-watch-film" @click="onFilm" @dblclick="toggleFull"></div>
+            <div v-if="isAsking" class="home-watch-middle" role="group" :aria-label="t('Where to begin')">
+                <q-btn ref="goOn" unelevated no-caps color="primary" icon="sym_o_play_arrow" class="m-touch" :label="t('Go on from {time}', { time: its.start.text })" @click="play()"></q-btn>
+                <q-btn unelevated no-caps color="grey-9" text-color="white" icon="sym_o_restart_alt" class="m-touch" :label="t('Start again')" @click="play(0)"></q-btn></div>
+            <div v-else-if="said" class="home-watch-middle home-watch-said" role="status"><q-spinner v-if="isBusy" size="32px"></q-spinner><span>{{said}}</span>
+                <a v-if="media.status === 'failed' && download" :href="download" download class="home-watch-link">{{t('Download it')}}</a></div>
+            <div v-else-if="isHere && !media.isPlaying && !isOver" class="home-watch-middle"><q-btn unelevated round color="primary" size="xl" icon="sym_o_play_arrow" :aria-label="t('Play')" @click="act((m) => m.toggle())"></q-btn></div>
+            <div v-if="isHere && isOver" class="home-watch-middle" role="group" :aria-label="t('It is over')">
+                <q-btn v-if="about.next" ref="next" unelevated no-caps color="primary" icon="sym_o_skip_next" class="m-touch" :label="t('Next: {name}', { name: [about.next.line, about.next.title].filter((part) => part).join(' · ') })" @click="switchTo(about.next.id)"></q-btn>
+                <q-btn unelevated no-caps color="grey-9" text-color="white" icon="sym_o_replay" class="m-touch" :label="t('Watch it again')" @click="play(0)"></q-btn></div>
+            <m-media-ask v-if="isHere && offer" class="home-watch-ask" :text="offer.text" can-go @go="answer(true)" @stay="answer(false)"></m-media-ask>
+            <m-media-ask v-else-if="isHere && isFull && media.conflict" class="home-watch-ask" :text="media.conflict.text" can-go @go="act((m) => m.settleConflict(true))" @stay="act((m) => m.settleConflict(false))"></m-media-ask>
+            <div v-if="isHere" class="home-watch-controls" dir="ltr">
+                <home-watch-place></home-watch-place>
+                <div class="home-watch-row">
+                    <q-btn flat round dense :icon="media.isPlaying ? 'sym_o_pause' : 'sym_o_play_arrow'" class="m-touch" :aria-label="media.isPlaying ? t('Pause') : t('Play')" @click="act((m) => m.toggle())"></q-btn>
+                    <q-btn flat round dense icon="sym_o_replay_10" class="m-touch" :aria-label="t('Back 10 seconds')" @click="act((m) => m.skip(-10))"></q-btn>
+                    <q-btn v-if="!isNarrow" flat round dense icon="sym_o_forward_10" class="m-touch" :aria-label="t('On 10 seconds')" @click="act((m) => m.skip(10))"></q-btn>
+                    <q-btn v-if="about.next" flat round dense icon="sym_o_skip_next" class="m-touch" :aria-label="t('Next episode')" @click="switchTo(about.next.id)"></q-btn>
+                    <q-btn v-if="!isNarrow" flat round dense :icon="media.isMuted ? 'sym_o_volume_off' : 'sym_o_volume_up'" class="m-touch" :aria-label="media.isMuted ? t('Sound on') : t('Sound off')" :aria-pressed="String(!!media.isMuted)" @click="act((m) => m.setVolume(media.volume, !media.isMuted))"></q-btn>
+                    <input v-if="!isNarrow" type="range" class="home-watch-volume" min="0" max="1" step="0.05" :value="media.isMuted ? 0 : media.volume" :aria-label="t('Volume')" @input="setVolume(Number($event.target.value))">
+                    <span class="col"></span>
+                    <q-btn v-if="about.chapters.length > 1" flat round dense icon="sym_o_toc" class="m-touch" :aria-label="t('Chapters')"><q-menu auto-close class="home-watch-menu"><q-list>
+                        <q-item v-for="(one, n) in about.chapters" :key="one.number" clickable :active="n === media.chapter" :aria-current="n === media.chapter ? 'true' : undefined" @click="act((m) => m.seek(one.start))">
+                            <q-item-section v-if="one.picture" avatar><span class="home-watch-thumb"><m-media-picture :src="one.picture"></m-media-picture></span></q-item-section><q-item-section>{{one.title}}</q-item-section><q-item-section side>{{one.timeText}}</q-item-section></q-item>
+                    </q-list></q-menu></q-btn>
+                    <q-btn v-if="about.subtitles.length" flat round dense :icon="chosenKey ? 'subtitles' : 'sym_o_subtitles'" class="m-touch" :aria-label="t('Subtitles')" :loading="isReadingText"><q-menu class="home-watch-menu"><q-list role="group" :aria-label="t('Subtitles')">
+                        <q-item v-for="one in subtitleChoices" :key="one.key" v-close-popup clickable role="menuitemradio" :aria-checked="String(one.key === (chosenKey || ''))" :active="one.key === (chosenKey || '')" @click="choose(one)"><q-item-section>{{one.label}}</q-item-section></q-item>
+                        <q-separator></q-separator>
+                        <q-item><q-item-section>{{t('Size')}}</q-item-section><q-item-section side><q-btn-toggle dense no-caps unelevated toggle-color="primary" :model-value="looks.size" :options="sizes" :aria-label="t('Size of subtitles')" @update:model-value="keep({ size: $event })"></q-btn-toggle></q-item-section></q-item>
+                        <q-item><q-item-section>{{t('Ground')}}</q-item-section><q-item-section side><q-btn-toggle dense no-caps unelevated toggle-color="primary" :model-value="looks.ground" :options="grounds" :aria-label="t('Ground of subtitles')" @update:model-value="keep({ ground: $event })"></q-btn-toggle></q-item-section></q-item>
+                    </q-list></q-menu></q-btn>
+                    <q-btn flat round dense icon="sym_o_settings" class="m-touch" :aria-label="t('Speed and more')"><q-menu class="home-watch-menu"><q-list>
+                        <q-item><q-item-section>{{t('Speed')}}</q-item-section><q-item-section side><q-select dense borderless emit-value map-options popup-content-class="home-watch-menu" for="watch-speed" :aria-label="t('Speed')" :model-value="media.speed" :options="speeds" @update:model-value="act((m) => m.setSpeed($event))"></q-select></q-item-section></q-item>
+                        <template v-if="media.versions.length > 1"><q-item-label header>{{t('Version')}}</q-item-label>
+                            <q-item v-for="(one, n) in media.versions" :key="n" v-close-popup clickable role="menuitemradio" :aria-checked="String(!!media.version && media.version.index === n)" :active="!!media.version && media.version.index === n" @click="act((m) => m.setVersion(n))"><q-item-section>{{one.name || t('Version {number}', { number: n + 1 })}}</q-item-section></q-item></template>
+                        <template v-if="sounds.length > 1"><q-item-label header>{{t('Sound')}}</q-item-label>
+                            <q-item v-for="(one, n) in sounds" :key="n" v-close-popup clickable role="menuitemradio" :aria-checked="String(one.isOn)" :active="one.isOn" @click="chooseSound(n)"><q-item-section>{{one.label}}</q-item-section></q-item></template>
+                        <q-item v-if="its && its.type === 'episode'" tag="label"><q-item-section>{{t('Start the next episode by itself')}}</q-item-section><q-item-section side><q-toggle :model-value="looks.startsNext" :aria-label="t('Start the next episode by itself')" @update:model-value="keep({ startsNext: $event })"></q-toggle></q-item-section></q-item>
+                        <q-item v-if="media.version && media.version.isCopy"><q-item-section class="text-caption">{{t('This is a version that was made for this device.')}}</q-item-section></q-item>
+                    </q-list></q-menu></q-btn>
+                    <q-btn v-if="canFloat" flat round dense icon="sym_o_picture_in_picture_alt" class="m-touch" :aria-label="t('Picture in picture')" @click="toggleFloat"></q-btn>
+                    <q-btn flat round dense :icon="isFull ? 'sym_o_fullscreen_exit' : 'sym_o_fullscreen'" class="m-touch" :aria-label="isFull ? t('Leave full screen') : t('Full screen')" @click="toggleFull"></q-btn>
+                </div>
+            </div>
+        </div>
+        <div v-if="its" class="home-watch-about"><div v-if="its.seriesName" class="text-caption m-muted">{{[its.seriesName, its.numberText].filter((part) => part).join(' · ')}}</div>
+            <div class="row items-center no-wrap"><h1 class="text-h6 q-my-none col">{{its.title}}</h1><q-btn flat no-caps dense icon="sym_o_info" class="m-touch q-px-sm" :label="t('About it')" @click="$root.setUrl(linkTo('VideoDetail', { mediaItemId: id }))"></q-btn></div>
+            <p v-if="its.description" class="home-watch-description">{{its.description}}</p></div>
+    </template>
+</div></template>
+
+<script>
+const QUIET_MS = 3000, TEXT_TRIES = 60;
+const languageName = (tag) => { try { return tag && tag !== 'und' ? new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(tag) : ''; } catch (error) { return ''; } };
+// where it is: four times a second, so apart from the page
+const Place = {
+    name: 'homeWatchPlace',
+    data: () => ({ media: moqui.media.state, at: null }),
+    methods: { text(seconds) { return moqui.media.timeText(seconds || 0); } },
+    render() {
+        const { media } = this, h = Vue.h, length = media.length || 0, at = Math.min(this.at === null ? media.position || 0 : this.at, length || Infinity);
+        return h('div', { class: 'home-watch-place' }, [
+            h('span', null, this.text(at)),
+            h('input', { type: 'range', min: 0, max: Math.max(1, Math.round(length)), step: 1, value: Math.round(at), disabled: !length, 'aria-label': moqui.t('Place in the video'), 'aria-valuetext': this.text(at), onInput: (event) => { this.at = Number(event.target.value); },
+                onChange: (event) => { this.at = null; moqui.media.seek(Number(event.target.value)); } }),
+            h('span', null, length ? this.text(length) : '')]);
+    }
+};
+module.exports = {
+    inject: { mScreen: { default: null } },
+    components: { homeWatchPlace: Place },
+    data() {
+        const asked = this.$root.currentParameters || {};
+        return { path: this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Videos/Watch', id: asked.mediaItemId || '', at: asked.at == null || asked.at === '' ? null : Number(asked.at) || 0, media: moqui.media.state,
+            its: null, found: null, failure: '', hasFailed: false, isAsking: false, isMine: false, isOver: false, isQuiet: false, isFull: false, canFloat: false, chosenKey: null, isReadingText: false, sounds: [], offer: null,
+            looks: { size: 'normal', ground: 'shadow', startsNext: false, subtitles: null } };
+    },
+    computed: {
+        base() { return this.path.replace(/\/Watch$/, ''); },
+        above() { return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length); },
+        isNarrow() { return this.$q.screen.lt.sm; },
+        // whether what this page is of is in the player, and in the box here
+        isHere() { return this.isMine && !!this.media.on && !!this.media.current && this.media.current.id === this.id; },
+        about() { const { about } = this.media; return this.isHere && about && about.id === this.id ? about : { subtitles: [], chapters: [], next: null }; },
+        isBusy() { return ['loading', 'preparing', 'waiting'].includes(this.media.status); },
+        said() { return !this.isHere ? '' : this.media.message || (this.media.status === 'loading' ? this.t('Loading') : ''); },
+        download() { return this.about.download || ((this.found && this.found.versionList.find((one) => one.download)) || {}).download || null; },
+        backText() { return this.its && this.its.seriesName ? this.its.seriesName : this.t('Videos'); },
+        subtitleChoices() { return [{ key: '', label: this.t('No subtitles') }].concat(this.about.subtitles); },
+        sizes() { return [['small', this.t('Small')], ['normal', this.t('Normal')], ['large', this.t('Large')], ['huge', this.t('Very large')]].map(([value, label]) => ({ value, label })); },
+        grounds() { return [['shadow', this.t('Shadow')], ['box', this.t('Dark')], ['none', this.t('None')]].map(([value, label]) => ({ value, label })); },
+        speeds() { return [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => ({ value, label: value.toLocaleString() + '×' })); }
+    },
+    watch: {
+        // a film's tracks go when another takes its place, and what its source said comes with it
+        about(about, was) { if (about !== was) this.begun(about); },
+        'media.isPlaying'() { this.stir(); }
+    },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        linkTo(screen, params) { return this.above + '/' + screen + '?' + Object.entries(params).filter(([, value]) => value != null).map(([name, value]) => name + '=' + encodeURIComponent(value)).join('&'); },
+        goBack() { const { its } = this; this.$root.setUrl(its && its.mediaSeriesId ? this.linkTo('List', { tab: 'series', mediaSeriesId: its.mediaSeriesId }) : its ? this.linkTo('VideoDetail', { mediaItemId: this.id }) : this.above + '/List'); },
+        async act(what) { await moqui.media.ready(); what(moqui.media); },
+
+        // ---- which video, and where it begins ----
+        async open(id, at) {
+            const now = this.asking = (this.asking || 0) + 1;
+            Object.assign(this, { id, failure: '', hasFailed: false, isAsking: false, isOver: false, offer: null });
+            try {
+                const [{ json }] = await Promise.all([moqui.request(this.base + '/video', { params: { mediaItemId: id } }), moqui.media.ready(), moqui.mediaProgress.ready()]);
+                if (now !== this.asking || this.isGone) return;
+                if (!json || !json.video) { this.failure = (json && json.failure) || this.t('This video is not available to you.'); return; }
+                this.found = json;
+                this.its = json.video;
+            } catch (error) { if (now === this.asking) { this.failure = this.t('This could not be loaded.'); this.hasFailed = true; } return; }
+            const { current } = this.media, isThere = !!(this.media.on && current && current.id === id);
+            if (isThere && at == null) { this.take(); return; }
+            if (at == null && this.its.start && this.its.start.isAsked) { this.isAsking = true; await this.$nextTick(); if (this.$refs.goOn) this.$refs.goOn.$el.focus(); return; }
+            await this.play(at);
+        },
+        async play(position) {
+            const { id } = this, more = position == null ? {} : { position };
+            this.isAsking = false;
+            this.isOver = false;
+            const playing = moqui.media.play(Object.assign({ items: [{ id, kind: 'video', title: this.its.title, line: this.its.line }], start: id, source: this.base + '/playSource', progress: this.base.replace(/\/Videos$/, '') + '/place', page: this.linkTo('Watch', { mediaItemId: id }) }, more));
+            this.take();
+            await playing;
+            if (!this.isGone && this.$refs.box && !this.$refs.box.contains(document.activeElement)) this.$refs.box.focus({ preventScroll: true });
+        },
+        // the one <video> of the shell, into this page
+        take() {
+            this.isMine = true;
+            if (!this.giveBack && this.$refs.film) this.giveBack = moqui.media.showVideo(this.$refs.film);
+            const video = moqui.media.videoElement();
+            this.canFloat = !!(document.pictureInPictureEnabled && video.requestPictureInPicture && !video.disablePictureInPicture);
+            this.stir();
+        },
+        switchTo(id) { this.dropText(); this.at = null; this.id = id; this.address.sync(); return this.open(id); },
+        begun(about) {
+            this.dropText();
+            this.offer = about.offer || null;
+            if (!about.id) return;
+            this.isOver = false;
+            const { subtitles } = this.looks, own = String(document.documentElement.lang || navigator.language || '').split('-')[0], isIn = (one, tag) => String(one.languageTag || '').split('-')[0] === tag;
+            const wanted = subtitles && subtitles !== 'off' ? about.subtitles.find((one) => !one.isForced && isIn(one, subtitles)) : null;
+            const one = wanted || about.subtitles.find((other) => other.isForced && isIn(other, own));
+            if (one) this.readText(one);
+            this.seeSounds();
+        },
+        answer(isGoing) { const { offer } = this; this.offer = null; if (isGoing) this.act((m) => m.seekEntry(this.id, offer.position || 0)); },
+
+        // ---- subtitles: one <track>, of the words that the server answers; those inside a film may take a while ----
+        choose(one) { this.keep({ subtitles: one.key ? String(one.languageTag || 'und').split('-')[0] : 'off' }); if (one.key) this.readText(one); else this.dropText(); },
+        dropText() {
+            this.textTurn = (this.textTurn || 0) + 1;
+            this.chosenKey = null;
+            this.isReadingText = false;
+            if (this.track) { this.track.remove(); URL.revokeObjectURL(this.track.src); this.track = null; }
+        },
+        async readText(one) {
+            this.dropText();
+            const now = this.textTurn, isNow = () => now === this.textTurn && !this.isGone;
+            this.chosenKey = one.key;
+            this.isReadingText = true;
+            try {
+                let answer = null;
+                for (let tries = 0; tries < TEXT_TRIES; tries++) {
+                    answer = await fetch(one.url, { credentials: 'same-origin' });
+                    if (!isNow()) return;
+                    if (answer.status !== 503 && answer.status !== 429) break;
+                    await new Promise((resolve) => setTimeout(resolve, 1000 * Math.min(30, Math.max(1, Number(answer.headers.get('Retry-After')) || 2))));
+                    if (!isNow()) return;
+                }
+                if (!answer.ok) throw new Error('no subtitles');
+                const text = await answer.text();
+                if (!isNow()) return;
+                const track = this.track = document.createElement('track');
+                Object.assign(track, { kind: 'subtitles', label: one.label, srclang: one.languageTag || 'und', src: URL.createObjectURL(new Blob([text], { type: 'text/vtt' })) });
+                moqui.media.videoElement().appendChild(track);
+                track.track.mode = 'showing';
+            } catch (error) { if (isNow()) { this.chosenKey = null; this.$q.notify({ type: 'warning', message: this.t('These subtitles could not be read.') }); } }
+            finally { if (isNow()) this.isReadingText = false; }
+        },
+        // the sounds of a file, in the browsers that let a page choose
+        seeSounds() {
+            const list = moqui.media.videoElement && moqui.media.videoElement().audioTracks;
+            this.sounds = list ? Array.from(list, (one, n) => ({ label: one.label || languageName(one.language) || this.t('Sound {number}', { number: n + 1 }), isOn: one.enabled })) : [];
+        },
+        chooseSound(at) { Array.from(moqui.media.videoElement().audioTracks).forEach((one, n) => { one.enabled = n === at; }); this.seeSounds(); },
+        // how the person has it, on all devices
+        async keep(some) {
+            this.looks = Object.assign({}, this.looks, some);
+            try { await moqui.request(this.base + '/keepLooks', { method: 'POST', params: { looksJson: JSON.stringify(some) } }); } catch (error) { moqui.handleAjaxError(error); }
+        },
+
+        // ---- the box ----
+        setVolume(volume) { this.act((m) => m.setVolume(volume, volume === 0)); },
+        stir() {
+            this.isQuiet = false;
+            clearTimeout(this.quietTimer);
+            this.quietTimer = setTimeout(() => { if (this.isHere && this.media.isPlaying && !this.said && !document.querySelector('.home-watch-menu')) this.isQuiet = true; }, QUIET_MS);
+        },
+        // a mouse pauses; a finger has the controls first
+        onFilm(event) { const isTouch = event.pointerType === 'touch', wasQuiet = this.wasQuiet; if (!this.isHere || (isTouch && wasQuiet)) return; this.act((m) => m.toggle()); },
+        // the whole page, with the box over it, as menus and notices are not in the box
+        async toggleFull() {
+            const root = document.documentElement, video = moqui.media.videoElement && moqui.media.videoElement();
+            try {
+                if (this.isFull) await document.exitFullscreen();
+                else if (root.requestFullscreen) { this.asksFull = true; await root.requestFullscreen(); }
+                else if (video && video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+            } catch (error) { this.asksFull = false; }
+        },
+        async toggleFloat() {
+            try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await moqui.media.videoElement().requestPictureInPicture(); }
+            catch (error) { this.$q.notify({ type: 'warning', message: this.t('Your browser does not show it apart now.') }); }
+        },
+        onKey(event) {
+            if (!this.isHere || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+            const isBox = event.target === this.$refs.box, isField = /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName), key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+            const { volume } = this.media, first = this.about.subtitles.find((one) => !one.isForced) || this.about.subtitles[0];
+            const always = { f: () => this.toggleFull(), m: () => this.act((m) => m.setVolume(volume, !this.media.isMuted)), k: () => this.act((m) => m.toggle()), c: () => (this.chosenKey ? this.choose({ key: '' }) : first && this.choose(first)) };
+            const inBox = { ' ': always.k, ArrowLeft: () => this.act((m) => m.skip(-10)), ArrowRight: () => this.act((m) => m.skip(10)), ArrowUp: () => this.setVolume(Math.min(1, volume + 0.1)), ArrowDown: () => this.setVolume(Math.max(0, volume - 0.1)) };
+            const does = (!isField && always[key]) || (isBox && inBox[key]);
+            if (!does) return;
+            event.preventDefault();
+            this.stir();
+            does();
+        },
+        onFullscreen() { this.isFull = !!this.asksFull && document.fullscreenElement === document.documentElement; if (!this.isFull) this.asksFull = false; this.stir(); },
+        shellRefresh() { return null; }
+    },
+    async mounted() {
+        this.$refs.box.addEventListener('pointerdown', () => { this.wasQuiet = this.isQuiet; }, true);
+        document.addEventListener('fullscreenchange', this.fullChanged = () => this.onFullscreen());
+        this.address = moqui.layerAddress({ shell: this.$root, name: 'open', params: () => ({ ...this.$root.currentParameters, mediaItemId: this.id, at: undefined }), shown: () => null, close: () => null, open: () => Promise.resolve() });
+        this.unwatch = moqui.media.watch(({ type, item }) => {
+            if (type !== 'end' || !item || item.id !== this.id || !this.isMine) return;
+            this.isOver = true;
+            if (this.looks.startsNext && this.about.next) this.switchTo(this.about.next.id);
+        });
+        moqui.request(this.base + '/looks').then(({ json }) => { if (json && json.looks) this.looks = json.looks; }, () => null).then(() => { if (!this.isGone) this.open(this.id, this.at); });
+    },
+    beforeUnmount() {
+        this.isGone = true;
+        this.address.stop();
+        this.unwatch();
+        clearTimeout(this.quietTimer);
+        document.removeEventListener('fullscreenchange', this.fullChanged);
+        this.dropText();
+        if (this.isFull && document.fullscreenElement) document.exitFullscreen().catch(() => null);
+        if (this.giveBack) this.giveBack({ pause: !document.pictureInPictureElement });
+    }
+};
+</script>
+
+<style>
+.home-watch-box { position:relative; overflow:hidden; width:100%; aspect-ratio:16/9; max-height:calc(100vh - var(--m-foot, 0px) - 190px); min-height:200px; border-radius:12px; background:#000; color:#fff; }
+.home-watch-box:focus-visible { outline:3px solid var(--q-primary); outline-offset:2px; }
+.home-watch-box.is-full { position:fixed; inset:0; z-index:3000; width:auto; max-height:none; aspect-ratio:auto; margin:0; border-radius:0; outline:none; }
+.home-watch-film, .home-watch-still { position:absolute; inset:0; }
+.home-watch-still { opacity:.6; }
+.home-watch-middle { position:absolute; inset:0; display:flex; flex-wrap:wrap; align-content:center; align-items:center; justify-content:center; gap:12px; padding:16px; text-align:center; pointer-events:none; }
+.home-watch-middle > * { pointer-events:auto; }
+.home-watch-said > span { max-width:32rem; padding:6px 12px; border-radius:8px; background:rgba(0,0,0,.7); }
+.home-watch-link { color:#fff; text-decoration:underline; }
+.home-watch-ask { position:absolute; inset:12px 12px auto; border-radius:8px; color:var(--m-text); background:var(--m-surface, var(--q-page)); }
+.home-watch-controls { position:absolute; inset:auto 0 0; padding:24px 12px 6px; background:linear-gradient(transparent, rgba(0,0,0,.8)); transition:opacity .2s; }
+.home-watch-box.is-quiet { cursor:none; }
+.home-watch-box.is-quiet .home-watch-controls:not(:focus-within) { opacity:0; pointer-events:none; }
+.home-watch-place { display:flex; align-items:center; gap:10px; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.home-watch-place input { flex:1; min-width:0; height:32px; accent-color:var(--q-primary); }
+.home-watch-row { display:flex; align-items:center; gap:4px; }
+.home-watch-volume { width:90px; accent-color:#fff; }
+.home-watch-thumb { position:relative; display:block; width:80px; aspect-ratio:16/9; border-radius:4px; overflow:hidden; }
+.home-watch-menu { max-width:min(94vw, 420px); }
+.home-watch-about { padding:12px 4px; overflow-wrap:anywhere; }
+.home-watch-description { white-space:pre-line; }
+.home-watch-box video::cue { background:transparent; color:#fff; }
+/* above the buttons while these are shown */
+.home-watch-box:not(.is-quiet) video::-webkit-media-text-track-container { transform:translateY(-84px); }
+.home-watch-box.is-ground-shadow video::cue { text-shadow:0 0 4px #000, 0 0 4px #000, 0 1px 3px #000; }
+.home-watch-box.is-ground-box video::cue { background:rgba(0,0,0,.78); }
+.home-watch-box.is-size-small video::cue { font-size:75%; }
+.home-watch-box.is-size-large video::cue { font-size:140%; }
+.home-watch-box.is-size-huge video::cue { font-size:190%; }
+@media (prefers-reduced-motion:reduce) { .home-watch-controls { transition:none; } }
+@media (max-width:599px) { .home-watch-box { border-radius:0; margin-inline:-8px; width:calc(100% + 16px); } .home-watch-box.is-full { width:auto; margin:0; } .home-watch-row { gap:0; } .home-watch-controls { padding-inline:4px; } }
+</style>

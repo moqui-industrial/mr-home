@@ -75,7 +75,7 @@ along with this software (see the LICENSE.md file). If not, see
         </in-parameters>
         <out-parameters>
             <parameter name="failure"/>
-            <parameter name="thing" type="Map"><description>{id, kind (library, collection, item), name, fromText, untilText, shareId (of a share by name, which the person may end), url (its page in Media)}, of a library unopenedText (that its kind has no pages yet), and of an album as get#Albums</description></parameter>
+            <parameter name="thing" type="Map"><description>{id, kind (library, collection, item), name, fromText, untilText, shareId (of a share by name, which the person may end), url (its page in Media), isMusic, isVideos or isBooks of one that has pages of its own, with openPath, that page under this screen}, and of an album as get#Albums</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('sharedThing', context))</script></actions>
     </service>
@@ -85,7 +85,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="limit" type="Integer"/>
         </in-parameters>
         <out-parameters>
-            <parameter name="thingList" type="List"><description>{id, kind, field, name, kindText, countText, picture, placeholder, fromText, untilText, shareId}</description></parameter>
+            <parameter name="thingList" type="List"><description>{id, kind, field, name, kindText, countText, icon (of a library, by its kind), picture, placeholder, fromText, untilText, shareId}</description></parameter>
             <parameter name="hasMore" type="Boolean"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('sharedWithMe', context))</script></actions>

@@ -206,7 +206,7 @@ feature("a guest who has no Media reads a book of a shelf that was shared, and k
     },
     then({things, thing, books, title, state, mayMake}) {
         things == ["Bookshelf HBK To read"]
-        thing.isBooks && !thing.url && thing.bookPath.startsWith("Books/ShelfDetail?")
+        thing.isBooks && !thing.url && thing.openPath.startsWith("Books/ShelfDetail?")
         books == ["HBK Lane", "HBK Water"] && title == "HBK Lane" && state == "50% read" && !mayMake
     }
 })

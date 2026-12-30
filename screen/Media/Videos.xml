@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Media's Videos (plan/design-media.md §1, §2, §6): the films, series and home videos that the person sees. List is the page, and with mediaSeriesId a series; VideoDetail is what a video is, both of
+    Videos.qvue, and Watch plays one. What they read and do goes through the JSON transitions here, each a service of ironstone.home.VideoServices; playSource is asked by the player, and
+    place keeps where the person is, from any page. The same screens are under MediaOpen.xml, for who was given a video and has no Media. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Videos" default-menu-index="4" menu-image="sym_o_movie" menu-image-type="icon">
+    <transition name="videos" method="get" read-only="true">
+        <parameter name="kind"/><parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#Videos').parameters({kind, mediaLibraryId, favorites, search, orderBy, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="seriesList" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#VideoSeriesList').parameters({mediaLibraryId, favorites, search, orderBy, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="choices" method="get" read-only="true">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#VideoChoices').parameters({}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="series" method="get" read-only="true">
+        <parameter name="mediaSeriesId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#VideoSeries').parameters({mediaSeriesId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="video" method="get" read-only="true">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#Video').parameters({mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="looks" method="get" read-only="true">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#VideoLooks').parameters({}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what was chosen may be more than an address holds: a post that changes nothing -->
+    <transition name="correction" method="post">
+        <parameter name="idsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#VideoCorrection').parameters({idList: JSON.parse(idsJson || '[]')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="change" method="post">
+        <parameter name="action"/><parameter name="idsJson"/><parameter name="fieldsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.change#Videos').parameters({action, idList: JSON.parse(idsJson || '[]'), fields: JSON.parse(fieldsJson || '{}')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="keepLooks" method="post">
+        <parameter name="looksJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.update#VideoLooks').parameters({looksJson}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- the source of the player (mr-moqui docs/ui/Qvt-Client.md, "The player"): asked before each play, so that access is what it is then -->
+    <transition name="playSource" method="post">
+        <parameter name="id"/><parameter name="device"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.VideoServices.get#VideoSource').parameters({mediaItemId: id, device}).call()
+            if (ec.message.hasError()) ec.web.sendJsonResponse({})
+            else if (out.failure) ec.web.sendJsonError(404, out.failure)
+            else ec.web.sendJsonResponse(out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <subscreens default-item="List"/>
+    <widgets><subscreens-active/></widgets>
+</screen>

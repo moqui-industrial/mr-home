@@ -27,9 +27,9 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- where the person is in what they play or read, from any page: the player's progress path, and a reader's (Progress.js). It answers the person alone, and
         what they do not see is answered as nothing -->
     <transition name="place" method="post">
-        <parameter name="id"/><parameter name="mediaEditionId"/><parameter name="event"/><parameter name="position"/><parameter name="cfi"/><parameter name="memberPath"/><parameter name="page"/><parameter name="top"/><parameter name="text" allow-html="any"/><parameter name="chapter" allow-html="any"/><parameter name="structureTag"/><parameter name="fraction"/><parameter name="speed"/><parameter name="moved"/><parameter name="waited"/><parameter name="revision"/><parameter name="device"/><parameter name="deviceName"/><parameter name="at"/>
+        <parameter name="id"/><parameter name="kind"/><parameter name="mediaEditionId"/><parameter name="event"/><parameter name="position"/><parameter name="cfi"/><parameter name="memberPath"/><parameter name="page"/><parameter name="top"/><parameter name="text" allow-html="any"/><parameter name="chapter" allow-html="any"/><parameter name="structureTag"/><parameter name="fraction"/><parameter name="speed"/><parameter name="moved"/><parameter name="waited"/><parameter name="revision"/><parameter name="device"/><parameter name="deviceName"/><parameter name="at"/>
         <actions><script><![CDATA[
-            const out = ec.service.sync().name('ironstone.home.ProgressServices.save#Place').parameters({id, mediaEditionId, event, position, cfi, memberPath, page, top, text, chapter, structureTag, fraction, speed, moved, waited, revision, device, deviceName, at}).call()
+            const out = ec.service.sync().name('ironstone.home.ProgressServices.save#Place').parameters({id, kind, mediaEditionId, event, position, cfi, memberPath, page, top, text, chapter, structureTag, fraction, speed, moved, waited, revision, device, deviceName, at}).call()
             ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
         ]]></script></actions>
         <default-response type="none"/>
@@ -39,6 +39,7 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Home" menu-index="1" location="component://mr-home/screen/Media/Home.xml"/>
         <subscreens-item name="Photos" menu-index="2" location="component://mr-home/screen/Media/Photos.xml"/>
         <subscreens-item name="Music" menu-index="3" location="component://mr-home/screen/Media/Music.xml"/>
+        <subscreens-item name="Videos" menu-index="4" location="component://mr-home/screen/Media/Videos.xml"/>
         <subscreens-item name="Books" menu-index="5" location="component://mr-home/screen/Media/Books.xml"/>
         <subscreens-item name="Collections" menu-index="6" location="component://mr-home/screen/Media/Collections.xml"/>
         <subscreens-item name="Libraries" menu-index="7" location="component://mr-home/screen/Media/Libraries.xml"/>

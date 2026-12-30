@@ -10,6 +10,12 @@ const PROGRESS = "mantle.media.MediaProgressServices."
 // what is to go on with there: videos (MP19), books (MP23), audiobooks (MP24)
 const OPENS = [
     {
+        itemTypeEnumId: "MitVideo",
+        editionTypeEnumIds: null,
+        url: "../Videos/Watch",
+        parametersOf: ({mediaItemId}) => ({mediaItemId})
+    },
+    {
         itemTypeEnumId: "MitBook",
         editionTypeEnumIds: ["MetEpub", "MetPdf"],
         url: "../Books/Read",
@@ -49,14 +55,16 @@ const targetOf = place => ({
     structureTag: place.structureTag
 })
 
-// save#Place: a post of the player, whose entry has the id of its file and its group that of the edition, or of a reader, with the id of the edition
+// save#Place: a post of the player, whose entry has the id of a video or of a file of an audiobook, or of a reader, with the id of the edition
 function save(parameters) {
+    const mediaItemId = parameters.kind === "video" ? text(parameters.id) : null
     const {id, mediaEditionId, event, position, speed, moved, waited, revision, device, deviceName, at} = parameters
     const isTime = position != null && position !== ""
     const page = Number(parameters.page) || null
     const out = call(PROGRESS + "save#MediaProgress", {
+        mediaItemId,
         mediaEditionId: text(mediaEditionId) || null,
-        mediaFileId: text(id) || null,
+        mediaFileId: (!mediaItemId && text(id)) || null,
         offsetMs: isTime ? Math.round(Number(position) * 1000) : null,
         locator: isTime ? null : {cfi: parameters.cfi, memberPath: parameters.memberPath, page, top: parameters.top},
         fraction: parameters.fraction,
@@ -76,12 +84,14 @@ function save(parameters) {
     if (out.isTaken || !out.place) return {revision: out.revision ?? null}
     // while they go on without a press nothing is asked, and their place is offered when it is opened again
     if (!out.isAsked) return {}
-    return {revision: out.revision, conflict: {...targetOf(out.place), text: elsewhereText(out.place)}}
+    const target = targetOf(out.place)
+    return {revision: out.revision, conflict: {...target, id: mediaItemId || target.id, text: elsewhereText(out.place)}}
 }
 // open#Place: where to begin, for a page or the source of an entry, and what another device had that was not taken, which is told this once
-function open({mediaEditionId, mediaFileId, device}) {
-    const {progress, revision} = call(PROGRESS + "open#MediaProgress", {mediaEditionId, mediaFileId})
-    const {place} = progress ? call(PROGRESS + "offer#DevicePlace", {mediaEditionId, mediaFileId, deviceKey: device}) : {}
+function open({mediaItemId, mediaEditionId, mediaFileId, device}) {
+    const of = {mediaItemId, mediaEditionId, mediaFileId}
+    const {progress, revision} = call(PROGRESS + "open#MediaProgress", of)
+    const {place} = progress ? call(PROGRESS + "offer#DevicePlace", {...of, deviceKey: device}) : {}
     return {
         revision,
         start: progress?.hasPlace ? targetOf(progress) : null,

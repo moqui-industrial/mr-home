@@ -114,7 +114,7 @@ feature("who manages a library has its folder and who sees it, who sees it alone
         return {
             homes,
             told: [read("BOB"), read("CAROL")],
-            page: has(page, "HMD films", "Video disk", "Everyone in JONES HMD", "Stop sharing", "hmddisk"),
+            page: has(page, "HMD films", "Video disk", "Everyone in JONES HMD", "Stop sharing", "hmddisk", "Media/Videos/List?", "Media/Books/List?"),
             list: has(list, "HMD films", "HMD Sam's", "Video disk"),
             guest: visit("GUS", go => go.page("Media/Home")).startsWith("error")
         }
@@ -122,7 +122,7 @@ feature("who manages a library has its folder and who sees it, who sees it alone
     then({homes, told, page, list, guest}) {
         homes == [id("JONES")]
         told == ["3,1,1,true", "1,1,0,false"]
-        page == "HMD films,Video disk,Everyone in JONES HMD,Stop sharing"
+        page == "HMD films,Video disk,Everyone in JONES HMD,Stop sharing,Media/Videos/List?"
         list == "HMD films,HMD Sam's"
         guest == true
     }
@@ -216,8 +216,7 @@ feature("two devices of one person are asked where to go on, Home has what can b
         asked == "true,3725.4,On your device Desk you were at 1:02:05."
         opened == "3725.4|On another device you were at 1:30.|"
         before == [["Heat,You are at 1:02:05"], []]
-        // nothing opens a film at its place yet
-        page == "HMD films"
+        page == "HMD films,ContinueList"
         error == ""
         after == []
     }
