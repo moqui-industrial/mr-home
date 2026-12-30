@@ -16,7 +16,9 @@ along with this software (see the LICENSE.md file). If not, see
     the ones that are over with "Show all"; and for who keeps a child's sign-in, the household that invited that child, to agree or not. A link just
     made is shown once (template/Shown.js). The list never has one. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Invitations" default-menu-index="2" menu-image="sym_o_forward_to_inbox" menu-image-type="icon">
+        default-menu-title="Invitations" default-menu-index="2" menu-image="sym_o_forward_to_inbox" menu-image-type="icon"
+        update-in-place="false">
+    <!-- not updated in place: the invitation links just made are shown once, so the page is loaded whole after a save -->
     <parameter name="showAll"/>
 
     <transition name="renew" method="post">
