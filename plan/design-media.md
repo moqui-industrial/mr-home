@@ -1,7 +1,7 @@
 # IronStone HOME — Media design
 
 December 29, 2026 — checked against the code and corrected. [Its implementation plan](impl-media.md) has the phases, what
-is built, and the findings of that check (FM1 to FM21).
+is built, and what was found since (FM1 to FM98). Where the build decided otherwise this file says so.
 
 Media is where a household keeps, finds and enjoys its photos, music, videos, ebooks and audiobooks.
 [Initial design §3.2](initial-design.md#32-media-photos-music-videos-ebooks-and-audiobooks) sets the scope, the four
@@ -63,7 +63,7 @@ connect and share, in the terms of
 [core §1.2](design-core-apps.md#12-capabilities-of-the-core-apps-by-starting-bundle), where O, M, C and G are the bundles
 organizer, member, child and guest:
 
-| Capability (proposed) | Allows | O | M | C | G |
+| Capability | Allows | O | M | C | G |
 | --- | --- | --- | --- | --- | --- |
 | `MEDIA_LIBRARY_ADD` | Make a household library | yes | yes | add | no |
 | `MEDIA_SOURCE_USE` | Connect a library to storage the operator offered | yes | add | no | no |
@@ -76,9 +76,9 @@ work and is in no household bundle (see [Storage sources](#storage-sources)).
 
 | Kind | What |
 | --- | --- |
-| Today | Nothing by default. A person can pin "Keep going" to their own Today; no one else sees it |
-| Quick create | Add photos or files; New album; New playlist |
-| Search and palette | Items, collections, creators and series by title, through the search document of `HM-SEARCH` |
+| Today | Nothing by default. Pinning "Keep going" to one's own Today is not built |
+| Quick create | Nothing yet: photos, albums and playlists are added on Media's own pages |
+| Search and palette | Items, collections, creators and series by title, a few of each kind, asked of the catalog with the rule of who sees what in the find (`HM-SEARCH`) |
 | Notification topics | `MediaShared` (to the person something was shared with), `MediaSourceProblem` (to the library's managers) |
 | For other apps | `Shared/MediaOpen`, mounted hidden under each HOME root as `LocalMap` is: shows a linked photo, video or book with Media's own access check |
 | Maps | The `homePhotos` adapter (`HM-PHOTO-MAP`) of [initial design §3.9](initial-design.md#39-maps-places-and-geographic-information) |
@@ -117,7 +117,7 @@ filters. The Music, Videos and Books grids have a list view (`form-list` columns
 
 ## 3. Records
 
-Package `mantle.media`, proposed. Nothing in it exists today. Existing records used unchanged:
+Package `mantle.media` ([how it works](../../mr-mantle/docs/Media.md)). Existing records used unchanged:
 
 | Existing record | Used for | Not used for |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ Package `mantle.media`, proposed. Nothing in it exists today. Existing records u
 
 ### Media entities
 
-| Entity (proposed) | Key and fields that matter | Notes |
+| Entity | Key and fields that matter | Notes |
 | --- | --- | --- |
 | `MediaLibrary` | `mediaLibraryId`; `libraryName`, `description`, `mediaKindEnumId` (photos, music, videos, books, mixed), `ownerUserId`, `organizationPartyId`, `uploadSourceId`, `showLocation`, `closedDate` | A personal library has an owner and no organization. A household library has the household. `organizationPartyId` never changes after creation |
 | `MediaShare` | `mediaShareId`; one of `mediaLibraryId`, `mediaCollectionId`, `mediaItemId`; one of `userId`, `userGroupId`; `permissionEnumId` (view, contribute, manage), `mayDownload`, `showLocation`, `fromDate`, `thruDate`, `createdByUserId` | One share record for libraries, collections and single items. The household is its audience group (`HC-AUDIENCE`): the current members, never the guests |
@@ -149,7 +149,7 @@ Package `mantle.media`, proposed. Nothing in it exists today. Existing records u
 | `MediaTag`, `MediaItemTag` | `mediaTagId`: `mediaLibraryId`, `tagTypeEnumId` (genre, keyword, person in the picture), `tagName` | Genres and keywords from files and by hand |
 | `MediaCollection` | `mediaCollectionId`; `collectionTypeEnumId` (album, playlist, bookshelf), `collectionName`, `description`, `ownerUserId`, `organizationPartyId`, `coverItemId`, `sortEnumId` | Private until shared |
 | `MediaCollectionItem` | `mediaCollectionId`, `itemSeqId`; `mediaItemId`, `sequenceNum`, `addedByUserId`, `addedDate` | A song can be in a playlist twice |
-| `MediaProgress` | `userId`, `mediaEditionId`; `stateEnumId` (not started, in progress, finished), `locatorTypeEnumId`, `locator`, `mediaFileId`, `offsetMs`, `fraction`, `quoteText`, `structureTag`, `playbackRate`, `subtitleChoice`, `progressRevision`, `savedByDevice`, `savedDate`, `startedDate`, `finishedDate`, `finishedCount` | See [Progress](#7-progress-between-devices) |
+| `MediaProgress` | `userId`, `mediaEditionId`; `stateEnumId` (not started, in progress, finished), `locatorTypeEnumId`, `locator`, `mediaFileId`, `offsetMs`, `fraction`, `quoteText`, `structureTag`, `playbackRate`, `subtitleChoice`, `progressRevision`, `savedByDevice`, `savedMillis`, `savedDate`, `startedDate`, `finishedDate`, `finishedCount` | See [Progress](#7-progress-between-devices) |
 | `MediaProgressDevice` | `userId`, `mediaEditionId`, `deviceKey`; `deviceName`, the locator fields, `savedDate` | The place of a device whose late update was not taken, to offer it |
 | `MediaBookmark` | `mediaBookmarkId`; `userId`, `mediaEditionId`, the locator fields, `quoteText`, `noteText`, `color`, `clientRef`, `changedDate`, `removedDate` | Personal. `clientRef` is unique for a user, so a retried send adds one row |
 | `MediaItemUser` | `userId`, `mediaItemId`; `isFavorite`, `rating`, `playCount`, `lastOpenedDate` | Personal. An average rating is not computed |
@@ -247,7 +247,10 @@ not work on network mounts, and a scan is needed beside it anyway.
 
 - A photo and its motion video, or a camera's raw file and its JPEG, are one item when they have the same folder, name
   and time.
-- Tracks are one album when they agree on album artist and album title, whatever their folder.
+- Tracks are one album when they agree on album artist and album title, whatever their folder. When their tags change they
+  wait until all changed files of the library are read, and then the albums are matched together. A song that would come
+  into an album that others are shown waits under Problems.
+- A new file is a version of a film only when the film's own file has that title and year by its present name.
 - An `.m4b` file, or a folder of audio files with one book title, is an audiobook. A folder whose only audio is one
   book's, beside an EPUB of the same title, is one book with two editions.
 - `Name.en.srt` or `Name.vtt` beside a video is its subtitle. `cover.jpg` and `folder.jpg` are covers.
@@ -279,7 +282,7 @@ versions keep the content.
 
 ### Jobs
 
-| Job (proposed) | Does | Bound |
+| Job | Does | Bound |
 | --- | --- | --- |
 | `scan_MediaSources_frequent` | Starts scans that are due, or that a drive's change asked for; one for each source | 500 paths a transaction; two scans at once on a server |
 | `drain_MediaWork_frequent` | Reads details and makes pictures for files with a `nextWorkDate`, newest first | 20 files a claim; never more than the image module's and the helper's own places |
@@ -344,7 +347,7 @@ days), and the framework's new ones belong to its `media` and `resource-facade` 
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `AddFiles` | dialog | Add photos or other files | library, album, files | file drop with a progress line for each file; continues after an interruption (`HM-UPLOAD`) | `mantle.media.MediaItemServices.upload#MediaFiles` | BOSS Files upload tracker |
+| `AddFiles` | dialog | Add photos or other files | library, album, files | file drop with a progress line for each file; continues after an interruption (`HM-UPLOAD`) | the framework's uploads in parts, with `MediaItemServices.target#MediaUpload` and `written#MediaUpload` | BOSS Files upload tracker |
 | `ItemDetails` | dialog | Correct what the file says | title, caption, date, tags, place | a note beside each corrected field, with "Use the file's again" | `update#MediaItem` | Nextcloud `PhotoMetadataEditDialog` |
 | `ShareMedia` | dialog | Say who may see it | audience, permission, may download, show where it was taken, until | the audience in words above Save | `mantle.media.MediaAccessServices.share#Media` | BOSS Files sharing pane |
 
@@ -462,6 +465,9 @@ compares under a lock:
 | Another device wrote since, and this update waited offline or is an ordinary step | Not taken. It is kept as that device's place, and the answer has the current one |
 | Another device wrote since, and the person moved on purpose just now | The device asks "On your phone you were at chapter 7. Go there, or stay here?" and Stay saves with the new revision |
 
+A revision never begins again: the first is the server's time, and the time a person last forgot their places is kept, so a
+place that waited in a device from before brings nothing back.
+
 Nothing is chosen by which place is further on: people reread, and go back. On opening, a place of another device that
 was not taken is offered in one line and then forgotten.
 
@@ -474,6 +480,9 @@ Until then the apps save as a browser does.
 **When the content changed.** If `structureTag` differs, the reader looks for the saved text near the old place, or for
 the same part of the audiobook. If it finds it, it says so. If not, it opens the book at the contents with "This book
 changed since you last read it. You were about 40% through." The old place is kept until the person moves.
+
+**A bookmark or note** that is changed says what the device knew it as. When it was changed elsewhere meanwhile, both are
+kept and the person is told.
 
 **Finished** is set at the end, or by hand. Read again starts a new count and leaves the bookmarks. Forget my place
 removes the row.
@@ -579,14 +588,15 @@ when both are in use.
 
 ## 9. Services
 
-Proposed, in `mantle.media`; each checks its caller and works with authorization as Mantle's services do. HOME adds
-`ironstone.home.MediaServices` for the landing page and the wizard's choices.
+In `mantle.media`; each checks its caller and works with authorization as Mantle's services do. HOME adds services of its own
+for its pages (`ironstone.home`). These are the first ones that were planned; music, videos, books, playlists, search, uploads and the
+people who come and go have files of their own ([Media libraries](../../mr-mantle/docs/Media.md)).
 
 | Service file | Services |
 | --- | --- |
 | `MediaAccessServices` | `get#MediaAccess`, `get#PathAccess` (what the rule on `get#DriveAccess` asks), `get#MediaAudience`, `share#Media`, `end#MediaShare`, `get#MediaShares` |
 | `MediaLibraryServices` | `create#MediaLibrary`, `update#MediaLibrary`, `close#MediaLibrary`, `offer#MediaSource`, `end#MediaSourceOffer`, `add#MediaSource`, `update#MediaSource`, `remove#MediaSource`, `scan#MediaSource`, `confirm#EmptySource` |
-| `MediaItemServices` | `get#MediaTimeline`, `find#MediaItems`, `get#MediaItem`, `open#MediaFile`, `update#MediaItem`, `join#MediaEditions`, `separate#MediaEdition`, `move#MediaItems`, `upload#MediaFiles`, `remove#MediaItem`, `trash#MediaOriginal`, `get#MediaItemLink` |
+| `MediaItemServices` | `get#MediaTimeline`, `get#MediaTimelineItems`, `get#MediaItem`, `open#MediaFile`, `update#MediaItem`, `join#MediaEditions`, `separate#MediaEdition`, `move#MediaItems`, `target#MediaUpload`, `written#MediaUpload`, `remove#MediaItem`, `trash#MediaOriginal` |
 | `MediaCollectionServices` | `create#MediaCollection`, `update#MediaCollection`, `add#CollectionItems`, `remove#CollectionItem`, `move#CollectionItem`, `delete#MediaCollection` |
 | `MediaProgressServices` | `get#MediaProgress`, `save#MediaProgress`, `restart#MediaProgress`, `forget#MediaProgress`, `save#MediaBookmark`, `remove#MediaBookmark`, `set#MediaItemUser`, `clear#MediaHistory` |
 
@@ -594,8 +604,8 @@ Proposed, in `mantle.media`; each checks its caller and works with authorization
 compares the hashes, points the `MediaFile` rows at the new place, and only then puts the old file in the trash, if
 asked. The ids stay, so albums, links and progress do.
 
-`get#MediaItemLink` is what other apps call. It answers title, kind, picture and the link to open, or only "Not
-available to you".
+Other apps link to `MediaOpen` with the item's id. A service that answers a title and a picture to them (`get#MediaItemLink`) is not
+built, as none asks yet.
 
 | States | Values and moves |
 | --- | --- |
@@ -634,7 +644,7 @@ All five kinds and all four backends are H1b's scope. Slices, each useful alone:
 | ME7 Large files | LFS content on disk | `HM-LFS`; at the latest before H1b is called done on filesystem git |
 | Later | HLS, progress in the apps' outbox, previews of raw files, a shared queue, offline books, phone camera uploads, casting, smart albums, writing metadata back | `HM-HLS`, `HM-PROGRESS-OUTBOX`; each its own design |
 
-ME1's byte access is built ([Maps, stage R](../../../../../plans/archive/Maps.md#5-resourcefacade-and-tile-streaming)).
+Every slice but ME6 is built. ME1's byte access is that of maps ([Maps, stage R](../../../../../plans/archive/Maps.md#5-resourcefacade-and-tile-streaming)).
 
 **Acceptance scenarios** (`test/acceptance/Media/`, run when asked):
 
@@ -696,7 +706,7 @@ filesystem repository, with its LFS content, separately. LibraryDetail says whic
 | `HM-SCAN` | Scanning, grouping and the jobs | service type | Mantle | ME1 | §4, and SECAs on the drive services and a gitECA (§3) |
 | `HM-PROGRESS` | Progress, bookmarks and history | service type | Mantle | ME4 to ME6 | §7 |
 | `HM-PROGRESS-OUTBOX` | Progress in the apps' outbox | protocol client | framework | later | Two declared operations of `HK-APPOFFLINE`, `media-progress` with one row for each edition and `media-bookmark`; without it, two more kinds in the framework's own list, as `map-place` is |
-| `HM-SEARCH` | A search document | seed data | Mantle | search, palette | Title, creators, series, tags, kind and library id, filtered by the caller's access when searched. The text inside books stays in the drive's own document |
+| `HM-SEARCH` | Search of the catalog | service type | Mantle | search, palette | Title, words, creators, series, tags, albums, days and libraries, by `search#Media` and the finds of the pages, with the rule of who sees what in each find. Planned as a search document; that would need a second copy of the rule, which could go out of step with it. The text inside books stays in the drive's own document |
 | `HM-PHOTO-MAP` | The `homePhotos` adapter and its layer | seed data | HOME | Photos, Maps | As initial design §3.9 |
 
 ## 13. Decided
