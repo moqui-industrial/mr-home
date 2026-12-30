@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of Videos (List.xml, Videos.qvue): films, series, home videos or one series as a list, with the same filters. A terminal plays nothing. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Videos" default-menu-include="false">
+    <parameter name="tab"/><parameter name="mediaSeriesId"/><parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="pageIndex"/>
+    <actions>
+        <service-call name="ironstone.home.VideoServices.get#VideoChoices" out-map="choices"/>
+        <script><![CDATA[
+            const MOST = 50
+            const L = words => ec.l10n.localize(words)
+            const read = (noun, parameters) => ec.service.sync().name('ironstone.home.VideoServices.get#' + noun).parameters(parameters).call() || {}
+            const kinds = Array.from(choices.kindList)
+            const first = ['film', 'episode', 'home'].find(kind => kinds.includes(kind))
+            shownTab = ['films', 'series', 'home'].includes(tab) ? tab : {episode: 'series', home: 'home'}[first] || 'films'
+            filters = {tab: shownTab, mediaLibraryId: mediaLibraryId || null, favorites: favorites || null, search: search || null, orderBy: orderBy || null}
+            libraryOptions = [{key: '', text: L('All libraries')}].concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
+            pageNow = Math.max(0, Number(pageIndex) || 0)
+            const found = mediaSeriesId ? read('VideoSeries', {mediaSeriesId}) : null
+            failure = found?.failure || null
+            its = found?.series || null
+            // one more than a page, which says whether there is another
+            const page = {...filters, from: pageNow * MOST, count: MOST + 1}
+            const rows = found ? Array.from(found.seasonList || []).flatMap(season => Array.from(season.episodeList))
+                : Array.from(shownTab === 'series' ? read('VideoSeriesList', page).seriesList : read('Videos', {...page, kind: shownTab === 'films' ? 'film' : 'home'}).videoList)
+            hasMore = !found && rows.length > MOST
+            const list = hasMore ? rows.slice(0, MOST) : rows
+            videoList = list.map(row => ({...row, stateText: row.isFinished ? L('Watched') : row.percent ? row.percent + '%' : '', about: found ? row.numberText : row.line}))
+            isEmpty = !list.length
+        ]]></script>
+    </actions>
+    <widgets>
+        <section name="VideoSeriesShown" condition="mediaSeriesId"><widgets>
+            <link url="." text="All series" link-type="anchor" parameter-map="{tab:'series', mediaSeriesId:null}"/>
+            <label type="p" condition="failure" text="${failure}"/>
+            <label type="h5" condition="its" text="${its.title}"/>
+            <label type="p" condition="its" text="${its.line}"/>
+        </widgets><fail-widgets>
+            <label type="h5" text="Videos"/>
+            <container>
+                <link url="." text="Films" link-type="anchor" condition="shownTab !== 'films'" parameter-map="{...filters, tab:'films', orderBy:null}"/>
+                <link url="." text="Series##Videos" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{...filters, tab:'series', orderBy:null}"/>
+                <link url="." text="Home videos" link-type="anchor" condition="shownTab !== 'home'" parameter-map="{...filters, tab:'home', orderBy:null}"/>
+            </container>
+            <form-single name="VideoFilter" transition=".">
+                <field name="tab"><default-field><hidden default-value="${shownTab}"/></default-field></field>
+                <field name="search"><default-field title="Find"><text-line/></default-field></field>
+                <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Videos"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="As usual"/><option key="title" text="Title"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="showButton"><default-field title="Show"><submit/></default-field></field>
+            </form-single>
+        </fail-widgets></section>
+        <label type="p" condition="isEmpty &amp;&amp; !failure" text="Nothing here."/>
+        <section name="VideoRowsShown" condition="!isEmpty"><widgets>
+            <form-list name="VideoRows" list="videoList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Title">
+                    <link url="../VideoTui" text="${title}" link-type="anchor" condition="kind === 'video'" parameter-map="{mediaItemId:id}"/>
+                    <link url="." text="${title}" link-type="anchor" condition="kind !== 'video'" parameter-map="{mediaSeriesId:id}"/></default-field></field>
+                <field name="about"><default-field title="About it"><display/></default-field></field>
+                <field name="stateText"><default-field title="Seen"><display/></default-field></field>
+                <field name="problem"><default-field title="Note"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <container>
+            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, pageIndex:pageNow - 1}"/>
+            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...filters, pageIndex:pageNow + 1}"/>
+        </container>
+    </widgets>
+</screen>

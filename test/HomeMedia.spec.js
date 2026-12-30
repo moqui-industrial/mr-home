@@ -216,8 +216,7 @@ feature("two devices of one person are asked where to go on, Home has what can b
         asked == "true,3725.4,On your device Desk you were at 1:02:05."
         opened == "3725.4|On another device you were at 1:30.|"
         before == [["Heat,You are at 1:02:05"], []]
-        // nothing opens a film at its place yet
-        page == "HMD films"
+        page == "HMD films,ContinueList"
         error == ""
         after == []
     }
