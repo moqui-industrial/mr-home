@@ -42,6 +42,7 @@ along with this software (see the LICENSE.md file). If not, see
         <service-call name="mantle.party.HouseholdServices.store#HouseholdPicture" in-map="{organizationPartyId:householdPartyId, remove:true}"/>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition-include name="confirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
     <transition name="trustHousehold" method="post">
         <service-call name="ironstone.home.PeopleServices.trust#Household" in-map="{householdPartyId:householdPartyId, trustedPartyId:trustedPartyId}" out-map="trusting"/>
         <actions><script>if (!ec.message.hasError()) for (const line of Array.from(trusting?.lineList || [])) ec.message.addMessage(line, 'success')</script></actions>
@@ -95,6 +96,7 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script>
     </actions>
     <widgets>
+        <section-include name="ConfirmSignIn" location="component://tools/template/ConfirmSignIn.xml"/>
         <label text="Settings of ${householdName}" type="h5"/>
         <label type="p" style="text-negative" condition="failure" text="${failure}"/>
         <section name="HomeSettings" condition="home"><widgets><container-row>
