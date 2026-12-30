@@ -121,6 +121,10 @@ and its findings are fixed.
 To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
 check for each picture of a grid (MP6), the reader's frame inside the apps (MP21).
 
+**Between the batches:** the framework is getting a change of forms (submitted in the background) and of the watch on entities. The screens
+that are on GitHub when it is merged are checked by its own work. Those made after that push are checked here: Media's, and Household's for
+trusted households, for how they save, what they show meanwhile, and what they draw again as records change.
+
 ## 4. Decisions
 
 The user took the nine recommended answers of the design's open points on December 29, 2026; they are in its
