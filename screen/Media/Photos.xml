@@ -84,6 +84,32 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
+    <transition name="albums" method="get" read-only="true">
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AlbumServices.get#Albums').parameters({onlyToAdd: true}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition-include name="thing" location="component://mr-home/screen/Shared/MediaOpen.xml"/>
+    <transition-include name="changeAlbum" location="component://mr-home/screen/Shared/MediaOpen.xml"/>
+    <!-- where photos were taken in what a map shows, and those of one place of it -->
+    <transition name="places" method="get" read-only="true">
+        <parameter name="west"/><parameter name="south"/><parameter name="east"/><parameter name="north"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PhotoPlaces').parameters({extent: west == null || west === '' ? null : {west, south, east, north}}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="placePhotos" method="get" read-only="true">
+        <parameter name="placeId"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PlacePhotos').parameters({placeId, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
     <subscreens default-item="List"/>
     <widgets><subscreens-active/></widgets>
 </screen>

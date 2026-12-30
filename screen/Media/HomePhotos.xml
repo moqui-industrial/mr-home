@@ -12,13 +12,15 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The photos of Media's Home (plan/design-media.md §1), which Home.xml loads: those that were added last, those of this day in other years and the person's favorites, and the uploads that
+<!-- The photos of Media's Home (plan/design-media.md §1), which Home.xml loads: those that were added last, those of this day in other years and the person's favorites, their albums and what was shared with them last, and the uploads that
     wait for them. Nobody else's favorites are here, and no word of what somebody looked at. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Photos" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
     <transition name="strips" method="get" read-only="true">
         <actions><script><![CDATA[
             const out = ec.service.sync().name('ironstone.home.PhotoServices.get#PhotoHome').call()
+            const more = ec.service.sync().name('ironstone.home.AlbumServices.get#AlbumStrips').call()
+            if (out && more) out.stripList = Array.from(out.stripList).concat(Array.from(more.stripList))
             ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
         ]]></script></actions>
         <default-response type="none"/>

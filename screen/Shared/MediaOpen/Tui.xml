@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What was shared, for the terminal: the list of all, or one thing by its id, with its photos as rows and one of them in words. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Shared with you" default-menu-include="false">
+    <parameter name="mediaLibraryId"/><parameter name="mediaCollectionId"/><parameter name="mediaItemId"/><parameter name="groupId"/><parameter name="pageIndex"/>
+    <transition name="endShare" method="post">
+        <parameter name="mediaShareId"/>
+        <service-call name="mantle.media.MediaAccessServices.end#MediaShare" in-map="{mediaShareId}"/>
+        <default-response url="."><parameter name="mediaLibraryId" from="null"/><parameter name="mediaCollectionId" from="null"/><parameter name="mediaItemId" from="null"/></default-response>
+        <error-response url="."/>
+    </transition>
+    <actions><script><![CDATA[
+        const MOST = 50
+        const get = (service, parameters) => ec.service.sync().name('ironstone.home.' + service).parameters(parameters || {}).call()
+        const ids = mediaLibraryId ? {mediaLibraryId} : mediaCollectionId ? {mediaCollectionId} : null
+        one = mediaItemId ? get('PhotoServices.get#Photo', {mediaItemId}) : null
+        const asked = ids || (mediaItemId ? {mediaItemId} : null)
+        const found = asked ? get('AlbumServices.get#SharedThing', asked) : {}
+        thing = found.thing || null
+        failure = found.failure || one?.failure || null
+        above = ids || {}
+        thingList = asked ? [] : Array.from(get('AlbumServices.get#SharedWithMe').thingList)
+        monthList = thing && mediaLibraryId ? Array.from(get('PhotoServices.get#PhotoMonths', {mediaLibraryId}).groupList) : []
+        month = monthList.find(row => row.id === groupId) || null
+        pageNow = Math.max(0, Number(pageIndex) || 0)
+        const part = {from: pageNow * MOST, count: MOST}
+        const isListed = thing && !one && (mediaCollectionId || month)
+        photoList = !isListed ? [] : Array.from((mediaCollectionId ? get('AlbumServices.get#AlbumPhotos', {mediaCollectionId, ...part})
+            : get('PhotoServices.get#Photos', {mediaLibraryId, groupId, ...part})).photoList)
+        hasMore = isListed && (pageNow + 1) * MOST < Number(mediaCollectionId ? thing.count : month.count)
+        lineText = thing ? [thing.countText, thing.daysText, thing.fromText, thing.untilText].filter(Boolean).join(' · ') : ''
+        its = failure ? null : one?.details || null
+        photo = one?.photo || null
+    ]]></script></actions>
+    <widgets>
+        <link url="." text="Shared with you" link-type="anchor" condition="thing || failure" parameter-map="{mediaLibraryId:null, mediaCollectionId:null, mediaItemId:null}"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="SharedList" condition="!thing &amp;&amp; !failure"><widgets>
+            <label type="h5" text="Shared with you"/>
+            <label type="p" condition="!thingList.length" text="Nothing of Media is shared with you now."/>
+            <section name="SharedThingsShown" condition="thingList.length"><widgets>
+                <form-list name="SharedThings" list="thingList" skip-form="true" paginate="false" row-open-field="name">
+                    <field name="name"><default-field title="Name"><link url="." text="${name}" link-type="anchor" parameter-map="{[field]:id}"/></default-field></field>
+                    <field name="kindText"><default-field title="What"><display/></default-field></field>
+                    <field name="fromText"><default-field title="From"><display/></default-field></field>
+                    <field name="untilText"><default-field title="Until"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+        </widgets></section>
+        <section name="SharedPhoto" condition="its"><widgets>
+            <link url="." text="Back" link-type="anchor" condition="Object.keys(above).length" parameter-map="{...above, mediaItemId:null}"/>
+            <label type="h5" text="${its.title}"/>
+            <label type="p" condition="its.description" text="${its.description}"/>
+            <label type="p" text="${its.whenText}"/>
+            <label type="p" condition="its.placeText" text="${its.placeText}"/>
+            <link url="${photo.download}" url-type="plain" text="Download" link-type="anchor" condition="photo.download"/>
+            <label type="p" condition="!photo.download" text="The original was not shared with you."/>
+        </widgets></section>
+        <section name="SharedThing" condition="thing &amp;&amp; !failure &amp;&amp; !its"><widgets>
+            <label type="h5" text="${thing.name}"/>
+            <label type="p" condition="lineText" text="${lineText}"/>
+            <label type="p" condition="thing.description" text="${thing.description}"/>
+            <label type="p" condition="thing.unopenedText" text="${thing.unopenedText}"/>
+            <section name="SharedMonthsShown" condition="monthList.length &amp;&amp; !month"><widgets>
+                <form-list name="SharedMonths" list="monthList" skip-form="true" paginate="false" row-open-field="label">
+                    <field name="label"><default-field title="Month"><link url="." text="${label}" link-type="anchor" parameter-map="{...above, groupId:id}"/></default-field></field>
+                    <field name="count"><default-field title="Photos and videos"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+            <section name="SharedPhotosShown" condition="photoList.length"><widgets>
+                <form-list name="SharedPhotos" list="photoList" skip-form="true" paginate="false" row-open-field="title">
+                    <field name="title"><default-field title="What"><link url="." text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{...above, mediaItemId:id}"/></default-field></field>
+                    <field name="line"><default-field title="When"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+            <link url="." text="Back" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...above, groupId:groupId, pageIndex:pageNow - 1}"/>
+            <link url="." text="More" link-type="anchor" condition="hasMore" parameter-map="{...above, groupId:groupId, pageIndex:pageNow + 1}"/>
+        </widgets></section>
+        <link url="endShare" text="Stop seeing it" link-type="hidden-form-link" condition="thing &amp;&amp; thing.shareId &amp;&amp; !failure" parameter-map="{mediaShareId:thing.shareId}"
+                confirmation="It is gone for you until somebody shares it with you again."/>
+    </widgets>
+</screen>

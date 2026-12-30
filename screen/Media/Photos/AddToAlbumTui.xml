@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One photo into an album, for the terminal: who sees what is in the album is said with each. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Add to an album" default-menu-include="false">
+    <parameter name="mediaItemId"/>
+    <transition name="add" method="post">
+        <parameter name="albumId"/>
+        <service-call name="ironstone.home.AlbumServices.change#Album" in-map="{action:'add', albumId:albumId, fields:{idList:[mediaItemId]}}"/>
+        <default-response url="../ViewTui"><parameter name="mediaItemId"/></default-response><error-response url="."/>
+    </transition>
+    <transition name="make" method="post">
+        <parameter name="collectionName"/>
+        <service-call name="ironstone.home.AlbumServices.change#Album" in-map="{action:'create', fields:{collectionName:collectionName, idList:[mediaItemId]}}"/>
+        <default-response url="../ViewTui"><parameter name="mediaItemId"/></default-response><error-response url="."/>
+    </transition>
+    <actions><service-call name="ironstone.home.AlbumServices.get#Albums" in-map="{onlyToAdd:true}" out-map="context"/></actions>
+    <widgets>
+        <link url="../ViewTui" text="Back to the photo" link-type="anchor" parameter-map="{mediaItemId:mediaItemId}"/>
+        <label type="h5" text="Add to an album"/>
+        <form-list name="AlbumsToAdd" list="albumList" skip-form="true" paginate="false">
+            <field name="name"><default-field title="Name"><display/></default-field></field>
+            <field name="seenText"><default-field title="Who can see it"><display/></default-field></field>
+            <field name="add"><default-field title=""><link url="add" text="Add##Files" link-type="hidden-form-link" parameter-map="{mediaItemId:mediaItemId, albumId:id}"/></default-field></field>
+        </form-list>
+        <section name="NewAlbumWithShown" condition="mayMake"><widgets>
+            <form-single name="NewAlbumWith" transition="make">
+                <field name="mediaItemId"><default-field><hidden/></default-field></field>
+                <field name="collectionName"><default-field title="A new album" required="true"><text-line size="40" maxlength="200"/></default-field></field>
+                <field name="submitButton"><default-field title="Make it"><submit/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

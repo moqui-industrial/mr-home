@@ -118,4 +118,20 @@ along with this software (see the LICENSE.md file). If not, see
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('change', context))</script></actions>
     </service>
+    <service verb="get" noun="PhotoPlaces" allow-remote="false" read-only="true">
+        <description>Where the person's photos were taken, for a map: in an area many near each other are one point with their count. Without an area, all of them with the area that they are in.</description>
+        <in-parameters><parameter name="extent" type="Map"><description>{west, south, east, north}</description></parameter></in-parameters>
+        <out-parameters>
+            <parameter name="features" type="Map"><description>A GeoJSON FeatureCollection; the id of a feature is the placeId of get#PlacePhotos</description></parameter>
+            <parameter name="extent" type="List"><description>[west, south, east, north] that holds them, or null when there is none</description></parameter>
+            <parameter name="truncated" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('photoPlaces', context))</script></actions>
+    </service>
+    <service verb="get" noun="PlacePhotos" allow-remote="false" read-only="true">
+        <description>The photos of one point of get#PhotoPlaces, the newest first.</description>
+        <in-parameters><parameter name="placeId" required="true"/><parameter name="from" type="Integer"/><parameter name="count" type="Integer"/></in-parameters>
+        <out-parameters><parameter name="photoList" type="List"><description>As get#Photos</description></parameter><parameter name="photoCount" type="Integer"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Photos.js').execute('placePhotos', context))</script></actions>
+    </service>
 </services>
