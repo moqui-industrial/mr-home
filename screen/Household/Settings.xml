@@ -74,7 +74,9 @@ along with this software (see the LICENSE.md file). If not, see
             localeName = home?.locale ? Array.from(ec.l10n.getAvailableLocales()).find(row => row.locale === home.locale)?.name || home.locale : ec.l10n.localize('Not chosen')
             homeRows = home ? [['Name', home.householdName], ['Time zone', home.timeZone || ec.l10n.localize('Not chosen')], ['Language', localeName],
                 ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
-            pictureUrl = home?.hasPicture ? sri.buildUrl('picture').getUrlWithParams() : null
+            // with the time of its record, so that another picture has another address and the page shows it
+            const pictureOf = home?.hasPicture ? ec.entity.find('mantle.party.HouseholdProfile').condition('organizationPartyId', householdPartyId).useCache(false).disableAuthz().one() : null
+            pictureUrl = pictureOf ? sri.buildUrl('picture').addParameter('v', String(Number(pictureOf.lastUpdatedStamp))).getUrlWithParams() : null
             serverNames = Array.from(server?.nameList || []).join(', ')
         ]]></script>
     </actions>
