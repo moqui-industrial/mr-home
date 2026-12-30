@@ -29,8 +29,8 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="share" method="post">
         <parameter name="whom"/><parameter name="permissionEnumId"/><parameter name="mayDownload"/><parameter name="showLocation"/><parameter name="thruDate"/>
-        <service-call name="ironstone.home.AlbumServices.share#Thing" in-map="{mediaLibraryId, mediaCollectionId, mediaItemId, whom, permissionEnumId, mayDownload, showLocation, thruDate}"/>
-        <actions><if condition="!ec.message.hasError()"><message type="success">It is shared</message></if></actions>
+        <service-call name="ironstone.home.AlbumServices.share#Thing" in-map="{mediaLibraryId, mediaCollectionId, mediaItemId, whom, permissionEnumId, mayDownload, showLocation, thruDate}" out-map="shared"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">${shared.message}</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="endShare" method="post">

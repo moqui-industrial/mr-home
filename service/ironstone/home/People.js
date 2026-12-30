@@ -3,7 +3,9 @@
 // HOME's says what of the person's own it keeps there. The records and every rule are Mantle's (mantle.party.HouseholdServices), whose
 // services are called with the caller's authorization. CC0 plus patent grant.
 const {APPS, titleOf, neededBy} = ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
-const {permissionText, inOrder, kindText, missedText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
+const {permissionText, inOrder, kindText, missedText, withoutTrustText} = ec.resource.script(
+    "component://mr-home/service/ironstone/home/Words.js"
+)
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
@@ -183,6 +185,27 @@ const invitationWords = {
     expired: "The invitation for them ran out. Give them a new one."
 }
 // get#Person: what the page of a person shows to the caller. Mantle says what of it they may read.
+// Where a child of the household is a guest, for who organizes it: whether this household trusts that one, and what is not there without that, as far as this one
+// says. That another home of the child trusts it is not told here. And
+// whether the child writes first only to guests from trusted households here
+function guestElsewhere({partyId, name}, householdPartyId) {
+    const trustedHere = households.trust().trustedBy(householdPartyId)
+    const places = households.membershipsOf(partyId).filter(row => row.memberKindEnumId === "HmkGuest")
+    const awayList = places.map(({organizationPartyId}) => {
+        const isTrusted = trustedHere.has(organizationPartyId)
+        const names = {name, household: lib.partyName(organizationPartyId, {stored: true})}
+        return {
+            householdName: names.household,
+            isTrusted,
+            text: isTrusted ? says("${household} is trusted.", names) : withoutTrustText(names)
+        }
+    })
+    return {
+        awayList,
+        writesTrustedOnly:
+            one("mantle.party.HouseholdProfile", {organizationPartyId: householdPartyId})?.childWritesTrustedOnly === "Y"
+    }
+}
 function getPerson({householdPartyId, householdMemberId}) {
     const {member, about, appList, permissionList, signInHelp} = call(HOUSEHOLDS + "get#Member", {
         organizationPartyId: householdPartyId,
@@ -245,7 +268,8 @@ function getPerson({householdPartyId, householdMemberId}) {
             canEnd: !isSelf && access.hasIn(member.isOrganizer ? ACCESS : MEMBERS, householdPartyId),
             canLeave: isSelf && member.memberKindEnumId !== "HmkChild",
             canSetLastDay: !isSelf && member.memberKindEnumId === "HmkGuest" && manages,
-            organizes
+            organizes,
+            ...(organizes && member.memberKindEnumId === "HmkChild" ? guestElsewhere(member, householdPartyId) : {})
         },
         about: isSelf ? {...about, accountEmailAddress: ownAccount()?.emailAddress || null} : about,
         appList: apps,
@@ -460,13 +484,25 @@ function trustHousehold({householdPartyId, trustedPartyId}) {
             const ask = account && reader({userId: account.userId, everywhere: true})
             if (!ask) return []
             const isKept = !ask.homes().every(home => ask.mayShareOutside(home, account.userId))
-            return [{name: lib.partyName(partyId, {stored: true}), isHeldOff: ask.isHeldOff(), isKept}]
+            const isGuestThere = households.membershipOf(trustedPartyId, partyId)?.memberKindEnumId === "HmkGuest"
+            return [{name: lib.partyName(partyId, {stored: true}), isHeldOff: ask.isHeldOff(), isKept, isGuestThere}]
         })
     const namesOf = some => some.map(child => child.name).join(", ")
     const guests = Array.from(trusted.guestNameList)
     const names = {household: trusted.name, guests: guests.join(", ")}
     const [opening, kept] = [children.filter(child => child.isHeldOff), children.filter(child => child.isKept)]
+    const there = children.filter(child => child.isGuestThere)
     const lineList = []
+    if (there.length)
+        lineList.push(
+            says(
+                "${children} and the people of ${household} can now write to each other and call, and what they share with ${children} by name arrives.",
+                {
+                    ...names,
+                    children: namesOf(there)
+                }
+            )
+        )
     if (opening.length)
         lineList.push(
             says(
@@ -485,7 +521,7 @@ function trustHousehold({householdPartyId, trustedPartyId}) {
                 children: namesOf(kept)
             })
         )
-    if (!lineList.length) lineList.push(says("${household} is trusted now. It changes nothing for anybody here yet.", names))
+    if (!lineList.length) lineList.push(says("${household} is trusted now.", names))
     return {lineList}
 }
 

@@ -56,6 +56,11 @@ const atWork = (name, service, parameters) =>
             ec.artifactExecution.pop()
         }
     })
+const names = found =>
+    found
+        .map(row => row.partyId.replace("HCF_", ""))
+        .sort()
+        .join()
 // those of the texts that the page has
 const has = (text, ...parts) => parts.filter(part => text.includes(part)).join()
 const sorted = (list, field) =>
@@ -443,6 +448,119 @@ feature("the files of a home are one's own, the household's and what somebody th
     }
 })
 
+// ----- what a child shares by name with a guest, and with somebody of a household that theirs trusts (design-core-apps.md §4.8, T2, T10) -----
+const trusts = (from, to) =>
+    system(() =>
+        make("mantle.party.PartyRelationship", {
+            relationshipTypeEnumId: "PrtTrustedHousehold",
+            fromPartyId: from,
+            fromRoleTypeId: "OrgHousehold",
+            toPartyId: to,
+            toRoleTypeId: "OrgHousehold",
+            fromDate: Date.now() - 60000
+        })
+    )
+const INVITES = "mantle.party.HouseholdInvitationServices."
+const poem = {}
+const shares = name =>
+    posted("SAM", "Files/share", {...poem, permissionEnumId: "RspView", shareWith: "user:" + id(name)})
+const invites = name => posted("SAM", "Calendar/EventDetail/addAttendees", {workEffortId: ids.recital, partyIds: id(name)})
+const isOn = () => names(rows("mantle.work.effort.WorkEffortParty", {workEffortId: ids.recital}))
+const targets = () =>
+    Array.from(run("SAM", COMMONS + "DriveServices.search#ShareTargets", {term: "", ...poem}).optionList, row => row.value.replace("user:HCF_", ""))
+const LETS = "An organizer of the household says who may share with a guest"
+
+feature("a child asks who lives with them to an event of theirs, and shares neither that nor a file with a guest whom nobody trusts", {
+    when() {
+        poem.driveId = json("SAM", "Files/filesData", {}).personalDriveId
+        const {defaultCalendarId: calendarId} = json("SAM", "Calendar/calendarSetup", {})
+        posted("SAM", "Files/saveText", {driveId: poem.driveId, path: "", name: "hcf-poem.txt", text: "The oak and I"})
+        poem.path = "hcf-poem.txt"
+        const event = {start: day + " 16:00", end: day + " 17:00", workEffortName: "HCF Recital", calendarId}
+        ids.recital = JSON.parse(posted("SAM", "Calendar/createEvent", event) || "{}").workEffortId
+        return {shared: ["GUS", "LEE"].map(shares), invited: ["CAROL", "GUS"].map(invites), on: isOn(), targets: targets()}
+    },
+    then({shared, invited, on, targets}) {
+        shared[0].includes(LETS)
+        shared[1].includes("Share with somebody of the household, or with all of it")
+        invited[0].startsWith("error:") == false
+        invited[1].includes(LETS)
+        on == "CAROL,SAM"
+        targets.includes("CAROL") && !targets.includes("GUS") && !targets.includes("LEE")
+    }
+})
+
+feature("a notice with a file's name goes to a child of another household where theirs trusts this one, and who shares reads the same", {
+    when() {
+        system(() => {
+            person("KIT", true)
+            joins("KIT", "SMITH", "Child", "CHILD")
+            joins("KIT", "JONES", "Guest", "GUEST")
+        })
+        const {personalDriveId: driveId} = json("BOB", "Files/filesData", {})
+        const tells = path => {
+            posted("BOB", "Files/saveText", {driveId, path: "", name: path, text: "Soup"})
+            const {shareId, message, notifiedUserIds} = run("BOB", COMMONS + "DriveServices.share#Item", {driveId, path, shareWith: "user:" + id("KIT")})
+            const told = rows("moqui.security.user.NotificationMessageUser", {userId: id("KIT")}).length
+            return {isShared: !!shareId, message, notified: Array.from(notifiedUserIds).join(), told}
+        }
+        const before = tells("hcf-one.txt")
+        trusts(id("SMITH"), HOME)
+        const after = tells("hcf-two.txt")
+        for (const path of ["hcf-one.txt", "hcf-two.txt"]) run("BOB", FILES + "trash#Resource", {driveId, path})
+        return {before, after}
+    },
+    then({before, after}) {
+        before == {isShared: true, message: "Shared hcf-one.txt", notified: id("KIT"), told: 0}
+        after == {isShared: true, message: "Shared hcf-two.txt", notified: id("KIT"), told: 1}
+    }
+})
+
+feature("by it a child asks in somebody of a household that theirs and that one trust, who agrees and has that thing until the trust ends", {
+    when() {
+        trusts(HOME, id("SMITH"))
+        const offered = targets().includes("LEE")
+        const asked = [shares("LEE"), invites("LEE")].map(text => text.startsWith("error:"))
+        const {mediaCollectionId} = run("SAM", "mantle.media.MediaCollectionServices.create#MediaCollection", {collectionName: "The lake"})
+        const {whomList} = run("SAM", "ironstone.home.AlbumServices.get#ShareDialog", {mediaCollectionId})
+        const isListed = Array.from(whomList).some(row => row.key === id("LEE"))
+        const album = run("SAM", "ironstone.home.AlbumServices.share#Thing", {mediaCollectionId, whom: id("LEE")}).message
+        // a calendar to see when they are busy, and a folder to put files in
+        const {calendarId} = run("SAM", "mantle.work.CalendarServices.create#Calendar", {calendarName: "Swimming", ownerPartyId: id("SAM"), calendarKindEnumId: "CalkPersonal"})
+        run("SAM", FILES + "create#Folder", {driveId: poem.driveId, path: "", name: "hcf-drop"})
+        asked.push(
+            posted("SAM", "Settings/Calendars/shareCalendar", {calendarId, shareUserId: id("LEE"), permissionEnumId: "CalpFreeBusy"}).startsWith("error:"),
+            posted("SAM", "Files/share", {driveId: poem.driveId, path: "hcf-drop", permissionEnumId: "RspUpload", shareWith: "user:" + id("LEE")}).startsWith("error:")
+        )
+        const gave = () => [
+            rows("mantle.work.calendar.CalendarShare", {calendarId, userId: id("LEE")}),
+            rows("moqui.resource.ResourceShare", {driveId: poem.driveId, path: "hcf-drop", userId: id("LEE")})
+        ].map(list => Array.from(list, row => row.permissionEnumId).join())
+        const albums = () => rows("mantle.media.MediaShare", {mediaCollectionId, userId: id("LEE")}).length
+        const place = () => rows("mantle.party.HouseholdMember", {organizationPartyId: HOME, partyId: id("LEE")})[0]
+        const before = {isOn: isOn(), albums: albums(), hasPlace: !!place(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+        const [invitation] = run("LEE", INVITES + "find#OwnInvitations", {}).invitationList
+        const things = Array.from(invitation.thingList, thing => thing.typeText).sort().join()
+        const {step} = run("LEE", INVITES + "answer#OwnInvitation", {householdInvitationId: invitation.householdInvitationId, agree: true})
+        const after = {isOn: isOn(), albums: albums(), gave: gave(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+        const {memberKindEnumId, trustedPartyId} = place()
+        run("BOB", "mantle.party.HouseholdServices.end#TrustedHousehold", {organizationPartyId: HOME, trustedPartyId: id("SMITH")})
+        return {offered: offered && isListed, asked, album, before, things, step, after, kind: memberKindEnumId, trustedPartyId, isOver: !!place().thruDate,
+            last: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+    },
+    then(it) {
+        it.offered && it.asked == [false, false, false, false] && it.album.includes("is asked to be a guest here")
+        it.before.isOn == "CAROL,SAM" && it.before.albums == 0 && !it.before.hasPlace && it.before.read != "The oak and I"
+        it.things == "Album,Calendar,Event,File,Folder"
+        it.step == "done"
+        it.after.isOn == "CAROL,LEE,SAM" && it.after.albums == 1
+        it.after.gave == ["CalpFreeBusy", "RspUpload"]
+        it.after.read == "The oak and I"
+        it.kind == "HmkGuest" && it.trustedPartyId == id("SMITH")
+        it.isOver
+        it.last != "The oak and I"
+    }
+})
 feature("the user groups that Accounting offers an administrator of every organization are no household's", {
     when() {
         const Accounting = () => ec.resource.script("component://mr-boss/service/ironstone/accounting/Accounting.js")
