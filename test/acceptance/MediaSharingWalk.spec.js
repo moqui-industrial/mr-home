@@ -34,19 +34,23 @@ const {revisionOf} = ec.resource.script("component://mr-mantle/service/mantle/me
 // What the address of a file answers a browser that asks it: the status
 const sent = (name, title, {range, ...more} = {}) =>
     visit(name, () => {
-        const {mediaFileId, contentTag} = its.files[title]
+        const {mediaFileId, contentTag, quickTag} = its.files[title]
         const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml")
         if (range) test.header("Range", range)
-        const {status} = test.render("apps/mediaFile", {mediaFileId, revision: revisionOf({contentTag}), ...more}, "get")
+        const {status} = test.render(
+            "apps/mediaFile",
+            {mediaFileId, revision: revisionOf({contentTag, quickTag}), ...more},
+            "get"
+        )
         ec.message.clearErrors()
         return status
     })
 // Whether the file that is sent to a person for keeping has a word in it
 function savedHas(name, title, word) {
-    const {mediaFileId, contentTag} = its.files[title]
+    const {mediaFileId, contentTag, quickTag} = its.files[title]
     const {location} = done(name, M + "MediaItemServices.open#MediaFile", {
         mediaFileId,
-        revision: revisionOf({contentTag}),
+        revision: revisionOf({contentTag, quickTag}),
         download: true
     })
     const bytes = system(() => ec.resource.getLocationReference(location).openStream().readAllBytes())
@@ -96,8 +100,8 @@ spec({
         its.files = {}
         for (const {mediaItemId, title} of rows(M + "MediaItem", {mediaLibraryId: its.mediaLibraryId})) {
             const [{mediaEditionId}] = rows(M + "MediaEdition", {mediaItemId})
-            const [{mediaFileId, contentTag}] = rows(M + "MediaFile", {mediaEditionId})
-            its.files[title] = {mediaItemId, mediaFileId, contentTag}
+            const [{mediaFileId, contentTag, quickTag}] = rows(M + "MediaFile", {mediaEditionId})
+            its.files[title] = {mediaItemId, mediaFileId, contentTag, quickTag}
         }
     }
 })

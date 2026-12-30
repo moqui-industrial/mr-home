@@ -206,7 +206,9 @@ For a new household library the wizard asks "Where should the files be kept?" an
 the folder that the configuration of this server has for the root's name. So every route is held alike, and the database
 and the pages have the name and never the disk's path. A symbolic link inside is not followed. Hidden files and folders
 are skipped. A server without that folder mounted answers "This storage is not available here", and other servers of
-the installation go on serving it. A file's tag is its size and modification time, compared again as it is read.
+the installation go on serving it. A file's tag is its size,
+its modification time and the time its status changed, which a rename sets, so files of one size and time that swap names are
+told apart. It is compared before a file is sent. FAT, and FUSE and SMB on Linux, keep no such time to rely on.
 
 ### A scan
 
@@ -234,7 +236,7 @@ A scan compares a folder with the catalog. It never changes a file.
 | --- | --- | --- | --- |
 | Git, database or disk | The paths of the commits after `scannedVersionName`, from the branch's path index; the whole tree when the branch was replaced | A commit that removes and adds the same blob | The blob id, or an LFS object's SHA-256 |
 | DbResource | A file's version name or size differs (`getChildChanges`), and the SECAs above at once | The SECA on `move#DriveMetadata`, else the hash | SHA-256, stored with the file |
-| Disk folder | Size or modification time differs | `quickTag`: SHA-256 of the size, the first 64 KiB and the last 64 KiB | None until asked: `contentHash` is read in the background, only for files that may be duplicates |
+| Disk folder | Size, modification time or status change time differs; with the same `quickTag` and time it is the same content | `quickTag`: SHA-256 of the size, the first 64 KiB and the last 64 KiB | None until asked: `contentHash` is read in the background, only for files that may be duplicates |
 
 A git or folder drive is scanned when it changes and once a day. A disk folder is scanned at an interval the library
 chooses, 60 minutes to begin with, and by "Look for changes now". Watching the disk for events is later work; it does
@@ -669,7 +671,7 @@ filesystem repository separately. LibraryDetail says which one a library needs.
 
 | ID | Need | Kind | Where | Used by | Specification |
 | --- | --- | --- | --- | --- | --- |
-| `HM-DISK-DRIVE` | A drive on a server folder | tool | framework | MediaStorage, all | A `ResourceProvider` for `disk://<root>/<path>`, as `git://` has one. The roots are named elements of the conf, with a path and whether they are read only. The provider resolves beneath the root and follows no link, leaves out hidden names, gives a content tag of size and modification time, and says "not available on this server" when the folder is not there. A trash folder on the same disk for writable ones. DAV and SFTP then serve it as any drive |
+| `HM-DISK-DRIVE` | A drive on a server folder | tool | framework | MediaStorage, all | A `ResourceProvider` for `disk://<root>/<path>`, as `git://` has one. The roots are named elements of the conf, with a path and whether they are read only. The provider resolves beneath the root and follows no link, leaves out hidden names, gives a content tag of size, modification time and status change time, and says "not available on this server" when the folder is not there. A trash folder on the same disk for writable ones. DAV and SFTP then serve it as any drive |
 | `HM-DRIVE-ACCESS` | Media's answer for a path of a drive | service type | Mantle | every byte route | `HouseholdFiles.js`, the rule on `get#DriveAccess`, asks `get#PathAccess` after it has limited, and takes the higher, view at most. Never asked for a whole drive, a records drive or a path in the trash. Asked once for a path in a request |
 | `HM-WALK` | A bounded, ordered listing of changes | tool | framework | scanning | `ec.resource.walkChanges(location, {after, limit, sinceVersion})`: files under a location folder by folder, with size, date, version and tag, a page at a time. On git from the path index since a commit. No links or hidden files |
 | `HM-EXIF` | Date, zone, position, camera and lens, orientation, rating and keywords of a photo | service type | framework | ME1 | `org.moqui.media.MediaServices.read#ImageInfo`, reading only the metadata segments in the separate parser process; jpeg, png, webp, tiff and HEIC. A bounded reader of our own; `heifer` gives the metadata of a HEIC. `arrival.rs` walks the segments of the first three only. A derived picture keeps its color profile. Listed in Future plans |
