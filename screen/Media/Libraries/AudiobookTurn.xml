@@ -35,7 +35,7 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="undo" method="post">
         <actions>
-            <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:undoIds, isUndo:true}" out-map="turned"/>
+            <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:undoIds, isBook:answer === 'music', isUndo:true}" out-map="turned"/>
             <if condition="!ec.message.hasError()"><script><![CDATA[
                 if (turned.doneText) ec.message.addMessage(turned.doneText, 'success')
                 for (const line of Array.from(turned.warningList)) ec.message.addMessage(line, 'warning')
@@ -47,12 +47,13 @@ along with this software (see the LICENSE.md file). If not, see
     <actions>
         <set field="isBook" from="answer !== 'music'"/>
         <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.AudiobookServices.get#AudiobookChange',
-                {mediaLibraryId:mediaLibraryId, mediaItemIds:undoIds || mediaItemIds, isBook:isBook}, ec.l10n.localize('This library is not available to you.'))"/>
+                {mediaLibraryId:mediaLibraryId, mediaItemIds:undoIds || mediaItemIds, isBook:undoIds ? !isBook : isBook, isUndo:!!undoIds}, ec.l10n.localize('This library is not available to you.'))"/>
         <script><![CDATA[
             failure = called.failure
             found = called.out || null
             lineList = Array.from(found?.lineList || [], text => ({text}))
             isDone = !!undoIds
+            isBackable = isDone && !!found?.backCount
             // what it is now
             itsUrl = !found?.oneId ? null : isBook === isDone ? '../../Books/BookDetail' : '../../Music/AlbumDetail'
         ]]></script>
@@ -64,14 +65,16 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="TurnFound" condition="found"><widgets>
             <label type="h5" text="${found.nameText}"/>
-            <section name="TurnAsked" condition="!isDone &amp;&amp; found.itemCount"><widgets>
+            <section name="TurnAsked" condition="!isDone &amp;&amp; (found.itemCount || found.marksText)"><widgets>
                 <section-iterate name="TurnLines" list="lineList" entry="line"><widgets><label type="p" text="${line.text}"/></widgets></section-iterate>
                 <link url="turn" text="${isBook ? 'It is a book' : 'It is music'}" icon="${isBook ? 'sym_o_menu_book' : 'sym_o_library_music'}" link-type="hidden-form" btn-type="primary" style="m-touch"
                     parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:(isBook ? 'book' : 'music')}"/>
             </widgets></section>
-            <label type="p" condition="!isDone &amp;&amp; !found.itemCount" text="There is nothing to change here."/>
-            <section name="TurnDone" condition="isDone"><widgets>
-                <label type="p" text="Until tomorrow at this time you can take this back."/>
+            <label type="p" condition="!isDone &amp;&amp; !found.itemCount &amp;&amp; !found.marksText" text="There is nothing to change here."/>
+            <label type="p" condition="isDone &amp;&amp; !isBackable" text="This cannot be taken back any more. It was more than a day ago, or was taken back or changed since."/>
+            <section name="TurnDone" condition="isBackable"><widgets>
+                <label type="p" text="Until a day after it was said you can take this back."/>
+                <label type="p" text="${found.marksText}" condition="found.marksText"/>
                 <link url="undo" text="Undo" icon="sym_o_undo" link-type="hidden-form" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:answer, undoIds:undoIds}"/>
             </widgets></section>
             <container style="q-mt-md">

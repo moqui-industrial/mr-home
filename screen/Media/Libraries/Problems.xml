@@ -77,13 +77,15 @@ along with this software (see the LICENSE.md file). If not, see
         </actions>
         <default-response url="."/><error-response url="."/>
     </transition>
-    <!-- of a book it is said first what that changes (AudiobookTurn.xml); music it is already, and is not asked again -->
+    <!-- it is said first what an answer changes (AudiobookTurn.xml). An album is music already, and is not asked about again; but one may be a book by now, or have people's notes from when it was -->
     <transition name="saySpoken" method="post">
         <actions>
             <if condition="!['book', 'music'].includes(answer)"><return error="true" message="Say whether they are books or music"/></if>
             <if condition="spokenIds == null || String(spokenIds) === ''"><return error="true" message="Choose something first"/></if>
             <set field="mediaItemIds" from="typeof spokenIds === 'string' ? spokenIds : Array.from(spokenIds).join(',')"/>
-            <if condition="answer === 'music'">
+            <service-call name="ironstone.home.AudiobookServices.get#AudiobookChange" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, isBook:answer === 'book'}" out-map="change"/>
+            <set field="isAsked" from="answer === 'book' || !!change?.itemCount || !!change?.marksText"/>
+            <if condition="!isAsked &amp;&amp; !ec.message.hasError()">
                 <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, isBook:false}" out-map="turned"/>
                 <if condition="!ec.message.hasError()"><script><![CDATA[
                     if (turned.doneText) ec.message.addMessage(turned.doneText, 'success')
@@ -92,7 +94,7 @@ along with this software (see the LICENSE.md file). If not, see
                 ]]></script></if>
             </if>
         </actions>
-        <conditional-response url="../AudiobookTurn" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:'book'}"><condition><expression>answer === 'book'</expression></condition></conditional-response>
+        <conditional-response url="../AudiobookTurn" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:answer}"><condition><expression>isAsked</expression></condition></conditional-response>
         <default-response url="." parameter-map="{mediaLibraryId:mediaLibraryId, undoId:undoIds, undoKind:'spoken'}"/><error-response url="."/>
     </transition>
     <transition name="keep" method="post">

@@ -85,6 +85,9 @@ feature("an audiobook sets the music aside, goes into its next part, and stops b
         goes("Media/NowPlaying")
         shows("Your music is still here.")
         shows("Your bookmarks in the audiobook")
+        // the player's own bookmark is in the list beside it at once
+        page.evaluate(() => moqui.media.bookmark())
+        page.waitFor(() => document.querySelectorAll("[data-heard-mark]").length === 1, {timeout: 6})
     }
 })
 

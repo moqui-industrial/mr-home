@@ -169,7 +169,7 @@ function book({mediaItemId}) {
             openText: toRead ? L(last.hasPlace ? "Go on reading" : "Read") : null,
             // its audiobook, where that is what they had last, or all that there is
             listenId: toHear ? last.id : null,
-            listenText: toHear ? L(last.hasPlace ? "Go on listening" : "Listen") : null,
+            listenText: toHear ? L(last.isFinished ? "Listen again" : last.hasPlace ? "Go on listening" : "Listen") : null,
             musicLibraryId: found.musicLibraryId
         },
         editionList
@@ -464,8 +464,8 @@ function change({action, idList, fields}) {
         // two books that are one: the first stays, with the editions of both
         join: () => {
             const [kept, from] = mediaItemIdList
-            const {joinedEditionId} = call("mantle.media.MediaItemServices.join#MediaEditions", {mediaItemId: kept, fromMediaItemId: from})
-            return {doneCount: 1, joinedEditionId}
+            const out = call("mantle.media.MediaItemServices.join#MediaEditions", {mediaItemId: kept, fromMediaItemId: from})
+            return {doneCount: 1, joinedEditionId: out.joinedEditionId, mediaItemId: out.mediaItemId}
         },
         separate: () => {
             const out = call("mantle.media.MediaItemServices.separate#MediaEdition", {mediaEditionId, isUndo: given.isUndo === true})

@@ -78,7 +78,7 @@ function page(asked) {
             title: audiobook.title,
             lengthText: spanText(wholeMs),
             partsText: partList.length > 1 ? countText(partList.length, "${count} part", "${count} parts") : "",
-            openText: L(startOf(found) ? "Go on listening" : "Listen"),
+            openText: L(isOver(progress) ? "Listen again" : startOf(found) ? "Go on listening" : "Listen"),
             placeText: startOf(found) ? say("You are at ${place}", {place: timeText(place)}) : "",
             leftText: startOf(found) ? leftText(progress, wholeMs) : "",
             speedText:
@@ -216,13 +216,30 @@ function namedBy(ids) {
         read("mantle.media.MediaBookServices.get#Book", {mediaItemId}).out?.book?.title
     return {nameText: title || L("(no title)"), oneId: title ? mediaItemId : null}
 }
-// get#AudiobookChange: what one answer would change, in sentences to read before it is given. Of other people's playlists and shelves only how many there are
-function changes({mediaLibraryId, mediaItemIds, isBook}) {
-    const {itemCount, playlistCount, bookshelfCount} = call(AUDIOBOOKS + "count#AudiobookChanges", {
+// Of a book that is music, the bookmarks and notes: how many people have some, and whose they are only when they are one's own
+function marksText({markedPeopleCount, hasOwnMarks}) {
+    if (!markedPeopleCount)
+        return hasOwnMarks ? L("Your bookmarks and notes in it are kept for a day. After that they are gone.") : null
+    const count = markedPeopleCount + (hasOwnMarks ? 1 : 0)
+    const words = hasOwnMarks
+        ? "${count} people have bookmarks or notes in it, and you are one of them. They are kept for a day. After that they are gone."
+        : "${count} people have bookmarks or notes in it. They are kept for a day. After that they are gone."
+    return countText(
+        count,
+        "One other person has bookmarks or notes in it. They are kept for a day. After that they are gone.",
+        words
+    )
+}
+// get#AudiobookChange: what one answer would change, in sentences to read before it is given. Of other people's playlists, shelves, shares and notes only how many there are.
+// isUndo: what taking an answer back would, isBook being what they would be again
+function changes({mediaLibraryId, mediaItemIds, isBook, isUndo}) {
+    const out = call(AUDIOBOOKS + "count#AudiobookChanges", {
         mediaLibraryId,
         mediaItemIdList: idsOf(mediaItemIds),
-        isBook
+        isBook,
+        isUndo
     })
+    const {itemCount, playlistCount, bookshelfCount, songShareCount} = out
     const lines = isBook
         ? [
               countText(
@@ -236,6 +253,12 @@ function changes({mediaLibraryId, mediaItemIds, isBook}) {
                       playlistCount,
                       "Songs of it leave ${count} playlist, yours or that of somebody else.",
                       "Songs of it leave ${count} playlists. Those of other people are counted too."
+                  ),
+              songShareCount &&
+                  countText(
+                      songShareCount,
+                      "One share of a single song shows nothing from then on. Who has only that song does not have the book.",
+                      "${count} shares of single songs show nothing from then on. Who has only such a song does not have the book."
                   )
           ]
         : [
@@ -245,8 +268,9 @@ function changes({mediaLibraryId, mediaItemIds, isBook}) {
                   "${count} books are albums from then on, under Music."
               ),
               L(
-                  "Its parts are songs. Who has the book by a share has the album. Where people are in it is kept for a day, and for them alone."
+                  "Its parts are songs. Who has the book by a share has the album. Where people are in it, and their bookmarks and notes, are kept for a day, and for them alone."
               ),
+              marksText(out),
               bookshelfCount &&
                   countText(
                       bookshelfCount,
@@ -255,8 +279,10 @@ function changes({mediaLibraryId, mediaItemIds, isBook}) {
                   )
           ]
     return {
-        ...namedBy(idsOf(mediaItemIds)),
+        ...namedBy(isUndo ? Array.from(out.nowIdList) : idsOf(mediaItemIds)),
         itemCount,
+        marksText: isBook ? null : marksText(out),
+        backCount: out.backCount,
         lineList: lines.concat(L("For a day you can take this back.")).filter(Boolean)
     }
 }
@@ -273,14 +299,19 @@ function settle({mediaLibraryId, mediaItemIds, isBook, isUndo}) {
     const of = {mediaLibraryId, mediaItemIdList: idsOf(mediaItemIds)}
     const lineOf = (count, one, many) => (count ? countText(count, one, many) : null)
     if (isUndo) {
-        const out = call(AUDIOBOOKS + "restore#PossibleAudiobooks", of)
+        const out = call(AUDIOBOOKS + "restore#PossibleAudiobooks", {...of, isBook})
         return {
             doneText: lineOf(out.restoredCount, "It is as it was", "${count} are as they were"),
             warningList: [
                 lineOf(
                     out.leftCount,
-                    "One stays as it is, as that was longer ago or it was changed.",
-                    "${count} stay as they are, as that was longer ago or they were changed."
+                    "One stays as it is: that was longer ago, or it was changed or has an edition to read since.",
+                    "${count} stay as they are: that was longer ago, or they were changed or have an edition to read since."
+                ),
+                lineOf(
+                    out.partedCount,
+                    "The book that it was joined with is one of its own again.",
+                    "The books that ${count} of them were joined with are books of their own again."
                 ),
                 atEndText(out)
             ].filter(Boolean),

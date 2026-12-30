@@ -425,9 +425,9 @@ module.exports = {
         askJoin(ids) {
             this.$q.dialog({ title: this.t('They are one book'), message: this.t('The first that you chose stays, with the files of both. Who has it by a share has them all, and what the other one was shared with ends. The page of the book takes them apart again.'), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Make them one') } })
                 .onOk(() => this.run(async () => {
-                    const { joinedEditionId } = await this.change('join', ids);
+                    const { joinedEditionId, mediaItemId } = await this.change('join', ids);
                     this.stopChoosing();
-                    this.go('BookDetail', { mediaItemId: ids[0] });
+                    this.go('BookDetail', { mediaItemId: mediaItemId || ids[0] });
                     if (joinedEditionId) this.tell(this.t('They are one book now'), 'positive', () => this.run(async () => { await this.change('separate', [], { mediaEditionId: joinedEditionId, isUndo: true }); this.go('List'); }));
                 }));
         },

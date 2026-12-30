@@ -158,8 +158,12 @@ feature("a bookmark has its time and a note, sent twice it is one, a note that w
             const noted = (note, sent) => bookmark({position: 70, clientRef: "r2", note, wasListJson: JSON.stringify(sent.map(one => ({note: one})))})
             const typed = [noted("One", []), noted("One two", ["One"]), noted("Three", ["One"])]
             const {id: goneId} = typed[0]
+            // finished, it is not where they left it
+            placeAt(go, "Media/", "BAY3", 3600, {event: "end", fraction: 1, revision: go.post(BOOKS + "Listen/source", {id: id("BAY1")}).revision})
+            const finished = [go.json(BOOKS + "Listen/audiobook", EDITION).audiobook.openText, go.json(BOOKS + "book", {mediaItemId: id("BAY")}).book.listenText]
             go.post(BOOKS + "mark", {action: "remove", mediaBookmarkId: goneId, ...EDITION, fieldsJson: "{}"})
             return {
+                finished,
                 typed: typed.map(out => [out.id === goneId, out.isChangedElsewhere, out.note]),
                 gone: noted("One two", ["One two"]).isRemoved,
                 isOne: first.id === again.id,
@@ -174,6 +178,7 @@ feature("a bookmark has its time and a note, sent twice it is one, a note that w
     },
     then({carol, bob}) {
         carol.isOne && !carol.written
+        carol.finished == ["Listen again", "Listen again"]
         carol.typed == [[true, false, "One"], [true, false, "One two"], [true, true, "One two"]] && carol.gone
         carol.late == [true, "The boat"]
         carol.marks == [[id("BAY2"), 65.5, "1:01:06, chapter 2: Noon", "The boat"]]
@@ -212,17 +217,24 @@ feature("an album that may be an audiobook is asked about under Problems, what t
             const {managedLibraryId} = go.json("Media/Music/album", {mediaItemId: id("TALE")}).album
             const turned = go.post(TURN + "/turn", {...of, answer: "book"})
             const asBook = count()
+            // of a book that Carol has notes in
+            const noted = go.page(TURN, {...of, mediaItemIds: id("BAY"), answer: "music"})
+            const back = () => go.page(TURN, {...of, answer: "book", undoIds: id("TALE")}).includes("you can take this back")
+            const isBackable = [back()]
             const undone = go.post(TURN + "/undo", {...of, answer: "book", undoIds: id("TALE")})
+            isBackable.push(back())
             const errors = [turned.error, undone.error].filter(Boolean)
             const after = count()
             const music = go.post(PROBLEMS + "/saySpoken", {...library, spokenIds: id("TALE"), answer: "music"})
             const found = ec.service.sync().name("ironstone.home.MediaServices.get#Problems").parameters(library).disableAuthz().call()
-            return {problems, asked, managedLibraryId, errors: errors.concat(music.error || []), counts: [asBook, after], left: Array.from(found.spokenList).length}
+            return {problems, asked, noted, isBackable, managedLibraryId, errors: errors.concat(music.error || []), counts: [asBook, after], left: Array.from(found.spokenList).length}
         })
     },
-    then({problems, asked, managedLibraryId, errors, counts, left}) {
+    then({problems, asked, noted, isBackable, managedLibraryId, errors, counts, left}) {
         problems.includes("Albums that may be audiobooks") && problems.includes("By the length of its songs")
         asked.includes("The album is a book from then on, under Books.")
+        noted.includes("and their bookmarks and notes, are kept for a day") && noted.includes("One other person has bookmarks or notes in it.")
+        isBackable == [true, false]
         managedLibraryId == id("BOBS")
         errors == []
         counts == [1, 0]

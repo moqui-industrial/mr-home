@@ -89,12 +89,15 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="mediaLibraryId" required="true"/>
             <parameter name="mediaItemIds"><description>With a comma between</description></parameter>
             <parameter name="isBook" type="Boolean"/>
+            <parameter name="isUndo" type="Boolean"><description>What taking back an answer would change: isBook is then what they would be again</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="nameText"/>
             <parameter name="oneId"><description>The id, where it is one</description></parameter>
             <parameter name="itemCount" type="Integer"><description>Those that would be another</description></parameter>
             <parameter name="lineList" type="List"/>
+            <parameter name="marksText"><description>Of books that would be music, that people have bookmarks and notes in them, which go after a day; also in lineList</description></parameter>
+            <parameter name="backCount" type="Integer"><description>Those for which an answer can still be taken back</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('changes', context))</script></actions>
     </service>

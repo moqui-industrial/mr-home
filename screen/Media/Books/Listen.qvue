@@ -203,11 +203,14 @@ module.exports = {
         this.typed = [];
         this.load();
         if (this.homeHeard) this.homeHeard.listen = (target) => this.listen(target);
+        // the bar's bookmark, here or in the player's own page, is in the list once the server has it
+        this.unwatch = moqui.media.watch(({ type, item }) => { if (type === 'bookmark' && this.its && item.group && item.group.id === this.its.groupId) this.refreshSoon(); });
         if (moqui.watch) moqui.watch.follow(this, this.path, () => this.refreshSoon(), ['audiobook']);
     },
     beforeUnmount() {
         this.isGone = true;
         if (this.own) this.own.close();
+        this.unwatch();
         clearTimeout(this.refreshTimer);
         if (this.homeHeard) Object.assign(this.homeHeard, { listen: null, markCount: 0 });
     }
