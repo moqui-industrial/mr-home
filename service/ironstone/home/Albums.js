@@ -5,9 +5,8 @@ const {call} = ec.resource.script("component://mr-mantle/service/mantle/ledger/E
 const {read} = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const routes = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 const {text, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
-const {L, say, countText, dateText, withoutMedia, stillOpen, mayTextOf, takesPlaceOut} = ec.resource.script(
-    "component://mr-home/service/ironstone/home/Media.js"
-)
+const {L, say, countText, dateText, withoutMedia, withoutMediaText, unopenedText, stillOpen, mayTextOf, takesPlaceOut} =
+    ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const {photoOf, address, inUtc} = ec.resource.script("component://mr-home/service/ironstone/home/Photos.js")
 const COLLECTIONS = "mantle.media.MediaCollectionServices."
 const ACCESS = "mantle.media.MediaAccessServices."
@@ -21,6 +20,7 @@ const listText = names => {
     return say("${names} and ${last}", {names: names.slice(0, -1).join(", "), last: names.at(-1)})
 }
 const guestText = name => say("${name} (guest)", {name})
+const childText = name => say("${name} (child)", {name})
 // Who has an album beside the person, as names in a list; empty for nobody
 function readerNames(readers) {
     if (!readers) return []
@@ -118,10 +118,10 @@ function change({action, albumId, fields}) {
             return {albumId: made.mediaCollectionId, doneCount: put.addedCount || 0, unsharedCount: 0, undoList: []}
         },
         add: () => {
-            const {addedCount, alreadyCount, unsharedCount, undoList} = done("add#CollectionItems", {
+            const {addedCount, alreadyCount, nowSharedCount, unsharedCount, undoList} = done("add#CollectionItems", {
                 mediaItemIdList: given.idList
             })
-            return {doneCount: addedCount, alreadyCount, unsharedCount, undoList}
+            return {doneCount: addedCount, alreadyCount, nowSharedCount, unsharedCount, undoList}
         },
         takeOut: () => {
             const {removedCount, leftCount, removalId} = done("remove#CollectionItems", {entryList: given.entryList})
@@ -169,14 +169,27 @@ function sharedThing(asked) {
         const {out} = read(ITEMS + "get#MediaItem", {mediaItemId: id})
         const item = out?.item
         return ["MitPhoto", "MitVideo"].includes(item?.itemTypeEnumId)
-            ? {thing: {id, kind, name: item.title, count: 1, ...share(), url: urlOf(kind, id)}}
+            ? {
+                  thing: {
+                      id,
+                      kind,
+                      name: item.title,
+                      isVideo: item.itemTypeEnumId === "MitVideo",
+                      count: 1,
+                      ...share(),
+                      url: urlOf(kind, id)
+                  }
+              }
             : failure
     }
     if (kind === "library") {
         const {out} = read("mantle.media.MediaLibraryServices.get#MediaLibrary", {mediaLibraryId: id})
         const row = out?.library
         if (!row || row.closedDate) return failure
-        return {thing: {id, kind, name: row.libraryName, description: row.description, ...share(), url: urlOf(kind, id)}}
+        const {libraryName: name, description, mediaKindEnumId} = row
+        return {
+            thing: {id, kind, name, description, unopenedText: unopenedText(mediaKindEnumId), ...share(), url: urlOf(kind, id)}
+        }
     }
     const {out} = read(COLLECTIONS + "get#MediaCollection", {mediaCollectionId: id})
     return out?.collection
@@ -317,7 +330,9 @@ function targetOf(asked) {
     const id = kind && text(asked[FIELDS[kind]])
     if (!kind) return null
     const {thing} = sharedThing(asked)
-    return thing ? {kind, id, name: thing.name, ids: {[FIELDS[kind]]: id}} : null
+    if (!thing) return null
+    const {name, isVideo, unopenedText} = thing
+    return {kind, id, name, isVideo, unopenedText, ids: {[FIELDS[kind]]: id}}
 }
 // get#ShareDialog
 function shareDialog(asked) {
@@ -327,11 +342,7 @@ function shareDialog(asked) {
     const people = Array.from(choices.personList)
     const isGuest = person => person.memberKindEnumId === "HmkGuest"
     const nameOf = person =>
-        isGuest(person)
-            ? guestText(person.name)
-            : person.memberKindEnumId === "HmkChild"
-              ? say("${name} (child)", {name: person.name})
-              : person.name
+        isGuest(person) ? guestText(person.name) : person.memberKindEnumId === "HmkChild" ? childText(person.name) : person.name
     const whomList = [
         ...(choices.withHousehold
             ? [{key: "household", text: say("Everyone in ${householdName}", {householdName: choices.householdName})}]
@@ -377,7 +388,27 @@ function shareDialog(asked) {
         inviteUrl: choices.mayShareOutside && target.kind !== "item" ? inviteUrl() : null
     }
 }
-const sayMay = share => mayTextOf(share, share.showLocation === true)
+// A share of an album gives files and places of what is in libraries that who made it may add to, and to look at the rest: of how many, where that is not all
+function sayMay(share) {
+    const {mayDownload, showLocation, itemCount: total, makerCount: count} = share
+    const what = mayTextOf(share, showLocation === true)
+    if (!(mayDownload || showLocation) || !(count < total)) return what
+    return say(
+        mayDownload && showLocation
+            ? "${what} (files and places of ${count} of the ${total})"
+            : mayDownload
+              ? "${what} (files of ${count} of the ${total})"
+              : "${what} (places of ${count} of the ${total})",
+        {what, count, total}
+    )
+}
+// Whose photos are in an album beside the person's own, as names in a list, a child first
+function giverNames(content) {
+    const names = Array.from(content?.giverList || [], ({name, memberKindEnumId}) =>
+        memberKindEnumId === "HmkChild" ? childText(name) : name
+    )
+    return content?.hasOtherGivers ? names.concat(L("others whom you do not know")) : names
+}
 // For who may invite a guest, and has the page that does
 function inviteUrl() {
     const {hasIn, household} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
@@ -399,6 +430,21 @@ function linesOf(target, choices, audience) {
             isLink
                 ? L("There is a link to it in Files, and who has the link opens it.")
                 : say("${name} opens it in Files, by a share made there.", {name: withName || L("somebody")})
+        )
+    // whose photos a guest has by the album now
+    const guestIds = new Set(
+        Array.from(choices.personList)
+            .filter(person => person.memberKindEnumId === "HmkGuest")
+            .map(person => person.userId)
+    )
+    const guests = Array.from(audience?.shareList || []).filter(share => guestIds.has(share.userId))
+    const givers = giverNames(choices.content)
+    if (guests.length && givers.length)
+        lines.push(
+            say("In it are photos that ${names} added. ${guests} sees them too.", {
+                names: listText(givers),
+                guests: listText(guests.map(share => guestText(share.withName)))
+            })
         )
     if (audience?.hasOthers) lines.push(L("Somebody whom you do not know sees it too. Who manages the library is told who."))
     return lines
@@ -425,21 +471,30 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
             )
         )
         const without = withoutMedia(home)
-        if (without.length)
-            lines.push(
-                say(
-                    "Media is not turned on for ${names}, so they do not see it. An organizer turns it on in Household, Apps and access.",
-                    {names: listText(without)}
-                )
-            )
+        if (without.length) lines.push(withoutMediaText(without))
     } else if (isGuest)
-        lines.push(say("${name} is a guest of the household, and sees this and nothing beside it.", {name: person.name}))
+        lines.push(
+            say("${name} is a guest of the household, and by this share sees this and nothing beside it.", {name: person.name})
+        )
     else {
         lines.push(say("${name} sees it.", {name: person.name}))
-        if (withoutMedia(home).includes(person.name))
-            lines.push(say("Media is not turned on for ${name}, who opens it under Today, Shared with you.", {name: person.name}))
+        if (withoutMedia(home).includes(person.name)) lines.push(withoutMediaText([person.name]))
     }
-    lines.push(L("A notice tells them that you shared something, and not what it is."))
+    const {out: audience} = read(ACCESS + "get#MediaAudience", target.ids)
+    const hasIt = Array.from(audience?.shareList || []).some(
+        share => share.via === target.kind && (isAll ? share.withKind === "household" : share.userId === whom)
+    )
+    // share#Media tells nobody of another share of what they have by one already
+    lines.push(
+        L(
+            hasIt
+                ? "It is shared with them already, so no notice tells of this."
+                : isAll
+                  ? "A notice tells those who have no share of their own that you shared something, and not what it is. While one from you of the last hour is unread, no other is sent."
+                  : "A notice tells them that you shared something, and not what it is. While one from you of the last hour is unread, no other is sent."
+        )
+    )
+    if (target.unopenedText) lines.push(target.unopenedText)
     const level = ["MshView", "MshContribute", "MshManage"].indexOf(text(permissionEnumId) || "MshView")
     if (target.kind === "collection") {
         lines.push(
@@ -447,7 +502,19 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                 "They see every photo and video that is in the album, and each that is added later, as long as who added it may share it."
             )
         )
-        if (level > 0) lines.push(L("What they add, everybody sees who has the album."))
+        if (level > 0 && !isGuest) lines.push(L("What they add, everybody sees who has the album."))
+        const givers = giverNames(choices.content)
+        if (isGuest && givers.length)
+            lines.push(
+                say("In it are photos that ${names} added. ${name} sees them too.", {names: listText(givers), name: person.name})
+            )
+        if (isGuest)
+            lines.push(
+                say(
+                    "While ${name} has the album, only who may share with guests adds photos of their own to it, and ${name} sees those too.",
+                    {name: person.name}
+                )
+            )
     }
     if (target.kind === "library") lines.push(L("They see everything that is in the library, and all that is added later."))
     // who adds to a library or manages it has its files as they are
@@ -471,13 +538,36 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                     : "They are not shown where photos were taken, here or on a map."
             )
         )
-        if (saves && !places && target.kind === "library")
+        const {itemCount = 0, sharerCount = 0} = choices.content || {}
+        if (target.kind === "collection" && (saves || places))
+            lines.push(
+                L(
+                    saves && places
+                        ? "This gives files and places only of what is in libraries that you may add to. The rest they look at."
+                        : saves
+                          ? "This gives files only of what is in libraries that you may add to. The rest they look at."
+                          : "This shows places only of what is in libraries that you may add to."
+                ),
+                ...(itemCount
+                    ? [say("In the album now these are ${count} of ${total}.", {count: sharerCount, total: itemCount})]
+                    : [])
+            )
+        // these are read in the page itself, so also by who is offered no file
+        if (!(saves && places) && target.kind === "library")
             lines.push(
                 L("PDF and EPUB files are given as they are, with what is written in them, as the names of who made them.")
             )
-        if (!places && target.kind !== "item" && !takesPlaceOut())
+        if (!places && (target.kind !== "item" || target.isVideo) && !takesPlaceOut())
             lines.push(
-                L("Videos do not play for them, as this server has no media helper that can take the place out of the file.")
+                L(
+                    {
+                        library:
+                            "Videos and music do not play for them, as this server has no media helper that can take the place out of the file.",
+                        collection:
+                            "Videos do not play for them, as this server has no media helper that can take the place out of the file.",
+                        item: "It does not play for them, as this server has no media helper that can take the place out of the file."
+                    }[target.kind]
+                )
             )
     }
     lines.push(

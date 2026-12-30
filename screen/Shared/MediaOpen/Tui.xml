@@ -73,6 +73,7 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="h5" text="${thing.name}"/>
             <label type="p" condition="lineText" text="${lineText}"/>
             <label type="p" condition="thing.description" text="${thing.description}"/>
+            <label type="p" condition="thing.unopenedText" text="${thing.unopenedText}"/>
             <section name="SharedMonthsShown" condition="monthList.length &amp;&amp; !month"><widgets>
                 <form-list name="SharedMonths" list="monthList" skip-form="true" paginate="false" row-open-field="label">
                     <field name="label"><default-field title="Month"><link url="." text="${label}" link-type="anchor" parameter-map="{...above, groupId:id}"/></default-field></field>

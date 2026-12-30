@@ -207,8 +207,8 @@ feature(
             it.neighbor[1] == it.neighbor[2]
             it.neighbor[1].photo == "This photo is not available to you."
             it.library.failure != null && it.library == it.guessed
-            // the two that Gus has are of that library, and no other is told
-            it.months == "Harbor,Lake"
+            // the library is not theirs, so nothing says that the photos they have are of it
+            it.months == ""
             !/Attic|Quillwort|Lake/.test(it.media)
             !/Quillwort/.test(it.search)
             !/Attic\b.*Media/.test(it.found.replace(/"(text|query)":"Attic"/g, ""))

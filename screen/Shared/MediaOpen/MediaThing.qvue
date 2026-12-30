@@ -60,7 +60,7 @@ along with this software (see the LICENSE.md file). If not, see
             <div v-if="isAlbum && thing.seenText" class="text-caption row items-center no-wrap q-gutter-x-xs"><q-icon :name="thing.isShared ? 'sym_o_group' : 'sym_o_lock'" size="16px"></q-icon><span>{{thing.seenText}}</span></div>
             <p v-if="thing.description" class="home-thing-words">{{thing.description}}</p>
         </template>
-        <template #empty><div class="q-pa-lg text-center"><q-icon name="sym_o_photo_album" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{thing.kind === 'library' ? t('No photo or video is in it.') : t('Nothing is in it yet.')}}</p></div></template>
+        <template #empty><div class="q-pa-lg text-center"><q-icon name="sym_o_photo_album" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{thing.unopenedText || (thing.kind === 'library' ? t('No photo or video is in it.') : t('Nothing is in it yet.'))}}</p></div></template>
     </m-media-grid>
 
     <m-media-viewer ref="viewer" v-model="shown" v-model:details="hasDetails" :label="t('Photo')" :neighbor="neighbor" @closed="onClosed" @favorite="toggleFavorite">
@@ -161,7 +161,11 @@ module.exports = {
         async groups() {
             const thing = this.thing;
             if (thing.kind === 'item') return [{ id: 'one', count: 1 }];
-            if (thing.kind === 'collection') return thing.count ? [{ id: 'all', count: thing.count, version: thing.version }] : [];
+            if (thing.kind === 'collection') {
+                // what may be taken out is said with each photo, so with another right they are read again
+                const right = thing.manages ? ' manages' : thing.mayAdd ? ' adds' : '';
+                return thing.count ? [{ id: 'all', count: thing.count, version: thing.version + right }] : [];
+            }
             const { groupList } = await this.get('months', { mediaLibraryId: thing.id });
             if (!groupList) throw new Error('no months');
             return groupList;
@@ -239,10 +243,17 @@ module.exports = {
         run(work) {
             const done = (this.running || Promise.resolve()).then(async () => {
                 this.isBusy = true;
-                try { return await work(); } catch (error) { moqui.handleAjaxError(error); return null; } finally { this.isBusy = false; }
+                try { return await work(); } catch (error) { moqui.handleAjaxError(error); await this.showAsIs(error); return null; } finally { this.isBusy = false; }
             });
             this.running = done;
             return done;
+        },
+        // after a refusal: somebody may have changed or ended since what the page shows
+        async showAsIs({ status }) {
+            if (!status || status === 401 || this.isGone) return;
+            this.selected = [];
+            await this.refresh();
+            if (this.view === 'thing') this.tell(this.t('It may have been changed since. You see it as it is now.'), 'info');
         },
         change(action, fields) { return this.post('changeAlbum', { action, albumId: this.thing.id, fieldsJson: JSON.stringify(fields || {}) }); },
         chooseNone() { this.selected = []; if (this.$refs.grid) this.$refs.grid.focus(); },

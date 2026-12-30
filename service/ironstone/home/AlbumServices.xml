@@ -56,6 +56,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="albumId"/>
             <parameter name="doneCount" type="Integer"/>
             <parameter name="alreadyCount" type="Integer"/>
+            <parameter name="nowSharedCount" type="Integer"><description>Of those that were in it, how many who has the album sees from now on by the person</description></parameter>
             <parameter name="unsharedCount" type="Integer"><description>Those that are not the person's to show others</description></parameter>
             <parameter name="leftCount" type="Integer"/>
             <parameter name="removalId"/>
@@ -73,7 +74,7 @@ along with this software (see the LICENSE.md file). If not, see
         </in-parameters>
         <out-parameters>
             <parameter name="failure"/>
-            <parameter name="thing" type="Map"><description>{id, kind (library, collection, item), name, fromText, untilText, shareId (of a share by name, which the person may end), url (its page in Media)}, and of an album as get#Albums</description></parameter>
+            <parameter name="thing" type="Map"><description>{id, kind (library, collection, item), name, fromText, untilText, shareId (of a share by name, which the person may end), url (its page in Media)}, of a library unopenedText (that its kind has no pages yet), and of an album as get#Albums</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('sharedThing', context))</script></actions>
     </service>
