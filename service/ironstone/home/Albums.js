@@ -5,8 +5,20 @@ const {call} = ec.resource.script("component://mr-mantle/service/mantle/ledger/E
 const {read} = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const routes = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 const {text, unique, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
-const {L, say, countText, dateText, withoutMedia, withoutMediaText, unopenedText, stillOpen, mayTextOf, takesPlaceOut} =
-    ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const {
+    L,
+    say,
+    countText,
+    dateText,
+    withoutMedia,
+    withoutMediaText,
+    childElsewhereText,
+    openedLines,
+    unopenedText,
+    stillOpen,
+    mayTextOf,
+    takesPlaceOut
+} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const {photoOf, address, inUtc} = ec.resource.script("component://mr-home/service/ironstone/home/Photos.js")
 const COLLECTIONS = "mantle.media.MediaCollectionServices."
 const ACCESS = "mantle.media.MediaAccessServices."
@@ -408,8 +420,6 @@ function giverNames(content) {
     )
     return content?.hasOtherGivers ? names.concat(L("others whom you do not know")) : names
 }
-// The same for each, as what their own household chose is not told
-const childElsewhereText = ({name}) => say("Whether ${name} can open it is for their own household to decide.", {name})
 // What a guest has of an album of what others put there, and what stays hidden from them, in sentences
 function guestLines({content}, guest) {
     const givers = giverNames(content)
@@ -513,6 +523,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     const isAll = whom === "household"
     const person = Array.from(choices.personList).find(row => row.userId === whom)
     if (!isAll && !person) return {lineList: []}
+    if (person?.keptText) return {lineList: [say("${text}.", {text: person.keptText})]}
     const isGuest = person?.memberKindEnumId === "HmkGuest"
     const {out: audience} = read(ACCESS + "get#MediaAudience", target.ids)
     const others = othersFor(target, choices, audience, whom)
@@ -558,8 +569,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                     {householdName, names: listText(all)}
                 )
             )
-            const without = withoutMedia(home)
-            if (without.length) lines.push(withoutMediaText(without))
+            lines.push(...openedLines(home))
         } else if (isGuest) {
             lines.push(
                 say("${name} is a guest of the household. This share gives them this, and nothing beside it.", {
@@ -567,7 +577,8 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                 })
             )
             if (person.isChildElsewhere) lines.push(childElsewhereText(person))
-        } else {
+        } else if (person.isChildElsewhere) lines.push(childElsewhereText(person))
+        else {
             lines.push(say("${name} sees it.", {name: person.name}))
             const without = withoutMedia(home).filter(row => row.partyId === person.partyId)
             if (without.length) lines.push(withoutMediaText(without))
@@ -575,6 +586,8 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         const hasIt = Array.from(audience?.shareList || []).some(
             share => share.via === target.kind && (isAll ? share.withKind === "household" : share.userId === whom)
         )
+        // nor is a notice promised of what a child may not be able to open
+        if (person?.isChildElsewhere && !hasIt) return lines
         // share#Media tells nobody of another share of what they have by one already
         lines.push(
             L(
@@ -582,9 +595,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                     ? "It is shared with them already, so no notice tells of this."
                     : isAll
                       ? "A notice tells those who have no share of their own that you shared something, and not what it is. While one from you of the last hour is unread, no other is sent."
-                      : person.isChildElsewhere
-                        ? "If they can, a notice tells them that you shared something, and not what it is. While one from you of the last hour is unread, no other is sent."
-                        : "A notice tells them that you shared something, and not what it is. While one from you of the last hour is unread, no other is sent."
+                      : "A notice tells them that you shared something, and not what it is. While one from you of the last hour is unread, no other is sent."
             )
         )
         return lines
