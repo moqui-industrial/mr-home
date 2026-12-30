@@ -95,7 +95,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| MP25 | `HM-LFS`: LFS content on disk for a disk repository, with garbage collection and backup | begun |
+| MP25 | `HM-LFS`: LFS content on disk for a disk repository, with garbage collection, a check, and backup | done |
 | MP26 | The terminal twins checked, words in mr-l10n, the attack surface documents, release notes, and the last full run with its fixes | |
 
 A screen's terminal twin comes with the screen.
@@ -113,7 +113,7 @@ and its findings are fixed.
 | D | MP8 | MP9 | `HM-STRIP` for videos and sound (`copy#MediaWithoutMetadata`, helper protocol 4), then MP15 | reviewed, merged |
 | E | MP13 | MP16 | MP21 | reviewed, merged |
 | F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; all reviewed, merged; then the first full run |
-| G | MP18 | MP25 | | MP18 reviewed, merged; MP25 begun |
+| G | MP18 | MP25 | | reviewed (MP25 twice), merged |
 | H | MP19 | MP23 | | MP19 reviewed, merged; MP23 begun |
 | I | MP24 | | | |
 | J | MP26 | | | with the last full run |
@@ -374,6 +374,11 @@ Each part was reviewed by itself, and again after its fixes.
 | FM86 | A form that asks who one is reads its values after the question. Drawn in place meanwhile, another household was trusted than the one confirmed | The framework's (`submitGo`), told to the user. Household's Settings is loaded whole until then |
 | FM87 | A renamed or corrected episode took the next file of its old name as a version of itself (MP19) | In correction: a new file joins only a film whose present name gives the same |
 | FM88 | A framework spec asks each screen with `recent-auth` for the terminal's question, which Household's Settings lacked | Corrected; RecentAuthOperations is in the checks of such screens |
+| FM89 | A server that started without the disk of its repositories took them for empty, and would have collected the large files in the database (MP25, before its merge) | A repository that is not there is refused, never made anew, and nothing of it is collected (`there.rs`) |
+| FM90 | A disk that went while the server ran read as an empty repository: a mirror deleted branches elsewhere, a push went into the mount point. Older than Media | Each use compares the directory with the one that was opened |
+| FM91 | The database's copy of a moved file went after 14 days without a look at the file | It goes only after the file was read and is what its oid says; a bad one is restored |
+| FM92 | A scan of a git source that was resumed without its disk would mark every file missing | The root is read anew in each run, and "unavailable" is never "empty" |
+| FM93 | A film replaces the music queue, which does not come back; the design says nothing of it | MP24: the queue is set aside, and is there again, paused, at its place |
 
 MP23 writes `structureTag` as `pages:<count>` for a PDF, and saves `pageNumber` and `y`. Its byte route answers ranges with `cache: "no-store"`, or Chrome
 asks for them one by one.

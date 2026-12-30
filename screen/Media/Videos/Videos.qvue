@@ -94,7 +94,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <section :aria-label="t('Versions')"><h2 class="text-subtitle1 q-my-sm">{{found.versionList.length > 1 ? t('Versions') : t('The file')}}</h2>
                     <div v-for="one in found.versionList" :key="one.id" class="home-videos-version"><div class="col home-videos-text"><div v-if="found.versionList.length > 1">{{one.name}}</div><div>{{one.aboutText}}</div>
                             <div v-if="one.soundText" class="text-caption m-muted">{{t('Sound: {said}', { said: one.soundText })}}</div><div v-if="one.path" class="text-caption m-muted">{{one.path}}</div><div v-if="one.note" class="text-warning">{{one.note}}</div></div>
-                        <q-btn v-if="one.download" flat round dense icon="sym_o_download" class="m-touch" :href="one.download" download :aria-label="t('Download {name}', { name: one.name })"></q-btn></div></section>
+                        <q-btn v-if="one.download" flat round dense icon="sym_o_download" class="m-touch" :href="one.download" download :aria-label="t('Download {name}', { name: one.name })"></q-btn>
+                        <q-btn v-if="its.manages && !one.isMain" flat round dense icon="sym_o_call_split" class="m-touch" :disable="isBusy" :title="t('Make it a video of its own')" :aria-label="t('Make {name} a video of its own', { name: one.name })" @click="part(its, one)"></q-btn></div></section>
                 <p v-if="!its.problem && !found.versionList.some((one) => one.download)" class="text-caption m-muted">{{t('It was shared to watch, and not to save.')}}</p>
                 <section v-if="found.subtitleList.length" :aria-label="t('Subtitles')"><h2 class="text-subtitle1 q-my-sm">{{t('Subtitles')}}</h2><p>{{found.subtitleList.map((one) => one.label).join(', ')}}</p></section>
                 <section v-if="found.collectionList.length && inMedia" :aria-label="t('Albums')"><h2 class="text-subtitle1 q-my-sm">{{t('Albums')}}</h2>
@@ -315,6 +316,14 @@ module.exports = {
         keep({ id, title }) {
             this.$q.dialog({ title: this.t('Keep the converted version'), message: this.t('Of {title} the version that was made for a browser is kept as a file beside the original. Else it is thrown away some weeks after it was watched last.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Keep it') } })
                 .onOk(() => this.run(async () => { const { fileName } = await this.change('keep', [id]); if (fileName) this.tell(this.t('It is kept as {name}', { name: fileName })); await this.refresh(); }));
+        },
+        // a file that is no version of this film after all
+        part({ id }, { mediaEditionId, name }) {
+            return this.run(async () => {
+                const { partedId, wasHeld } = await this.change('part', [id], { mediaEditionId });
+                await this.refresh();
+                this.tell(this.t('{name} is a video of its own now', { name }), 'positive', this.undoBy('join', [id], { partedId, wasHeld }));
+            });
         },
 
         // ---- corrections ----

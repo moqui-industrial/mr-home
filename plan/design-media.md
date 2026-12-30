@@ -199,7 +199,7 @@ For a new household library the wizard asks "Where should the files be kept?" an
 | --- | --- | --- |
 | In HOME | A new folder drive (`dbresource://`) | Kept in the database, and in its backup. Earlier versions are kept |
 | In HOME, with full history | A new drive on a git repository in the database, with LFS patterns for media (`setup#GitLfs`) | Removed files stay in its history |
-| On disk, with full history | The same on a git repository on disk | Needs its own backup. Where the large files really are is shown until `HM-LFS` is built, since they are in the database today |
+| On disk, with full history | The same on a git repository on disk | Needs its own backup, which has the large files too: they are files beside the repository (`HM-LFS`, [Git-Hosting](../../../../../docs/interfaces/Git-Hosting.md#where-large-files-are)) |
 | A folder the operator offered, such as "Video disk" | A drive on that folder | Files stay where they are. Needs its own backup. Read only, if so |
 
 **How a disk folder is held.** `disk://<root>/<path>` is a storage scheme of its own, whose provider opens nothing outside
@@ -665,8 +665,8 @@ progress table row by row, move matching, and the EPUB cleaner on short fragment
 
 **Documents, imports and exports.** Download of an item or a selection as a zip; a playlist as M3U8 and in from it; a
 person's own progress, bookmarks and notes as JSON and as a readable page. Nothing else leaves Media. The backup must
-hold the database (catalog and progress, folder drives, database git and LFS content) and each disk folder and
-filesystem repository separately. LibraryDetail says which one a library needs.
+hold the database (catalog and progress, folder drives, database git with its LFS content) and each disk folder and
+filesystem repository, with its LFS content, separately. LibraryDetail says which one a library needs.
 
 ## 12. Needs
 
