@@ -250,7 +250,7 @@ const hiddenText = () =>
             ? "They have films and music without the place, which this server's media helper takes out."
             : "Films and music do not play for them, as this server has no media helper that can take the place out of the file. Once you show the place, they play."
     )
-// The people of a household who do not have Media, but for its guests: what is shared with everyone there is not seen by them until it is turned on
+// The people of a household who do not have Media, but for its guests: what is shared with them, or with everyone there, they open at the address of guests
 function withoutMedia(organizationPartyId) {
     const now = ec.user.nowTimestamp
     const inEffect = query => Array.from(query.conditionDate("fromDate", "thruDate", now).list())
@@ -268,6 +268,21 @@ function withoutMedia(organizationPartyId) {
         inEffect(find("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"})).length > 0
     return people.filter(row => accounts.has(row.partyId) && !isOn(row)).map(row => partyName(row.partyId, {stored: true}))
 }
+// What that is for them, in a sentence
+const withoutMediaText = names =>
+    say(
+        names.length === 1
+            ? "Media is not turned on for ${names}, who opens it under Today, Shared with you."
+            : "Media is not turned on for ${names}, who open it under Today, Shared with you.",
+        {names: names.join(", ")}
+    )
+// Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
+const UNOPENED = {
+    MlkMusic: "Music and books cannot be opened here yet.",
+    MlkBooks: "Music and books cannot be opened here yet.",
+    MlkVideos: "Films cannot be opened here yet."
+}
+const unopenedText = kindEnumId => (UNOPENED[kindEnumId] ? L(UNOPENED[kindEnumId]) : "")
 // What else opens a library to whom one share of it is with, in sentences: ending that share does not shut them out then
 function stillOpen(share, {shareList, driveList, fileShareList}) {
     const others = Array.from(shareList).filter(other => other.mediaShareId !== share.mediaShareId)
@@ -354,16 +369,7 @@ function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
     if (home) {
         lineList.push({text: L("The children of the household see it too. Its guests do not.")})
         const names = withoutMedia(householdOf(home.userGroupId))
-        if (names.length)
-            lineList.push({
-                isWider: true,
-                text: say(
-                    "Media is not turned on for ${names}, so they do not see it. An organizer turns it on in Household, Apps and access.",
-                    {
-                        names: names.join(", ")
-                    }
-                )
-            })
+        if (names.length) lineList.push({text: withoutMediaText(names)})
     }
     if (views.length) {
         const isHidden = !views.every(sees)
@@ -735,6 +741,11 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     summaryOf,
     helperState,
     takesPlaceOut,
+    withoutMedia,
+    withoutMediaText,
+    unopenedText,
+    stillOpen,
+    mayTextOf,
     shownOf,
     fileOptions,
     countText,

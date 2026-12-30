@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Photos on a map (plan/design-media.md §9, §12 HM-PHOTO-MAP): where the photos were taken that the person sees, of those whose place they may see. The map is that of the household's map profile. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Photos on a map" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
+    <widgets>
+        <render-mode><text type="qvue" location="component://mr-home/screen/Media/Photos/PhotoMap.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "PhotoMapTui", url: sri.buildUrl("//Media/Photos/MapTui").getUrlWithParams()}])}]]></text></render-mode>
+    </widgets>
+</screen>

@@ -1,0 +1,162 @@
+// Albums, sharing and what was shared, in HOME's Media (plan/design-media.md §2, §6, §8, §9; service/ironstone/home/Albums.js): what the pages ask for and do as a person of the household, and
+// as a guest, who has no Media. Who may see and do what is said by mr-mantle's MediaCollections, MediaAccess and MediaFinding. The library is Bob's own; Dan is a guest.
+// Run: ./moq test mr-home --spec HomeAlbums
+const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HAX", call, login, signedInAgo})
+const {id, make, system, organization, person, joins} = kit
+const HOME = id("JONES")
+const {walk, has} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
+const {visit} = walk({...kit, login, logout, call, home: HOME})
+const M = "mantle.media."
+const ALBUM = "Media/Collections/"
+const OPEN = "Today/MediaOpen/"
+const kept = {}
+const change = (go, action, fields = {}, albumId = kept.album) =>
+    go.post(ALBUM + "changeAlbum", {action, albumId, fieldsJson: JSON.stringify(fields)})
+const inside = (go, base = ALBUM) =>
+    Array.from(go.json(base + "photos", {mediaCollectionId: kept.album, from: 0, count: 10}).photoList || [])
+const Access = () => ec.resource.script("component://mr-mantle/service/mantle/Access.js")
+// what the palette of the shell shows for the words, in the household in use
+const found = (who, text) => {
+    login(id(who), kit.PASSWORD)
+    try {
+        const search = () =>
+            ec.service.sync().name("ironstone.home.AlbumServices.search#Found").parameters({text}).disableAuthz().call()
+        return Array.from(Access().inHousehold(HOME, search).rows, row => row.title + " " + row.url.split("?")[0])
+    } finally {
+        logout()
+    }
+}
+
+spec({
+    stepwise: true,
+    setupSpec() {
+        system(() => {
+            organization("JONES", true)
+            for (const name of ["BOB", "CAROL", "DAN"]) person(name, true)
+            joins("BOB", "JONES", "Member", "ORGANIZER")
+            joins("CAROL", "JONES", "Member", "MEMBER")
+            joins("DAN", "JONES", "Guest", "GUEST")
+            const library = {mediaLibraryId: id("BOBS")}
+            make(M + "MediaLibrary", {...library, libraryName: "HAX Bob's", mediaKindEnumId: "MlkPhotos", ownerUserId: id("BOB")})
+            for (const [name, takenDay] of [
+                ["HARBOR", "2026-07-04"],
+                ["LANTERN", "2026-07-01"]
+            ]) {
+                const mediaItemId = id(name)
+                const its = {itemTypeEnumId: "MitPhoto", addedByUserId: id("BOB"), title: "HAX " + name, takenDay}
+                make(M + "MediaItem", {mediaItemId, ...library, ...its})
+                make(M + "MediaItemPlace", {mediaItemId, latitude: 40.7, longitude: -111.9})
+            }
+        })
+    }
+})
+
+feature("an album is made of chosen photos, ordered, and put back as it was, by who has it", {
+    when() {
+        return visit("BOB", go => {
+            kept.album = change(go, "create", {collectionName: "HAX Summer", idList: [id("HARBOR"), id("LANTERN")]}, null).albumId
+            const names = () =>
+                inside(go)
+                    .map(photo => photo.title)
+                    .join()
+            const out = {thing: go.json(ALBUM + "thing", {mediaCollectionId: kept.album}).thing, orders: [names()]}
+            const [first, last] = inside(go)
+            const moved = change(go, "move", {itemSeqIdList: [last.entryId], beforeItemSeqId: first.entryId})
+            out.orders.push(names())
+            change(go, "move", {backList: moved.undoList, sortEnumId: moved.sortEnumId})
+            const {removalId} = change(go, "takeOut", {entryList: [{itemSeqId: first.entryId, mediaItemId: first.id}]})
+            out.orders.push(names())
+            change(go, "putBack", {removalId})
+            out.orders.push(names())
+            return out
+        })
+    },
+    then({thing, orders}) {
+        thing.name == "HAX Summer" && thing.countText == "2 photos and videos" && thing.manages
+        thing.seenText == "Nobody else sees it"
+        orders == ["HAX HARBOR,HAX LANTERN", "HAX LANTERN,HAX HARBOR", "HAX LANTERN", "HAX HARBOR,HAX LANTERN"]
+    }
+})
+
+feature("the page that shares says with whom and what it does, before it is done", {
+    when() {
+        return visit("BOB", go => {
+            const target = {mediaCollectionId: kept.album}
+            const form = {...target, whom: id("DAN"), permissionEnumId: "MshView", showLocation: "", mayDownload: "Y"}
+            const out = {page: go.page("Media/Share/Body", target)}
+            out.words = String(
+                ec.service
+                    .sync()
+                    .name("ironstone.home.AlbumServices.get#ShareWords")
+                    .parameters(form)
+                    .disableAuthz()
+                    .call()
+                    .lineList.join(" ")
+            )
+            out.error = go.post("Media/Share/Body/share", form).error
+            out.after = go.json(ALBUM + "thing", target).thing.seenText
+            return out
+        })
+    },
+    then({page, words, error, after}) {
+        has(page, "HAX Summer", "Everyone in", "(guest)") == "HAX Summer,Everyone in,(guest)"
+        has(
+            words,
+            "by this share sees this and nothing beside it",
+            "each that is added later",
+            "do not say where they were taken",
+            "until you end it"
+        ) ==
+            "by this share sees this and nothing beside it,each that is added later,do not say where they were taken,until you end it"
+        error == undefined
+        after == "What is in it, and what is added later, is seen by DAN Jones (guest)"
+    }
+})
+
+feature("a guest finds what was shared at its one address, with no place, and nothing beside it", {
+    when() {
+        const album = {mediaCollectionId: kept.album}
+        const asGuest = visit("DAN", go => ({
+            shared: Array.from(go.json(OPEN + "shared").thingList || [], row => row.name),
+            photos: inside(go, OPEN).map(photo => photo.id),
+            place: go.json(OPEN + "photo", {mediaItemId: id("HARBOR")}).details?.placeText,
+            library: go.json(OPEN + "thing", {mediaLibraryId: id("BOBS")}),
+            none: go.json(OPEN + "thing", {mediaLibraryId: "HAX_NONE"}),
+            changed: change(go, "update", {collectionName: "Mine"}).error,
+            media: go.json(ALBUM + "thing", album).thing,
+            text: go.page(OPEN + "Tui", album)
+        }))
+        return {...asGuest, hits: found("DAN", "HAX"), hers: found("CAROL", "HAX"), his: found("BOB", "Harbor")}
+    },
+    then({shared, photos, place, library, none, changed, media, text, hits, hers, his}) {
+        shared == ["HAX Summer"]
+        photos == [id("HARBOR"), id("LANTERN")]
+        place == null
+        library.failure != null && library == none
+        changed != undefined
+        media == undefined
+        has(text, "HAX Summer", "HAX HARBOR", "Stop seeing it") == "HAX Summer,HAX HARBOR,Stop seeing it"
+        hits == ["HAX Summer", "HAX HARBOR", "HAX LANTERN"].map(title => title + " /qapps/Today/MediaOpen")
+        hers == []
+        his == ["HAX HARBOR /qapps/Media/Photos/View"]
+    }
+})
+
+feature("a map has the places of the person's photos, and the photos of one of them", {
+    when() {
+        return visit("BOB", go => {
+            const {features, extent} = go.json("Media/Photos/places")
+            const [point] = features.features
+            const {photoList, photoCount} = go.json("Media/Photos/placePhotos", {placeId: point.id})
+            const away = go.json("Media/Photos/places", {west: 0, south: 0, east: 20, north: 20}).features.features
+            return {point, extent, photoCount, first: photoList[0].id, away: away.length}
+        })
+    },
+    then({point, extent, photoCount, first, away}) {
+        point.properties.itemCount == 2 && point.geometry.coordinates == [-111.9, 40.7]
+        extent[0] < -111.9 && extent[2] > -111.9
+        photoCount == 2
+        first == id("HARBOR")
+        away == 0
+    }
+})
