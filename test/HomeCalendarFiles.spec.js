@@ -522,25 +522,39 @@ feature("by it a child asks in somebody of a household that theirs and that one 
         const offered = targets().includes("LEE")
         const asked = [shares("LEE"), invites("LEE")].map(text => text.startsWith("error:"))
         const {mediaCollectionId} = run("SAM", "mantle.media.MediaCollectionServices.create#MediaCollection", {collectionName: "The lake"})
+        const {whomList} = run("SAM", "ironstone.home.AlbumServices.get#ShareDialog", {mediaCollectionId})
+        const isListed = Array.from(whomList).some(row => row.key === id("LEE"))
         const album = run("SAM", "ironstone.home.AlbumServices.share#Thing", {mediaCollectionId, whom: id("LEE")}).message
+        // a calendar to see when they are busy, and a folder to put files in
+        const {calendarId} = run("SAM", "mantle.work.CalendarServices.create#Calendar", {calendarName: "Swimming", ownerPartyId: id("SAM"), calendarKindEnumId: "CalkPersonal"})
+        run("SAM", FILES + "create#Folder", {driveId: poem.driveId, path: "", name: "hcf-drop"})
+        asked.push(
+            posted("SAM", "Settings/Calendars/shareCalendar", {calendarId, shareUserId: id("LEE"), permissionEnumId: "CalpFreeBusy"}).startsWith("error:"),
+            posted("SAM", "Files/share", {driveId: poem.driveId, path: "hcf-drop", permissionEnumId: "RspUpload", shareWith: "user:" + id("LEE")}).startsWith("error:")
+        )
+        const gave = () => [
+            rows("mantle.work.calendar.CalendarShare", {calendarId, userId: id("LEE")}),
+            rows("moqui.resource.ResourceShare", {driveId: poem.driveId, path: "hcf-drop", userId: id("LEE")})
+        ].map(list => Array.from(list, row => row.permissionEnumId).join())
         const albums = () => rows("mantle.media.MediaShare", {mediaCollectionId, userId: id("LEE")}).length
         const place = () => rows("mantle.party.HouseholdMember", {organizationPartyId: HOME, partyId: id("LEE")})[0]
         const before = {isOn: isOn(), albums: albums(), hasPlace: !!place(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
         const [invitation] = run("LEE", INVITES + "find#OwnInvitations", {}).invitationList
         const things = Array.from(invitation.thingList, thing => thing.typeText).sort().join()
         const {step} = run("LEE", INVITES + "answer#OwnInvitation", {householdInvitationId: invitation.householdInvitationId, agree: true})
-        const after = {isOn: isOn(), albums: albums(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+        const after = {isOn: isOn(), albums: albums(), gave: gave(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
         const {memberKindEnumId, trustedPartyId} = place()
         run("BOB", "mantle.party.HouseholdServices.end#TrustedHousehold", {organizationPartyId: HOME, trustedPartyId: id("SMITH")})
-        return {offered, asked, album, before, things, step, after, kind: memberKindEnumId, trustedPartyId, isOver: !!place().thruDate,
+        return {offered: offered && isListed, asked, album, before, things, step, after, kind: memberKindEnumId, trustedPartyId, isOver: !!place().thruDate,
             last: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
     },
     then(it) {
-        it.offered && it.asked == [false, false] && it.album.includes("is asked to be a guest here")
+        it.offered && it.asked == [false, false, false, false] && it.album.includes("is asked to be a guest here")
         it.before.isOn == "CAROL,SAM" && it.before.albums == 0 && !it.before.hasPlace && it.before.read != "The oak and I"
-        it.things == "Album,Event,File"
+        it.things == "Album,Calendar,Event,File,Folder"
         it.step == "done"
         it.after.isOn == "CAROL,LEE,SAM" && it.after.albums == 1
+        it.after.gave == ["CalpFreeBusy", "RspUpload"]
         it.after.read == "The oak and I"
         it.kind == "HmkGuest" && it.trustedPartyId == id("SMITH")
         it.isOver

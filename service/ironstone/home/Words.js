@@ -32,8 +32,9 @@ function permissionText(userPermissionId) {
 const kinds = {HmkMember: "Member", HmkChild: "Child", HmkGuest: "Guest"}
 
 // One thing a guest is invited to: "Folder: Trip (Household)"
-function thingText({typeText, name, whereText, mayEdit}) {
+function thingText({typeText, name, whereText, mayEdit, lessText}) {
     const what = (typeText ? typeText + ": " : "") + name + (whereText ? " (" + whereText + ")" : "")
+    if (lessText) return what + ", " + lessText
     return mayEdit ? ec.resource.expand("${what}, to change too", "", {what}) : what
 }
 

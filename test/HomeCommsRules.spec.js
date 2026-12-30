@@ -640,21 +640,31 @@ feature(
     }
 )
 feature(
-    "a conversation of two that a trust opened stays to be read as the trust ends, and a room with others in it goes on, for itself alone",
+    "a room whose only people are two whom a trust joined stays to be read as it ends, and goes on once a third person is in it",
     {
         when() {
-            system(() => joins("SAM", "SMITH", "Guest", "GUEST"))
-            const lake = system(() => room("LAKE", ["DOT", "SAM", "CAROL"]))
+            const [lake, pier, own] = system(() => {
+                joins("SAM", "SMITH", "Guest", "GUEST")
+                make("moqui.chat.ChatActor", {chatActorId: id("HELP"), userId: id("HELP"), kindEnumId: "CakLocal"})
+                const pier = room("PIER", ["DOT", "SAM", "CAROL", "HELP"])
+                const own = room("OWN", ["DOT", "SAM"])
+                change("mantle.party.HouseholdProfile", {organizationPartyId: id("SMITH"), chatRoomId: own})
+                return [room("LAKE", ["DOT", "SAM", "CAROL"]), pier, own]
+            })
             const members = {roomTypeEnumId: "CrtDirect", memberUserIdList: [id("SAM")]}
-            const {chatRoomId} = run("DOT", "SMITH", CHAT + "create#Room", members)
-            const says = (name, home, roomId) =>
-                !run(name, home, CHAT + "send#Message", {chatRoomId: roomId, body: "The lake at six"}).error
-            const access = () => run("SAM", "JONES", CHAT + "get#RoomAccess", {chatRoomId})
+            const {chatRoomId: direct} = run("DOT", "SMITH", CHAT + "create#Room", members)
+            // Carol, of Sam's household, leaves the pier's room to the two and an agent
+            const carol = leftDate =>
+                system(() => change("moqui.chat.ChatRoomMember", {chatRoomId: pier, chatActorId: id("CAROL"), leftDate}))
+            carol(Date.now())
+            const says = (name, home, chatRoomId) =>
+                !run(name, home, CHAT + "send#Message", {chatRoomId, body: "The lake at six"}).error
+            const both = chatRoomId => says("DOT", "SMITH", chatRoomId) && says("SAM", "JONES", chatRoomId)
             const all = () => ({
-                two: [says("DOT", "SMITH", chatRoomId), says("SAM", "JONES", chatRoomId)],
-                others: [says("DOT", "SMITH", lake), says("SAM", "JONES", lake)],
-                reached: [reaches("DOT", "SAM", "SMITH"), reaches("SAM", "DOT")],
-                reads: access().canRead
+                two: [direct, pier].map(both),
+                others: [lake, own].map(both),
+                reached: reaches("DOT", "SAM", "SMITH") || reaches("SAM", "DOT"),
+                reads: [direct, pier].every(chatRoomId => run("SAM", "JONES", CHAT + "get#RoomAccess", {chatRoomId}).canRead)
             })
             const trusted = all()
             system(() => {
@@ -662,11 +672,14 @@ feature(
                 for (const {partyRelationshipId} of rows("mantle.party.PartyRelationship", pair))
                     change("mantle.party.PartyRelationship", {partyRelationshipId, thruDate: Date.now() - 1000})
             })
-            return {trusted, after: all()}
+            const after = all()
+            carol(null)
+            return {trusted, after, back: both(pier)}
         },
-        then({trusted, after}) {
-            trusted == {two: [true, true], others: [true, true], reached: [true, true], reads: true}
-            after == {two: [false, false], others: [true, true], reached: [false, false], reads: true}
+        then({trusted, after, back}) {
+            trusted == {two: [true, true], others: [true, true], reached: true, reads: true}
+            after == {two: [false, false], others: [true, true], reached: false, reads: true}
+            back == true
         }
     }
 )

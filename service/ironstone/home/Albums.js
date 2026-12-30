@@ -615,12 +615,20 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         const asked = trustedGuests()
             .offered()
             .find(row => row.userId === whom)
-        const words = [
+        if (!asked) return {lineList: []}
+        if ((text(permissionEnumId) || "MshView") !== "MshView")
+            return {lineList: [say("${text}.", {text: L("A guest sees what is shared with them, and changes nothing")})]}
+        const lines = [
             "${name} is asked to be a guest of ${householdName} first. An organizer is told when they agree.",
-            "Then they see what is in it, without the files and without where photos were taken."
+            target.isMusic
+                ? "Then they hear what is in it, and what is added to it later."
+                : "Then they see what is in it, and what is added to it later.",
+            yes(mayDownload) ? "They can save the files." : "They cannot save the files.",
+            ...(target.isMusic
+                ? []
+                : [yes(showLocation) ? "They see where photos were taken." : "They do not see where photos were taken."])
         ]
-        const heard = [words[0], "Then they hear what is in it, without the files."]
-        return {lineList: asked ? (target.isMusic ? heard : words).map(line => say(line, {name: asked.name, householdName})) : []}
+        return {lineList: lines.map(line => say(line, {name: asked.name, householdName}))}
     }
     if (person?.keptText) return {lineList: [say("${text}.", {text: person.keptText})]}
     const isGuest = person?.memberKindEnumId === "HmkGuest"
@@ -888,6 +896,9 @@ function shareThing({whom, permissionEnumId, mayDownload, showLocation, thruDate
             ? trustedGuests().ask({
                   userId: text(whom),
                   thingKey: kind + ":" + text(asked[FIELDS[kind]]),
+                  permissionEnumId: text(permissionEnumId) || "MshView",
+                  mayDownload: yes(mayDownload),
+                  showLocation: yes(showLocation),
                   thruDate: day ? endOf(day) : null
               })
             : null
