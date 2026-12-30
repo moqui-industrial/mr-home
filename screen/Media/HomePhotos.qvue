@@ -20,11 +20,11 @@ along with this software (see the LICENSE.md file). If not, see
     <div v-if="hasFailed" role="alert" class="q-mb-md">{{t('Your photos could not be loaded.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="load"></q-btn></div>
     <section v-for="strip in strips" :key="strip.key" class="q-mb-md" :aria-label="strip.title">
         <div class="row items-center no-wrap"><h2 class="text-subtitle1 text-weight-medium q-my-none col">{{strip.title}}</h2>
-            <m-link v-if="strip.query != null" class="m-touch home-strips-all" :href="linkTo('List', strip.query)" :aria-label="t('All##Photos') + ': ' + strip.title">{{t('All##Photos')}}</m-link></div>
+            <m-link v-if="strip.path || strip.query != null" class="m-touch home-strips-all" :href="strip.path ? mediaLink(strip.path) : linkTo('List', strip.query)" :aria-label="t('All##Photos') + ': ' + strip.title">{{t('All##Photos')}}</m-link></div>
         <ul class="home-strip">
-            <li v-for="photo in strip.photoList" :key="photo.id"><m-link :href="linkTo('View', 'mediaItemId=' + encodeURIComponent(photo.id))" :aria-label="[photo.title, photo.line, photo.note].filter((part) => part).join(', ')">
+            <li v-for="photo in strip.photoList" :key="(photo.path || '') + photo.id"><m-link :href="photo.path ? mediaLink(photo.path) : linkTo('View', 'mediaItemId=' + encodeURIComponent(photo.id))" :aria-label="Array.from(new Set([photo.title, photo.line, photo.note])).filter((part) => part).join(', ')">
                 <span class="home-strip-box"><m-media-picture v-if="photo.pictures[320]" :src="photo.pictures[320]" :placeholder="photo.placeholder"></m-media-picture>
-                    <q-icon v-else :name="photo.kind === 'video' ? 'sym_o_movie' : 'sym_o_image'" size="32px" class="m-muted"></q-icon>
+                    <q-icon v-else :name="photo.icon ? photo.icon : photo.kind === 'video' ? 'sym_o_movie' : 'sym_o_image'" size="32px" class="m-muted"></q-icon>
                     <q-icon v-if="photo.kind === 'video'" name="sym_o_play_circle" size="22px" class="home-strip-mark"></q-icon></span>
                 <span v-if="photo.note" class="home-strip-note text-caption">{{photo.note}}</span></m-link></li>
         </ul>
@@ -47,6 +47,7 @@ module.exports = {
     methods: {
         t(text, values) { return moqui.t(text, values); },
         linkTo(screen, query) { return this.$root.linkBasePath + '/Media/Photos/' + screen + (query ? '?' + query : ''); },
+        mediaLink(path) { return this.$root.linkBasePath + '/Media/' + path; },
         async load() {
             try {
                 const { json } = await moqui.request(this.path + '/strips');
@@ -76,5 +77,5 @@ module.exports = {
 .home-strip a { display:block; width:132px; border-radius:8px; }
 .home-strip-box { position:relative; display:grid; place-items:center; width:132px; height:132px; border-radius:8px; overflow:hidden; background:color-mix(in srgb, var(--m-text) 8%, transparent); }
 .home-strip-mark { position:absolute; inset-block-end:4px; inset-inline-end:4px; color:#fff; text-shadow:0 0 4px #000; }
-.home-strip-note { display:block; color:var(--m-text-muted); }
+.home-strip-note { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--m-text-muted); }
 </style>

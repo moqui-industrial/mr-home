@@ -214,7 +214,9 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section>
 
             <section name="LibraryAudience" condition="audience"><widgets>
-                <container-box><box-header title="Who can see this"/><box-body>
+                <container-box><box-header title="Who can see this"/><box-toolbar>
+                    <dynamic-dialog id="ShareMediaDialog" button-text="Share" icon="sym_o_group_add" title="Share" width="640" transition="../../Share" condition="manages" parameter-map="{mediaLibraryId:library.mediaLibraryId}"/>
+                </box-toolbar><box-body>
                     <label type="p" style="text-weight-medium" text="${audience.audienceText}"/>
                     <section name="AudiencePeople" condition="audience.peopleList.length"><widgets><form-list name="AudienceList" list="Array.from(audience.peopleList)" skip-form="true" paginate="false">
                         <field name="withName"><default-field title="Who"><display/></default-field></field>

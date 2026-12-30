@@ -30,7 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
             const line = (label, ...parts) => ({label: ec.l10n.localize(label), text: parts.filter(Boolean).join(' · ')})
             lines = !its ? [] : [line('When', its.whenText, its.whenNote), line('Where', its.placeText), line('Camera', its.cameraText, its.lensText),
                 ...Array.from(its.fileList, file => line('File', file.text, file.path, file.note)), line('Library', its.libraryText, its.addedText),
-                line('Albums', ...Array.from(its.albumList)), line('Who can see it', its.seenBy?.audienceText, ...Array.from(its.seenBy?.nameList || []))].filter(row => row.text)
+                line('Albums', ...Array.from(its.albumList, album => album.name)), line('Who can see it', its.seenBy?.audienceText, ...Array.from(its.seenBy?.nameList || []))].filter(row => row.text)
         ]]></script>
     </actions>
     <widgets>
@@ -46,6 +46,9 @@ along with this software (see the LICENSE.md file). If not, see
             </form-list>
             <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!photo.isFavorite" parameter-map="{mediaItemId:its.id, isFavorite:'Y'}"/>
             <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="photo.isFavorite" parameter-map="{mediaItemId:its.id, isFavorite:'N'}"/>
+            <link url="//Media/Share" text="Share" link-type="anchor" condition="its.mayShare" parameter-map="{mediaItemId:its.id}"/>
+            <link url="../AddToAlbumTui" text="Add to an album" link-type="anchor" parameter-map="{mediaItemId:its.id}"/>
+            <link url="//Media/LocalMap" text="Show on a map" link-type="anchor" condition="its.placeText" parameter-map="{adapterKey:'homePhotos', recordKey:JSON.stringify({mediaItemId:its.id})}"/>
             <link url="${photo.download}" url-type="plain" text="Download" link-type="anchor" condition="photo.download"/>
         </widgets></section>
     </widgets>

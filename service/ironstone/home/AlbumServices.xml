@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Albums of Media, what was shared, the page that shares, and Media in the search, for HOME's screens (plan/design-media.md §1, §2, §8); the bodies are Albums.js. None is remote, and
+    none adds a right: what a person sees and may do is answered by mantle.media's services as the person. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Albums" allow-remote="false" read-only="true">
+        <description>The albums that the person has, their own and those shared with them, with who sees each for who adds to it (seenText).</description>
+        <in-parameters>
+            <parameter name="onlyToAdd" type="Boolean"/>
+            <parameter name="limit" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="albumList" type="List"><description>{id, name, description, count, countText, daysText, picture, placeholder, isMine, mayAdd, manages, whoseText, seenText, isShared, hasGuest, sortEnumId, version}</description></parameter>
+            <parameter name="hasMore" type="Boolean"/>
+            <parameter name="mayMake" type="Boolean"><description>Whether the person keeps albums here, which a guest does not</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('albums', context))</script></actions>
+    </service>
+    <service verb="get" noun="DeletedAlbums" allow-remote="false" read-only="true">
+        <description>The person's own albums that were deleted, for 30 days (change#Album has one back with restore).</description>
+        <out-parameters><parameter name="albumList" type="List"><description>{id, name, untilText}</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('deletedAlbums', context))</script></actions>
+    </service>
+    <service verb="get" noun="AlbumPhotos" allow-remote="false" read-only="true">
+        <description>The photos of an album from a place in its order, as get#Photos has them, with entryId, the place in the album, and mayTakeOut.</description>
+        <in-parameters>
+            <parameter name="mediaCollectionId" required="true"/>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="photoList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('albumPhotos', context))</script></actions>
+    </service>
+    <service verb="change" noun="Album" allow-remote="false">
+        <description>Do something with an album: create (fields collectionName, description, idList), add (idList), takeOut (entryList), putBack (removalId), move (itemSeqIdList, beforeItemSeqId; or backList and sortEnumId), update (collectionName, description, coverItemId, sortEnumId), delete or restore.</description>
+        <in-parameters>
+            <parameter name="action" required="true"/>
+            <parameter name="albumId"/>
+            <parameter name="fields" type="Map"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="albumId"/>
+            <parameter name="doneCount" type="Integer"/>
+            <parameter name="alreadyCount" type="Integer"/>
+            <parameter name="unsharedCount" type="Integer"><description>Those that are not the person's to show others</description></parameter>
+            <parameter name="leftCount" type="Integer"/>
+            <parameter name="removalId"/>
+            <parameter name="undoList" type="List"/>
+            <parameter name="sortEnumId"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('change', context))</script></actions>
+    </service>
+    <service verb="get" noun="SharedThing" allow-remote="false" read-only="true">
+        <description>A library, an album or one photo by its address, for who may see it; failure says the same of one that is gone and one that is not the person's to see.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"/>
+            <parameter name="thing" type="Map"><description>{id, kind (library, collection, item), name, fromText, untilText, shareId (of a share by name, which the person may end), url (its page in Media)}, and of an album as get#Albums</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('sharedThing', context))</script></actions>
+    </service>
+    <service verb="get" noun="SharedWithMe" allow-remote="false" read-only="true">
+        <description>What others shared with the person in the household in use: libraries, albums and photos, the last first.</description>
+        <in-parameters>
+            <parameter name="limit" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="thingList" type="List"><description>{id, kind, field, name, kindText, countText, picture, placeholder, fromText, untilText, shareId}</description></parameter>
+            <parameter name="hasMore" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('sharedWithMe', context))</script></actions>
+    </service>
+    <service verb="get" noun="AlbumStrips" allow-remote="false" read-only="true">
+        <description>The albums and what was shared last, for Media's Home, as get#PhotoHome has its strips; path is that of its page under Media.</description>
+        <out-parameters><parameter name="stripList" type="List"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('strips', context))</script></actions>
+    </service>
+    <service verb="get" noun="ShareDialog" allow-remote="false" read-only="true">
+        <description>For the page that shares a library, an album or a photo: with whom it may be shared, who sees it now and by what, and what else opens it.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"/>
+            <parameter name="target" type="Map"/>
+            <parameter name="householdName"/>
+            <parameter name="whomList" type="List"/>
+            <parameter name="permissionList" type="List"/>
+            <parameter name="peopleList" type="List"/>
+            <parameter name="ownerName"/>
+            <parameter name="lineList" type="List"/>
+            <parameter name="mayShareOutside" type="Boolean"/>
+            <parameter name="inviteUrl"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareDialog', context))</script></actions>
+    </service>
+    <service verb="get" noun="ShareWords" allow-remote="false" read-only="true">
+        <description>What a share that is filled in and not made yet would do, in sentences: who sees what, what comes later, what they can save, whether they see places, and when it ends.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="mediaItemId"/>
+            <parameter name="whom"><description>household, or a userId</description></parameter>
+            <parameter name="permissionEnumId"/>
+            <parameter name="mayDownload"/>
+            <parameter name="showLocation"/>
+            <parameter name="thruDate"><description>The last day of it, 2026-07-04</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="lineList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareSays', context))</script></actions>
+    </service>
+    <service verb="share" noun="Thing" allow-remote="false">
+        <description>Share a library, an album or a photo as the form says (share#Media of Mantle).</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="mediaItemId"/>
+            <parameter name="whom"><description>household, or a userId</description></parameter>
+            <parameter name="permissionEnumId"/>
+            <parameter name="mayDownload"/>
+            <parameter name="showLocation"/>
+            <parameter name="thruDate"><description>The last day of it, 2026-07-04</description></parameter>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareThing', context)</script></actions>
+    </service>
+    <service verb="search" noun="Found" allow-remote="false" read-only="true">
+        <description>Media for the palette of the shell and the page of Search: albums, libraries and photos by their words, tags, albums and days, each opening in Media, or for who has no Media where a guest finds what was shared.</description>
+        <in-parameters>
+            <parameter name="text" required="true"/>
+            <parameter name="limit" type="Integer" default="5"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="rows" type="List"><description>{title, subtitle, icon, url}</description></parameter>
+            <parameter name="moreUrl"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('search', context))</script></actions>
+    </service>
+</services>

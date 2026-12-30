@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The content of ../Share.xml: sharing a library, an album or one photo (plan/design-media.md §6, ShareMedia, and §8): who sees it now and by what, the end of a share, and a new one, with what it will do in sentences above
+    its button. Who may share, and with whom, is said by Mantle's share#Media. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Share" default-menu-include="false">
+    <parameter name="mediaLibraryId"/><parameter name="mediaCollectionId"/><parameter name="mediaItemId"/>
+
+    <transition name="says" method="post">
+        <parameter name="whom"/><parameter name="permissionEnumId"/><parameter name="mayDownload"/><parameter name="showLocation"/><parameter name="thruDate"/>
+        <actions><script><![CDATA[
+            const {lineList} = ec.service.sync().name('ironstone.home.AlbumServices.get#ShareWords')
+                .parameters({mediaLibraryId, mediaCollectionId, mediaItemId, whom, permissionEnumId, mayDownload, showLocation, thruDate}).call() || {}
+            ec.web.sendTextResponse(Array.from(lineList || []).join('\n') || ec.l10n.localize('Choose with whom first.'))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="share" method="post">
+        <parameter name="whom"/><parameter name="permissionEnumId"/><parameter name="mayDownload"/><parameter name="showLocation"/><parameter name="thruDate"/>
+        <service-call name="ironstone.home.AlbumServices.share#Thing" in-map="{mediaLibraryId, mediaCollectionId, mediaItemId, whom, permissionEnumId, mayDownload, showLocation, thruDate}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It is shared</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endShare" method="post">
+        <parameter name="mediaShareId"/>
+        <service-call name="mantle.media.MediaAccessServices.end#MediaShare" in-map="{mediaShareId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">This share has ended</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <service-call name="ironstone.home.AlbumServices.get#ShareDialog" in-map="{mediaLibraryId, mediaCollectionId, mediaItemId}" out-map="context"/>
+        <script><![CDATA[
+            ids = {mediaLibraryId: mediaLibraryId || null, mediaCollectionId: mediaCollectionId || null, mediaItemId: mediaItemId || null}
+            whomOptions = Array.from(whomList || [])
+            hasLevels = Array.from(permissionList || []).length > 1
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="ShareFound" condition="!failure"><widgets>
+            <label type="h6" style="q-mt-none q-mb-sm" text="${target.name}"/>
+            <label type="p" style="text-weight-medium q-mb-xs" text="Who can see it now"/>
+            <label type="p" condition="ownerName" text="${ec.resource.expand('It is of ${ownerName}', '')}"/>
+            <label type="p" condition="!peopleList.length" style="m-muted" text="Nobody, by a share."/>
+            <section name="SharePeople" condition="peopleList.length"><widgets>
+                <form-list name="ShareList" list="Array.from(peopleList)" skip-form="true" paginate="false">
+                    <field name="withName"><default-field title="Who"><display/></default-field></field>
+                    <field name="mayText"><default-field title="What they can do"><display/></default-field></field>
+                    <field name="moreText" from="[viaText, untilText].filter(Boolean).join(' · ')"><default-field title=""><display/></default-field></field>
+                    <field name="end" align="right"><default-field title=""><link url="endShare" link-type="hidden-form-link" btn-type="danger" text="Stop sharing" style="m-touch" condition="canEnd"
+                            confirmation="Stop sharing ${target.name} with ${plainName}? ${endText} A file that somebody saved stays with them." parameter-map="{...ids, mediaShareId:mediaShareId}" background-reload-id="ShareMediaBody"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="withName"/><field-ref name="mayText"/><field-ref name="moreText"/><field-ref name="end"/></column></columns>
+                </form-list>
+            </widgets></section>
+            <section-iterate name="ShareLines" list="Array.from(lineList)" entry="line"><widgets>
+                <label type="p" style="q-mb-xs q-mt-sm text-warning" text="${line}"/>
+            </widgets></section-iterate>
+
+            <label type="p" style="text-weight-medium q-mt-md q-mb-xs" text="Share it"/>
+            <section name="ShareWithSomebody" condition="whomOptions.length"><widgets>
+                <form-single name="ShareMedia" transition="share" background-reload-id="ShareMediaBody">
+                    <field name="mediaLibraryId"><default-field><hidden/></default-field></field>
+                    <field name="mediaCollectionId"><default-field><hidden/></default-field></field>
+                    <field name="mediaItemId"><default-field><hidden/></default-field></field>
+                    <field name="whom"><default-field title="With whom" required="true"><drop-down allow-empty="true"><list-options list="whomOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                    <field name="permissionEnumId" from="'MshView'"><conditional-field condition="hasLevels" title="What they can do"><drop-down><list-options list="Array.from(permissionList)" key="${key}" text="${text}"/></drop-down></conditional-field>
+                        <default-field><hidden/></default-field></field>
+                    <field name="mayDownload"><default-field title="Files"><check><option key="Y" text="They can save the files"/></check></default-field></field>
+                    <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show them where photos were taken"/></check></default-field></field>
+                    <field name="thruDate"><default-field title="Until" tooltip="The last day that they see it. Empty until you end it"><date-time type="date"/></default-field></field>
+                    <field name="says"><default-field title="What this does"><display dynamic-transition="says" also-hidden="false" depends-optional="true" parameter-map="ids">
+                        <depends-on field="whom"/><depends-on field="permissionEnumId"/><depends-on field="mayDownload"/><depends-on field="showLocation"/><depends-on field="thruDate"/></display></default-field></field>
+                    <field name="submitButton"><default-field title="Share"><submit icon="sym_o_group_add"/></default-field></field>
+                </form-single>
+            </widgets><fail-widgets>
+                <label type="p" style="m-muted" text="There is nobody here whom you could share it with."/>
+            </fail-widgets></section>
+            <label type="p" style="text-caption m-muted q-mt-sm" condition="!mayShareOutside" text="To share with a guest, somebody who does not live here, ask an organizer of the household."/>
+            <section name="ShareInvite" condition="inviteUrl"><widgets>
+                <label type="span" style="text-caption m-muted" text="Somebody who is not here yet comes in as a guest first, and the invitation can name this."/>
+                <link url="${inviteUrl}" url-type="plain" text="Invite a guest" icon="sym_o_person_add" link-type="anchor"/>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

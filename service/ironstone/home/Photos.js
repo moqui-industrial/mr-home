@@ -176,7 +176,11 @@ function photo({mediaItemId, ...parameters}) {
                     ? say("Added ${day} by ${name}", {day: dateText(item.addedDate), name: item.addedByName})
                     : say("Added ${day}", {day: dateText(item.addedDate)})
                 : null,
-            albumList: Array.from(out.collectionList, row => row.collectionName),
+            albumList: Array.from(out.collectionList, row => ({
+                id: row.mediaCollectionId,
+                name: row.collectionName
+            })),
+            mayShare: out.mayShare,
             seenBy: out.mayShare ? seenBy(item.mediaItemId) : null,
             mayChange: item.mayChange,
             mayTrash: item.mayTrash,
@@ -271,5 +275,51 @@ function marked(ids, isFavorite) {
     return {changedIdList, leftCount, doneCount: changedIdList.length}
 }
 
-const operations = {months, photos, choices, photo, rights, home, change}
-;({execute: (name, parameters) => operations[name](parameters)})
+// ----- on a map -----
+const MAP = "mantle.media.MediaMapServices."
+const MOST_PLACES = 1000
+const WORLD = {west: -180, south: -90, east: 180, north: 90}
+const NAMES = ["west", "south", "east", "north"]
+const placesIn = area => call(MAP + "find#PhotoPlaces", {extent: area, limit: MOST_PLACES})
+// The area that holds points, a little wider, as one place alone has no size
+function areaOf(points, around) {
+    const [lons, lats] = [0, 1].map(index => points.map(({geometry}) => Number(geometry.coordinates[index])))
+    return {
+        west: Math.max(-180, Math.min(...lons) - around),
+        south: Math.max(-90, Math.min(...lats) - around),
+        east: Math.min(180, Math.max(...lons) + around),
+        north: Math.min(90, Math.max(...lats) + around)
+    }
+}
+function photoPlaces({extent}) {
+    let area = extent ? Object.fromEntries(NAMES.map(name => [name, Number(extent[name])])) : WORLD
+    let found = placesIn(area)
+    // Without an area, first the whole world, whose points each stand for many over some degrees, and then nearer, until they are in it as near as it shows them
+    for (let look = 0; look < (extent ? 0 : 4) && found.features.length; look++) {
+        const points = Array.from(found.features)
+        // the degrees that a point stands for, as its id says (find#PhotoPlaces)
+        area = areaOf(points, Math.max(0.02, 10 ** (1 - Number(points[0].featureId.split("_")[0]))))
+        found = placesIn(area)
+    }
+    const list = Array.from(found.features)
+    return {
+        features: {
+            type: "FeatureCollection",
+            features: list.map(({featureId, label, geometry, itemCount}) => ({
+                type: "Feature",
+                id: featureId,
+                geometry,
+                properties: {label: itemCount === 1 ? label : itemCount.toLocaleString(), text: label, itemCount}
+            }))
+        },
+        extent: list.length ? NAMES.map(name => area[name]) : null,
+        truncated: found.truncated
+    }
+}
+function placePhotos({placeId, from, count}) {
+    const {itemList, itemCount} = call(MAP + "get#PhotosInArea", {featureId: placeId, from, count: count || 100})
+    return {photoList: Array.from(itemList, photoOf), photoCount: itemCount}
+}
+
+const operations = {photoPlaces, placePhotos, months, photos, choices, photo, rights, home, change}
+;({execute: (name, parameters) => operations[name](parameters), photoOf, address, inUtc})
