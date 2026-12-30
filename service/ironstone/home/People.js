@@ -185,13 +185,14 @@ const invitationWords = {
     expired: "The invitation for them ran out. Give them a new one."
 }
 // get#Person: what the page of a person shows to the caller. Mantle says what of it they may read.
-// Where a child of the household is a guest, for who organizes it: whether a household of the child's trusts that one, and what is not there without it. And
+// Where a child of the household is a guest, for who organizes it: whether this household trusts that one, and what is not there without that, as far as this one
+// says. That another home of the child trusts it is not told here. And
 // whether the child writes first only to guests from trusted households here
 function guestElsewhere({partyId, name}, householdPartyId) {
-    const trust = households.trust()
+    const trustedHere = households.trust().trustedBy(householdPartyId)
     const places = households.membershipsOf(partyId).filter(row => row.memberKindEnumId === "HmkGuest")
     const awayList = places.map(({organizationPartyId}) => {
-        const isTrusted = trust.forChild(partyId, organizationPartyId)
+        const isTrusted = trustedHere.has(organizationPartyId)
         const names = {name, household: lib.partyName(organizationPartyId, {stored: true})}
         return {
             householdName: names.household,

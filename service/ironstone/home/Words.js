@@ -61,7 +61,7 @@ function someThingsText(list) {
 // What a child who is a guest of another household does not have there while their own does not trust it, for who organizes theirs (design-core-apps.md §4.8)
 const withoutTrustText = names =>
     ec.resource.expand(
-        "While this household does not trust ${household}, people there write to ${name} and call only in the rooms they share, and ${name} writes first to nobody there. Files, calendars, contacts and live locations that they share with ${name} by name do not arrive, nor photos unless ${name} has Media.",
+        "While this household does not trust ${household}, ${name} and the people there write to each other and call only in the rooms with others that they share. To those of them who are guests of this household ${name} writes as to its other guests. Files, calendars, events, contacts and live locations that they share with ${name} by name do not arrive, nor photos unless ${name} has Media.",
         "",
         names
     )

@@ -2,7 +2,7 @@
 // contacts and meetings of theirs that a chat, a mail or a call shows. A provider is asked in the household of the page (HouseholdContext.js).
 //
 // Whom one may reach: the people of the households one is in as a member or child, most of their guests, and those of another household where the two trust each
-// other (Mantle's HouseholdReach.js, which has the rules around a child); those one shares a room with; and for an adult the people of one's own contacts who
+// other (Mantle's HouseholdReach.js, which has the rules around a child); those one shares a room with, but whom a rule around a child keeps apart; and for an adult the people of one's own contacts who
 // have an account here, and the agents one may use. A guest, and who is in no household, reaches those of their rooms alone, but a child where their own
 // household trusts that one. A child is found by nobody through a contact. This is asked of the person and not of the household in use: a relative is one in every household's page, and
 // in a request that names none, as the socket's and a phone's. What it lets nobody do is find somebody they only share the server with, a business's
@@ -11,7 +11,7 @@
 const {find, rows, unique, text, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const contacts = () => ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdContacts.js")
-const {reachOf} = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdReach.js")
+const {reachOf, firstOf, pairsOf, keptApart} = ec.resource.script("component://mr-mantle/service/mantle/party/HouseholdReach.js")
 const guardedAmong = ids => ec.resource.script("component://framework/service/org/moqui/agent/AccountPolicy.js").guardedAmong(ids)
 const {sharing} = ec.resource.script("component://framework/service/org/moqui/chat/RoomReach.js")
 const L = words => ec.l10n.localize(words)
@@ -61,19 +61,32 @@ function agentUserIds() {
         .filter(row => row.chatUserId && row.disabled !== "Y" && mayUse(row.usePermissionId))
         .map(row => row.chatUserId)
 }
-// Those of userIds whom the signed-in person may reach
+const directOnly = roomIds =>
+    rowsIn(ROOM, "chatRoomId", roomIds)
+        .filter(room => room.roomTypeEnumId === "CrtDirect")
+        .map(room => room.chatRoomId)
+// Those of userIds whom the signed-in person may reach. A room with others in it is for itself alone between a child who is a guest of a household that theirs
+// does not trust and the people there, and between a child and a guest whom they may not write to first: it opens no other room and no call of their own. What a
+// guest began, a child goes on with.
 function reachable(userIds) {
     const me = ec.user.userId
     const accounts = rowsIn(ACCOUNT, "userId", userIds)
-    const people = reachOf(ec.user.userAccount?.partyId, unique(accounts.map(account => account.partyId)))
+    const partyId = ec.user.userAccount?.partyId
+    const {found: people, held} = firstOf(partyId, unique(accounts.map(account => account.partyId)))
     const found = new Set(accounts.filter(account => people.has(account.partyId)).map(account => account.userId))
     const others = () => accounts.filter(account => !found.has(account.userId))
-    const strangers = others().map(account => account.userId)
-    for (const userId of sharing(me, strangers, amongPeople)) found.add(userId)
+    const {apart, answers} = others().length ? pairsOf(partyId) : {apart: new Set(), answers: new Set()}
+    const idsOf = list => list.map(account => account.userId)
+    const near = others().filter(account => !apart.has(account.partyId))
+    const isHeld = account => held.has(account.partyId) || answers.has(account.partyId)
+    for (const userId of sharing(me, idsOf(near.filter(account => !isHeld(account))), amongPeople)) found.add(userId)
+    for (const userId of sharing(me, idsOf(near.filter(isHeld)), directOnly)) found.add(userId)
     // with nobody: in no household, or a guest alone
     if (people.size && others().length) {
         const guarded = guardedAmong([me, ...others().map(account => account.userId)])
-        const adults = guarded.has(me) ? [] : others().filter(account => !guarded.has(account.userId))
+        const adults = guarded.has(me)
+            ? []
+            : others().filter(account => !guarded.has(account.userId) && !apart.has(account.partyId))
         for (const account of ofOwnContacts(adults)) found.add(account.userId)
         for (const userId of agentUserIds()) if (userIds.includes(userId)) found.add(userId)
     }
@@ -105,7 +118,16 @@ function among() {
     const agentIds = people.length ? agentUserIds() : []
     return unique([...[...withParty, ...withAddress, ...inRooms].map(row => row.userId).filter(Boolean), ...agentIds])
 }
-// Whether the page is of another suite. Its apps have nobody to ask then, else HOME were not asked, and HOME refuses nobody there
+// Of accounts those whom a rule around a child keeps from the signed-in person, on every page
+function apartOf(userIds) {
+    const apart = keptApart(ec.user.userAccount?.partyId)
+    return apart.size
+        ? rowsIn(ACCOUNT, "userId", userIds)
+              .filter(account => apart.has(account.partyId))
+              .map(account => account.userId)
+        : []
+}
+// Whether the page is of another suite. Its apps have nobody to ask then, else HOME were not asked, and HOME refuses nobody else there
 const isElsewhere = () => Array.from(call("org.moqui.ui.ShellServices.get#OtherSuiteApps").appNameList || []).includes("Today")
 // chat-target and call-target. The allowed are named too, for whom the framework keeps from others but for such a word: a child, and a guest in the search
 function targets({userIdList, listAmong}) {
@@ -113,8 +135,9 @@ function targets({userIdList, listAmong}) {
     if (!ec.user.userId) return {refusedUserIdList: ids, allowedUserIdList: []}
     if (listAmong) return {refusedUserIdList: [], allowedUserIdList: [], amongUserIdList: isElsewhere() ? null : among()}
     const allowed = ids.length ? reachable(ids) : new Set()
+    const refused = ids.filter(id => id !== ec.user.userId && !allowed.has(id))
     return {
-        refusedUserIdList: isElsewhere() ? [] : ids.filter(id => id !== ec.user.userId && !allowed.has(id)),
+        refusedUserIdList: refused.length && isElsewhere() ? apartOf(refused) : refused,
         allowedUserIdList: ids.filter(id => allowed.has(id))
     }
 }

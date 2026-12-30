@@ -639,3 +639,34 @@ feature(
         }
     }
 )
+feature(
+    "a conversation of two that a trust opened stays to be read as the trust ends, and a room with others in it goes on, for itself alone",
+    {
+        when() {
+            system(() => joins("SAM", "SMITH", "Guest", "GUEST"))
+            const lake = system(() => room("LAKE", ["DOT", "SAM", "CAROL"]))
+            const members = {roomTypeEnumId: "CrtDirect", memberUserIdList: [id("SAM")]}
+            const {chatRoomId} = run("DOT", "SMITH", CHAT + "create#Room", members)
+            const says = (name, home, roomId) =>
+                !run(name, home, CHAT + "send#Message", {chatRoomId: roomId, body: "The lake at six"}).error
+            const access = () => run("SAM", "JONES", CHAT + "get#RoomAccess", {chatRoomId})
+            const all = () => ({
+                two: [says("DOT", "SMITH", chatRoomId), says("SAM", "JONES", chatRoomId)],
+                others: [says("DOT", "SMITH", lake), says("SAM", "JONES", lake)],
+                reached: [reaches("DOT", "SAM", "SMITH"), reaches("SAM", "DOT")],
+                reads: access().canRead
+            })
+            const trusted = all()
+            system(() => {
+                const pair = {fromPartyId: id("JONES"), toPartyId: id("SMITH"), relationshipTypeEnumId: "PrtTrustedHousehold"}
+                for (const {partyRelationshipId} of rows("mantle.party.PartyRelationship", pair))
+                    change("mantle.party.PartyRelationship", {partyRelationshipId, thruDate: Date.now() - 1000})
+            })
+            return {trusted, after: all()}
+        },
+        then({trusted, after}) {
+            trusted == {two: [true, true], others: [true, true], reached: [true, true], reads: true}
+            after == {two: [false, false], others: [true, true], reached: [false, false], reads: true}
+        }
+    }
+)

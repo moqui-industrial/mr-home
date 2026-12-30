@@ -98,7 +98,8 @@ hand over, or be that person with the same account. The organizer finds the hous
 Household: what the household shares, its address, its people, and who looks after the money.
 
 An organizer can also trust another household there, in Settings: a grandparent's, say, once somebody of it is a guest here or somebody of yours is a guest there. What its people
-share in Media then opens for the children, also for one who has no Media, and its people, as guests here, can see what is in a child's own library once it is shared with them. It gives them nothing else.
+share in Media then opens for the children, also for one who has no Media, and its people, as guests here, can see what is in a child's own library once it is shared with them. Without trust, a child who is a guest somewhere has of the people there
+only the rooms with others that they share, and a child shares nothing by name with a guest. Where two households trust each other, a child can ask somebody of the other to be a guest, by sharing one thing of their own.
 
 Who looks after the server is put in the group `HOME_LAB_OPERATORS` by its administrator, in System, and then has Home Lab with no household too.
 

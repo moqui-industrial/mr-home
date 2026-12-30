@@ -59,14 +59,14 @@ along with this software (see the LICENSE.md file). If not, see
                 householdInvitationId: row.householdInvitationId,
                 personName: row.name,
                 kindText: kinds[row.householdBundleId] || '',
-                stateText: ec.l10n.localize(row.state === 'waiting' && !row.works ? 'Needs a new link' : states[row.state]),
+                stateText: ec.l10n.localize(row.state === 'waiting' && !row.works ? (row.isByTrust ? 'Not open now' : 'Needs a new link') : states[row.state]),
                 byText: row.inviterName,
                 thingsText: [thingsText(row.thingList), row.untilDay ? ec.resource.expand('until ${day}', '', {day: lastDayText(row.untilDay)}) : ''].filter(Boolean).join('; '),
-                addressText: row.mailSent ? row.emailAddress : ec.l10n.localize('Link handed over'),
+                addressText: row.isByTrust ? ec.l10n.localize('On their own page') : row.mailSent ? row.emailAddress : ec.l10n.localize('Link handed over'),
                 untilText: ['waiting', 'confirming'].includes(row.state) ? at(row.expireDate) : row.state === 'accepted' ? at(row.acceptedDate) : '',
                 canMail: !!row.emailAddress && ['waiting', 'expired'].includes(row.state),
-                canSendAgain: !row.emailAddress && row.state === 'expired',
-                canShow: row.state === 'waiting',
+                canSendAgain: !row.isByTrust && !row.emailAddress && row.state === 'expired',
+                canShow: !row.isByTrust && row.state === 'waiting',
                 canEnd: ['waiting', 'expired', 'confirming'].includes(row.state)
             }))
             questions = Array.from(called.out?.confirmationList || []).map(row => ({...row, untilText: at(row.expireDate),

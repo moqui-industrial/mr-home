@@ -448,35 +448,103 @@ feature("the files of a home are one's own, the household's and what somebody th
     }
 })
 
-// a child invites no guest; who is one has a place already (design-core-apps.md §4.8, T2)
-feature("a child shares a file of their own and an event of theirs with a guest of the household, and with nobody who has no place there", {
-    when() {
-        const driveId = json("SAM", "Files/filesData", {}).personalDriveId
-        const {defaultCalendarId: calendarId} = json("SAM", "Calendar/calendarSetup", {})
-        posted("SAM", "Files/saveText", {driveId, path: "", name: "hcf-poem.txt", text: "The oak and I"})
-        const share = name =>
-            posted("SAM", "Files/share", {driveId, path: "hcf-poem.txt", permissionEnumId: "RspView", shareWith: "user:" + id(name)})
-        const made = posted("SAM", "Calendar/createEvent", {
-            start: day + " 16:00",
-            end: day + " 17:00",
-            workEffortName: "HCF Recital",
-            calendarId
+// ----- what a child shares by name with a guest, and with somebody of a household that theirs trusts (design-core-apps.md §4.8, T2, T10) -----
+const trusts = (from, to) =>
+    system(() =>
+        make("mantle.party.PartyRelationship", {
+            relationshipTypeEnumId: "PrtTrustedHousehold",
+            fromPartyId: from,
+            fromRoleTypeId: "OrgHousehold",
+            toPartyId: to,
+            toRoleTypeId: "OrgHousehold",
+            fromDate: Date.now() - 60000
         })
-        const {workEffortId} = JSON.parse(made || "{}")
-        const invites = name => posted("SAM", "Calendar/EventDetail/addAttendees", {workEffortId, partyIds: id(name)})
-        return {
-            shared: ["GUS", "LEE"].map(share),
-            read: page("GUS", "Files/download", {driveId, path: "hcf-poem.txt"}),
-            invited: ["GUS", "LEE"].map(name => invites(name).startsWith("error:")),
-            on: names(rows("mantle.work.effort.WorkEffortParty", {workEffortId}))
-        }
+    )
+const INVITES = "mantle.party.HouseholdInvitationServices."
+const poem = {}
+const shares = name =>
+    posted("SAM", "Files/share", {...poem, permissionEnumId: "RspView", shareWith: "user:" + id(name)})
+const invites = name => posted("SAM", "Calendar/EventDetail/addAttendees", {workEffortId: ids.recital, partyIds: id(name)})
+const isOn = () => names(rows("mantle.work.effort.WorkEffortParty", {workEffortId: ids.recital}))
+const targets = () =>
+    Array.from(run("SAM", COMMONS + "DriveServices.search#ShareTargets", {term: "", ...poem}).optionList, row => row.value.replace("user:HCF_", ""))
+const LETS = "An organizer of the household says who may share with a guest"
+
+feature("a child asks who lives with them to an event of theirs, and shares neither that nor a file with a guest whom nobody trusts", {
+    when() {
+        poem.driveId = json("SAM", "Files/filesData", {}).personalDriveId
+        const {defaultCalendarId: calendarId} = json("SAM", "Calendar/calendarSetup", {})
+        posted("SAM", "Files/saveText", {driveId: poem.driveId, path: "", name: "hcf-poem.txt", text: "The oak and I"})
+        poem.path = "hcf-poem.txt"
+        const event = {start: day + " 16:00", end: day + " 17:00", workEffortName: "HCF Recital", calendarId}
+        ids.recital = JSON.parse(posted("SAM", "Calendar/createEvent", event) || "{}").workEffortId
+        return {shared: ["GUS", "LEE"].map(shares), invited: ["CAROL", "GUS"].map(invites), on: isOn(), targets: targets()}
     },
-    then({shared, read, invited, on}) {
-        shared[0].startsWith("error:") == false
+    then({shared, invited, on, targets}) {
+        shared[0].includes(LETS)
         shared[1].includes("Share with somebody of the household, or with all of it")
-        read == "The oak and I"
-        invited == [false, true]
-        on == "GUS,SAM"
+        invited[0].startsWith("error:") == false
+        invited[1].includes(LETS)
+        on == "CAROL,SAM"
+        targets.includes("CAROL") && !targets.includes("GUS") && !targets.includes("LEE")
+    }
+})
+
+feature("a notice with a file's name goes to a child of another household where theirs trusts this one, and who shares reads the same", {
+    when() {
+        system(() => {
+            person("KIT", true)
+            joins("KIT", "SMITH", "Child", "CHILD")
+            joins("KIT", "JONES", "Guest", "GUEST")
+        })
+        const {personalDriveId: driveId} = json("BOB", "Files/filesData", {})
+        const tells = path => {
+            posted("BOB", "Files/saveText", {driveId, path: "", name: path, text: "Soup"})
+            const {shareId, message, notifiedUserIds} = run("BOB", COMMONS + "DriveServices.share#Item", {driveId, path, shareWith: "user:" + id("KIT")})
+            const told = rows("moqui.security.user.NotificationMessageUser", {userId: id("KIT")}).length
+            return {isShared: !!shareId, message, notified: Array.from(notifiedUserIds).join(), told}
+        }
+        const before = tells("hcf-one.txt")
+        trusts(id("SMITH"), HOME)
+        const after = tells("hcf-two.txt")
+        for (const path of ["hcf-one.txt", "hcf-two.txt"]) run("BOB", FILES + "trash#Resource", {driveId, path})
+        return {before, after}
+    },
+    then({before, after}) {
+        before == {isShared: true, message: "Shared hcf-one.txt", notified: id("KIT"), told: 0}
+        after == {isShared: true, message: "Shared hcf-two.txt", notified: id("KIT"), told: 1}
+    }
+})
+
+feature("by it a child asks in somebody of a household that theirs and that one trust, who agrees and has that thing until the trust ends", {
+    when() {
+        trusts(HOME, id("SMITH"))
+        const offered = targets().includes("LEE")
+        const asked = [shares("LEE"), invites("LEE")].map(text => text.startsWith("error:"))
+        const {mediaCollectionId} = run("SAM", "mantle.media.MediaCollectionServices.create#MediaCollection", {collectionName: "The lake"})
+        const album = run("SAM", "ironstone.home.AlbumServices.share#Thing", {mediaCollectionId, whom: id("LEE")}).message
+        const albums = () => rows("mantle.media.MediaShare", {mediaCollectionId, userId: id("LEE")}).length
+        const place = () => rows("mantle.party.HouseholdMember", {organizationPartyId: HOME, partyId: id("LEE")})[0]
+        const before = {isOn: isOn(), albums: albums(), hasPlace: !!place(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+        const [invitation] = run("LEE", INVITES + "find#OwnInvitations", {}).invitationList
+        const things = Array.from(invitation.thingList, thing => thing.typeText).sort().join()
+        const {step} = run("LEE", INVITES + "answer#OwnInvitation", {householdInvitationId: invitation.householdInvitationId, agree: true})
+        const after = {isOn: isOn(), albums: albums(), read: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+        const {memberKindEnumId, trustedPartyId} = place()
+        run("BOB", "mantle.party.HouseholdServices.end#TrustedHousehold", {organizationPartyId: HOME, trustedPartyId: id("SMITH")})
+        return {offered, asked, album, before, things, step, after, kind: memberKindEnumId, trustedPartyId, isOver: !!place().thruDate,
+            last: page("LEE", "Files/download", {...poem, householdPartyId: HOME})}
+    },
+    then(it) {
+        it.offered && it.asked == [false, false] && it.album.includes("is asked to be a guest here")
+        it.before.isOn == "CAROL,SAM" && it.before.albums == 0 && !it.before.hasPlace && it.before.read != "The oak and I"
+        it.things == "Album,Event,File"
+        it.step == "done"
+        it.after.isOn == "CAROL,LEE,SAM" && it.after.albums == 1
+        it.after.read == "The oak and I"
+        it.kind == "HmkGuest" && it.trustedPartyId == id("SMITH")
+        it.isOver
+        it.last != "The oak and I"
     }
 })
 feature("the user groups that Accounting offers an administrator of every organization are no household's", {

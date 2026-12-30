@@ -66,6 +66,11 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="keepGuest" method="post">
+        <service-call name="mantle.party.HouseholdOutsideServices.keep#Guest" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <transition name="giveSignIn" method="post">
         <actions>
             <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
@@ -200,6 +205,11 @@ along with this software (see the LICENSE.md file). If not, see
                                         parameter-map="{householdMemberId:person.householdMemberId, memberKindEnumId:change.memberKindEnumId, householdBundleId:change.householdBundleId}"/>
                             </widgets></section-iterate>
                         </container-dialog>
+                        <section name="AskedInByChild" condition="person.isByTrust &amp;&amp; person.organizes"><widgets>
+                            <label type="p" text="A child of the household asked them in. They are a guest as long as this household trusts theirs."/>
+                            <link url="keepGuest" text="Keep them as a guest" icon="sym_o_person_check" link-type="hidden-form" recent-auth="true" style="m-touch"
+                                    confirmation="Keep ${person.name} as a guest, also when this household no longer trusts theirs?" parameter-map="{householdMemberId:person.householdMemberId}"/>
+                        </widgets></section>
                         <container-dialog id="LastDayDialog" button-text="${person.untilDay ? 'Change their last day' : 'Give them a last day'}" icon="sym_o_event_busy" title="The last day of ${person.name}" width="480" condition="person.canSetLastDay">
                             <label type="p" text="After it their place ends by itself, and with it what the household's people gave them. Leave it empty for no end. They are told."/>
                             <form-single name="LastDay" transition="saveLastDay" recent-auth="true" map="{untilDay:person.untilDay}">

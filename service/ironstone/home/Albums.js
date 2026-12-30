@@ -369,6 +369,7 @@ function targetOf(asked) {
     const {name, isVideo, isMusic, unopenedText} = thing
     return {kind, id, name, isVideo, isMusic: !!isMusic, unopenedText, ids: {[FIELDS[kind]]: id}}
 }
+const trustedGuests = () => ec.resource.script("component://mr-mantle/service/mantle/party/TrustedGuests.js")
 // get#ShareDialog
 function shareDialog(asked) {
     const target = targetOf(asked)
@@ -382,7 +383,13 @@ function shareDialog(asked) {
         ...(choices.withHousehold
             ? [{key: "household", text: say("Everyone in ${householdName}", {householdName: choices.householdName})}]
             : []),
-        ...people.map(person => ({key: person.userId, text: nameOf(person)}))
+        ...people.map(person => ({key: person.userId, text: nameOf(person)})),
+        // whom a child may ask in as a guest, by sharing something of their own
+        ...(choices.isOwn && target.kind !== "item"
+            ? trustedGuests()
+                  .offered()
+                  .map(person => ({key: person.userId, text: person.label}))
+            : [])
     ]
     const {out: audience} = read(ACCESS + "get#MediaAudience", target.ids)
     const guests = new Set(people.filter(isGuest).map(person => person.userId))
@@ -604,7 +611,17 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     const {organizationPartyId: home, householdName} = choices
     const isAll = whom === "household"
     const person = Array.from(choices.personList).find(row => row.userId === whom)
-    if (!isAll && !person) return {lineList: []}
+    if (!isAll && !person) {
+        const asked = trustedGuests()
+            .offered()
+            .find(row => row.userId === whom)
+        const words = [
+            "${name} is asked to be a guest of ${householdName} first. An organizer is told when they agree.",
+            "Then they see what is in it, without the files and without where photos were taken."
+        ]
+        const heard = [words[0], "Then they hear what is in it, without the files."]
+        return {lineList: asked ? (target.isMusic ? heard : words).map(line => say(line, {name: asked.name, householdName})) : []}
+    }
     if (person?.keptText) return {lineList: [say("${text}.", {text: person.keptText})]}
     const isGuest = person?.memberKindEnumId === "HmkGuest"
     const {out: audience} = read(ACCESS + "get#MediaAudience", target.ids)
@@ -865,6 +882,16 @@ function shareThing({whom, permissionEnumId, mayDownload, showLocation, thruDate
     const kind = kindOf(asked)
     if (!kind) return
     const day = text(thruDate).slice(0, 10)
+    // somebody whom a child may ask in as a guest is asked first
+    const message =
+        whom !== "household" && kind !== "item"
+            ? trustedGuests().ask({
+                  userId: text(whom),
+                  thingKey: kind + ":" + text(asked[FIELDS[kind]]),
+                  thruDate: day ? endOf(day) : null
+              })
+            : null
+    if (message) return {message}
     call(ACCESS + "share#Media", {
         [FIELDS[kind]]: text(asked[FIELDS[kind]]),
         ...(whom === "household" ? {withHousehold: true} : {userId: text(whom) || null}),
@@ -873,6 +900,7 @@ function shareThing({whom, permissionEnumId, mayDownload, showLocation, thruDate
         showLocation: yes(showLocation),
         thruDate: day ? endOf(day) : null
     })
+    return {message: L("It is shared")}
 }
 // The end of a day where the person is
 function endOf(day) {
