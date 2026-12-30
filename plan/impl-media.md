@@ -69,6 +69,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
 | MP13 | `mantle.media.MediaItemServices` (`get#MediaTimeline` and the reads and changes beside it), Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 100,000 photos | done |
 | MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
+| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, and Media's rule for a child without Media | |
 
 ### Stage 3: music and videos (ME3, ME4)
 
@@ -150,8 +151,8 @@ The user took the nine recommended answers of the design's open points on Decemb
 - An item is shared to view, and a share of it or of a collection counts only while its maker may contribute to its library. A photo's
   original takes the right to download; sound, films and books play without it (MP6).
 - `MEDIA_SHARE_OUTSIDE` lets nobody in who has no place in the household: they are invited as a guest first (MP6).
-- By the user's decisions of December 29, 2026: what is shared within their household a child opens also without Media, and what another household
-  shares with them as its guest only while Media is on for them in a household of their own. A child's photos in somebody else's album are hidden
+- By the user's decisions of December 29, 2026: what is shared within their household a child opens also without Media, and what comes from another
+  household only while Media is on for them in a household of their own, or when their household trusts that one (MP14b). A child's photos in somebody else's album are hidden
   from its guests unless that child has `MEDIA_SHARE_OUTSIDE`; what an adult puts in from the household's library is the adult's to show (MP14).
 - Search asks the catalog, not a search document as the design's `HM-SEARCH` has it: an index would need the access rule a second time. With 100,000
   photos a word took 40 to 200 ms (MP14's review).

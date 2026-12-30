@@ -548,10 +548,25 @@ usual checks.
 | Server operator | Register and offer storage, see its size and errors | Get titles or progress from these screens. The operator of a server can technically read its disks and database, and Media does not say otherwise |
 
 What is shared with a child within their household they can open, also while Media is not turned on for them, under Shared
-with you. What another household shares with them as its guest opens only while Media is on for them in a household of their
-own, and who shares it is not told how that household has it. A child's access is by library. A household that wants some films kept from a child puts them in a library shared with
+with you. What comes from outside their household opens only while Media is on for them in a household of their own, or when
+it comes from a household that theirs trusts. Who shares it is not told how that household has it. A child's access is by library. A household that wants some films kept from a child puts them in a library shared with
 chosen people. There is no rating system that decides by age. A notice about a library problem names the file only to
 that library's managers.
+
+**Trusted households.** A household can name others it trusts: a grandparent's, or that of a parent who lives elsewhere. What
+somebody of a trusted household shares with a child opens although Media is off for that child, whether it is shared in the
+trusted household, where the child is a guest, or in the child's own, where the one who shares is.
+
+- It is a `PartyRelationship` of the type `PrtTrustedHousehold`, from the household that trusts to the one it trusts, with
+  dates. It holds in one direction, and only for the household that made it. Of a child who lives in two households, either
+  one's trust is enough, as Media turned on in either one is.
+- An organizer names and ends it in Household's Settings. The page offers only households that are known here already: those
+  that a guest of this household lives in, and those where somebody of this household is a guest. A household whose name
+  nobody here has seen is offered as "Gran's household". It is no list of the households of the server.
+- It gives nobody anything by itself: no place in the household, no sight of its people or things, and nothing to share.
+  The rule on a child's photos and guests stays as it is. The trusted household is not told, nor who shares.
+- It is kept when the last guest between the two leaves, and has no effect until there is one again. It ends when it is ended,
+  or with either household. It is general, and Media is the first to ask for it.
 
 **Upload settings.** If the server removes image metadata on arrival (`resource-facade/uploads@remove-image-metadata`,
 off as shipped), dates and places of uploaded photos are gone before Media reads them. Home Lab's readiness page says so
@@ -689,7 +704,8 @@ The user's, December 29, 2026:
 | Use foliate-js | Vendor its position, highlight and search modules (MIT) at a pinned commit, and write our own paging inside our frame. It has no releases and says that its API changes |
 | Does "household" as an audience include children | Yes: every current member. The share dialog names them. For less, choose people |
 | Who may make household libraries | Organizers and members. An organizer can add it for a child |
-| May a child without Media open what is shared with them | Yes, what is shared within their household. Not what another household shares with them as its guest |
+| May a child without Media open what is shared with them | Yes, what is shared within their household. Not what comes from another, unless their household trusts it |
+| Trusted households | A relationship from one household to another, made for each household by its organizers, chosen in its settings |
 | Do guests of an album see a child's photos in it | No, unless that child may share outside the household |
 | Show photo locations in a household library | Off until a manager turns it on for the library |
 | Where do new household libraries go by default | In HOME (a folder drive), with a disk folder suggested for videos when one is offered |

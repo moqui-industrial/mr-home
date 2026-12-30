@@ -753,7 +753,8 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
   says first who they are.
 - **What stays** as a switch goes off: links until they end, and mail accounts of other servers. The page says so, and that the child ends them.
 - **HouseholdSettings:** name, picture, address and its map location, language, time zone, units; "Who runs this server"
-  (§3.8); the household's export (§15). Currency is Money's to set once books exist.
+  (§3.8); the household's export (§15). Currency is Money's to set once books exist. Organizers also choose the **trusted households** there: a
+  `PartyRelationship` `PrtTrustedHousehold` to another household ([design-media §8](design-media.md#8-privacy-and-access)), which Media asks for first.
 - **SetUp** has two parts at one address. The server's administrator: 1 name the household, 2 the first organizer (yourself or someone
   else, by an invitation), 3 address, zone, units. The first organizer, once in: what the household shares, the address, the people and their
   apps, and who looks after the money, since the administrator has no say in a household that somebody is in. `ADMIN` has a grant for
