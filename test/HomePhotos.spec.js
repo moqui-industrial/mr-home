@@ -146,17 +146,21 @@ feature("a person is told what they may do with those they chose, and takes back
     }
 })
 
-feature("a terminal has Photos and one photo as text", {
+feature("a terminal has Photos and one photo as text, goes back to all months, and says what a photo is of", {
     when() {
         return visit("BOB", go => ({
+            saved: go.post(PHOTOS + "ViewTui/save", {mediaItemId: id("LAKE"), title: "HPX LAKE", description: "The lake at dusk"}).error || "",
             months: go.page(PHOTOS + "ListTui"),
             july: go.page(PHOTOS + "ListTui", {groupId: "2026-07"}),
             photo: go.page(PHOTOS + "ViewTui", {mediaItemId: id("LAKE")})
         }))
     },
-    then({months, july, photo}) {
+    then({saved, months, july, photo}) {
+        saved == ""
         months.includes("July 2026") && months.includes("March 2025")
         july.includes("HPX LAKE") && !july.includes("HPX LOST")
+        /"text":"All months","url":"([^"]*)"/.exec(july)?.[1].includes("groupId") == false
+        photo.includes("The lake at dusk")
         photo.includes("Pocket 3") && photo.includes("Saturday, July 4, 2026 at 6:30 PM")
     }
 })

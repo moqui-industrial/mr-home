@@ -45,6 +45,8 @@ along with this software (see the LICENSE.md file). If not, see
     </actions>
     <widgets>
         <label type="h5" text="Photos"/>
+        <link url="../MapTui" text="Photos on a map" link-type="anchor"/>
+        <label type="p" text="In a browser you see the pictures, and can add photos."/>
         <form-single name="PhotosFilter" transition=".">
             <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
             <field name="kind"><default-field title="What"><drop-down><option key="" text="Photos and videos"/><option key="photo" text="Photos"/><option key="video" text="Videos"/></drop-down></default-field></field>
@@ -62,11 +64,11 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="MonthShown" condition="month"><widgets>
             <label type="h6" text="${month.label}"/>
-            <link url="." text="All months" link-type="anchor" parameter-map="{...filters, groupId:null, pageIndex:null}"/>
+            <link url="." text="All months" link-type="anchor" parameter-map="{...filters, groupId:'', pageIndex:''}"/>
             <form-list name="PhotoRows" list="photoList" skip-form="true" paginate="false" row-open-field="title">
                 <field name="title"><default-field title="What"><link url="../ViewTui" text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
                 <field name="line"><default-field title="When"><display/></default-field></field>
-                <field name="kindText"><default-field title="Of"><label text="${typeof duration === 'undefined' ? ec.l10n.localize('Photo') : ec.l10n.localize('Video')}"/></default-field></field>
+                <field name="kindText"><default-field title="Of"><label text="${ec.l10n.localize(kind === 'video' ? 'Video' : 'Photo')}"/></default-field></field>
                 <field name="acts"><default-field title="">
                     <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...filters, groupId:groupId, pageIndex:pageIndex, mediaItemId:id, isFavorite:'Y'}"/>
                     <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="isFavorite" parameter-map="{...filters, groupId:groupId, pageIndex:pageIndex, mediaItemId:id, isFavorite:'N'}"/>

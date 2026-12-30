@@ -206,5 +206,6 @@ feature("a terminal has the films, a series and a video as text", {
     then({films, series}) {
         films.includes("HVX HEAT") && !films.includes("HVX PART1")
         series.includes("HVX PART2") && series.includes("Season 1, episode 2")
+        /"text":"All series","url":"([^"]*)"/.exec(series)?.[1].includes("mediaSeriesId") == false
     }
 })

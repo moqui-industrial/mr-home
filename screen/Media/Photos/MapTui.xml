@@ -37,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
             </form-list>
         </widgets></section>
         <section name="PlaceShown" condition="placeId"><widgets>
-            <link url="." text="All places" link-type="anchor" parameter-map="{placeId:null}"/>
+            <link url="." text="All places" link-type="anchor" parameter-map="{placeId:''}"/>
             <form-list name="PlacePhotos" list="photoList" skip-form="true" paginate="false" row-open-field="title">
                 <field name="title"><default-field title="What"><link url="../ViewTui" text="${title || ec.l10n.localize('Photo')}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
                 <field name="line"><default-field title="When"><display/></default-field></field>
