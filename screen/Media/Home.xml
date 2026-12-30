@@ -12,12 +12,13 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Where Media opens (plan/design-media.md §1): photos of theirs (HomePhotos.xml), the person's libraries, and for who manages one what of it wants an answer. No line here says what somebody else
+<!-- Where Media opens (plan/design-media.md §1): what they began and can go on with (Progress.js), photos of theirs (HomePhotos.xml), the person's libraries, and for who manages one what of it wants an answer. No line here says what somebody else
     read, played or looked at. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Home" default-menu-index="1" menu-image="sym_o_home" menu-image-type="icon">
     <actions>
         <service-call name="ironstone.home.MediaServices.get#Libraries" out-map="context"/>
+        <service-call name="ironstone.home.ProgressServices.get#ToContinue" out-map="context"/>
         <script><![CDATA[
             attentionRows = Array.from(libraryList).flatMap(row => Array.from(row.attention, ({place, text}) => ({mediaLibraryId: row.mediaLibraryId, libraryName: row.libraryName, place, text})))
         ]]></script>
@@ -36,6 +37,15 @@ along with this software (see the LICENSE.md file). If not, see
                     </default-field></field>
                     <field name="text"><default-field title="What"><display/></default-field></field>
                     <columns type="mobile"><column><field-ref name="libraryName"/><field-ref name="text"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+        <section name="Continue" condition="goingList.length"><widgets>
+            <container-box><box-header title="Continue"/><box-body-nopad>
+                <form-list name="ContinueList" list="goingList" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="Title"><link url="${url}" text="${title}" link-type="anchor" style="m-touch" parameter-map="parameters"/></default-field></field>
+                    <field name="placeText"><default-field title="Where"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="title"/><field-ref name="placeText"/></column></columns>
                 </form-list>
             </box-body-nopad></container-box>
         </widgets></section>

@@ -87,9 +87,12 @@ feature("Sam makes an album and a playlist, and has the book that Bob shared", {
             mediaCollectionId: made.mediaCollectionId
         }).collection
         const [edition] = rows(M + "MediaEdition", {mediaItemId: its.home.items.MitBook})
-        const [{mediaFileId, contentTag}] = rows(M + "MediaFile", {mediaEditionId: edition.mediaEditionId})
+        const [{mediaFileId, contentTag, quickTag}] = rows(M + "MediaFile", {mediaEditionId: edition.mediaEditionId})
         const {revisionOf} = ec.resource.script("component://mr-mantle/service/mantle/media/MediaBytes.js")
-        const book = done("SAM", M + "MediaItemServices.open#MediaFile", {mediaFileId, revision: revisionOf({contentTag})})
+        const book = done("SAM", M + "MediaItemServices.open#MediaFile", {
+            mediaFileId,
+            revision: revisionOf({contentTag, quickTag})
+        })
         return {...out, list, book}
     },
     then({albums, library: libraries, list, book}) {

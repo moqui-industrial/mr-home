@@ -346,4 +346,4 @@ const operations = {
     change,
     importPlaylist
 }
-;({execute: (name, parameters) => operations[name](parameters)})
+;({lengthText, execute: (name, parameters) => operations[name](parameters)})

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where a person is in a video, an audiobook or a book, as Media's pages post and say it, over service/ironstone/home/Progress.js. Nobody else is told of it. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="save" noun="Place" allow-remote="false">
+        <description>Keep the place that the player or a reader of the shell posts (mr-moqui docs/ui/Qvt-Client.md, "A place that is kept").</description>
+        <in-parameters>
+            <parameter name="id"><description>Of a sound or a video its mediaFileId</description></parameter>
+            <parameter name="mediaEditionId"><description>Of a book that is read</description></parameter>
+            <parameter name="event"><description>As the player says it; end when it is over</description></parameter>
+            <parameter name="position"><description>Seconds in the file</description></parameter>
+            <parameter name="cfi"/>
+            <parameter name="memberPath"/>
+            <parameter name="page"/>
+            <parameter name="top"><description>0 to 1 of the page</description></parameter>
+            <parameter name="text" allow-html="any"><description>The words there</description></parameter>
+            <parameter name="chapter" allow-html="any"/>
+            <parameter name="structureTag"/>
+            <parameter name="fraction"/>
+            <parameter name="speed"/>
+            <parameter name="moved"/>
+            <parameter name="waited"><description>true when there was no connection as it was made</description></parameter>
+            <parameter name="revision"/>
+            <parameter name="device"/>
+            <parameter name="deviceName"/>
+            <parameter name="at"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="revision" type="Long"><description>For the next post; none while the place was not taken</description></parameter>
+            <parameter name="conflict" type="Map"><description>Another device was elsewhere since, and the person moved here just now: {id, position, locator, quoteText, fraction, structureTag, text (the question)}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Progress.js').save(context))</script></actions>
+    </service>
+    <service verb="open" noun="Place" allow-remote="false">
+        <description>Where the person goes on in what they open.</description>
+        <in-parameters>
+            <parameter name="mediaEditionId"><description>Or mediaFileId</description></parameter>
+            <parameter name="mediaFileId"/>
+            <parameter name="device"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="revision" type="Long"/>
+            <parameter name="start" type="Map"><description>Null for the start. As conflict of save#Place, without text</description></parameter>
+            <parameter name="speed" type="Double"/>
+            <parameter name="isFinished" type="Boolean"/>
+            <parameter name="isChanged" type="Boolean"><description>The content is another than it was then</description></parameter>
+            <parameter name="offer" type="Map"><description>The place of another device that was not taken, told this once: as conflict of save#Place</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Progress.js').open(context))</script></actions>
+    </service>
+    <service verb="get" noun="ToContinue" allow-remote="false" read-only="true">
+        <description>What the person began and can go on with now, the last first.</description>
+        <out-parameters>
+            <parameter name="goingList" type="List"><description>{title, url, parameters, placeText}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Progress.js').going({}))</script></actions>
+    </service>
+</services>
