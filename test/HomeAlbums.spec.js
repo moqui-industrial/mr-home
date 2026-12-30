@@ -102,12 +102,12 @@ feature("the page that shares says with whom and what it does, before it is done
         has(page, "HAX Summer", "Everyone in", "(guest)") == "HAX Summer,Everyone in,(guest)"
         has(
             words,
-            "by this share sees this and nothing beside it",
-            "each that is added later",
+            "gives them this, and nothing beside it",
+            "what is added to it later",
             "do not say where they were taken",
             "until you end it"
         ) ==
-            "by this share sees this and nothing beside it,each that is added later,do not say where they were taken,until you end it"
+            "gives them this, and nothing beside it,what is added to it later,do not say where they were taken,until you end it"
         error == undefined
         after == "What is in it, and what is added later, is seen by DAN Jones (guest)"
     }

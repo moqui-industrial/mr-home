@@ -266,15 +266,17 @@ function withoutMedia(organizationPartyId) {
     )
     const isOn = ({householdMemberId}) =>
         inEffect(find("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"})).length > 0
-    return people.filter(row => accounts.has(row.partyId) && !isOn(row)).map(row => partyName(row.partyId, {stored: true}))
+    return people
+        .filter(row => accounts.has(row.partyId) && !isOn(row))
+        .map(({partyId}) => ({partyId, name: partyName(partyId, {stored: true})}))
 }
 // What that is for them, in a sentence
-const withoutMediaText = names =>
+const withoutMediaText = people =>
     say(
-        names.length === 1
+        people.length === 1
             ? "Media is not turned on for ${names}, who opens it under Today, Shared with you."
             : "Media is not turned on for ${names}, who open it under Today, Shared with you.",
-        {names: names.join(", ")}
+        {names: people.map(person => person.name).join(", ")}
     )
 // Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
 const UNOPENED = {
@@ -368,8 +370,8 @@ function audienceOf(mediaLibraryId, {isHousehold, showLocation}, sources) {
     const home = Array.from(out.shareList || []).find(share => share.withKind === "household")
     if (home) {
         lineList.push({text: L("The children of the household see it too. Its guests do not.")})
-        const names = withoutMedia(householdOf(home.userGroupId))
-        if (names.length) lineList.push({text: withoutMediaText(names)})
+        const people = withoutMedia(householdOf(home.userGroupId))
+        if (people.length) lineList.push({text: withoutMediaText(people)})
     }
     if (views.length) {
         const isHidden = !views.every(sees)

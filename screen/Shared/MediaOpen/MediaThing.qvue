@@ -263,14 +263,16 @@ module.exports = {
             const ids = Array.from(given);
             return this.run(async () => {
                 const removals = [];
-                let count = 0;
+                let count = 0, leftCount = 0;
                 for (let from = 0; from < ids.length; from += MOST) {
-                    const { doneCount, removalId } = await this.change('takeOut', { entryList: ids.slice(from, from + MOST).map((id) => ({ itemSeqId: (this.entries.get(id) || {}).entryId, mediaItemId: id })) });
+                    const { doneCount, leftCount: left, removalId } = await this.change('takeOut', { entryList: ids.slice(from, from + MOST).map((id) => ({ itemSeqId: (this.entries.get(id) || {}).entryId, mediaItemId: id })) });
                     count += doneCount || 0;
+                    leftCount += left || 0;
                     if (removalId) removals.push(removalId);
                 }
                 await this.refresh(ids);
-                this.tell(this.countText(count, 'One is out of the album. It stays in its library', '{count} are out of the album. They stay in their libraries'), 'positive', removals.length ? () => this.run(async () => {
+                this.left(leftCount);
+                if (count) this.tell(this.countText(count, 'One is out of the album. It stays in its library', '{count} are out of the album. They stay in their libraries'), 'positive', removals.length ? () => this.run(async () => {
                     let leftCount = 0;
                     for (const removalId of removals) leftCount += (await this.change('putBack', { removalId })).leftCount || 0;
                     await this.refresh();
