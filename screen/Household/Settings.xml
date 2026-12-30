@@ -191,7 +191,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <form-list name="HouseholdsToTrust" list="offerList" skip-form="true" paginate="false">
                             <field name="name"><default-field title="You could trust"><display/></default-field></field>
                             <field name="guestText"><default-field title="Guests from there"><display/></default-field></field>
-                            <field name="addIt"><default-field title=""><link url="trustHousehold" text="Add" icon="sym_o_add" link-type="hidden-form-link" style="m-touch"
+                            <field name="addIt"><default-field title=""><link url="trustHousehold" text="Add" icon="sym_o_add" link-type="hidden-form-link" recent-auth="true" style="m-touch"
                                     parameter-map="{trustedPartyId:trustedPartyId}" confirmation="Trust ${name}?"/></default-field></field>
                             <columns type="mobile">
                                 <column><field-ref name="name"/><field-ref name="guestText"/></column>

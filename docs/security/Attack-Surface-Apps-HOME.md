@@ -266,7 +266,7 @@ every household and at work, is set by `ChildAccountServices.store#ChildSwitch` 
 
 A household's organizers name others that it trusts in `Household/Settings` (Mantle's `HouseholdServices` `add#` and `end#TrustedHousehold`, `TrustedHouseholds.js`).
 
-- **Who.** `HOUSEHOLD_ACCESS_MANAGE` in that household, asked by the service. The other people of the household read which are trusted; a guest does not.
+- **Who.** `HOUSEHOLD_ACCESS_MANAGE` in that household, asked by the service, and a recent sign-in to add one, as turning a child's switch on; ending one asks for none. The other people of the household read which are trusted; a guest does not.
 - **It is no way to learn which households there are.** Offered are those that a guest of the household lives in and those where one of its people is a guest. Any other id is refused as one that does not exist, after the same reads. A
   household's own name is shown only where somebody who lives here is or was in it, and else it is called by the guest.
 - **What it gives.** Nothing by itself: no place, no sight of people or things. Each rule that asks for it says what it opens, for a child of the household alone, in the one direction, and asks as something is read, so an end counts at the next request.

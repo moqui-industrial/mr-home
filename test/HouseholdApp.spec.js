@@ -384,17 +384,22 @@ feature("an organizer trusts a guest's household in the settings, which say what
     when() {
         system(() => {
             organization("GRANS", true)
+            organization("JIMS", true)
             for (const name of ["GRAN", "KIM"]) person(name, true)
             joins("GRAN", "GRANS", "Member", "MEMBER")
+            joins("KIM", "JIMS", "Guest", "GUEST")
             joins("GRAN", "JONES", "Guest", "GUEST")
             const householdMemberId = joins("KIM", "JONES", "Child", "CHILD")
             for (const row of rows("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"})) row.setAll({thruDate: new Date(Date.now() - 1000)}).update()
         })
         const offered = visit("BOB", go => String(go("/Settings.tui").output))
         const {lineList, error} = as("BOB", P + "trust#Household", {...JONES, trustedPartyId: id("GRANS")})
-        return {offered, lines: list(lineList), error, read: visit("KIM", go => String(go("/Settings.tui").output))}
+        // where the child is a guest: what is shared with them opens, and nothing is said of sharing there, which that household allows
+        const visited = list(as("BOB", P + "trust#Household", {...JONES, trustedPartyId: id("JIMS")}).lineList)
+        return {offered, lines: list(lineList), visited, error, read: visit("KIM", go => String(go("/Settings.tui").output))}
     },
-    then({offered, lines, error, read}) {
+    then({offered, lines, visited, error, read}) {
+        visited.length == 1 && /^KIM Jones can now open what people of .+ share\.$/.test(visited[0])
         offered.includes("GRAN Jones's household") && offered.includes("trustHousehold")
         error == undefined
         lines[0] == "KIM Jones can now open what GRAN Jones shares."
