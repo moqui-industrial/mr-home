@@ -177,7 +177,9 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
   there, not theirs or not a file of the book is 404. A page of a book comes cleaned, without scripts, forms and addresses outside, and is shown in a frame of no origin that may ask for nothing
   ([Books](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/Books.md)). A PDF comes by ranges from `/apps/mediaFile`. Who may not save the files gets no whole EPUB and no whole PDF at an address, and of a PDF ranges of 4 MB at the most, with no `If-Range`. That
   keeps the offer to save away from them and not the words: whoever reads a book can copy what they read. A shelf is a collection as an album is (below).
-  Stars, bookmarks, highlights and notes are the person's alone, as their place is, and the file of them (`export#BookNotes`) is made for who is signed in and takes nobody else's name. How the reader looks is kept in the browser.
+  Opened at its own address a page of a book has no origin and runs no script (`sandbox`), and nothing of the answer is kept by the browser. A note or a highlight that the server has not taken yet waits in the browser, sealed as
+  drafts are, until it is sent or the person signs out.
+  Stars, favorites, bookmarks, highlights and notes are the person's alone, as their place is, and an agent for them is told none, and the file of them (`export#BookNotes`) is made for who is signed in and takes nobody else's name. How the reader looks is kept in the browser.
 - **Folders to choose from** are read one level at a time: in a drive that the person manages in Files, or below the folder of an offer to the household, for who may connect it (`MEDIA_SOURCE_USE`).
 - **Where the files are.** A folder that somebody connected to a library is opened by the library's shares while who connected it owns its drive or may edit there, as with a share in Files, and lives in the household when the library is the household's, and storage that was offered to the household
   while the offer is in effect. From then nobody has its files by the library, at any address, and who manages the library alone finds its items.

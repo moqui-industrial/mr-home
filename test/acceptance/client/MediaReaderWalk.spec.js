@@ -73,6 +73,49 @@ feature("an ordinary book is searched, marked, and opens again where it was left
     }
 })
 
+feature("a note that was not taken stays with its text, over a reload too, and is there once when it is sent again", {
+    expect() {
+        const field = () => page.evaluate(() => document.querySelector(".m-book-pop-note textarea")?.value ?? null)
+        // the server has the first one, and its answer is lost; what follows does not come to it
+        const cut = () => page.evaluate(() => {
+            const own = window.fetch
+            let sent = 0
+            window.fetch = (url, more) => !String(url).endsWith("/Books/mark") ? own(url, more)
+                : sent++ ? Promise.reject(new TypeError("no connection")) : own(url, more).then(() => Promise.reject(new TypeError("no connection")))
+            return true
+        })
+        const isOnce = () => page.waitFor(() => Array.from(document.querySelectorAll(".m-book-note"), el => el.innerText).join() === "By the old boat" && !document.querySelector("[data-book-unsent]"))
+        close(page)
+        open(page, "The Long Lane")
+        cut()
+        // the frame of the chapter that is shown, in the reader's own
+        page.evaluate(() => { const frames = Array.from(document.querySelector(".m-book iframe").contentDocument.querySelectorAll("iframe")), one = frames.find(el => getComputedStyle(el).visibility === "visible" && el.getBoundingClientRect().width) || frames[0]; one.focus(); return true })
+        page.settle()
+        page.keyboard.press("Control+A")
+        page.waitFor(() => { const one = document.querySelector("[data-book-note]"); if (one) one.click(); return !!one })
+        page.waitFor(() => document.activeElement.matches(".m-book-pop-note textarea"))
+        page.keyboard.type("By the old boat")
+        page.evaluate(() => { document.querySelector(".m-book-pop-note [type=submit]").click(); return true })
+        page.waitFor(() => document.querySelector("[data-book-note-problem]")?.innerText.includes("not saved"))
+        field() == "By the old boat"
+        // away from the page, and there again
+        close(page)
+        page.goto(page.url())
+        page.waitFor(() => !!document.querySelector("[data-book-open]"))
+        page.locator("[data-book-open]").click()
+        isOpen(page)
+        page.keyboard.press("c")
+        page.waitFor(() => { const one = document.querySelector("[data-book-tab=notes]"); if (one) one.click(); return !!one })
+        isOnce()
+        page.goto(page.url())
+        isOpen(page)
+        page.keyboard.press("c")
+        page.waitFor(() => { const one = document.querySelector("[data-book-tab=notes]"); if (one) one.click(); return !!one })
+        isOnce()
+        page.evaluate(() => Object.keys(localStorage).filter(key => key.includes("home.book.note.")).length) == 0
+    }
+})
+
 feature("a guest reads the book that was shared with them, with a place of their own, and finds no other", {
     expect() {
         const guest = browser.newPage({user: "HHW_DAN", password: PASSWORD, device: {width: 390, height: 844, mobile: true, touch: true}, reducedMotion: "reduce", timeout: 30})

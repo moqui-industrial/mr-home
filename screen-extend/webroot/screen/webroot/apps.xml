@@ -98,6 +98,10 @@ along with this software (see the LICENSE.md file). If not, see
                 if (status === 503) ec.web.response.setHeader('Retry-After', '2')
                 ec.web.sendJsonError(status, out?.message || ec.l10n.localize('Not available'))
             }
+            // The words of a book are the reader's to show, in its frame without an origin. Opened at this address they are as any file of somebody's: of no origin, with no script, form, frame or
+            // anything from elsewhere, never taken for another type, and not kept by the browser
+            const headers = {'Content-Security-Policy': "sandbox; default-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'", 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store'}
+            for (const [name, value] of Object.entries(headers)) ec.web.response.setHeader(name, value)
         ]]></script></actions>
         <default-response type="none"/>
     </transition>

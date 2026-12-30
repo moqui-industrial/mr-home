@@ -21,7 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     <template v-else>
         <m-media-ask v-if="ask" :text="ask.text" can-go @go="answer(true)" @stay="answer(false)"></m-media-ask>
         <div ref="room"><m-book-reader ref="reader" :source-key="opened.mediaEditionId" :format="opened.format" :title="opened.title" :height="height + 'px'" :load-package="isPdf ? undefined : loadPackage" :load-member="loadMember" :search-book="isPdf ? undefined : searchBook"
-                :position="start" :highlights="highlights" :bookmarks="bookmarks" :settings="settings" is-closable @update:settings="keepSettings" @position="onPosition" @close="leave" @highlight="addMark" @highlight-change="changeMark" @highlight-remove="removeMark"
+                :position="start" :highlights="highlights" :bookmarks="bookmarks" :settings="settings" is-closable @update:settings="keepSettings" @position="onPosition" @close="leave" @highlight="addMark" @highlight-change="changeMark" @highlight-remove="removeMark" @note-draft="onDraft"
                 @bookmark="addMark" @bookmark-remove="removeMark">
             <template v-if="opened.otherList.length" #actions="{ isDark }"><q-btn v-for="one in opened.otherList" :key="one.id" flat dense no-caps class="m-touch gt-xs" :dark="isDark" :label="one.text" @click="other(one.id)"></q-btn></template>
         </m-book-reader></div>
@@ -31,6 +31,11 @@ along with this software (see the LICENSE.md file). If not, see
 <script>
 // how long a page is open before it is the place
 const SAVE_MS = 5000;
+// a mark: how long the server may take, when it is tried again, and how soon what is typed is kept in the browser
+const [ASK_MS, RETRY_MS, DRAFT_MS] = [30000, 30000, 300];
+const DRAFT = 'home.book.note.';
+const PLACE = ['cfi', 'memberPath', 'pageNumber', 'x', 'y', 'start', 'end', 'text', 'chapter', 'fraction', 'structureTag'];
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 module.exports = {
     inject: { mScreen: { default: null } },
@@ -56,6 +61,7 @@ module.exports = {
             this.hasFailed = false;
             try {
                 this.places = await moqui.mediaProgress.ready();
+                await moqui.drafts.ready();
                 const { mediaItemId, mediaEditionId, markId } = this.asked;
                 const out = await this.post('open', { mediaItemId, mediaEditionId, device: this.places.deviceKey() });
                 if (this.isGone) return;
@@ -69,6 +75,8 @@ module.exports = {
                 // after a question was answered the page may be read anew, and its place is the one that was taken
                 this.ask = out.offer ? { text: out.offer.text, position: this.positionOf(out.offer) } : null;
                 this.opened = out;
+                this.restoreUnsent();
+                this.sendUnsent();
                 this.$nextTick(() => this.measure());
             } catch (error) { if (!this.isGone) { this.hasFailed = true; this.failure = this.t('It could not be loaded.'); } }
         },
@@ -112,37 +120,152 @@ module.exports = {
         },
 
         // ---- marks ----
-        // shown at once; what cannot be kept goes again, and is said
-        async addMark(one) {
-            const ref = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-            const name = one.color ? 'highlights' : 'bookmarks', mark = Object.assign({ fraction: this.place && this.place.fraction, structureTag: this.place && this.place.structureTag }, one, { id: ref });
-            this[name] = this[name].concat([mark]);
-            const { cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color } = mark;
-            const done = this.sendMark('save', null, { ref, cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color }).then(({ id }) => { this.ids.set(ref, id); }, (error) => { this[name] = this[name].filter((other) => other.id !== ref); moqui.handleAjaxError(error); });
-            this.adding.set(ref, done);
+        // Each is shown at once and goes to the server with a key of this page's (ref), by which one that is sent twice is one. Until the server has it, it is shown as not saved and kept in this browser as drafts are (sealed,
+        // and gone with a sign-out, which asks first), with a note that is still being typed. It goes again with the connection, after a while, and as the book is opened the next time.
+        // unsent: by the key, {key, ref, id (by the server), name (of its list), base (its place), fields (color and note that go), typed (a note that nobody saved), was (the note before)}
+        addMark(one, until) {
+            const key = one.key || newKey(), changes = one.color ? { color: one.color, note: one.note || '' } : {};
+            return this.keepMark(this.unsent.get(key) || { key, ref: key, id: this.ids.get(key) || null, name: one.color ? 'highlights' : 'bookmarks', base: this.placeOf(one) }, changes, until);
         },
-        // the id of a mark by the server, once it has one
-        async idOf(id) { if (this.adding.has(id)) await this.adding.get(id); return this.adding.has(id) ? this.ids.get(id) : id; },
-        async sendMark(action, mediaBookmarkId, fields) {
-            const out = await this.post('mark', { action, mediaBookmarkId, mediaEditionId: this.opened.mediaEditionId, fieldsJson: JSON.stringify(fields || {}) });
-            if (!out.id) throw { message: this.t('It was not kept.') };
-            return out;
+        changeMark({ id, color, note }, until) { const entry = this.entryOf(id); return entry ? this.keepMark(entry, { color, note }, until) : null; },
+        placeOf(one) {
+            const { fraction, structureTag } = this.place || {}, all = Object.assign({ fraction, structureTag }, one);
+            return Object.fromEntries(PLACE.filter((name) => all[name] != null).map((name) => [name, all[name]]));
         },
-        async changeMark({ id, color, note }) {
-            const was = this.highlights;
-            this.highlights = was.map((one) => (one.id === id ? Object.assign({}, one, { color, note }) : one));
-            try { await this.sendMark('save', await this.idOf(id), { color, note }); } catch (error) { this.highlights = was; moqui.handleAjaxError(error); }
+        // of a mark that is shown, by the id that it has here
+        entryOf(id) {
+            const known = Array.from(this.unsent.values()).find((one) => one.key === id || one.id === id);
+            const mark = known ? null : this.highlights.find((one) => one.id === id || one.id === this.ids.get(id));
+            return known || (mark ? { key: id, ref: newKey(), id: this.ids.get(id) || id, name: 'highlights', base: this.placeOf(mark), was: mark.note || '' } : null);
+        },
+        keepMark(entry, changes, until) {
+            entry.fields = Object.assign({}, entry.fields, changes);
+            entry.typed = null;
+            this.unsent.set(entry.key, entry);
+            this.keepDraft(entry);
+            this.draw(entry);
+            const sending = this.sendMark(entry);
+            // the reader keeps a note open until it is there, and says itself when it is not
+            if (until && changes.note) until(sending);
+            return sending.then(() => true, (error) => { this.later(error); if (this.isGone || !(until && changes.note)) this.tellUnsent(error); return false; });
+        },
+        // one after another for each mark, the newest of what waits
+        sendMark(entry) {
+            const turn = (entry.running || Promise.resolve()).then(null, () => null).then(() => this.sendNow(entry));
+            entry.running = turn;
+            return turn;
+        },
+        async sendNow(entry, isAnew) {
+            const { fields } = entry;
+            // it went with the one before, or was taken away
+            if (!fields || this.unsent.get(entry.key) !== entry) return;
+            const out = await this.postMark('save', entry.id, entry.id ? fields : Object.assign({ ref: entry.ref }, entry.base, fields));
+            // of one that was taken away elsewhere meanwhile the words are not lost: they are a mark of their own
+            if (out.isRemoved && fields.note && !isAnew) { Object.assign(entry, { id: null, ref: newKey() }); this.keepDraft(entry); return this.sendNow(entry, true); }
+            entry.id = out.id;
+            this.ids.set(entry.key, out.id);
+            if (entry.fields !== fields) { this.keepDraft(entry); return; }
+            entry.fields = null;
+            entry.was = fields.note || '';
+            const isDone = entry.typed == null;
+            if (isDone) this.forget(entry); else this.keepDraft(entry);
+            this.draw(entry, isDone ? fields : null);
+        },
+        async postMark(action, mediaBookmarkId, fields) {
+            const { mediaEditionId } = this.opened, stop = new AbortController(), ends = setTimeout(() => stop.abort(), ASK_MS);
+            try {
+                const { json } = await moqui.request(this.base + '/mark', { method: 'POST', signal: stop.signal, params: { action, mediaBookmarkId: mediaBookmarkId || undefined, mediaEditionId, fieldsJson: JSON.stringify(fields || {}) } });
+                if (!json || !json.id) throw Object.assign(new Error(this.t('The server did not take it. It stays here as not saved.')), { isRefused: true });
+                return json;
+            } finally { clearTimeout(ends); }
+        },
+        tellUnsent(error) {
+            const message = error && error.isRefused ? error.message : this.isGone ? this.t('A mark or a note in {title} is not saved yet. It is sent as you open the book again.', { title: this.opened.title }) : this.t('It is not saved yet, and is tried again by itself.');
+            this.$q.notify({ type: 'warning', message, group: 'home-book-unsent', timeout: 8000 });
+        },
+        // what the server refused goes again only by the person, or at the next opening
+        later(error) {
+            if (this.isGone || this.markTimer || (error && error.isRefused) || !moqui.mediaProgress.isLater(error)) return;
+            this.markTimer = setTimeout(() => this.sendUnsent(), RETRY_MS);
+        },
+        sendUnsent() {
+            clearTimeout(this.markTimer);
+            this.markTimer = 0;
+            return Promise.all(Array.from(this.unsent.values()).filter((entry) => entry.fields).map((entry) => this.sendMark(entry).catch((error) => this.later(error))));
+        },
+        // its mark in the list as it is now; saved: what the server has of it
+        draw(entry, saved) {
+            const { key, id, name, base, fields, typed } = entry, isIt = (one) => one.id === key || (id && one.id === id), list = this[name], old = list.find(isIt) || {};
+            const said = saved || fields || {}, note = typed != null && !saved ? typed : said.note != null ? said.note : old.note;
+            const mark = Object.assign({}, base, old, { id: old.id || key, note, isUnsent: !saved && !!(fields || typed != null) });
+            if (name === 'highlights') mark.color = said.color || old.color || 'yellow';
+            const at = list.findIndex(isIt), others = list.filter((one) => !isIt(one));
+            others.splice(at < 0 ? others.length : at, 0, mark);
+            this[name] = others;
+        },
+
+        // ---- kept until it is sent ----
+        draftOf({ key }) { return DRAFT + this.opened.mediaEditionId + '.' + key; },
+        keepDraft(entry) {
+            clearTimeout(entry.timer);
+            entry.timer = 0;
+            const { key, ref, id, name, base, fields, typed, was } = entry;
+            return moqui.drafts.put(this.draftOf(entry), JSON.stringify({ key, ref, id, name, base, fields, typed, was }));
+        },
+        forget(entry) {
+            clearTimeout(entry.timer);
+            entry.timer = 0;
+            if (this.unsent.get(entry.key) === entry) this.unsent.delete(entry.key);
+            return moqui.drafts.remove(this.draftOf(entry));
+        },
+        // what the person types in a note, before they save it; without a note they left it
+        onDraft(one) {
+            const id = one.id != null ? one.id : one.key;
+            if (one.note == null) {
+                const entry = this.unsent.get(id) || Array.from(this.unsent.values()).find((other) => other.id === id);
+                if (!entry || entry.typed == null) return;
+                entry.typed = null;
+                if (entry.fields) { this.keepDraft(entry); this.draw(entry); return; }
+                this.forget(entry);
+                if (entry.id) this.draw(entry, { note: entry.was }); else this[entry.name] = this[entry.name].filter((other) => other.id !== entry.key);
+                return;
+            }
+            const entry = this.unsent.get(id) || (one.key ? { key: one.key, ref: one.key, id: null, name: 'highlights', base: this.placeOf(one) } : this.entryOf(id));
+            if (!entry) return;
+            entry.typed = one.note;
+            this.unsent.set(entry.key, entry);
+            if (!entry.timer) entry.timer = setTimeout(() => this.keepDraft(entry), DRAFT_MS);
+        },
+        keepTyped() { this.unsent.forEach((entry) => { if (entry.timer) this.keepDraft(entry); }); },
+        // what was not sent when the book was open before, here or in another tab
+        restoreUnsent() {
+            const prefix = this.draftOf({ key: '' });
+            moqui.drafts.keys(prefix).forEach((name) => {
+                let entry = null;
+                try { entry = JSON.parse(moqui.drafts.get(name)); } catch (error) { /* it is none */ }
+                if (!entry || !entry.key || !entry.base || !['highlights', 'bookmarks'].includes(entry.name)) { moqui.drafts.remove(name); return; }
+                if (!this.unsent.has(entry.key)) this.unsent.set(entry.key, entry);
+            });
+            this.unsent.forEach((entry) => this.draw(entry));
         },
         async removeMark({ id }) {
             const name = this.highlights.some((one) => one.id === id) ? 'highlights' : 'bookmarks', mark = this[name].find((one) => one.id === id);
             if (!mark) return;
-            const back = () => { if (!this[name].some((one) => one.id === id)) this[name] = this[name].concat([mark]); };
+            const entry = Array.from(this.unsent.values()).find((one) => one.key === id || one.id === id), kept = entry && Object.assign({}, entry, { running: null, timer: 0 });
+            const back = () => {
+                if (kept && !kept.id) { this.unsent.set(kept.key, kept); this.keepDraft(kept); this.draw(kept); if (kept.fields) this.sendMark(kept).catch((error) => this.later(error)); return; }
+                if (!this[name].some((one) => one.id === id)) this[name] = this[name].concat([Object.assign({}, mark, { isUnsent: false })]);
+            };
             this[name] = this[name].filter((one) => one.id !== id);
             try {
-                const known = await this.idOf(id);
-                await this.sendMark('remove', known);
+                // one that is under way is there before it is taken away
+                if (entry) { this.forget(entry); await Promise.resolve(entry.running).catch(() => null); }
+                const known = (entry ? entry.id : this.ids.get(id) || id) || null, ref = entry ? entry.ref : null;
+                if (kept) kept.id = known;
+                // one that nobody sent is only here
+                if (known || entry.running) await this.postMark('remove', known, { ref });
                 // a bookmark is set and taken with one key; a highlight may have a note
-                if (name === 'highlights') this.$q.notify({ type: 'positive', message: this.t('It is gone'), group: false, timeout: 10000, actions: [{ label: this.t('Undo'), noCaps: true, handler: () => this.sendMark('putBack', known).then(back, moqui.handleAjaxError) }] });
+                if (name === 'highlights') this.$q.notify({ type: 'positive', message: this.t('It is gone'), group: false, timeout: 10000, actions: [{ label: this.t('Undo'), noCaps: true, handler: () => (known ? this.postMark('putBack', known) : Promise.resolve()).then(back, moqui.handleAjaxError) }] });
             } catch (error) { back(); moqui.handleAjaxError(error); }
         },
 
@@ -156,21 +279,23 @@ module.exports = {
             if (!this.opened) return this.load();
             const { json } = await moqui.request(this.base + '/marks', { params: { mediaEditionId: this.opened.mediaEditionId } });
             if (!json || !json.bookmarkList) return;
-            this.adding.clear();
             this.highlights = json.highlightList;
             this.bookmarks = json.bookmarkList;
+            this.unsent.forEach((entry) => this.draw(entry));
         }
     },
     created() {
         this.asked = Object.assign({}, this.$root.currentParameters);
-        this.adding = new Map();
+        this.unsent = new Map();
         this.ids = new Map();
         this.load();
     },
     mounted() {
         this.onResize = () => this.measure();
-        this.onHide = () => { if (document.visibilityState === 'hidden') this.send(true); };
-        this.onLeave = () => this.send(true);
+        this.onHide = () => { if (document.visibilityState === 'hidden') this.onLeave(); };
+        this.onLeave = () => { this.keepTyped(); this.send(true); };
+        this.onOnline = () => this.sendUnsent();
+        window.addEventListener('online', this.onOnline);
         window.addEventListener('resize', this.onResize);
         window.addEventListener('pagehide', this.onLeave);
         document.addEventListener('visibilitychange', this.onHide);
@@ -178,8 +303,10 @@ module.exports = {
     },
     updated() { this.measure(); },
     beforeUnmount() {
-        this.send(true);
+        this.onLeave();
         this.isGone = true;
+        clearTimeout(this.markTimer);
+        window.removeEventListener('online', this.onOnline);
         window.removeEventListener('resize', this.onResize);
         window.removeEventListener('pagehide', this.onLeave);
         document.removeEventListener('visibilitychange', this.onHide);

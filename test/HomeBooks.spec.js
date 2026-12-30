@@ -11,6 +11,8 @@ const BOOKS = "Media/Books/"
 const OPEN = "Today/MediaOpen/"
 const ROOT = "runtime://tmp/spec-home-books"
 const at = {}
+// a note whose lines would each be a sign of Markdown
+const NOTE = "Wet *here*\n# One\n- two\n    three\n4. four\n---"
 const titles = list => Array.from(list || [], row => row.title)
 const DISK = "disk://homebooks/"
 const tagOf = path => ec.resource.getContentAddress(DISK + path).tag
@@ -109,9 +111,12 @@ feature("the reader is opened with the person's own place and marks, and a book 
             const {structureTag, title} = partOf(go, file, "package")
             const place = {cfi: "epubcfi(/6/2!/4/4)", memberPath: "c0.xhtml", structureTag, fraction: 0.4, text: "It rained"}
             const saved = go.post("Media/place", {mediaEditionId, ...place, moved: "true", revision, device: "d1", at: Date.now()})
-            const fields = {ref: "r1", ...place, color: "yellow", note: "Wet *here*", chapter: "One"}
-            const mark = () => go.post(BOOKS + "mark", {action: "save", mediaEditionId, fieldsJson: JSON.stringify(fields)})
-            const [first, again] = [mark(), mark()]
+            const fields = {ref: "r1", ...place, color: "yellow", note: NOTE, chapter: "One"}
+            const post = (action, values) => go.post(BOOKS + "mark", {action, mediaEditionId, fieldsJson: JSON.stringify(values)})
+            const [first, again] = [post("save", fields), post("save", fields)]
+            // one whose answer never came is taken away by the page's own key of it
+            post("save", {...fields, ref: "r2"})
+            post("remove", {ref: "r2"})
             const {book, editionList} = go.json(BOOKS + "book", {mediaItemId: id("LANE")})
             return {
                 format,
@@ -124,6 +129,13 @@ feature("the reader is opened with the person's own place and marks, and a book 
                 notes: go.json(BOOKS + "notes").markdownText,
                 old: partOf(go, {...file, revision: "0"}, "package").errorCode,
                 other: partOf(go, file, "nothing").errorCode,
+                headers: go.headers(
+                    "mediaBook",
+                    {...file, part: "member", memberPath: "c0.xhtml"},
+                    "Content-Security-Policy",
+                    "X-Content-Type-Options",
+                    "Cache-Control"
+                ),
                 file
             }
         })
@@ -136,9 +148,12 @@ feature("the reader is opened with the person's own place and marks, and a book 
     then({carol, bob, sam}) {
         carol.format == "epub" && carol.start == null && carol.title == "HBK Lane" && carol.isSaved && carol.isOne
         carol.next.start.locator.cfi == "epubcfi(/6/2!/4/4)" && carol.next.start.fraction == 0.4
-        carol.next.highlightList.map(mark => [mark.text, mark.note, mark.color]) == [["It rained", "Wet *here*", "yellow"]]
+        carol.next.highlightList.map(mark => [mark.text, mark.note, mark.color]) == [["It rained", NOTE, "yellow"]]
         carol.line == ["Go on reading", "You are at 40%", "40% read"]
-        carol.notes.includes("## HBK Lane") && carol.notes.includes("> It rained") && carol.notes.includes("Wet \\*here\\*")
+        carol.notes.includes("## HBK Lane, by Ann Lee\n") && carol.notes.includes("> It rained")
+        carol.notes.includes("  Wet \\*here\\*  \n  \\# One  \n  \\- two  \n  \u00a0\u00a0\u00a0\u00a0three  \n  4\\. four  \n  \\---")
+        ["sandbox;", "default-src 'none'", "form-action 'none'"].every(part => carol.headers[0].includes(part)) && !carol.headers[0].includes("allow-")
+        carol.headers.slice(1) == ["nosniff", "private, no-store"]
         carol.old == 409 && carol.other == 404
         bob.start == null && bob.highlightList == [] && bob.state == "" && !bob.notes.includes("rained")
         sam == [404, true]
@@ -255,15 +270,19 @@ feature("two books of one title and author in two folders are asked about under 
         })
         return visit("BOB", go => {
             const PAGE = "Media/Libraries/Problems"
+            for (const name of ["GATE1", "GATE2"])
+                go.post(BOOKS + "mark", {action: "save", mediaEditionId: id(name), fieldsJson: JSON.stringify({ref: name, pageNumber: 1, cfi: "epubcfi(/6/2!/4/2)", memberPath: "c0.xhtml"})})
+            const headings = go.json(BOOKS + "notes").markdownText.split("\n").filter(line => line.startsWith("## HBK Gate"))
             const page = go.page(PAGE, library)
             const found = ec.service.sync().name("ironstone.home.MediaServices.get#Problems").parameters(library).disableAuthz().call()
             const [asked] = Array.from(found.bookList || [])
             const said = go.post(PAGE + "/sayBooks", {...library, pairKeys: asked.pairKey, answer: "same"})
             const counted = () => Number(ec.entity.find(M + "MediaItem").condition({...library, removedDate: null}).disableAuthz().useCache(false).count())
-            return {asked, page, error: said.error || null, left: counted(), after: go.page(PAGE, library)}
+            return {asked, headings, page, error: said.error || null, left: counted(), after: go.page(PAGE, library)}
         })
     },
-    then({asked, page, error, left, after}) {
+    then({asked, headings, page, error, left, after}) {
+        headings == ["## HBK Gate, by Bo Moe", "## HBK Gate, by Bo Moe"]
         asked.title == "HBK Gate · Bo Moe" && [asked.path, asked.otherPath].sort() == ["one/gate.epub", "two/gate.pdf"]
         page.includes("Books that may be the same") && page.includes("two/gate.pdf")
         error == null && left == 1 && !after.includes("Books that may be the same")

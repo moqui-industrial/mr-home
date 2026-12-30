@@ -316,8 +316,10 @@ function changeMark({action, mediaBookmarkId, mediaEditionId, fields}) {
     const given = fields || {}
     const has = name => given[name] !== undefined
     if (action === "remove" || action === "putBack") {
-        call(PROGRESS + "remove#MediaBookmark", {mediaBookmarkId, isBack: action === "putBack"})
-        return {id: mediaBookmarkId}
+        // one whose answer never came is known by the page's own key
+        const which = mediaBookmarkId ? {mediaBookmarkId} : {clientRef: given.ref}
+        call(PROGRESS + "remove#MediaBookmark", {...which, isBack: action === "putBack"})
+        return {id: mediaBookmarkId || given.ref}
     }
     if (action !== "save") throw new Error("Unknown action " + action)
     const page = Number(given.pageNumber) || null
@@ -423,11 +425,11 @@ function change({action, idList, fields}) {
         // two books that are one: the first stays, with the editions of both
         join: () => {
             const [kept, from] = mediaItemIdList
-            call("mantle.media.MediaItemServices.join#MediaEditions", {mediaItemId: kept, fromMediaItemId: from})
-            return {doneCount: 1}
+            const {joinedEditionId} = call("mantle.media.MediaItemServices.join#MediaEditions", {mediaItemId: kept, fromMediaItemId: from})
+            return {doneCount: 1, joinedEditionId}
         },
         separate: () => {
-            const out = call("mantle.media.MediaItemServices.separate#MediaEdition", {mediaEditionId})
+            const out = call("mantle.media.MediaItemServices.separate#MediaEdition", {mediaEditionId, isUndo: given.isUndo === true})
             return {doneCount: 1, mediaItemId: out.mediaItemId}
         },
         createShelf: () => {
@@ -475,11 +477,23 @@ function change({action, idList, fields}) {
 }
 
 // ----- to take along -----
-// Text of a book or a person in Markdown, where nothing of it is taken for a sign
-const plainIn = value => text(value).replace(/([\\`*_[\]<>#|~])/g, "\\$1")
+// Text of a book or a person in Markdown, where nothing of it is taken for a sign: no line of it is a heading, a list, a rule or code by how it begins
+const inLine = value => value.replace(/([\\`*_[\]<>#|~&])/g, "\\$1")
+const lineIn = line =>
+    inLine(line.trimEnd())
+        .replace(/^\s+/, space => "\u00a0".repeat(space.replace(/\t/g, "    ").length))
+        .replace(/^(\u00a0*)([-+=])/, "$1\\$2")
+        .replace(/^(\u00a0*\d+)([.)])/, "$1\\$2")
+const plainIn = value => lineIn(text(value).replace(/\s+/g, " "))
+// With its line breaks: two spaces at the end of a line are one
+const linesIn = value => {
+    const lines = String(value)
+        .split(/\r\n?|\n/)
+        .map(lineIn)
+    return lines.map((line, n) => (line && lines[n + 1] ? line + "  " : line))
+}
 const quoted = value =>
-    plainIn(value)
-        .split(/\r?\n/)
+    linesIn(value)
         .map(line => "> " + line)
         .join("\n")
 // export#BookNotes: the person's bookmarks, highlights and notes as Markdown, by book, or of one. What they do not see any more has no title and no words of the book there
@@ -489,7 +503,17 @@ function notes({mediaItemId}) {
     if (mediaItemId && !its?.book) return {failure: L(NOT_THERE)}
     const editions = its && new Set(Array.from(its.editionList, row => row.mediaEditionId))
     const rows = Array.from(bookmarkList).filter(row => !editions || editions.has(row.mediaEditionId))
-    const byBook = Array.from(Map.groupBy(rows, row => row.title || "").entries())
+    // two books of one title are two, each with its authors
+    const ids = unique(rows.map(row => row.mediaItemId).filter(Boolean))
+    const about = new Map()
+    for (let n = 0; n < ids.length; n += MOST)
+        for (const row of call(BOOKS + "get#BookList", {mediaItemIdList: ids.slice(n, n + MOST)}).bookList) about.set(row.mediaItemId, row)
+    const nameOf = ([mediaItemId, [{title}]]) => {
+        if (!mediaItemId) return ""
+        const authorName = about.get(mediaItemId)?.authorName
+        return authorName ? say("${title}, by ${name}", {title: title || L("(no title)"), name: authorName}) : title || L("(no title)")
+    }
+    const byBook = Array.from(Map.groupBy(rows, row => row.mediaItemId || "")).map(entry => [nameOf(entry), entry[1]])
     byBook.sort(([left], [right]) => (left ? 0 : 1) - (right ? 0 : 1) || left.localeCompare(right))
     const partOf = row =>
         [
@@ -503,13 +527,13 @@ function notes({mediaItemId}) {
                     .map(plainIn)
                     .join(" · "),
             row.quoteText ? indented(quoted(row.quoteText)) : null,
-            row.noteText ? indented(plainIn(row.noteText)) : null
+            row.noteText ? indented(linesIn(row.noteText).join("\n")) : null
         ]
             .filter(Boolean)
             .join("\n\n")
-    const bookPart = ([title, own]) => {
+    const bookPart = ([bookName, own]) => {
         const sorted = own.sort((left, right) => (Number(left.fraction) || 0) - (Number(right.fraction) || 0))
-        const name = title ? plainIn(title) : L("Books that you do not see any more")
+        const name = bookName ? plainIn(bookName) : L("Books that you do not see any more")
         return [`## ${name}`, ...sorted.map(partOf)].join("\n\n")
     }
     const heading = its ? its.book.title : L("My bookmarks and notes")

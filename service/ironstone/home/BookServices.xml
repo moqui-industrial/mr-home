@@ -159,7 +159,7 @@ along with this software (see the LICENSE.md file). If not, see
         <description>Keep a mark of the person's in a book, change its note or color, take it away or have it back.</description>
         <in-parameters>
             <parameter name="action" required="true"><description>save, remove or putBack</description></parameter>
-            <parameter name="mediaBookmarkId"><description>Of one that is there</description></parameter>
+            <parameter name="mediaBookmarkId"><description>Of one that is there; to remove one whose id the page was never told, fields has its ref</description></parameter>
             <parameter name="mediaEditionId"><description>Of a new one</description></parameter>
             <parameter name="fields" type="Map" allow-html="any"><description>{ref, cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color}; ref is the page's own key of a new one</description></parameter>
         </in-parameters>
@@ -195,6 +195,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="leftCount" type="Integer"><description>What was changed since, and stays</description></parameter>
             <parameter name="unsharedCount" type="Integer"/>
             <parameter name="changedIdList" type="List"/>
+            <parameter name="joinedEditionId"><description>Of a join, for its Undo: separate with it as mediaEditionId and isUndo</description></parameter>
             <parameter name="wasRating" type="Integer"/>
             <parameter name="undoList" type="List"/>
             <parameter name="removalId"/>
