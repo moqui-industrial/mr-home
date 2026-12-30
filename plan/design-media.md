@@ -208,7 +208,8 @@ and the pages have the name and never the disk's path. A symbolic link inside is
 are skipped. A server without that folder mounted answers "This storage is not available here", and other servers of
 the installation go on serving it. A file's tag is its size,
 its modification time and the time its status changed, which a rename sets, so files of one size and time that swap names are
-told apart. It is compared before a file is sent. FAT, and FUSE and SMB on Linux, keep no such time to rely on.
+told apart. It is compared before a file is sent. FAT, and FUSE and SMB on Linux, keep no such time to rely on: there
+a scan reads the ends of files that share a size and time.
 
 ### A scan
 
