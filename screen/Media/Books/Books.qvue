@@ -26,7 +26,7 @@ along with this software (see the LICENSE.md file). If not, see
         </div>
         <div v-else class="row items-center no-wrap q-gutter-x-sm home-books-bar">
             <q-btn v-if="filter.author || filter.series" flat round dense icon="sym_o_arrow_back" class="m-touch" :aria-label="filter.series ? t('All series##Books') : t('All authors')" @click="go('List', { tab: filter.series ? 'series' : 'authors' })"></q-btn>
-            <h1 class="text-h5 q-my-none col ellipsis">{{filter.series ? seriesName || t('Series##Books') : filter.author ? authorName || t('Author') : t('Books')}}</h1>
+            <h1 class="text-h5 q-my-none col ellipsis">{{filter.series ? seriesName || t('Series##Books') : filter.author ? authorName || t('Author') : t('Books##Media')}}</h1>
             <q-btn v-if="isNarrow && tab !== 'shelves'" flat round dense icon="sym_o_tune" class="m-touch" :color="narrowedCount ? 'primary' : undefined" :aria-label="narrowedCount ? t('Filter, {count} on', { count: narrowedCount }) : t('Filter')" @click="isFiltering = true">
                 <q-badge v-if="narrowedCount" floating>{{narrowedCount}}</q-badge></q-btn>
             <q-btn v-if="tab === 'shelves' && mayMake" unelevated dense no-caps color="primary" icon="sym_o_add" class="m-touch q-px-sm" :round="isNarrow" :label="isNarrow ? undefined : t('New shelf')" :aria-label="t('New shelf')" :disable="isBusy" @click="askShelf([])"></q-btn>
@@ -44,14 +44,14 @@ along with this software (see the LICENSE.md file). If not, see
         </div>
     </div>
 
-    <m-media-grid v-if="view === 'List' && tab === 'books'" ref="grid" kind="covers" cover-icon="menu_book" :ratio="0.667" :lines="2" :label="t('Books')" :groups="groups" :items="books" :source-key="sourceKey" v-model:selected="chosen" @open="openBook" @favorite="toggleFavorite($event)" @loaded="onLoaded">
+    <m-media-grid v-if="view === 'List' && tab === 'books'" ref="grid" kind="covers" cover-icon="menu_book" :ratio="0.667" :lines="2" :label="t('Books##Media')" :groups="groups" :items="books" :source-key="sourceKey" v-model:selected="chosen" @open="openBook" @favorite="toggleFavorite($event)" @loaded="onLoaded">
         <template #empty><div class="q-pa-lg text-center home-books-empty"><q-icon name="sym_o_menu_book" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{emptyText}}</p>
             <q-btn v-if="narrowedCount || filter.search" outline no-caps color="primary" :label="t('Show all books')" @click="showAll"></q-btn>
             <q-btn v-else-if="inMedia" outline no-caps color="primary" icon="sym_o_folder_special" :label="t('Libraries')" @click="$root.setUrl($root.linkBasePath + '/Media/Libraries/List')"></q-btn></div></template>
     </m-media-grid>
 
     <div v-else ref="list" class="home-books-list scroll" :style="{ height: listHeight + 'px' }" @scroll.passive="onScroll">
-        <p v-if="failure" role="alert" class="q-pa-md">{{failure}} <m-link :href="linkTo('List')">{{t('Books')}}</m-link></p>
+        <p v-if="failure" role="alert" class="q-pa-md">{{failure}} <m-link :href="linkTo('List')">{{t('Books##Media')}}</m-link></p>
 
         <template v-if="view === 'BookDetail' && its">
             <div class="home-books-card">
@@ -209,9 +209,9 @@ module.exports = {
         isNarrow() { return this.$q.screen.lt.sm; },
         mayOrder() { return this.view === 'ShelfDetail' && !!this.its && this.its.manages && this.rows.length > 1; },
         sourceKey() { return JSON.stringify(this.filter); },
-        tabs() { const t = this.t; return [{ name: 'books', label: t('Books') }, { name: 'authors', label: t('Authors') }, { name: 'series', label: t('Series##Books') }, { name: 'shelves', label: t('Shelves##Books') }]; },
+        tabs() { const t = this.t; return [{ name: 'books', label: t('Books##Media') }, { name: 'authors', label: t('Authors') }, { name: 'series', label: t('Series##Books') }, { name: 'shelves', label: t('Shelves##Books') }]; },
         findText() { return { books: this.t('Find a book'), authors: this.t('Find an author'), series: this.t('Find a series##Books') }[this.tab]; },
-        listLabel() { return this.view === 'List' ? (this.tabs.find((one) => one.name === this.tab) || {}).label : this.t('Books'); },
+        listLabel() { return this.view === 'List' ? (this.tabs.find((one) => one.name === this.tab) || {}).label : this.t('Books##Media'); },
         rowIcon() { return { authors: 'sym_o_person', series: 'sym_o_auto_stories', shelves: 'sym_o_shelves' }[this.view === 'List' ? this.tab : ''] || 'sym_o_menu_book'; },
         narrowedCount() { return ['mediaLibraryId', 'genre', 'language', 'kind', 'state', 'favorites'].filter((name) => this.filter[name]).length; },
         emptyText() {
@@ -227,8 +227,8 @@ module.exports = {
             if (choices && (choices.genreList.length || this.filter.genre)) list.push({ key: 'genre', label: t('Subject##Books'), options: all(t('All subjects')).concat(choices.genreList.map((row) => ({ label: row.genre, value: row.genre }))) });
             if (choices && (choices.languageList.length > 1 || this.filter.language)) list.push({ key: 'language', label: t('Language'), options: all(t('All languages')).concat(choices.languageList.map((row) => ({ label: row.text, value: row.language }))) });
             if (choices && (choices.kindList.length > 1 || this.filter.kind)) list.push({ key: 'kind', label: t('What you do##Books'), options: all(t('To read or to listen to')).concat([{ label: t('To read'), value: 'read' }, { label: t('To listen to'), value: 'listen' }]) });
-            list.push({ key: 'state', label: t('You'), options: all(t('All##Books')).concat([{ label: t('You are in it##Books'), value: 'reading' }, { label: t('Finished'), value: 'finished' }, { label: t('Not begun'), value: 'new' }]) });
-            list.push({ key: 'orderBy', label: t('Order'), options: [{ label: t('Title'), value: '' }, { label: t('Author'), value: 'author' }, { label: t('Series##Books'), value: 'series' }, { label: t('Year'), value: 'year' }, { label: t('Added last'), value: 'added' }] });
+            list.push({ key: 'state', label: t('You'), options: all(t('All##Books')).concat([{ label: t('You are in it##Books'), value: 'reading' }, { label: t('Finished##Book'), value: 'finished' }, { label: t('Not begun'), value: 'new' }]) });
+            list.push({ key: 'orderBy', label: t('Order##Sort'), options: [{ label: t('Title'), value: '' }, { label: t('Author'), value: 'author' }, { label: t('Series##Books'), value: 'series' }, { label: t('Year'), value: 'year' }, { label: t('Added last'), value: 'added' }] });
             return list;
         },
         chosenActs() {
@@ -411,7 +411,7 @@ module.exports = {
         editionActs(edition) {
             const t = this.t, acts = [], act = (key, icon, label, run) => acts.push({ key, icon, label, run });
             if (edition.download) acts.push({ key: 'download', icon: 'sym_o_download', label: t('Save the file'), href: edition.download });
-            if (edition.isFinished) act('restart', 'sym_o_replay', t('Read it again'), () => this.atEdition('restart', edition, t('You begin it anew. Your marks stay')));
+            if (edition.isFinished) act('restart', 'sym_o_replay', edition.isRead ? t('Read the book again') : t('Listen again'), () => this.atEdition('restart', edition, t('You begin it anew. Your marks stay')));
             else act('finish', 'sym_o_done_all', t('Mark as finished'), () => this.atEdition('finish', edition, t('It is finished')));
             if (edition.hasPlace) act('forget', 'sym_o_history_off', t('Forget my place'), () => this.atEdition('forget', edition, t('Your place is forgotten. Your marks stay')));
             if (this.its.mayChange && this.editions.length > 1) act('separate', 'sym_o_call_split', t('It is another book'), () => this.separate(edition));

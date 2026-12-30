@@ -56,7 +56,7 @@ const languageText = tag => {
 }
 const percentOf = fraction => Math.floor(Number(fraction || 0) * 100)
 function stateText({stateEnumId, fraction, placeTypeEnumId}) {
-    if (stateEnumId === "MpsFinished") return L("Finished")
+    if (stateEnumId === "MpsFinished") return L("Finished##Book")
     if (!stateEnumId) return ""
     return fraction == null ? L("Begun") : say(placeTypeEnumId === "MetAudiobook" ? "${percent}% heard" : "${percent}% read", {percent: percentOf(fraction)})
 }
@@ -166,7 +166,7 @@ function book({mediaItemId}) {
                 text: say("Next in the series: ${title}", {title: nextBook.title})
             },
             openId: toRead ? last.id : null,
-            openText: toRead ? L(last.hasPlace ? "Go on reading" : "Read") : null,
+            openText: toRead ? L(last.hasPlace ? "Go on reading" : "Read##Book") : null,
             // its audiobook, where that is what they had last, or all that there is
             listenId: toHear ? last.id : null,
             listenText: toHear ? L(last.isFinished ? "Listen again" : last.hasPlace ? "Go on listening" : "Listen") : null,

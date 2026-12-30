@@ -36,9 +36,9 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
             <div v-else class="home-now-buttons" dir="ltr">
                 <q-btn flat round :color="media.isShuffled ? 'primary' : undefined" icon="sym_o_shuffle" class="m-touch" :aria-label="media.isShuffled ? t('Back to the order of before') : t('Mix the order')" :aria-pressed="String(!!media.isShuffled)" :disable="media.items.some((item) => item.kind === 'book' || item.kind === 'video')" @click="act((m) => m.shuffle(!media.isShuffled))"></q-btn>
-                <q-btn flat round icon="sym_o_skip_previous" size="lg" :aria-label="t('Previous')" @click="act((m) => m.previous())"></q-btn>
+                <q-btn flat round icon="sym_o_skip_previous" size="lg" :aria-label="t('Previous##Item')" @click="act((m) => m.previous())"></q-btn>
                 <q-btn unelevated round color="primary" :icon="media.isPlaying ? 'sym_o_pause' : 'sym_o_play_arrow'" size="xl" :aria-label="media.isPlaying ? t('Pause') : t('Play')" @click="act((m) => m.toggle())"></q-btn>
-                <q-btn flat round icon="sym_o_skip_next" size="lg" :aria-label="t('Next')" @click="act((m) => m.next())"></q-btn>
+                <q-btn flat round icon="sym_o_skip_next" size="lg" :aria-label="t('Next##Item')" @click="act((m) => m.next())"></q-btn>
                 <q-btn flat round :color="media.repeat === 'off' ? undefined : 'primary'" :icon="media.repeat === 'one' ? 'sym_o_repeat_one' : 'sym_o_repeat'" class="m-touch" :aria-label="repeatText" @click="act((m) => m.setRepeat({ off: 'all', all: 'one', one: 'off' }[media.repeat]))"></q-btn>
             </div>
             <m-media-tools v-if="isSpeech && isReady" class="row justify-center items-center"></m-media-tools>

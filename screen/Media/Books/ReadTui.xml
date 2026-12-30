@@ -33,14 +33,14 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script>
     </actions>
     <widgets>
-        <link url="../BookTui" text="${found.title || ec.l10n.localize('Book')}" link-type="anchor" parameter-map="{mediaItemId:mediaItemId}"/>
+        <link url="../BookTui" text="${found.title || ec.l10n.localize('Book##Media')}" link-type="anchor" parameter-map="{mediaItemId:mediaItemId}"/>
         <label type="p" condition="found.failure" text="${found.failure}"/>
         <section name="BookTextFound" condition="!found.failure"><widgets>
             <label type="p" text="${found.aboutText}"/>
-            <link url="keepPlace" text="Back" link-type="hidden-form-link" condition="found.chapterNum &gt; 1" parameter-map="{...place, chapterNum:found.chapterNum - 1}"/>
-            <link url="keepPlace" text="Next" link-type="hidden-form-link" condition="found.chapterNum &lt; found.chapterCount" parameter-map="{...place, chapterNum:found.chapterNum + 1}"/>
+            <link url="keepPlace" text="Previous part" link-type="hidden-form-link" condition="found.chapterNum &gt; 1" parameter-map="{...place, chapterNum:found.chapterNum - 1}"/>
+            <link url="keepPlace" text="Next part" link-type="hidden-form-link" condition="found.chapterNum &lt; found.chapterCount" parameter-map="{...place, chapterNum:found.chapterNum + 1}"/>
             <section-iterate name="BookText" list="Array.from(found.paragraphList || [])" entry="one"><widgets><label type="p" text="${one.text}"/></widgets></section-iterate>
-            <link url="keepPlace" text="Next" link-type="hidden-form-link" condition="found.chapterNum &lt; found.chapterCount" parameter-map="{...place, chapterNum:found.chapterNum + 1}"/>
+            <link url="keepPlace" text="Next part" link-type="hidden-form-link" condition="found.chapterNum &lt; found.chapterCount" parameter-map="{...place, chapterNum:found.chapterNum + 1}"/>
         </widgets></section>
     </widgets>
 </screen>

@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The terminal's twin of Books (List.xml, Books.qvue): books, authors, series or shelves as a list, with the same filters. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Books" default-menu-include="false">
+        default-menu-title="Books##Media" default-menu-include="false">
     <parameter name="tab"/><parameter name="mediaLibraryId"/><parameter name="author"/><parameter name="series"/><parameter name="genre"/><parameter name="language"/><parameter name="kind"/><parameter name="state"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="pageIndex"/>
     <actions>
         <service-call name="ironstone.home.BookServices.get#BookChoices" in-map="{mediaLibraryId, author, series}" out-map="choices"/>
@@ -24,6 +24,9 @@ along with this software (see the LICENSE.md file). If not, see
             const wanted = ['books', 'authors', 'series', 'shelves'].includes(tab) ? tab : 'books'
             shownTab = wanted
             filters = {tab: wanted, mediaLibraryId: mediaLibraryId || null, author: author || null, series: series || null, genre: genre || null, language: language || null, kind: kind || null, state: state || null, favorites: favorites || null, search: search || null, orderBy: orderBy || null}
+            // as a link says them: '' where none is chosen, else a row's own field of that name would be the filter
+            kept = Object.fromEntries(Object.entries(filters).map(([name, value]) => [name, value ?? '']))
+            none = Object.fromEntries(Object.keys(filters).map(name => [name, '']))
             const all = text => [{key: '', text: L(text)}]
             libraryOptions = all('All libraries').concat(Array.from(choices.libraryList, row => ({key: row.mediaLibraryId, text: row.libraryName})))
             genreOptions = all('All subjects').concat(Array.from(choices.genreList, row => ({key: row.genre, text: row.genre})))
@@ -42,12 +45,12 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script>
     </actions>
     <widgets>
-        <label type="h5" text="Books"/>
+        <label type="h5" text="Books##Media"/>
         <container>
-            <link url="." text="Books" link-type="anchor" condition="shownTab !== 'books'" parameter-map="{...filters, tab:'books', orderBy:null}"/>
-            <link url="." text="Authors" link-type="anchor" condition="shownTab !== 'authors'" parameter-map="{tab:'authors', mediaLibraryId:filters.mediaLibraryId}"/>
-            <link url="." text="Series##Books" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{tab:'series', mediaLibraryId:filters.mediaLibraryId}"/>
-            <link url="." text="Shelves##Books" link-type="anchor" condition="shownTab !== 'shelves'" parameter-map="{tab:'shelves'}"/>
+            <link url="." text="Books##Media" link-type="anchor" condition="shownTab !== 'books'" parameter-map="{...kept, tab:'books', orderBy:'', pageIndex:''}"/>
+            <link url="." text="Authors" link-type="anchor" condition="shownTab !== 'authors'" parameter-map="{...none, tab:'authors', mediaLibraryId:kept.mediaLibraryId, pageIndex:''}"/>
+            <link url="." text="Series##Books" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{...none, tab:'series', mediaLibraryId:kept.mediaLibraryId, pageIndex:''}"/>
+            <link url="." text="Shelves##Books" link-type="anchor" condition="shownTab !== 'shelves'" parameter-map="{...none, tab:'shelves', pageIndex:''}"/>
         </container>
         <label type="h6" text="${choices.authorName || choices.seriesName}" condition="choices.authorName || choices.seriesName"/>
         <section name="BooksNarrowed" condition="shownTab !== 'shelves'"><widgets>
@@ -57,12 +60,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="series"><default-field><hidden/></default-field></field>
                 <field name="search"><default-field title="Find"><text-line/></default-field></field>
                 <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
-                <field name="genre"><default-field title="Subject##Books"><drop-down><list-options list="genreOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
-                <field name="language"><default-field title="Language"><drop-down><list-options list="languageOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
-                <field name="kind"><default-field title="What you do##Books"><drop-down><option key="" text="To read or to listen to"/><option key="read" text="To read"/><option key="listen" text="To listen to"/></drop-down></default-field></field>
-                <field name="state"><default-field title="You"><drop-down><option key="" text="All##Books"/><option key="reading" text="You are in it##Books"/><option key="finished" text="Finished"/><option key="new" text="Not begun"/></drop-down></default-field></field>
-                <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Books"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
-                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="Title"/><option key="author" text="Author"/><option key="series" text="Series##Books"/><option key="year" text="Year"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="genre" hide="shownTab !== 'books'"><default-field title="Subject##Books"><drop-down><list-options list="genreOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="language" hide="shownTab !== 'books'"><default-field title="Language"><drop-down><list-options list="languageOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="kind" hide="shownTab !== 'books'"><default-field title="What you do##Books"><drop-down><option key="" text="To read or to listen to"/><option key="read" text="To read"/><option key="listen" text="To listen to"/></drop-down></default-field></field>
+                <field name="state" hide="shownTab !== 'books'"><default-field title="You"><drop-down><option key="" text="All##Books"/><option key="reading" text="You are in it##Books"/><option key="finished" text="Finished##Book"/><option key="new" text="Not begun"/></drop-down></default-field></field>
+                <field name="favorites" hide="shownTab !== 'books'"><default-field title="Favorites"><drop-down><option key="" text="All##Books"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
+                <field name="orderBy" hide="shownTab !== 'books'"><default-field title="Order##Sort"><drop-down><option key="" text="Title"/><option key="author" text="Author"/><option key="series" text="Series##Books"/><option key="year" text="Year"/><option key="added" text="Added last"/></drop-down></default-field></field>
                 <field name="showButton"><default-field title="Show"><submit/></default-field></field>
             </form-single>
         </widgets></section>
@@ -77,14 +80,14 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="AuthorsShown" condition="shownTab === 'authors' &amp;&amp; !isEmpty"><widgets>
             <form-list name="BookAuthorRows" list="authorList" skip-form="true" paginate="false" row-open-field="title">
-                <field name="title"><default-field title="Author"><link url="." text="${title}" link-type="anchor" parameter-map="{tab:'books', author:id, mediaLibraryId:filters.mediaLibraryId}"/></default-field></field>
-                <field name="aboutText"><default-field title="Books"><display/></default-field></field>
+                <field name="title"><default-field title="Author"><link url="." text="${title}" link-type="anchor" parameter-map="{...none, tab:'books', author:id, mediaLibraryId:kept.mediaLibraryId, pageIndex:''}"/></default-field></field>
+                <field name="aboutText"><default-field title="Books##Media"><display/></default-field></field>
             </form-list>
         </widgets></section>
         <section name="SeriesShown" condition="shownTab === 'series' &amp;&amp; !isEmpty"><widgets>
             <form-list name="BookSeriesRows" list="seriesList" skip-form="true" paginate="false" row-open-field="title">
-                <field name="title"><default-field title="Series##Books"><link url="." text="${title}" link-type="anchor" parameter-map="{tab:'books', series:id, orderBy:'series', mediaLibraryId:filters.mediaLibraryId}"/></default-field></field>
-                <field name="aboutText"><default-field title="Books"><display/></default-field></field>
+                <field name="title"><default-field title="Series##Books"><link url="." text="${title}" link-type="anchor" parameter-map="{...none, tab:'books', series:id, orderBy:'series', mediaLibraryId:kept.mediaLibraryId, pageIndex:''}"/></default-field></field>
+                <field name="aboutText"><default-field title="Books##Media"><display/></default-field></field>
             </form-list>
         </widgets></section>
         <section name="ShelvesShown" condition="shownTab === 'shelves' &amp;&amp; !isEmpty"><widgets>
@@ -94,8 +97,8 @@ along with this software (see the LICENSE.md file). If not, see
             </form-list>
         </widgets></section>
         <container>
-            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...filters, pageIndex:pageNow - 1}"/>
-            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...filters, pageIndex:pageNow + 1}"/>
+            <link url="." text="Previous page" link-type="anchor" condition="pageNow &gt; 0" parameter-map="{...kept, pageIndex:pageNow - 1}"/>
+            <link url="." text="Next page" link-type="anchor" condition="hasMore" parameter-map="{...kept, pageIndex:pageNow + 1}"/>
         </container>
     </widgets>
 </screen>

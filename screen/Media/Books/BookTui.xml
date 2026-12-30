@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The terminal's twin of a book (BookDetail.xml, Books.qvue): what is said of it, what can be read, and the person's own place, stars and marks. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Book" default-menu-include="false">
+        default-menu-title="Book##Media" default-menu-include="false">
     <parameter name="mediaItemId"/>
     <transition name="rate" method="post">
         <service-call name="ironstone.home.BookServices.change#Books" in-map="{action:'rate', idList:[mediaItemId], fields:{rating:rating}}"/>
@@ -44,24 +44,24 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script>
     </actions>
     <widgets>
-        <link url="../ListTui" text="Books" link-type="anchor"/>
+        <link url="../ListTui" text="Books##Media" link-type="anchor" parameter-map="{tab:'books'}"/>
         <label type="p" condition="failure" text="${failure}"/>
         <section name="BookFound" condition="its"><widgets>
             <label type="h5" text="${its.title}"/>
             <section-iterate name="BookAuthors" list="Array.from(its.authorList)" entry="one"><widgets>
-                <link url="../ListTui" text="${one.authorName}" link-type="anchor" parameter-map="{author:one.author}"/></widgets></section-iterate>
-            <link url="../ListTui" text="${its.seriesLine}" link-type="anchor" condition="its.series" parameter-map="{series:its.series, orderBy:'series'}"/>
+                <link url="../ListTui" text="${one.authorName}" link-type="anchor" parameter-map="{tab:'books', author:one.author}"/></widgets></section-iterate>
+            <link url="../ListTui" text="${its.seriesLine}" link-type="anchor" condition="its.series" parameter-map="{tab:'books', series:its.series, orderBy:'series'}"/>
             <label type="p" condition="its.genreText" text="${its.genreText}"/>
             <label type="p" condition="its.description" text="${its.description}"/>
             <label type="p" condition="its.note" text="${its.note}"/>
             <link url="." text="${its.nextBook?.text}" link-type="anchor" condition="its.nextBook" parameter-map="{mediaItemId:its.nextBook?.id}"/>
             <form-list name="BookEditions" list="editionList" skip-form="true" paginate="false" row-open-field="kindText">
-                <field name="kindText"><default-field title="What"><link url="../ReadTui" text="${readText || kindText}" link-type="anchor" condition="isRead &amp;&amp; !problem" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id}"/>
+                <field name="kindText"><default-field title="Kind"><link url="../ReadTui" text="${readText || kindText}" link-type="anchor" condition="isRead &amp;&amp; !problem" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, chapterNum:''}"/>
                     <label text="${problem ? kindText : listenText}" condition="!isRead || problem"/></default-field></field>
                 <field name="aboutText"><default-field title="Edition"><display/></default-field></field>
                 <field name="placeText"><default-field title="You"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
-                <field name="finish"><default-field title=""><link url="act" text="${isFinished ? 'Read it again' : 'Mark as finished'}" link-type="hidden-form-link" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:(isFinished ? 'restart' : 'finish')}"/></default-field></field>
+                <field name="finish"><default-field title=""><link url="act" text="${isFinished ? (isRead ? 'Read the book again' : 'Listen again') : 'Mark as finished'}" link-type="hidden-form-link" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:(isFinished ? 'restart' : 'finish')}"/></default-field></field>
                 <field name="forget"><default-field title=""><link url="act" text="Forget my place" link-type="hidden-form-link" condition="hasPlace" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:'forget'}"/></default-field></field>
             </form-list>
             <section name="BookHeard" condition="audiobook?.audiobook"><widgets>
@@ -71,8 +71,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" condition="audiobook.audiobook.goneText" text="${audiobook.audiobook.goneText}"/>
                 <form-list name="BookChapters" list="chapterList" skip-form="true" paginate="false" row-open-field="title">
                     <field name="title"><default-field title="Chapter"><display/></default-field></field>
-                    <field name="atText"><default-field title="At"><display/></default-field></field>
-                    <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                    <field name="atText"><default-field title="At##Time"><display/></default-field></field>
+                    <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
                 </form-list>
             </widgets></section>
             <link url="../../Libraries/AudiobookTurn" text="It is music, not a book" link-type="anchor" condition="its.musicLibraryId" parameter-map="{mediaLibraryId:its.musicLibraryId, mediaItemIds:its.id, answer:'music'}"/>
@@ -85,8 +85,8 @@ along with this software (see the LICENSE.md file). If not, see
             </form-single>
             <section name="BookMarksFound" condition="markList.length"><widgets>
                 <form-list name="BookMarkRows" list="markList" skip-form="true" paginate="false" row-open-field="placeText">
-                    <field name="placeText"><default-field title="Where"><display/></default-field></field>
-                    <field name="text"><default-field title="Words"><display/></default-field></field>
+                    <field name="placeText"><default-field title="Where##Book"><display/></default-field></field>
+                    <field name="text"><default-field title="Words##Book"><display/></default-field></field>
                     <field name="note"><default-field title="Your note"><display/></default-field></field>
                 </form-list>
             </widgets></section>
