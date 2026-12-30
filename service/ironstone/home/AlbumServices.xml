@@ -112,6 +112,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="ownerName"/>
             <parameter name="lineList" type="List"/>
             <parameter name="mayShareOutside" type="Boolean"/>
+            <parameter name="hasGuest" type="Boolean"><description>Whether a guest is among those to share with</description></parameter>
             <parameter name="inviteUrl"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareDialog', context))</script></actions>

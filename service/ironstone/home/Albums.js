@@ -422,6 +422,7 @@ function shareDialog(asked) {
                               collection: target.isMusic ? "By a playlist it is in" : "By an album it is in"
                           }[share.via]
                       ),
+                shutText: share.isShut ? L("Does not open for them now") : "",
                 untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
                 endText: still.length
                     ? say("${what}.", {what: still.join(". ")})
@@ -432,6 +433,8 @@ function shareDialog(asked) {
         ownerName: audience?.ownerUserId && audience.ownerUserId !== ec.user.userId ? audience.ownerName : null,
         lineList: linesOf(target, choices, audience),
         mayShareOutside: choices.mayShareOutside,
+        // a child may with those of a household that theirs trusts
+        hasGuest: guests.size > 0,
         // with who is no guest yet: an invitation, which an organizer sends
         inviteUrl: choices.mayShareOutside && target.kind !== "item" ? inviteUrl() : null
     }
@@ -458,17 +461,21 @@ function giverNames(content) {
     return content?.hasOtherGivers ? names.concat(L("others whom you do not know")) : names
 }
 // What a guest has of an album of what others put there, and what stays hidden from them, in sentences
-function guestLines({content}, guest, of) {
+function guestLines({content, isByTrust}, guest, of) {
     const givers = giverNames(content)
     const hidden = Array.from(content.hiddenList || [], ({userId, name: giver, memberKindEnumId, itemCount: count}) => {
         const values = {count, guest, name: memberKindEnumId === "HmkChild" ? childText(giver) : giver}
         const isMine = userId === ec.user.userId
         if (isMine && count === 1)
-            return of("One photo of yours stays hidden from ${guest}.", "One song of yours stays hidden from ${guest}.", values)
+            return of(
+                "One photo that you added stays hidden from ${guest}.",
+                "One song that you added stays hidden from ${guest}.",
+                values
+            )
         if (isMine)
             return of(
-                "${count} photos of yours stay hidden from ${guest}.",
-                "${count} songs of yours stay hidden from ${guest}.",
+                "${count} photos that you added stay hidden from ${guest}.",
+                "${count} songs that you added stay hidden from ${guest}.",
                 values
             )
         return count === 1
@@ -487,7 +494,7 @@ function guestLines({content}, guest, of) {
                 {guest}
             )
         )
-    if (hidden.length) hidden.push(L("A guest is shown nothing of who may not share with guests."))
+    if (hidden.length) hidden.push(L("A guest is shown only what may be shared with them by who added it."))
     const shown = givers.length
         ? [
               of(
@@ -497,7 +504,17 @@ function guestLines({content}, guest, of) {
               )
           ]
         : []
-    return shown.concat(hidden)
+    // a child's word is for what is their own alone
+    const own = isByTrust
+        ? [
+              of(
+                  "${guest} can see what is in it from your own library.",
+                  "${guest} can hear what is in it from your own library.",
+                  {guest}
+              )
+          ]
+        : []
+    return shown.concat(own, hidden)
 }
 // For who may invite a guest, and has the page that does
 function inviteUrl() {
@@ -656,6 +673,12 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                     name: person.name
                 })
             )
+            if (person.isByTrust && target.kind !== "collection")
+                lines.push(
+                    of("${name} can see what is in your own library.", "${name} can hear what is in your own library.", {
+                        name: person.name
+                    })
+                )
             if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         } else if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         else {
@@ -684,15 +707,15 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         if (person?.content)
             return [
                 of(
-                    "They see what is in the album, and what is added to it later, of those who may share it with guests.",
-                    "They hear what is in the playlist, and what is added to it later, of those who may share it with guests."
+                    "They see what is in the album, and what is added to it later, of those who may share it with them.",
+                    "They hear what is in the playlist, and what is added to it later, of those who may share it with them."
                 ),
                 ...guestLines(person, person.name, of),
                 ...(isGuest
                     ? [
                           of(
-                              "While ${name} has the album, only who may share with guests adds photos of their own to it.",
-                              "While ${name} has the playlist, only who may share with guests adds songs of their own to it.",
+                              "While ${name} has the album, only who may share with them adds photos of their own to it.",
+                              "While ${name} has the playlist, only who may share with them adds songs of their own to it.",
                               {name: person.name}
                           )
                       ]
@@ -706,8 +729,8 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
             ...(level > 0
                 ? [
                       of(
-                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with guests too.",
-                          "What they add, everybody hears who has the playlist, as long as they may share it. A guest hears it only if they may share with guests too."
+                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with that guest too.",
+                          "What they add, everybody hears who has the playlist, as long as they may share it. A guest hears it only if they may share with that guest too."
                       )
                   ]
                 : [])
@@ -811,7 +834,11 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         return [
             text(thruDate)
                 ? say("It ends by itself after ${day}.", {day: dateText(new Date(text(thruDate).slice(0, 10) + "T12:00:00"))})
-                : L("It goes on until you end it."),
+                : L(
+                      person?.isByTrust
+                          ? "It goes on until you end it, or your household trusts theirs no more."
+                          : "It goes on until you end it."
+                  ),
             of(
                 "When it ends, they see it by this share no more, from their next click on.",
                 "When it ends, they hear it by this share no more, from their next click on."
