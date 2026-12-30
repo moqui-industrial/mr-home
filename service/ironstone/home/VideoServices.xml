@@ -122,7 +122,7 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('correction', context))</script></actions>
     </service>
     <service verb="change" noun="Videos" allow-remote="false">
-        <description>What is done with videos: favorite, unfavorite, correct, takeBack, keep (the converted version), finish and forget (the person's own place).</description>
+        <description>What is done with videos: favorite, unfavorite, correct, takeBack, keep (the converted version), part (a version, by its mediaEditionId, into a video of its own) and join (that back, with what part answered), finish and forget (the person's own place).</description>
         <in-parameters>
             <parameter name="action"/>
             <parameter name="idList" type="List"/>
@@ -134,6 +134,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="changedIdList" type="List"/>
             <parameter name="undoList" type="List"/>
             <parameter name="fileName"/>
+            <parameter name="partedId"/>
+            <parameter name="wasHeld" type="Boolean"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('change', context))</script></actions>
     </service>

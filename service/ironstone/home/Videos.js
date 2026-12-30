@@ -10,6 +10,7 @@ const {lengthText, longText, address, picturesOf, marked} = ec.resource.script(
 )
 const progress = ec.resource.script("component://mr-home/service/ironstone/home/Progress.js")
 const VIDEOS = "mantle.media.MediaVideoServices."
+const ITEMS = "mantle.media.MediaItemServices."
 // Of a film this long somebody is asked whether to go on where they were
 const ASKS_FROM_MS = 600000
 const joined = parts => parts.filter(Boolean).join(" · ")
@@ -153,6 +154,7 @@ const soundText = ({name, codec, channels}) =>
 function versionOf(row) {
     return {
         id: row.mediaFileId,
+        mediaEditionId: row.mediaEditionId,
         name: row.editionName || L("This version"),
         aboutText: joined([
             sizeOf(row.video),
@@ -201,7 +203,7 @@ function video({mediaItemId}) {
             aboutText: joined([
                 video.kind === "episode" ? numberText(video) : null,
                 video.kind === "home" && video.takenDay ? dateText(video.takenDay) : null,
-                video.releaseYear,
+                video.releaseYear ?? (video.kind === "film" ? L("Year not known") : null),
                 video.durationMs ? longText(video.durationMs) : null
             ]),
             description: video.description,
@@ -327,6 +329,16 @@ function change({action, idList, fields}) {
         keep: () => {
             const {fileName} = call(VIDEOS + "keep#VideoVersion", {mediaItemId: mediaItemIdList[0]})
             return {doneCount: 1, fileName}
+        },
+        // a version becomes a film of its own, and with what that answers an Undo makes it a version again
+        part: () => {
+            const {mediaItemId, wasHeld} = call(ITEMS + "separate#MediaEdition", {mediaEditionId: given.mediaEditionId})
+            return {doneCount: 1, partedId: mediaItemId, wasHeld}
+        },
+        join: () => {
+            const [mediaItemId] = mediaItemIdList
+            call(ITEMS + "join#MediaEditions", {mediaItemId, fromMediaItemId: given.partedId, holds: given.wasHeld !== false})
+            return {doneCount: 1}
         },
         // of the person's own place alone
         forget: () => settled("forget", mediaItemIdList),
