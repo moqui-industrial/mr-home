@@ -85,6 +85,9 @@ along with this software (see the LICENSE.md file). If not, see
     <subscreens default-item="Page" always-use-full-path="true">
         <subscreens-item name="Page" location="component://mr-home/screen/Shared/MediaOpen/Page.xml" menu-include="false"/>
         <subscreens-item name="Tui" location="component://mr-home/screen/Shared/MediaOpen/Tui.xml" menu-include="false"/>
+        <!-- a playlist or a library of music that was shared: the pages of Media's Music, for who has no Media too. Each shows what the person sees -->
+        <subscreens-item name="Music" location="component://mr-home/screen/Media/Music.xml" menu-include="false"/>
+        <subscreens-item name="NowPlaying" location="component://mr-home/screen/Media/NowPlaying.xml" menu-include="false"/>
     </subscreens>
     <widgets><subscreens-active/></widgets>
 </screen>

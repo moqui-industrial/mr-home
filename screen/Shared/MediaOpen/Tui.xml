@@ -33,11 +33,11 @@ along with this software (see the LICENSE.md file). If not, see
         failure = found.failure || one?.failure || null
         above = ids || {}
         thingList = asked ? [] : Array.from(get('AlbumServices.get#SharedWithMe').thingList)
-        monthList = thing && mediaLibraryId ? Array.from(get('PhotoServices.get#PhotoMonths', {mediaLibraryId}).groupList) : []
+        monthList = thing && !thing.isMusic && mediaLibraryId ? Array.from(get('PhotoServices.get#PhotoMonths', {mediaLibraryId}).groupList) : []
         month = monthList.find(row => row.id === groupId) || null
         pageNow = Math.max(0, Number(pageIndex) || 0)
         const part = {from: pageNow * MOST, count: MOST}
-        const isListed = thing && !one && (mediaCollectionId || month)
+        const isListed = thing && !thing.isMusic && !one && (mediaCollectionId || month)
         photoList = !isListed ? [] : Array.from((mediaCollectionId ? get('AlbumServices.get#AlbumPhotos', {mediaCollectionId, ...part})
             : get('PhotoServices.get#Photos', {mediaLibraryId, groupId, ...part})).photoList)
         hasMore = isListed && (pageNow + 1) * MOST < Number(mediaCollectionId ? thing.count : month.count)
@@ -74,6 +74,8 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" condition="lineText" text="${lineText}"/>
             <label type="p" condition="thing.description" text="${thing.description}"/>
             <label type="p" condition="thing.unopenedText" text="${thing.unopenedText}"/>
+            <link url="../Music/PlaylistTui" text="Songs" link-type="anchor" condition="thing.isMusic &amp;&amp; mediaCollectionId" parameter-map="{mediaCollectionId:mediaCollectionId}"/>
+            <link url="../Music/ListTui" text="Songs" link-type="anchor" condition="thing.isMusic &amp;&amp; mediaLibraryId" parameter-map="{tab:'songs', mediaLibraryId:mediaLibraryId}"/>
             <section name="SharedMonthsShown" condition="monthList.length &amp;&amp; !month"><widgets>
                 <form-list name="SharedMonths" list="monthList" skip-form="true" paginate="false" row-open-field="label">
                     <field name="label"><default-field title="Month"><link url="." text="${label}" link-type="anchor" parameter-map="{...above, groupId:id}"/></default-field></field>

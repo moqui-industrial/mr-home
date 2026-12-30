@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of a playlist (PlaylistDetail.xml, Music.qvue): its songs in their order. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Playlist" default-menu-include="false">
+    <parameter name="mediaCollectionId"/>
+    <actions>
+        <service-call name="ironstone.home.MusicServices.get#MusicPlaylist" in-map="{mediaCollectionId:mediaCollectionId}" out-map="found"/>
+        <script>its = found.playlist || null; failure = found.failure || null; songList = Array.from(found.songList || [])</script>
+    </actions>
+    <widgets>
+        <link url="../ListTui" text="Playlists" link-type="anchor" parameter-map="{tab:'playlists'}"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="MusicPlaylistFound" condition="its"><widgets>
+            <label type="h5" text="${its.title}"/>
+            <label type="p" condition="its.description" text="${its.description}"/>
+            <label type="p" text="${its.aboutText}"/>
+            <form-list name="PlaylistSongRows" list="songList" skip-form="true" paginate="false" row-open-field="title">
+                <field name="title"><default-field title="Title"><display/></default-field></field>
+                <field name="artistName"><default-field title="Artist"><display/></default-field></field>
+                <field name="albumTitle"><default-field title="Album"><link url="../AlbumTui" text="${albumTitle}" link-type="anchor" condition="albumId" parameter-map="{mediaItemId:albumId}"/></default-field></field>
+                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="problem"><default-field title="Note"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

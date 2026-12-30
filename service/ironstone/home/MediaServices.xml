@@ -43,7 +43,7 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="get" noun="Problems" allow-remote="false" read-only="true">
         <description>What the looks for changes in a library could not settle, as get#MediaProblems of Mantle answers it, by what is asked of each, for who manages the
             library: missingList, unclearList (one of several, with candidateList), replacedList (another picture in the place of a shared one, one answer for
-            many), sameList (groups of files that are the same and there), unreadableList and unreadList (what could not be read, and folders that are empty). What a
+            many), songList (songs that their tags put into an album that others are shown, one answer for many), sameList (groups of files that are the same and there), unreadableList and unreadList (what could not be read, and folders that are empty). What a
             press acts on is named by a file's shownKey: the file, its content and its state as they were shown (Media.js shownOf).</description>
         <in-parameters><parameter name="mediaLibraryId" required="true"/></in-parameters>
         <out-parameters>
@@ -52,6 +52,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="missingList" type="List"/>
             <parameter name="unclearList" type="List"/>
             <parameter name="replacedList" type="List"/>
+            <parameter name="songList" type="List"/>
             <parameter name="sameList" type="List"/>
             <parameter name="unreadableList" type="List"/>
             <parameter name="unreadList" type="List"/>

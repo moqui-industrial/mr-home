@@ -49,6 +49,21 @@ along with this software (see the LICENSE.md file). If not, see
         </actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="saySongs" method="post">
+        <actions>
+            <if condition="!['same', 'other'].includes(answer)"><return error="true" message="Say whether the songs belong in the album"/></if>
+            <set field="shownFiles" from="ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(songKeys)"/>
+            <if condition="!shownFiles.length"><return error="true" message="Choose the songs first"/></if>
+            <service-call name="mantle.media.MediaItemServices.settle#MediaFile" in-map="{shownList:shownFiles, isSame:(answer === 'same')}" out-map="settled"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                const {countText} = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+                if (settled.settledCount) ec.message.addMessage(countText(settled.settledCount, '${count} song is settled', '${count} songs are settled'), 'success')
+                if (settled.changedCount) ec.message.addMessage(countText(settled.changedCount, '${count} file has changed since the page was shown, and was left alone. Look at it again',
+                    '${count} files have changed since the page was shown, and were left alone. Look at them again'), 'warning')
+            ]]></script></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <transition name="keep" method="post">
         <service-call name="mantle.media.MediaItemServices.keep#MediaProblems" in-map="{shownList:ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(shownKeys)}" out-map="kept"/>
         <actions><if condition="!ec.message.hasError()"><script><![CDATA[
@@ -103,11 +118,13 @@ along with this software (see the LICENSE.md file). If not, see
             missingList = listOf('missingList')
             unclearList = listOf('unclearList')
             replacedList = listOf('replacedList')
+            songList = listOf('songList')
             sameList = listOf('sameList')
             unreadableList = listOf('unreadableList')
             unreadList = listOf('unreadList')
-            isClear = !!page && ![goneList, missingList, unclearList, replacedList, sameList, unreadableList, unreadList].some(list => list.length)
+            isClear = !!page && ![goneList, missingList, unclearList, replacedList, songList, sameList, unreadableList, unreadList].some(list => list.length)
             answerOptions = [{key: 'same', text: ec.l10n.localize('The same pictures, edited')}, {key: 'other', text: ec.l10n.localize('Other pictures')}]
+            songOptions = [{key: 'same', text: ec.l10n.localize('Songs of that album')}, {key: 'other', text: ec.l10n.localize('Songs of another album')}]
         ]]></script>
     </actions>
     <widgets>
@@ -153,6 +170,30 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="same"><default-field title=""><link url="sayReplaced" link-type="hidden-form-link" text="The same, edited" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, replacedKeys:shownKey, answer:'same'}"/></default-field></field>
                         <field name="other"><default-field title=""><link url="sayReplaced" link-type="hidden-form-link" text="Another picture" icon="sym_o_add" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, replacedKeys:shownKey, answer:'other'}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="picture"/><field-ref name="message"/><field-ref name="path"/><field-ref name="same"/><field-ref name="other"/></column></columns>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+
+            <section name="SongsForAlbums" condition="songList.length"><widgets>
+                <container-box><box-header title="Songs that may belong in a shared album"/><box-body>
+                    <label type="p" text="The album is shared with others, or is in something that is. They hear the song once you say that it belongs there. Else it is on an album of that name that they do not have. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <form-list name="SongList" list="songList" transition="saySongs" multi="true" paginate="false">
+                        <row-selection id-field="shownKey" parameter="songKeys" list-mode="true">
+                            <action>
+                                <form-single name="SaySongs" transition="saySongs">
+                                    <field name="mediaLibraryId"><default-field><hidden/></default-field></field>
+                                    <field name="answer"><default-field title="The chosen ones are"><drop-down allow-empty="true"><list-options list="songOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                                    <field name="submitButton"><default-field title="Say so"><submit/></default-field></field>
+                                    <field-layout><field-row-big><field-ref name="answer"/><field-ref name="submitButton"/></field-row-big></field-layout>
+                                </form-single>
+                            </action>
+                        </row-selection>
+                        <field name="title"><default-field title="Song"><display/></default-field></field>
+                        <field name="message"><default-field title="What"><label type="div" text="${message}"/><label type="div" style="text-caption m-muted" condition="keptText" text="${keptText}"/></default-field></field>
+                        <field name="path"><default-field title="File"><display/></default-field></field>
+                        <field name="same"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="It belongs there" icon="sym_o_check" style="m-touch" condition="!keptText" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'same'}"/></default-field></field>
+                        <field name="other"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="Another album" icon="sym_o_add" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'other'}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="title"/><field-ref name="message"/><field-ref name="path"/><field-ref name="same"/><field-ref name="other"/></column></columns>
                     </form-list>
                 </box-body></container-box>
             </widgets></section>
