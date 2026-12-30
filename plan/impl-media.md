@@ -150,6 +150,11 @@ The user took the nine recommended answers of the design's open points on Decemb
 - An item is shared to view, and a share of it or of a collection counts only while its maker may contribute to its library. A photo's
   original takes the right to download; sound, films and books play without it (MP6).
 - `MEDIA_SHARE_OUTSIDE` lets nobody in who has no place in the household: they are invited as a guest first (MP6).
+- By the user's decisions of December 29, 2026: what is shared within their household a child opens also without Media, and what another household
+  shares with them as its guest only while Media is on for them in a household of their own. A child's photos in somebody else's album are hidden
+  from its guests unless that child has `MEDIA_SHARE_OUTSIDE`; what an adult puts in from the household's library is the adult's to show (MP14).
+- Search asks the catalog, not a search document as the design's `HM-SEARCH` has it: an index would need the access rule a second time. With 100,000
+  photos a word took 40 to 200 ms (MP14's review).
 - Of the smaller pictures only those of 320 pixels are made ahead, and the larger ones as a photo is first opened (MP10).
 - Lossy WebP (a C library) and the crate `jpeg-encoder` (its license) would save 40 and 20 percent of the pictures' room. Neither is taken unless the user
   decides so (MP10).
