@@ -189,9 +189,9 @@ along with this software (see the LICENSE.md file). If not, see
                             </action>
                         </row-selection>
                         <field name="title"><default-field title="Song"><display/></default-field></field>
-                        <field name="message"><default-field title="What"><display/></default-field></field>
+                        <field name="message"><default-field title="What"><label type="div" text="${message}"/><label type="div" style="text-caption m-muted" condition="keptText" text="${keptText}"/></default-field></field>
                         <field name="path"><default-field title="File"><display/></default-field></field>
-                        <field name="same"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="It belongs there" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'same'}"/></default-field></field>
+                        <field name="same"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="It belongs there" icon="sym_o_check" style="m-touch" condition="!keptText" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'same'}"/></default-field></field>
                         <field name="other"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="Another album" icon="sym_o_add" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'other'}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="title"/><field-ref name="message"/><field-ref name="path"/><field-ref name="same"/><field-ref name="other"/></column></columns>
                     </form-list>
