@@ -104,7 +104,7 @@ const PLACES = {
     ],
     diskHistory: [
         "On this server's disk, with full history",
-        "The disk needs a backup of its own. The large files are kept in this server's database, and in its backup."
+        "The files are on this server's disk, large ones too. That disk needs a backup of its own. What is removed stays in its history and goes on taking room."
     ]
 }
 const STORAGES = {home: "folder", homeHistory: "gitDb", diskHistory: "gitLocal"}
