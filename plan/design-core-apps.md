@@ -788,6 +788,11 @@ from a look through the rules between households, decided by the user on Decembe
 | T8 | An organizer agrees when another household invites their child, and is not asked again about what the child is given later | The page says whether that household is trusted, and offers to trust it then | yes |
 | T9 | A child may write first to any guest of their own household, a tutor or a tradesman too | Only to guests of trusted households; to others in their rooms | a setting of the household, off at first |
 
+How they are built (P28): in T2 the person has an account and lives in a trusted household, is one whom the child may find (T3), accepts an
+invitation for that thing alone, and the organizers are told. In T6 a room with others in it counts for that room alone, and a conversation of
+two rests while the two are apart. T7 holds for whatever carries somebody's words or a name they chose to the child, so events and notices too;
+who shares is not told. All of it is asked as it is read, so a trust that ends, a move and a household that closes count at once.
+
 Trust changes none of these: what a guest reaches of the household's own things, Money, Kitchen, vaults, Home Lab, links without an
 account, a child's outside mail, sites and phone numbers, agents and captions around a child, and help with a child's sign-in.
 
