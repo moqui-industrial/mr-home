@@ -69,7 +69,7 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP12 | `HM-GRID`: `m-media-grid` and `m-media-viewer` (`JS/WebrootMediaViews.js`, [Qvt-Client](../../../../../docs/ui/Qvt-Client.md)), shown at `/qapps/gallery/Media`. Chat keeps its own viewer | done |
 | MP13 | `mantle.media.MediaItemServices` (`get#MediaTimeline` and the reads and changes beside it), Photos, PhotoViewer, details, dates, favorites, uploading; Media's Home. Measured with 100,000 photos | done |
 | MP14 | Collections, the sharing dialogs, `MediaOpen`, notices, `HM-SEARCH`, `HM-PHOTO-MAP`. `MediaSharingWalk`, `MediaChildWalk` | |
-| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, and Media's rule for a child without Media | |
+| MP14b | Trusted households (design §8): `PrtTrustedHousehold`, the choice in Household's Settings, Media's rule for a child without Media, and T1 of [design-core-apps §4.8](design-core-apps.md#48-trusted-households-and-where-they-could-count). T2, T3 and T6 to T9 are P28 of [impl-core-apps](impl-core-apps.md) | |
 
 ### Stage 3: music and videos (ME3, ME4)
 

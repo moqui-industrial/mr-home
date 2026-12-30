@@ -493,7 +493,8 @@ level (none, view, contribute, manage), may download, may see the location. The 
 3. A current share of a collection that holds it: view only, and only while the person who put it there may still share
    it, which takes contribute on its library. This is Files' own rule that a share works while its maker keeps the
    right. For a guest, the person who put it there must be one who may share outside the household too, so a child's
-   photos in somebody else's album stay hidden from its guests unless that child has `MEDIA_SHARE_OUTSIDE`.
+   photos in somebody else's album stay hidden from its guests unless that child has `MEDIA_SHARE_OUTSIDE`, or the guest
+   lives in a household that the child's trusts (below).
 
 **The same answer in Files, DAV, SFTP, git and by URL.** Each of these asks `FileServices.get#DriveAccess` today. Mantle
 already has a rule on it (`FileHousehold.secas.xml`), which keeps a request of HOME to the drives its household knows.
@@ -564,7 +565,8 @@ trusted household, where the child is a guest, or in the child's own, where the 
   that a guest of this household lives in, and those where somebody of this household is a guest. A household whose name
   nobody here has seen is offered as "Gran's household". It is no list of the households of the server.
 - It gives nobody anything by itself: no place in the household, no sight of its people or things, and nothing to share.
-  The rule on a child's photos and guests stays as it is. The trusted household is not told, nor who shares.
+  A child's photos in somebody else's album, and what a child shares, do reach a guest who lives in a trusted household. The trusted
+  household is not told, nor who shares.
 - It is kept when the last guest between the two leaves, and has no effect until there is one again. It ends when it is ended,
   or with either household. It is general, and Media is the first to ask for it.
 
@@ -706,7 +708,7 @@ The user's, December 29, 2026:
 | Who may make household libraries | Organizers and members. An organizer can add it for a child |
 | May a child without Media open what is shared with them | Yes, what is shared within their household. Not what comes from another, unless their household trusts it |
 | Trusted households | A relationship from one household to another, made for each household by its organizers, chosen in its settings |
-| Do guests of an album see a child's photos in it | No, unless that child may share outside the household |
+| Do guests of an album see a child's photos in it | No, unless that child may share outside the household, or the guest lives in a household that the child's trusts |
 | Show photo locations in a household library | Off until a manager turns it on for the library |
 | Where do new household libraries go by default | In HOME (a folder drive), with a disk folder suggested for videos when one is offered |
 | Share by a link without an account | Not in the first release. Files has links; Media's would need the same limits and a page of its own |

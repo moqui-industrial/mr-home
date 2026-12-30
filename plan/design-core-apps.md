@@ -771,10 +771,10 @@ service for the whole installation and BOSS sets it, so HOME asks its own apps d
 ### 4.8 Trusted households, and where they could count
 
 A household names those it trusts in its settings (§4.7). The relationship gives nothing by itself; each rule that asks for it says what it
-opens. Decided: Media, for what is shared with a child without Media ([design-media §8](design-media.md#8-privacy-and-access)). The rest are
-**proposals of December 29, 2026, not decided**, from a look through the rules between households as they are built or designed.
+opens. Media asks for it for what is shared with a child without Media ([design-media §8](design-media.md#8-privacy-and-access)). The others are
+from a look through the rules between households, decided by the user on December 29, 2026.
 
-| | Rule today | With a trusted household | Proposed |
+| | Rule before | With a trusted household | Decided |
 | --- | --- | --- | --- |
 | **Closed today, could open** | | | |
 | T1 | A child's photos in somebody else's album, and anything a child shares, stay hidden from guests without `MEDIA_SHARE_OUTSIDE` | Guests who live in a trusted household see them, and a child may share with them | yes |
@@ -786,7 +786,7 @@ opens. Decided: Media, for what is shared with a child without Media ([design-me
 | T6 | A child who is a guest elsewhere can be written to and called first by everybody of that household | Only in the rooms they are in there, unless their own household trusts that one | yes |
 | T7 | In that household its people share files, calendars and live locations with such a child by name | Only from a trusted household, as with Media | yes |
 | T8 | An organizer agrees when another household invites their child, and is not asked again about what the child is given later | The page says whether that household is trusted, and offers to trust it then | yes |
-| T9 | A child may write first to any guest of their own household, a tutor or a tradesman too | Only to guests of trusted households; to others in their rooms | the household's choice, off as shipped |
+| T9 | A child may write first to any guest of their own household, a tutor or a tradesman too | Only to guests of trusted households; to others in their rooms | a setting of the household, off at first |
 
 Trust changes none of these: what a guest reaches of the household's own things, Money, Kitchen, vaults, Home Lab, links without an
 account, a child's outside mail, sites and phone numbers, agents and captions around a child, and help with a child's sign-in.
