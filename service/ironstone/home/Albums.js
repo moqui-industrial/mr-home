@@ -385,6 +385,7 @@ function shareDialog(asked) {
                 viaText: isHere
                     ? ""
                     : L({library: "By its library", album: "By its album", collection: "By an album it is in"}[share.via]),
+                shutText: share.isShut ? L("Does not open for them now") : "",
                 untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
                 endText: still.length
                     ? say("${what}.", {what: still.join(". ")})
@@ -395,6 +396,8 @@ function shareDialog(asked) {
         ownerName: audience?.ownerUserId && audience.ownerUserId !== ec.user.userId ? audience.ownerName : null,
         lineList: linesOf(target, choices, audience),
         mayShareOutside: choices.mayShareOutside,
+        // a child may with those of a household that theirs trusts
+        hasGuest: guests.size > 0,
         // with who is no guest yet: an invitation, which an organizer sends
         inviteUrl: choices.mayShareOutside && target.kind !== "item" ? inviteUrl() : null
     }
@@ -421,14 +424,14 @@ function giverNames(content) {
     return content?.hasOtherGivers ? names.concat(L("others whom you do not know")) : names
 }
 // What a guest has of an album of what others put there, and what stays hidden from them, in sentences
-function guestLines({content}, guest) {
+function guestLines({content, isByTrust}, guest) {
     const givers = giverNames(content)
     const hidden = Array.from(content.hiddenList || [], ({userId, name, memberKindEnumId, itemCount: count}) =>
         say(
             userId === ec.user.userId
                 ? count === 1
-                    ? "One photo of yours stays hidden from ${guest}."
-                    : "${count} photos of yours stay hidden from ${guest}."
+                    ? "One photo that you added stays hidden from ${guest}."
+                    : "${count} photos that you added stay hidden from ${guest}."
                 : count === 1
                   ? "One photo of ${name} stays hidden from ${guest}."
                   : "${count} photos of ${name} stay hidden from ${guest}.",
@@ -436,11 +439,13 @@ function guestLines({content}, guest) {
         )
     )
     if (content.hasOtherHidden) hidden.push(say("Photos of somebody whom you do not know stay hidden from ${guest}.", {guest}))
-    if (hidden.length) hidden.push(L("A guest is shown nothing of who may not share with guests."))
+    if (hidden.length) hidden.push(L("A guest is shown only what may be shared with them by who added it."))
     const shown = givers.length
         ? [say("In it are photos that ${names} added. They go to ${guest} too.", {names: listText(givers), guest})]
         : []
-    return shown.concat(hidden)
+    // a child's word is for what is their own alone
+    const own = isByTrust ? [say("${guest} can see what is in it from your own library.", {guest})] : []
+    return shown.concat(own, hidden)
 }
 // For who may invite a guest, and has the page that does
 function inviteUrl() {
@@ -576,6 +581,8 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
                     name: person.name
                 })
             )
+            if (person.isByTrust && target.kind !== "collection")
+                lines.push(say("${name} can see what is in your own library.", {name: person.name}))
             if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         } else if (person.isChildElsewhere) lines.push(childElsewhereText(person))
         else {
@@ -603,11 +610,11 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     function albumLines() {
         if (person?.content)
             return [
-                L("They see what is in the album, and what is added to it later, of those who may share it with guests."),
+                L("They see what is in the album, and what is added to it later, of those who may share it with them."),
                 ...guestLines(person, person.name),
                 ...(isGuest
                     ? [
-                          say("While ${name} has the album, only who may share with guests adds photos of their own to it.", {
+                          say("While ${name} has the album, only who may share with them adds photos of their own to it.", {
                               name: person.name
                           })
                       ]
@@ -620,7 +627,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
             ...(level > 0
                 ? [
                       L(
-                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with guests too."
+                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with that guest too."
                       )
                   ]
                 : [])
@@ -685,7 +692,11 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         return [
             text(thruDate)
                 ? say("It ends by itself after ${day}.", {day: dateText(new Date(text(thruDate).slice(0, 10) + "T12:00:00"))})
-                : L("It goes on until you end it."),
+                : L(
+                      person?.isByTrust
+                          ? "It goes on until you end it, or your household trusts theirs no more."
+                          : "It goes on until you end it."
+                  ),
             L("When it ends, they see it by this share no more, from their next click on."),
             ...moreLines(
                 others.map(other => ({...other, isOpen: true})),

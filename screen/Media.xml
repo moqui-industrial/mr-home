@@ -39,7 +39,13 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="MediaOpen" location="component://mr-home/screen/Shared/MediaOpen.xml" menu-include="false"/>
     </subscreens>
 
-    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider"/>
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <!-- for who manages a library: a folder that went or does not open, and a library that is theirs to manage now. That something was shared is on Today's root,
+            as a guest is told it too, and an offer of the server's on Home Lab's -->
+        <notification-topic topic="MediaSourceProblem"/>
+        <notification-topic topic="MediaFolderStopped"/>
+        <notification-topic topic="MediaLibraryManager"/>
+    </shell-providers>
 
     <widgets><subscreens-panel id="home-media-panel" type="popup"/></widgets>
 </screen>
