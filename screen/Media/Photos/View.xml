@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The address of one photo or video (plan/design-media.md §2, PhotoViewer), to be kept and sent: it opens for who may see that photo, and says to anybody else what it says of one that is not there.
+    The page is that of the list, with the photo over it; the terminal's is ViewTui.xml. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Photo" default-menu-include="false" render-modes="vue,qvue,tui">
+    <parameter name="mediaItemId"/>
+    <widgets>
+        <render-mode><text type="qvue" location="component://mr-home/screen/Media/Photos/Photos.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "PhotoTui", url: sri.buildUrl("//Media/Photos/ViewTui").addParameter("mediaItemId", mediaItemId).getUrlWithParams()}])}]]></text></render-mode>
+    </widgets>
+</screen>

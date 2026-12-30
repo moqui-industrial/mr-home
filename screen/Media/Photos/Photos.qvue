@@ -1,0 +1,689 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Photos (plan/design-media.md §6): the photos and videos of all libraries that a person sees, or of one, by month in the shell's grid, and one of them in its viewer (docs/ui/Qvt-Client.md
+    of mr-moqui, "Media grid and viewer"), over the JSON transitions of ../Photos.xml. What the page shows is in its address: the filters, and mediaItemId while a photo is open, so a reload and a link come
+    back to it, and Back closes the photo (moqui.layerAddress). Of photos that were chosen each action asks the server first what the person may do with them (rights): on all it is done at once, with Undo, and where some are not
+    theirs a line says how many and asks for the rest. New photos go to the shell's uploads; what a library had already is told at the top of the page, and is the person's to settle. -->
+<template><div class="m-page-fill home-photos" @dragenter="onDrag" @dragover="onDrag" @dragleave="onDragLeave" @drop="onDrop">
+    <m-media-grid ref="grid" :label="t('Photos')" :groups="groups" :items="items" :source-key="sourceKey" v-model:selected="selected" :size="size" @update:size="keepSize"
+            @open="open" @favorite="toggleFavorite" @selecting="isSelecting = $event" @loaded="onLoaded">
+        <template #header>
+            <div v-if="selected.length" class="row items-center no-wrap q-gutter-x-xs home-photos-bar" role="group" :aria-label="t('What to do with the chosen photos')">
+                <q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="t('Choose none')" @click="chooseNone"><q-tooltip>{{t('Choose none')}}</q-tooltip></q-btn>
+                <span class="col ellipsis">{{t('{count} chosen', { count: selected.length.toLocaleString() })}}</span>
+                <q-btn flat dense no-caps icon="sym_o_star" class="m-touch" :label="isNarrow ? undefined : t('Favorite')" :aria-label="t('Mark as favorites')" :disable="isBusy" @click="mark(selected, true)"></q-btn>
+                <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_download" class="m-touch" :label="t('Download')" :disable="isBusy" @click="download(selected)"></q-btn>
+                <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_calendar_month" class="m-touch" :label="t('Change date')" :disable="isBusy" @click="askDays(selected)"></q-btn>
+                <q-btn flat round dense icon="sym_o_more_vert" class="m-touch" :disable="isBusy" :aria-label="t('More to do with them')">
+                    <q-menu auto-close><q-list style="min-width:220px">
+                        <q-item clickable @click="mark(selected, false)"><q-item-section avatar><q-icon name="sym_o_star_border"></q-icon></q-item-section><q-item-section>{{t('Favorites no longer')}}</q-item-section></q-item>
+                        <q-item v-if="isNarrow" clickable @click="download(selected)"><q-item-section avatar><q-icon name="sym_o_download"></q-icon></q-item-section><q-item-section>{{t('Download')}}</q-item-section></q-item>
+                        <q-item v-if="isNarrow" clickable @click="askDays(selected)"><q-item-section avatar><q-icon name="sym_o_calendar_month"></q-icon></q-item-section><q-item-section>{{t('Change date')}}</q-item-section></q-item>
+                        <q-separator></q-separator>
+                        <q-item clickable @click="take('remove', selected)"><q-item-section avatar><q-icon name="sym_o_remove_circle_outline"></q-icon></q-item-section>
+                            <q-item-section>{{t('Remove from the library')}}<q-item-label caption>{{t('The files stay where they are')}}</q-item-label></q-item-section></q-item>
+                        <q-item clickable @click="take('trash', selected)"><q-item-section avatar><q-icon name="sym_o_delete"></q-icon></q-item-section>
+                            <q-item-section>{{t('Move the files to the trash')}}</q-item-section></q-item>
+                    </q-list></q-menu>
+                </q-btn>
+            </div>
+            <div v-else class="row items-center no-wrap q-gutter-x-sm home-photos-bar">
+                <h1 class="text-h5 q-my-none col ellipsis">{{t('Photos')}}</h1>
+                <q-btn v-if="isNarrow" flat round dense icon="sym_o_tune" class="m-touch" :color="filterCount ? 'primary' : undefined" :aria-label="filterCount ? t('Filter, {count} on', { count: filterCount }) : t('Filter')"
+                        @click="isFiltering = true"><q-badge v-if="filterCount" floating>{{filterCount}}</q-badge></q-btn>
+                <q-btn v-if="mayAdd" unelevated no-caps color="primary" icon="sym_o_add_photo_alternate" class="m-touch" :round="isNarrow" :dense="isNarrow" :label="isNarrow ? undefined : t('Add photos')" :aria-label="t('Add photos')"
+                        @click="pick"></q-btn>
+            </div>
+            <!-- they stay while some are chosen, so that no photo moves away from the pointer -->
+            <div v-if="!isNarrow && hasFilters" class="home-photos-filters q-mt-sm">
+                <q-select v-for="one in filterList" :key="one.key" dense outlined options-dense emit-value map-options :clearable="!!filter[one.key]" class="home-photos-filter" :model-value="filter[one.key] || ''"
+                        :options="one.options" :label="one.label" :name="one.key" :for="'photos-filter-' + one.key" stack-label @update:model-value="narrow({ [one.key]: $event || null })"></q-select>
+                <q-btn dense no-caps :outline="!filter.favorites" :unelevated="!!filter.favorites" color="primary" class="q-px-sm m-touch" icon="sym_o_star" :label="t('Favorites')" :aria-pressed="String(!!filter.favorites)"
+                        @click="narrow({ favorites: filter.favorites ? null : 'Y' })"></q-btn>
+            </div>
+            <div v-if="failure" class="q-mt-sm home-photos-note" role="alert"><q-icon name="sym_o_info" size="20px"></q-icon><span class="col">{{failure}}</span>
+                <q-btn flat dense no-caps class="m-touch" :label="t('OK')" @click="failure = ''"></q-btn></div>
+            <div v-for="note in copyNotes" :key="note.key" class="q-mt-sm home-photos-note" role="status"><q-icon name="sym_o_content_copy" size="20px"></q-icon><span class="col">{{note.text}}</span>
+                <q-btn outline dense no-caps color="primary" class="q-px-sm m-touch" :label="note.yes" :disable="isBusy" @click="settle(note)"></q-btn>
+                <q-btn flat dense no-caps class="q-px-sm m-touch" :label="note.no" @click="leave(note)"></q-btn></div>
+        </template>
+        <template #empty>
+            <div class="q-pa-lg text-center home-photos-empty">
+                <q-icon name="sym_o_photo_library" size="48px" class="m-muted"></q-icon>
+                <template v-if="filterCount"><p class="q-mt-md">{{t('No photo here is like that.')}}</p>
+                    <q-btn outline no-caps color="primary" :label="t('Show all photos')" @click="showAll"></q-btn></template>
+                <template v-else-if="choices"><p class="q-mt-md">{{t('There are no photos yet.')}}</p>
+                    <p v-if="mayAdd" class="m-muted">{{t('Add some with the button above, or drop them on this page.')}}</p>
+                    <template v-else><p class="m-muted">{{choices.closedList.length ? t('No folder of {name} takes new files. Whoever manages the library can say which one does.', { name: choices.closedList[0].libraryName })
+                            : t('Photos are kept in a library. Make one of your own, or ask somebody of the household to share theirs with you.')}}</p>
+                        <q-btn outline no-caps color="primary" icon="sym_o_folder_special" :label="t('Libraries')" @click="go('Media/Libraries/List')"></q-btn></template></template>
+            </div>
+        </template>
+    </m-media-grid>
+    <div v-if="isOver" class="home-photos-drop"><div><q-icon name="sym_o_add_photo_alternate" size="48px"></q-icon><div>{{t('Drop photos and videos here to add them')}}</div></div></div>
+    <input ref="picker" type="file" multiple :accept="accept" class="hidden" tabindex="-1" aria-hidden="true" @change="onPicked">
+
+    <m-media-viewer ref="viewer" v-model="shown" v-model:details="hasDetails" v-model:seconds="seconds" :label="t('Photo')" :neighbor="neighbor" @closed="onClosed" @favorite="toggleFavorite">
+        <template #actions="{ item }">
+            <q-btn flat round :icon="item.isFavorite ? 'star' : 'sym_o_star'" :color="item.isFavorite ? 'amber' : undefined" :aria-label="t('Favorite')" :title="t('Favorite')" :aria-pressed="String(!!item.isFavorite)" @click="toggleFavorite(item)"></q-btn>
+            <q-btn v-if="item.download && !isNarrow" flat round icon="sym_o_download" :aria-label="t('Download')" :title="t('Download')" :disable="isBusy" @click="downloadOne(item)"></q-btn>
+            <q-btn flat round icon="sym_o_more_vert" :aria-label="t('More')" :title="t('More')">
+                <q-menu auto-close><q-list style="min-width:220px">
+                    <q-item v-if="item.download && isNarrow" clickable @click="downloadOne(item)"><q-item-section avatar><q-icon name="sym_o_download"></q-icon></q-item-section><q-item-section>{{t('Download')}}</q-item-section></q-item>
+                    <q-item clickable @click="copyLink(item)"><q-item-section avatar><q-icon name="sym_o_link"></q-icon></q-item-section>
+                        <q-item-section>{{t('Copy its address')}}<q-item-label caption>{{t('It opens for who may see the photo')}}</q-item-label></q-item-section></q-item>
+                    <template v-if="its && its.mayChange">
+                        <q-item clickable @click="edit"><q-item-section avatar><q-icon name="sym_o_edit"></q-icon></q-item-section><q-item-section>{{t('Correct what is said of it')}}</q-item-section></q-item>
+                        <q-separator></q-separator>
+                        <q-item clickable @click="take('remove', [item.id], item)"><q-item-section avatar><q-icon name="sym_o_remove_circle_outline"></q-icon></q-item-section>
+                            <q-item-section>{{t('Remove from the library')}}<q-item-label caption>{{t('The file stays where it is')}}</q-item-label></q-item-section></q-item>
+                        <q-item v-if="its.mayTrash" clickable @click="take('trash', [item.id], item)"><q-item-section avatar><q-icon name="sym_o_delete"></q-icon></q-item-section><q-item-section>{{t('Move the file to the trash')}}</q-item-section></q-item>
+                    </template>
+                </q-list></q-menu>
+            </q-btn>
+        </template>
+        <template #details>
+            <div v-if="its" class="home-photo-details">
+                <div class="row no-wrap items-start"><h2 class="text-h6 q-my-none col">{{its.title}}</h2>
+                    <q-btn v-if="its.mayChange" flat round dense icon="sym_o_edit" class="m-touch" :aria-label="t('Correct what is said of it')" @click="edit"></q-btn></div>
+                <p v-if="its.description" class="home-photo-words">{{its.description}}</p>
+                <dl>
+                    <dt>{{t('When')}}</dt><dd>{{its.whenText}}<div v-if="its.whenNote" class="text-caption m-muted">{{its.whenNote}}</div></dd>
+                    <template v-if="its.placeText"><dt>{{t('Where')}}</dt><dd>{{its.placeText}}</dd></template>
+                    <template v-if="its.cameraText || its.lensText"><dt>{{t('Camera')}}</dt><dd>{{its.cameraText}}<div v-if="its.lensText" class="text-caption m-muted">{{its.lensText}}</div></dd></template>
+                    <dt>{{its.fileList.length > 1 ? t('Files') : t('File')}}</dt>
+                    <dd><div v-for="(file, index) in its.fileList" :key="index" class="q-mb-xs"><span v-if="its.fileList.length > 1">{{file.kindText}}: </span>{{file.text}}
+                        <div v-if="file.path" class="text-caption m-muted home-photo-path">{{file.path}}</div><div v-if="file.note" class="text-caption">{{file.note}}</div></div>
+                        <div v-if="!its.mayDownload" class="text-caption m-muted">{{t('The original was not shared with you.')}}</div></dd>
+                    <template v-if="its.libraryText"><dt>{{t('Library')}}</dt><dd>{{its.libraryText}}<div v-if="its.addedText" class="text-caption m-muted">{{its.addedText}}</div></dd></template>
+                    <template v-if="its.albumList.length"><dt>{{t('Albums')}}</dt><dd>{{its.albumList.join(', ')}}</dd></template>
+                    <template v-if="its.seenBy"><dt>{{t('Who can see it')}}</dt><dd>{{its.seenBy.audienceText}}<div v-if="its.seenBy.nameList.length" class="text-caption m-muted">{{its.seenBy.nameList.join(', ')}}</div></dd></template>
+                </dl>
+            </div>
+            <div v-else-if="detailsFailed" role="alert"><p>{{t('The details could not be loaded.')}}</p><q-btn outline no-caps :label="t('Try again')" @click="loadDetails"></q-btn></div>
+            <div v-else class="row justify-center q-pa-md" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+        </template>
+    </m-media-viewer>
+
+    <q-dialog v-model="isFiltering" position="bottom" no-route-dismiss><q-card class="home-photos-sheet" :aria-label="t('Filter')">
+        <q-card-section class="q-gutter-y-md">
+            <div class="text-h6">{{t('Which photos')}}</div>
+            <q-select v-for="one in filterList" :key="one.key" outlined emit-value map-options stack-label :clearable="!!filter[one.key]" :model-value="filter[one.key] || ''" :options="one.options" :label="one.label" :for="'photos-sheet-' + one.key"
+                    @update:model-value="narrow({ [one.key]: $event || null })"></q-select>
+            <q-toggle :model-value="!!filter.favorites" :label="t('Your favorites alone')" @update:model-value="narrow({ favorites: $event ? 'Y' : null })"></q-toggle>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-if="filterCount" flat no-caps :label="t('Show all photos')" @click="showAll"></q-btn><q-btn v-close-popup unelevated no-caps color="primary" :label="t('Done')"></q-btn></q-card-actions>
+    </q-card></q-dialog>
+
+    <q-dialog v-model="adding.isOpen" @hide="adding.files = []"><q-card style="width:460px;max-width:92vw" :aria-label="t('Add photos')">
+        <q-card-section class="text-h6 q-pb-none">{{t('Add photos')}}</q-card-section>
+        <q-card-section class="q-gutter-y-md">
+            <div>{{t('{count} files, {size}', { count: adding.files.length.toLocaleString(), size: adding.sizeText })}}</div>
+            <q-select dense outlined emit-value map-options stack-label v-model="adding.mediaLibraryId" :options="uploadOptions" :label="t('To the library')" for="photos-add-library"></q-select>
+            <div class="text-caption m-muted">{{t('Everybody who can see that library sees them.')}}</div>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn unelevated no-caps color="primary" :label="t('Add##Files')" @click="sendPicked"></q-btn></q-card-actions>
+    </q-card></q-dialog>
+
+    <q-dialog v-model="editing.isOpen"><q-card style="width:520px;max-width:94vw" :aria-label="t('Correct what is said of it')"><form @submit.prevent="saveEdit">
+        <q-card-section class="text-h6 q-pb-none">{{t('Correct what is said of it')}}</q-card-section>
+        <q-card-section class="q-gutter-y-md">
+            <div><m-text-line name="photoTitle" id="photo-title" v-model="editing.title" :label="t('Title')"></m-text-line><div v-if="editing.isTitleHeld" class="text-caption">{{t('A person gave it.')}}
+                <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('title')"></q-btn></div></div>
+            <div><q-input dense outlined stack-label autogrow v-model="editing.description" name="photoDescription" for="photo-description" :label="t('Words about it')" maxlength="4000"></q-input><div v-if="editing.isDescriptionHeld" class="text-caption">{{t('A person wrote it.')}}
+                <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('description')"></q-btn></div></div>
+            <div><div class="row q-col-gutter-sm"><q-input class="col-7" dense outlined stack-label type="date" v-model="editing.takenDay" name="photoDay" for="photo-day" :label="t('Day')" :error="editing.needsDay && !editing.takenDay" :error-message="t('Give a day.')" hide-bottom-space></q-input>
+                    <q-input class="col-5" dense outlined stack-label type="time" v-model="editing.takenTime" name="photoTime" for="photo-time" :label="t('Time there')"></q-input></div>
+                <div class="text-caption">{{editing.whenNote}} <q-btn v-if="editing.isDayHeld" flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('takenDay')"></q-btn></div></div>
+            <div class="text-caption m-muted">{{t('The file itself is not changed.')}}</div>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :loading="isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+
+    <q-dialog v-model="days.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="t('Change date')"><form @submit.prevent="saveDays">
+        <q-card-section class="text-h6 q-pb-none">{{days.ids.length === 1 ? t('Change its date') : t('Change the date of {count}', { count: days.ids.length.toLocaleString() })}}</q-card-section>
+        <q-card-section class="q-gutter-y-md">
+            <q-option-group v-model="days.how" :options="dayOptions" name="photosHow"></q-option-group>
+            <q-input v-if="days.how === 'day'" dense outlined stack-label type="date" v-model="days.takenDay" name="photosDay" for="photos-day" :label="t('Day')" :hint="t('Each keeps its time.')"></q-input>
+            <div v-else-if="days.how === 'shift'" class="row q-col-gutter-sm items-start">
+                <q-input class="col-4" dense outlined stack-label type="number" min="0" step="any" v-model="days.amount" name="photosAmount" for="photos-amount" :label="t('How much')"></q-input>
+                <q-select class="col-4" dense outlined emit-value map-options v-model="days.unit" :options="unitOptions" :aria-label="t('Unit')"></q-select>
+                <q-select class="col-4" dense outlined emit-value map-options v-model="days.way" :options="wayOptions" :aria-label="t('Later or earlier')"></q-select>
+            </div>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Change##Date')" :disable="!canSaveDays" :loading="isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+</div></template>
+
+<script>
+const UNDO_MS = 10000;
+// as many as a service takes at once
+const MOST = 1000;
+const MOST_DOWNLOADS = 100;
+const FILTERS = ['mediaLibraryId', 'favorites', 'kind', 'year', 'addedByUserId'];
+const MINUTES = { minutes: 1, hours: 60, days: 1440 };
+// What the libraries had already of what was added, until the person says what becomes of it: files go on being sent while other pages are open. It is there after a
+// reload too, kept with the drafts of the shell: for this person alone, and gone when they sign out. A title is kept only where they are sealed
+const kept = moqui.homePhotoCopies || (moqui.homePhotoCopies = Vue.reactive({ list: [], isRead: false }));
+const COPIES = 'home.photos.copies', MOST_COPIES = 1000;
+const keepCopies = (list) => {
+    kept.list = list.slice(-MOST_COPIES);
+    if (!moqui.drafts) return;
+    const isSealed = moqui.drafts.host() || moqui.draftSeal.able();
+    moqui.drafts.put(COPIES, kept.list.length ? JSON.stringify(isSealed ? kept.list : kept.list.map((copy) => Object.assign({}, copy, { title: null }))) : '');
+};
+async function readCopies() {
+    if (kept.isRead || !moqui.drafts) return;
+    kept.isRead = true;
+    await moqui.drafts.ready();
+    let list = [];
+    try { list = JSON.parse(moqui.drafts.get(COPIES) || '[]'); } catch (error) { /* none */ }
+    const isNew = (copy) => !kept.list.some((one) => one.mediaItemId === copy.mediaItemId);
+    if (Array.isArray(list) && list.some(isNew)) keepCopies(list.filter(isNew).concat(kept.list));
+}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+module.exports = {
+    inject: { mScreen: { default: null } },
+    data() {
+        const asked = this.$root.currentParameters || {};
+        return {
+            filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), choices: null, selected: [], size: 0, seconds: 5, isSelecting: false, isBusy: false, isFiltering: false, failure: '',
+            shown: null, its: null, detailsFailed: false, hasDetails: false, isOver: false, kept,
+            adding: { isOpen: false, files: [], sizeText: '', mediaLibraryId: null }, editing: { isOpen: false }, days: { isOpen: false, ids: [], how: 'day', takenDay: '', amount: 1, unit: 'hours', way: 1 }
+        };
+    },
+    computed: {
+        path() { return this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Photos/List'; },
+        // the transitions are those of the screen above both pages
+        base() { return this.path.replace(/\/(List|View)$/, ''); },
+        isNarrow() { return this.$q.screen.lt.sm; },
+        sourceKey() { return JSON.stringify(this.filter); },
+        filterCount() { return FILTERS.filter((name) => this.filter[name]).length; },
+        filterList() {
+            const choices = this.choices, t = this.t;
+            if (!choices) return [];
+            const all = (label) => [{ label, value: '' }];
+            return [
+                { key: 'mediaLibraryId', label: t('Library'), options: all(t('All libraries')).concat(choices.libraryList.map((row) => ({ label: row.libraryName, value: row.mediaLibraryId }))) },
+                { key: 'kind', label: t('What'), options: all(t('Photos and videos')).concat([{ label: t('Photos'), value: 'photo' }, { label: t('Videos'), value: 'video' }]) },
+                { key: 'year', label: t('Year'), options: all(t('All years')).concat(choices.yearList.map((year) => ({ label: year, value: year }))) },
+                { key: 'addedByUserId', label: t('Added by'), options: all(t('Anybody')).concat(choices.addedByList.map((row) => ({ label: row.name, value: row.userId }))) }
+            ].filter((one) => one.key === 'kind' || one.options.length > 2 || this.filter[one.key]);
+        },
+        hasFilters() { return !!this.choices && (this.filterCount > 0 || this.choices.yearList.length > 0); },
+        mayAdd() { return !!this.choices && this.choices.uploadList.length > 0; },
+        uploadOptions() { return this.choices ? this.choices.uploadList.map((row) => ({ label: row.libraryName, value: row.mediaLibraryId })) : []; },
+        accept() { return ['image/*', 'video/*'].concat(this.choices ? this.choices.extensionList.map((name) => '.' + name) : []).join(','); },
+        dayOptions() { return [{ label: this.t('To one day'), value: 'day' }, { label: this.t('By some time, as when the clock of the camera was wrong'), value: 'shift' }, { label: this.t('To what the files say'), value: 'file' }]; },
+        unitOptions() { return [{ label: this.t('minutes'), value: 'minutes' }, { label: this.t('hours'), value: 'hours' }, { label: this.t('days'), value: 'days' }]; },
+        wayOptions() { return [{ label: this.t('later'), value: 1 }, { label: this.t('earlier'), value: -1 }]; },
+        canSaveDays() { return this.days.how === 'file' || (this.days.how === 'day' ? !!this.days.takenDay : Number(this.days.amount) > 0); },
+        householdPartyId() { return (this.$root.currentParameters || {}).householdPartyId || ''; },
+        copies() { return this.kept.list.filter((copy) => copy.householdPartyId === this.householdPartyId); },
+        // what the library had already, and what had been removed from it: a line for each
+        copyNotes() {
+            const t = this.t, there = this.copies.filter((copy) => !copy.isRemoved), removed = this.copies.filter((copy) => copy.isRemoved);
+            const notes = [];
+            if (there.length) notes.push({ key: 'there', copies: there, yes: there.length === 1 ? t('Put the new copy in the trash') : t('Put the new copies in the trash'), no: t('Keep both'),
+                text: there.length === 1 ? (there[0].title ? t('{title} was in the library already.', { title: there[0].title }) : t('One of the new photos was in the library already.')) : t('{count} of the new photos were in the library already.', { count: there.length }) });
+            if (removed.length) notes.push({ key: 'removed', copies: removed, yes: t('Put back as it was'), no: t('Keep as new'),
+                text: removed.length === 1 ? (removed[0].title ? t('{title} was in the library before, and was removed.', { title: removed[0].title }) : t('One of the new photos was in the library before, and was removed.')) : t('{count} of the new photos were in the library before, and were removed.', { count: removed.length }) });
+            return notes;
+        }
+    },
+    watch: {
+        shown(now, before) {
+            this.address.sync();
+            if (!now || (before && before.id === now.id && this.its)) return;
+            // the button that has the keys goes with the details of the last one
+            const button = document.activeElement, viewer = button && button.closest('.home-photo-details') && button.closest('.q-dialog');
+            this.its = null;
+            this.detailsFailed = false;
+            if (viewer) this.$nextTick(() => { const stage = viewer.querySelector('[data-autofocus]'); if (stage) stage.focus(); });
+            // not of each that is only passed by
+            clearTimeout(this.detailsTimer);
+            this.detailsTimer = setTimeout(() => this.loadDetails(), before ? 250 : 0);
+        }
+    },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        go(screen) { this.$root.setUrl(this.$root.linkBasePath + '/' + screen); },
+        asked(more) { return Object.assign(Object.fromEntries(FILTERS.filter((name) => this.filter[name]).map((name) => [name, this.filter[name]])), more); },
+        async get(name, params, signal) { return (await moqui.request(this.base + '/' + name, { params, signal })).json || {}; },
+        async post(name, params) { return (await moqui.request(this.base + '/' + name, { method: 'POST', params })).json || {}; },
+
+        // ---- what the grid asks for ----
+        async groups() {
+            if (this.hasNoChoices) this.loadChoices();
+            const { groupList } = await this.get('months', this.asked());
+            if (!groupList) throw new Error('no months');
+            return groupList;
+        },
+        async items(group, { from, count, signal }) {
+            const { photoList } = await this.get('photos', this.asked({ groupId: group.id, from, count }), signal);
+            if (!photoList) throw new Error('no photos');
+            photoList.forEach((photo) => this.shownLists.set(photo.id, photo.shownList || []));
+            return photoList;
+        },
+        neighbor(item, by) { return this.$refs.grid.neighbor(item, by); },
+        async loadChoices() {
+            const now = this.choicesAsked = (this.choicesAsked || 0) + 1;
+            try {
+                const choices = await this.get('choices', this.asked());
+                if (now === this.choicesAsked && choices.libraryList) { this.choices = choices; this.hasNoChoices = false; }
+            } catch (error) { this.hasNoChoices = true; /* the photos are there without the filters, and the next look asks again */ }
+        },
+        // The months again, with those that are changed; one look for many changes that come together
+        async refresh(removed) {
+            clearTimeout(this.refreshTimer);
+            this.refreshTimer = null;
+            if (!this.$refs.grid) return;
+            await this.$refs.grid.refresh({ removed });
+            if (this.$refs.viewer) this.$refs.viewer.refresh();
+        },
+        refreshSoon(ms) { if (!this.refreshTimer) this.refreshTimer = setTimeout(() => { this.refresh(); this.loadChoices(); }, ms); },
+        shellRefresh() { return this.refresh(); },
+
+        // ---- the address ----
+        parametersOf() {
+            const now = Object.assign({}, this.$root.currentParameters);
+            FILTERS.forEach((name) => { if (this.filter[name]) now[name] = this.filter[name]; else delete now[name]; });
+            return now;
+        },
+        narrow(change) {
+            this.filter = Object.assign({}, this.filter, change);
+            this.address.sync();
+            this.loadChoices();
+        },
+        showAll() { this.isFiltering = false; this.narrow(Object.fromEntries(FILTERS.map((name) => [name, null]))); },
+        keepSize(size) { this.size = size; try { localStorage.setItem(moqui.scopedKey('home.photos.size'), String(size)); } catch (error) { /* no storage */ } },
+
+        // ---- the viewer ----
+        open(item) { this.shown = item; },
+        onClosed(item) { if (item && this.$refs.grid) this.$refs.grid.focusItem(item); },
+        // The photo of the address, over the page: it says the same of one that is not there and one that is not theirs. An answer that comes when the address asks for
+        // it no more, as after Back, is dropped
+        async openAsked(mediaItemId) {
+            try {
+                const { photo, details, failure, groupId, itemIndex } = await this.get('photo', this.asked({ mediaItemId }));
+                if (this.isGone || !this.address.asks(mediaItemId)) return;
+                if (!photo) { this.failure = failure || this.t('This photo is not available to you.'); return; }
+                this.place = groupId ? { photo, groupId, itemIndex } : null;
+                this.its = details;
+                this.shown = photo;
+                this.located();
+            } catch (error) {
+                if (this.address.asks(mediaItemId)) moqui.handleAjaxError(error);
+                // the address stays, for another try
+                throw error;
+            }
+        },
+        onLoaded() { this.isLoaded = true; this.located(); },
+        located() {
+            if (!this.place || !this.isLoaded || !this.$refs.grid) return;
+            const { photo, groupId, itemIndex } = this.place;
+            this.place = null;
+            if (this.$refs.grid.locate(photo, groupId, itemIndex)) this.$nextTick(() => this.$refs.viewer && this.$refs.viewer.refresh());
+        },
+        async loadDetails(isAgain) {
+            const item = this.shown;
+            if (!item || (isAgain !== true && this.its && this.its.id === item.id)) return;
+            this.detailsFailed = false;
+            try {
+                const { photo, details, failure } = await this.get('photo', { mediaItemId: item.id });
+                if (!this.shown || this.shown.id !== item.id) return;
+                if (details) { this.its = details; return photo; }
+                this.detailsFailed = true;
+                if (failure) this.tell(failure, 'warning');
+            } catch (error) { if (this.shown && this.shown.id === item.id) this.detailsFailed = true; }
+        },
+        // The photo that is shown as the server has it now, in the grid too
+        async renew() {
+            const photo = await this.loadDetails(true);
+            if (photo) this.shown = photo;
+            await this.refresh();
+        },
+        linkOf(item) { return window.location.origin + moqui.withPageParameters(this.$root.linkBasePath + '/Media/Photos/View?mediaItemId=' + encodeURIComponent(item.id)); },
+        copyLink(item) {
+            const link = this.linkOf(item);
+            const byHand = () => this.$q.dialog({ title: this.t('Its address'), prompt: { model: link, type: 'text' }, ok: this.t('OK') });
+            if (!navigator.clipboard || !navigator.clipboard.writeText) { byHand(); return; }
+            navigator.clipboard.writeText(link).then(() => this.tell(this.t('The address is copied'), 'positive'), byHand);
+        },
+
+        // ---- what is done with photos ----
+        tell(message, type, undo) {
+            this.$q.notify({ type: type || 'positive', message, group: false, timeout: undo ? UNDO_MS : 5000, actions: undo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] });
+        },
+        chooseNone() { this.selected = []; if (this.$refs.grid) this.$refs.grid.focus(); },
+        // one thing at a time; an Undo waits for it, as its notice closes when it is pressed
+        run(work) {
+            const done = (this.running || Promise.resolve()).then(async () => {
+                this.isBusy = true;
+                try { return await work(); } catch (error) { moqui.handleAjaxError(error); return null; } finally { this.isBusy = false; }
+            });
+            this.running = done;
+            return done;
+        },
+        // In parts of what a service takes. Where a later part fails, what was done by then is the answer, with the error: it is shown, counted and taken back as all
+        // of it would be. list: ids, or what is taken back; fieldsOf(part): what goes along with a part
+        async change(action, list, fieldsOf) {
+            const all = { doneList: [], doneCount: 0, leftCount: 0, changedIdList: [], undoList: [], error: null };
+            for (let from = 0; from < list.length; from += MOST) {
+                const part = list.slice(from, from + MOST), ids = part.map((one) => one.mediaItemId || one);
+                let answer;
+                try { answer = await this.post('change', { action, idsJson: JSON.stringify(ids), fieldsJson: JSON.stringify(fieldsOf ? fieldsOf(part) : {}) }); }
+                catch (error) { if (!from) throw error; all.error = error; break; }
+                all.doneList.push(...part);
+                all.doneCount += answer.doneCount || 0;
+                all.leftCount += answer.leftCount || 0;
+                all.changedIdList.push(...(answer.changedIdList || []));
+                all.undoList.push(...(answer.undoList || []));
+            }
+            return all;
+        },
+        // says what was done, with its Undo, and why the rest was not
+        tellDone(done, message, undo) {
+            if (done.error) moqui.handleAjaxError(done.error);
+            this.tell(done.error ? message + '. ' + this.t('The others are as they were.') : message, 'positive', undo);
+        },
+        // The Undo of a change: action takes its undoList back. What somebody changed since stays, and is counted
+        undoBy(action, list, fieldsOf, after) {
+            if (!list.length) return null;
+            const isShown = (part) => this.shown && part.some((one) => (one.mediaItemId || one) === this.shown.id);
+            return () => this.run(async () => {
+                let done;
+                try { done = await this.change(action, list, fieldsOf || ((undoList) => ({ undoList }))); }
+                catch (error) { done = { doneList: [], leftCount: 0, changedIdList: [], error }; }
+                // offered again at once, for all or for the rest, whatever becomes of the page's own look
+                if (done.error) {
+                    const rest = list.slice(done.doneList.length);
+                    moqui.handleAjaxError(done.error);
+                    this.tell(this.countText(rest.length, 'One is not taken back yet', '{count} are not taken back yet'), 'warning', this.undoBy(action, rest, fieldsOf, after));
+                }
+                if (!done.doneList.length) return;
+                if (after) await after(done);
+                if (isShown(done.doneList)) await this.renew(); else await this.refresh();
+                if (done.leftCount) this.tell(this.countText(done.leftCount, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning');
+            });
+        },
+        countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
+        // Of the chosen those that the person may do it with; asks before it is done with a part of them, and answers none where there are none
+        async allowed(ids, listName, words) {
+            const found = { foundCount: 0, list: [] };
+            for (let from = 0; from < ids.length; from += MOST) {
+                const answer = await this.post('rights', { idsJson: JSON.stringify(ids.slice(from, from + MOST)) });
+                found.foundCount += answer.foundCount || 0;
+                found.list.push(...(answer[listName] || []));
+            }
+            const left = found.foundCount - found.list.length;
+            if (!found.foundCount) { this.tell(this.t('They are not there any more.'), 'warning'); this.refresh(ids); return []; }
+            if (!found.list.length) { this.tell(found.foundCount === 1 ? words.one : words.none, 'warning'); return []; }
+            if (!left) return found.list;
+            const go = await new Promise((resolve) => {
+                this.$q.dialog({ title: words.title, message: this.countText(left, words.leftOne, words.left), cancel: { flat: true, noCaps: true, label: this.t('Cancel') },
+                    ok: { unelevated: true, noCaps: true, color: 'primary', label: this.countText(found.list.length, words.goOne, words.go) } }).onOk(() => resolve(true)).onDismiss(() => resolve(false));
+            });
+            return go ? found.list : [];
+        },
+        toggleFavorite(item) { this.mark([item.id], !item.isFavorite, true); },
+        show(ids, isFavorite) {
+            this.$refs.grid.update(ids.map((id) => ({ id, isFavorite })));
+            if (this.shown && ids.includes(this.shown.id)) this.shown = Object.assign({}, this.shown, { isFavorite });
+        },
+        // shown at once, and as it was where it was not kept
+        mark(given, isFavorite, isOne) {
+            const ids = Array.from(given);
+            if (isOne) this.show(ids, isFavorite);
+            return this.run(async () => {
+                let done;
+                try { done = await this.change(isFavorite ? 'favorite' : 'unfavorite', ids); } catch (error) { if (isOne) this.show(ids, !isFavorite); throw error; }
+                this.show(done.doneList, isFavorite);
+                const changed = done.changedIdList;
+                const isGone = this.filter.favorites && !isFavorite;
+                if (this.filter.favorites) await this.refresh(isGone && !this.shown ? changed : []);
+                if (isOne && !isGone) return;
+                const undo = this.undoBy(isFavorite ? 'unfavorite' : 'favorite', changed, () => ({ isUndo: true }), (back) => this.show(back.changedIdList, !isFavorite));
+                this.tellDone(done, !changed.length ? this.t(isFavorite ? 'They were your favorites already' : 'None of them was a favorite') : isFavorite ? this.countText(changed.length, 'One more favorite', '{count} more favorites')
+                    : this.countText(changed.length, 'One favorite less', '{count} favorites less'), undo);
+            });
+        },
+        // item: the one of the viewer, which may be shown longer than the grid has it so
+        take(action, given, item) {
+            const t = this.t, isTrash = action === 'trash', ids = Array.from(given);
+            // as they are shown now, and not as they are once a question is answered
+            const shownOf = new Map(ids.map((id) => [id, (item && item.id === id ? item.shownList : this.shownLists.get(id)) || []]));
+            return this.run(async () => {
+                const allowed = await this.allowed(ids, isTrash ? 'trashIdList' : 'changeIdList', isTrash
+                    ? { title: t('Move the files to the trash'), one: t('Its file is not yours to put in the trash. Who manages the library can, or who added it, where its folder may be changed here.'),
+                        none: t('These are not yours to put in the trash. Who manages the library can, or who added them, where their folder may be changed here.'),
+                        leftOne: t('One of them is not yours to put in the trash, and stays.'), left: t('{count} of them are not yours to put in the trash, and stay.'), goOne: t('Move the other one'), go: t('Move the other {count}') }
+                    : { title: t('Remove from the library'), one: t('Who manages the library takes it out, or who added it.'), none: t('Who manages the library takes these out, or who added them.'),
+                        leftOne: t('One of them is not yours to take out, and stays.'), left: t('{count} of them are not yours to take out, and stay.'), goOne: t('Remove the other one'), go: t('Remove the other {count}') });
+                if (!allowed.length) return;
+                let done;
+                try { done = await this.change(action, allowed, (part) => ({ shownList: part.flatMap((id) => shownOf.get(id) || []) })); }
+                catch (error) { if (this.shown) await this.renew(); else await this.refresh(); throw error; }
+                const gone = done.doneList;
+                if (this.shown && gone.includes(this.shown.id)) await this.$refs.viewer.leave();
+                await this.refresh(gone);
+                this.tellDone(done, isTrash ? this.countText(gone.length, 'One is in the trash', '{count} are in the trash') : this.countText(gone.length, 'One is out of the library. Its file stays', '{count} are out of the library. Their files stay'),
+                    this.undoBy(isTrash ? 'untrash' : 'putBack', done.undoList));
+            });
+        },
+
+        // ---- downloads ----
+        save(url) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', '');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        },
+        // Why a file cannot be had now, or nothing. A copy that leaves out where a photo was taken is made meanwhile
+        async whyNot(url) {
+            try {
+                for (let tries = 0; ; tries++) {
+                    const answer = await fetch(url, { credentials: 'same-origin', headers: { Range: 'bytes=0-0' } });
+                    if (answer.ok || answer.status === 503) { if (answer.body) answer.body.cancel().catch(() => null); }
+                    if (answer.ok) return '';
+                    if (answer.status === 409) return this.t('The file was changed meanwhile. Load the page again.');
+                    if (answer.status !== 503) {
+                        // the server's own words
+                        const said = moqui.isJsonAnswer(answer.headers) ? (await answer.json()).errors : '';
+                        return typeof said === 'string' && said ? said : this.t('It could not be downloaded.');
+                    }
+                    if (tries > 20) return this.t('It is not ready yet. Try again in a while.');
+                    await wait(1000 * Math.min(10, Number(answer.headers.get('Retry-After')) || 2));
+                }
+            } catch (error) { return this.t('No connection. Try again.'); }
+        },
+        downloadOne(item) { return this.run(async () => { const why = await this.whyNot(item.download); if (why) this.tell(why, 'warning'); else this.save(item.download); }); },
+        download(given) {
+            const t = this.t, ids = Array.from(given);
+            if (ids.length > MOST_DOWNLOADS) { this.tell(t('Choose {count} at the most to download', { count: MOST_DOWNLOADS }), 'warning'); return; }
+            return this.run(async () => {
+                const list = await this.allowed(ids, 'downloadList', { title: t('Download'), one: t('The original was not shared with you.'), none: t('The originals were not shared with you.'),
+                    leftOne: t('The original of one of them was not shared with you.'), left: t('The originals of {count} of them were not shared with you.'), goOne: t('Download the other one'), go: t('Download the other {count}') });
+                const missed = [];
+                for (const { title, url } of list) {
+                    const why = await this.whyNot(url);
+                    if (why) missed.push(title + ': ' + why); else { this.save(url); await wait(400); }
+                }
+                if (missed.length) this.tell(missed.length > 3 ? t('{count} could not be downloaded.', { count: missed.length }) + ' ' + missed[0] : missed.join('\n'), 'warning');
+            });
+        },
+
+        // ---- corrections ----
+        edit() {
+            const its = this.its;
+            const was = { title: its.title || '', description: its.description || '', takenDay: its.takenDay || '', takenTime: its.takenTime || '' };
+            this.editing = Object.assign({ isOpen: true, id: its.id, was, needsDay: false, whenNote: its.whenNote || '', isTitleHeld: its.isTitleHeld, isDescriptionHeld: its.isDescriptionHeld, isDayHeld: its.isDayHeld }, was);
+        },
+        // what was changed alone: a day keeps its time with the seconds, and a title that somebody else gave meanwhile stays
+        saveEdit() {
+            const now = this.editing, was = now.was, fields = {};
+            ['title', 'description'].forEach((name) => { if (now[name].trim() !== was[name].trim()) fields[name] = now[name].trim(); });
+            ['takenDay', 'takenTime'].forEach((name) => { if ((now[name] || '') !== was[name]) fields[name] = now[name] || ''; });
+            now.needsDay = !now.takenDay && ('takenDay' in fields || 'takenTime' in fields);
+            if (now.needsDay) return;
+            if (!Object.keys(fields).length) { now.isOpen = false; return; }
+            return this.correct(now.id, fields, this.t('It is saved'));
+        },
+        correct(id, fields, message) {
+            return this.run(async () => {
+                const { undoList } = await this.change('update', [id], () => fields);
+                this.editing.isOpen = false;
+                await this.renew();
+                this.tell(message, 'positive', this.undoBy('takeBack', undoList));
+            });
+        },
+        fileSays(name) { return this.correct(this.editing.id, { fileFieldList: [name] }, this.t('It is as the file says')); },
+        askDays(given) {
+            const ids = Array.from(given), t = this.t;
+            return this.run(async () => {
+                const allowed = await this.allowed(ids, 'changeIdList', { title: t('Change date'), one: t('Who manages the library corrects it, or who added it.'), none: t('Who manages the library corrects these, or who added them.'),
+                    leftOne: t('One of them is not yours to correct, and stays as it is.'), left: t('{count} of them are not yours to correct, and stay as they are.'), goOne: t('Change the other one'), go: t('Change the other {count}') });
+                if (allowed.length) this.days = { isOpen: true, ids: allowed, how: 'day', takenDay: '', amount: 1, unit: 'hours', way: 1 };
+            });
+        },
+        saveDays() {
+            const { ids, how, takenDay, amount, unit, way } = this.days;
+            if (!this.canSaveDays) return;
+            const fields = how === 'file' ? { fileFieldList: ['takenDay'] } : how === 'day' ? { takenDay } : { shiftMinutes: Math.round(Number(amount) * MINUTES[unit] * way) };
+            return this.run(async () => {
+                const done = await this.change('update', ids, () => fields);
+                this.days.isOpen = false;
+                await this.refresh();
+                this.tellDone(done, how === 'file' ? this.t('They have the dates of their files as soon as these are read') : this.countText(done.doneCount, 'The date of one is changed', 'The dates of {count} are changed'), this.undoBy('takeBack', done.undoList));
+            });
+        },
+
+        // ---- adding photos ----
+        pick() { this.$refs.picker.click(); },
+        onPicked(event) { const files = Array.from(event.target.files || []); event.target.value = ''; this.add(files); },
+        hasFiles(event) { return !!(event.dataTransfer && Array.from(event.dataTransfer.types || []).includes('Files')); },
+        onDrag(event) { if (!this.hasFiles(event) || !this.mayAdd || this.shown) return; event.preventDefault(); this.isOver = true; },
+        onDragLeave(event) { if (!event.relatedTarget || !this.$el.contains(event.relatedTarget)) this.isOver = false; },
+        async onDrop(event) {
+            if (!this.hasFiles(event)) return;
+            event.preventDefault();
+            this.isOver = false;
+            if (!this.mayAdd || this.shown) return;
+            const items = Array.from(event.dataTransfer.items || []), entries = items.map((item) => (item.webkitGetAsEntry ? item.webkitGetAsEntry() : null)).filter(Boolean);
+            const files = Array.from(event.dataTransfer.files || []);
+            this.add(entries.some((entry) => entry.isDirectory) ? await this.filesIn(entries) : files);
+        },
+        async filesIn(entries) {
+            const found = [];
+            for (const entry of entries) {
+                if (entry.isFile) found.push(await new Promise((resolve) => entry.file(resolve, () => resolve(null))));
+                else if (entry.isDirectory) {
+                    const reader = entry.createReader();
+                    for (;;) {
+                        const some = await new Promise((resolve) => reader.readEntries(resolve, () => resolve([])));
+                        if (!some.length) break;
+                        found.push(...await this.filesIn(some));
+                    }
+                }
+            }
+            return found.filter((file) => file && !file.name.startsWith('.'));
+        },
+        // What is no photo is said before anything is sent. Some phones give a photo with no ending to its name
+        add(files) {
+            const known = new Set(this.choices.extensionList), types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov' };
+            const endingOf = (name) => (name.lastIndexOf('.') > 0 ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '');
+            const taken = [], refused = [];
+            files.forEach((file) => {
+                if (known.has(endingOf(file.name))) taken.push(file);
+                else if (!endingOf(file.name) && types[file.type]) taken.push(new File([file], file.name + '.' + types[file.type], { type: file.type, lastModified: file.lastModified }));
+                else refused.push(file.name);
+            });
+            if (refused.length) this.tell(refused.length === 1 ? this.t('{name} is no photo or video that can be shown here, and is left out.', { name: refused[0] })
+                : this.t('{count} files are no photos or videos that can be shown here, and are left out: {names}', { count: refused.length, names: refused.slice(0, 3).join(', ') + (refused.length > 3 ? ' …' : '') }), 'warning');
+            if (!taken.length) return;
+            const options = this.uploadOptions.map((one) => one.value), last = this.adding.mediaLibraryId;
+            this.adding = { isOpen: false, files: taken, sizeText: moqui.uploads.sizeText(taken.reduce((sum, file) => sum + file.size, 0)), mediaLibraryId: options.includes(this.filter.mediaLibraryId) ? this.filter.mediaLibraryId : options.includes(last) ? last : options[0] };
+            // where they go is chosen when there is a choice, and who sees them is a question then
+            if (options.length > 1) this.adding.isOpen = true; else this.sendPicked();
+        },
+        sendPicked() {
+            const { files, mediaLibraryId } = this.adding;
+            this.adding.isOpen = false;
+            if (!files.length) return;
+            const householdPartyId = this.householdPartyId;
+            moqui.uploads.add({ url: this.base + '/uploadStart', params: { mediaLibraryId }, files, target: 'media ' + mediaLibraryId,
+                // this page is gone, and watches no more
+                onFile: (item) => { if (this.isGone) this.onUploaded(item, householdPartyId); } });
+        },
+        onUploaded(item, householdPartyId) {
+            const more = item.result && item.result.more;
+            if (!more || more.mediaItemId === undefined) return;
+            if (more.same) keepCopies(kept.list.concat([{ householdPartyId: householdPartyId || this.householdPartyId, mediaItemId: more.mediaItemId, sameItemId: more.same.mediaItemId, isRemoved: more.same.isRemoved, title: more.same.title }]));
+            if (!this.isGone) this.refreshSoon(1200);
+        },
+        leave(note) { keepCopies(kept.list.filter((copy) => !note.copies.includes(copy))); },
+        settle(note) {
+            return this.run(async () => {
+                const { settledCount, failedList } = await this.post('settleCopies', { copiesJson: JSON.stringify(note.copies.map(({ mediaItemId, sameItemId }) => ({ mediaItemId, sameItemId }))) });
+                this.leave(note);
+                await this.refresh(note.copies.map((copy) => copy.mediaItemId));
+                if (failedList.length) this.tell(this.countText(failedList.length, 'One new copy stays, as something was changed meanwhile.', '{count} new copies stay, as something was changed meanwhile.'), 'warning');
+                else this.tell(note.key === 'removed' ? this.countText(settledCount, 'It is in the library again', '{count} are in the library again') : this.countText(settledCount, 'The new copy is in the trash', '{count} new copies are in the trash'));
+            });
+        }
+    },
+    created() {
+        try { this.size = Number(localStorage.getItem(moqui.scopedKey('home.photos.size'))) || 0; } catch (error) { /* no storage */ }
+        this.loadChoices();
+        // of each photo what it was when it was shown, for what is taken away
+        this.shownLists = new Map();
+        const { mediaItemId } = this.$root.currentParameters || {};
+        this.address = moqui.layerAddress({ shell: this.$root, name: 'mediaItemId', params: () => this.parametersOf(), shown: () => this.shown && this.shown.id, close: () => { this.shown = null; },
+            open: (id) => this.openAsked(id), layer: '.m-media-viewer', asked: mediaItemId });
+        readCopies();
+        if (mediaItemId) this.address.open(mediaItemId);
+        if (moqui.uploads) this.unwatch = moqui.uploads.watch((item) => this.onUploaded(item));
+        // what somebody else added, and the pictures and days of what is still read
+        if (moqui.watch) moqui.watch.follow(this, this.base, () => this.refreshSoon(500), ['months']);
+    },
+    beforeUnmount() {
+        this.isGone = true;
+        this.address.stop();
+        clearTimeout(this.detailsTimer);
+        clearTimeout(this.refreshTimer);
+        if (this.unwatch) this.unwatch();
+    }
+};
+</script>
+
+<style>
+.home-photos { position:relative; }
+.home-photos-bar { min-height:44px; }
+.home-photos-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.home-photos-filters > .q-btn { min-height:40px; }
+.home-photos-filter { min-width:150px; }
+.home-photos-note { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--m-border); border-radius:8px; }
+.home-photos-note > .col { flex:1 1 12rem; overflow-wrap:anywhere; }
+.home-photos-empty { max-width:28rem; margin:0 auto; }
+.home-photos-drop { position:absolute; inset:0; z-index:5; display:grid; place-items:center; text-align:center; border:3px dashed var(--q-primary); border-radius:12px; background:color-mix(in srgb, var(--m-page-bg, #fff) 88%, transparent); pointer-events:none; }
+.home-photos-sheet { width:100%; max-width:560px; }
+.home-photo-details h2 { overflow-wrap:anywhere; }
+.home-photo-details dl { margin:12px 0 0; }
+.home-photo-details dt { margin-top:12px; font-size:.75rem; color:var(--m-text-muted); }
+.home-photo-details dd { margin:0; overflow-wrap:anywhere; }
+.home-photo-words { white-space:pre-line; overflow-wrap:anywhere; }
+</style>

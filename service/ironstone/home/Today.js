@@ -254,7 +254,8 @@ function driveChoices() {
     const {driveList, personalDriveId} = call("org.moqui.resource.FileServices.get#UserDrives", {})
     const home = access.household()
     const shared = home ? lib.one("mantle.party.HouseholdProfile", {organizationPartyId: home})?.driveId : null
-    const drives = Array.from(driveList).filter(({driveId}) => [shared, personalDriveId].includes(driveId))
+    // not the drive of who is from outside now, which takes nothing new
+    const drives = Array.from(driveList).filter(({driveId, canWrite}) => canWrite && [shared, personalDriveId].includes(driveId))
     return drives
         .sort((a, b) => Number(b.driveId === shared) - Number(a.driveId === shared))
         .flatMap(({driveId, memberCount}) => {

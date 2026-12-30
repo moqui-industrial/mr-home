@@ -70,6 +70,11 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
 
     <!-- What the + menu makes. A note and a contact are BOSS's create#Note and create#Contact, which are the person's own -->
+    <service verb="get" noun="NoteOffer" allow-remote="false" read-only="true">
+        <description>Whether the + menu offers a note: not to an account from outside, a guest or somebody in no household, which keeps none.</description>
+        <implements service="org.moqui.ui.ShellServices.offer#QuickCreate"/>
+        <actions><script>offer = !ec.user.isOutsideAccount()</script></actions>
+    </service>
     <service verb="create" noun="HomeTask" allow-remote="false">
         <description>A task of the household in use, which all its people see, or the person's own. Whom it is given to is one of the household, and
             a task of one's own is given to nobody else.</description>
