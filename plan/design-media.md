@@ -369,7 +369,7 @@ Since moving through HOME replaces only the page, the sound goes on.
   one saves progress.
 - **Sleep timer:** 5, 15, 30 or 60 minutes, or the end of the chapter. The sound fades over 10 seconds, stops, and goes
   back 30 seconds, so the last thing heard is heard again. Moving the phone or pressing a button in the last minute adds
-  five.
+  five. A pause always pauses.
 - **Parts:** a book in several files plays as one length. The next part is loaded 20 seconds ahead in a second audio
   element, so there is no gap; music uses the same.
 - **System controls:** the browser's Media Session, and in the Android app `moquiDesktop.media`, so the lock screen, a
