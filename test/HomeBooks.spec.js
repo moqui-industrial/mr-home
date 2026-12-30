@@ -229,7 +229,8 @@ feature("a guest who has no Media reads a book of a shelf that was shared, and k
 feature("a terminal has Books, a book, a shelf and the text of an EPUB", {
     when() {
         return visit("CAROL", go => ({
-            list: go.page(BOOKS + "ListTui"),
+            // narrowed to an author
+            list: go.page(BOOKS + "ListTui", {author: id("ANN")}),
             book: go.page(BOOKS + "BookTui", {mediaItemId: id("LANE")}),
             text: go.page(BOOKS + "ReadTui", {mediaItemId: id("LANE")}),
             shelf: go.page(BOOKS + "ShelfTui", {mediaCollectionId: at.shelf})
@@ -237,6 +238,8 @@ feature("a terminal has Books, a book, a shelf and the text of an EPUB", {
     },
     then({list, book, text, shelf}) {
         list.includes("HBK Lane") && !list.includes("HBK Water")
+        // the ways to the authors, the series and the shelves leave the author behind
+        !list.includes("author=" + id("ANN"))
         book.includes("Read (EPUB)") && book.includes("Only you see this") && book.includes("It rained")
         text.includes("Part 1 of 2") && text.includes("It rained & rained.")
         shelf.includes("This shelf is not available to you.")

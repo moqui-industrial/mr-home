@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The page of Books (plan/design-media.md §6): books, authors, series and shelves, by the tab, filters and words in its address. The terminal's twin is ListTui.xml. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Books" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
+        default-menu-title="Books##Media" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
     <widgets>
         <render-mode><text type="qvue" location="component://mr-home/screen/Media/Books/Books.qvue" template="false"/>
             <text type="tui"><![CDATA[${JSON.stringify([{t: "dynamicContainer", id: "BookListTui", url: sri.buildUrl("../ListTui").getUrlWithParams()}])}]]></text></render-mode>

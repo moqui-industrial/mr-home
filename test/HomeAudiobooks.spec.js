@@ -116,12 +116,16 @@ feature("a book has Read and Listen, and its audiobook is given to the player by
         const bob = visit("BOB", go => {
             const {audiobook, partList} = listen(go, "audiobook")
             const alone = book(go, "DAY").book
+            // a book with an audiobook, and one that is an audiobook alone, each once
+            const searched = text =>
+                Array.from(ec.service.sync().name("ironstone.home.AlbumServices.search#Found").parameters({text, limit: 20}).disableAuthz().call().rows, row => row.title + ": " + row.subtitle)
             const titles = kind => go.json(BOOKS + "books", {kind, from: 0, count: 9}).bookList.map(row => row.title)
             return {
                 place: audiobook.placeText,
                 download: partList[0].download,
                 alone: [alone.openId, alone.listenText, alone.musicLibraryId === id("BOBS")],
-                kinds: [titles("read"), titles("listen")]
+                kinds: [titles("read"), titles("listen")],
+                searched: ["BAY", "DAY"].map(searched)
             }
         })
         const none = visit("CAROL", go => [listen(go, "audiobook", {mediaEditionId: id("DAY")}), listen(go, "audiobook", {mediaEditionId: "HAB_NONE"})])
@@ -141,6 +145,7 @@ feature("a book has Read and Listen, and its audiobook is given to the player by
         bob.place == "" && bob.download.includes("&download=true")
         bob.alone == [null, "Listen", true]
         bob.kinds == [["HAB BAY"], ["HAB BAY", "HAB DAY"]]
+        bob.searched[0] == ["HAB BAY: Book · Ann Lee"] && bob.searched[1] == ["HAB DAY: Book · Ann Lee"]
         none[0].failure == "This book is not available to you." && none[0] == none[1]
     }
 })

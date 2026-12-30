@@ -4,7 +4,7 @@
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
-Household, Commons, Comms, Home Lab and Maps, and Media but for audiobooks, and the other apps are designs.
+Household, Commons, Comms, Home Lab, Maps and Media, and the other apps are designs.
 
 What this release includes:
 
@@ -42,6 +42,8 @@ What this release includes:
 - Media's Videos: films, series by season and home videos, with versions, subtitles, chapters and one's own place, which goes along to another device. A film that a browser does not play is converted by the media helper while one waits.
 - Media's Books: EPUB and PDF, with authors, series, stars and shelves, and a reader with contents, search, bookmarks, highlights and notes, which are one's own alone and can be saved as a file.
   What a book brings along runs no script and asks nothing of another server.
+- Media's audiobooks, in Books: a file with chapters or a folder of files plays as one book, beside the one to read where there is one, with speed, skips, a sleep timer, bookmarks with notes, and one's own place, which goes along to another device. A
+  book sets the music aside, which is there again, paused, when the book is closed. An album that may be an audiobook is music until who manages the library says that it is a book, which can be taken back for a day.
 - Maps, with a profile of HOME's: the place of a contact's address or of an event is chosen on the map, and a location is shared with the household, which says how many people see it and as of when. Nobody of a household searches addresses at a service
   outside the server unless its operator grants `MAPS_OUTSIDE_SEARCH`.
 - Guests, invited to chosen chat rooms, drives, folders, files, calendars, events and tasks, until a last day if there is one. When their time is over these end with it, but not between people who also work together or share another household.

@@ -256,6 +256,10 @@ not work on network mounts, and a scan is needed beside it anyway.
 - `Name.en.srt` or `Name.vtt` beside a video is its subtitle. `cover.jpg` and `folder.jpg` are covers.
 - A book is joined to another edition only inside one library. Joining and separating by hand is always possible, and
   what a person joined or separated is held against later scans.
+- An album in a library of music or of everything may be a book, by its genre or by the length of its songs. It stays
+  music until who manages the library says "It is a book"; "It is music" says the same of a book. What that changes for
+  others (playlists, shelves, shares of single songs, bookmarks and notes) is said before it is done, as numbers without
+  names. For a day it can be taken back, and all is as it was, with the notes; what somebody changed meanwhile stays.
 
 **Which source of a detail wins:** what a person corrected (`heldFields`), then the file's own metadata, then a sidecar,
 then names of folders and files. Originals are not rewritten. Writing corrections back into files is later work.
@@ -365,14 +369,18 @@ bottom with cover, title, play, next, position and close. A page opens it by `mo
 Since moving through HOME replaces only the page, the sound goes on.
 
 - **Queue:** play now, play next, add to the end, reorder, remove, repeat (off, all, one), and shuffle that remembers
-  the order before it. It is kept in the browser tab's storage for a reload, which restores it paused. Keeping one queue
-  between devices is `next`.
+  the order before it. It is kept in the browser, sealed and for the account, and is there again paused after a reload; not in the
+  desktop and phone apps. Keeping one queue between devices is `next`.
+- **Set aside, one level:** a book or a film that is played over music does not empty the queue of music. That is set
+  aside with its place, order and modes, and is there again, paused, when the book or film ends or is closed. A film
+  does the same with a book. Music that is played on purpose meanwhile takes the place of both.
 - **Two modes.** *Music* has previous and next track. *Book* has back 30 seconds and forward 30 seconds (a preference),
   chapters, speed from 0.5 to 3 kept for each book, bookmark, and the sleep timer. A book is never shuffled, and playing
   one saves progress.
 - **Sleep timer:** 5, 15, 30 or 60 minutes, or the end of the chapter. The sound fades over 10 seconds, stops, and goes
   back 30 seconds, so the last thing heard is heard again. Moving the phone or pressing a button in the last minute adds
-  five. A pause always pauses.
+  five. A pause always pauses, whoever makes it (a button, a headset, another app, a call): in the last minute it adds the
+  five minutes too, and they wait until the book goes on.
 - **Parts:** a book in several files plays as one length. The next part is loaded 20 seconds ahead in a second audio
   element, so there is no gap; music uses the same.
 - **System controls:** the browser's Media Session, and in the Android app `moquiDesktop.media`, so the lock screen, a
@@ -644,7 +652,7 @@ All five kinds and all four backends are H1b's scope. Slices, each useful alone:
 | ME7 Large files | LFS content on disk | `HM-LFS`; at the latest before H1b is called done on filesystem git |
 | Later | HLS, progress in the apps' outbox, previews of raw files, a shared queue, offline books, phone camera uploads, casting, smart albums, writing metadata back | `HM-HLS`, `HM-PROGRESS-OUTBOX`; each its own design |
 
-Every slice but ME6 is built. ME1's byte access is that of maps ([Maps, stage R](../../../../../plans/archive/Maps.md#5-resourcefacade-and-tile-streaming)).
+Every slice is built, but for *Later*. ME1's byte access is that of maps ([Maps, stage R](../../../../../plans/archive/Maps.md#5-resourcefacade-and-tile-streaming)).
 
 **Acceptance scenarios** (`test/acceptance/Media/`, run when asked):
 
