@@ -425,7 +425,8 @@ module.exports = {
         // ---- marks ----
         removeMark(mark) {
             return this.run(async () => {
-                await this.post('mark', { action: 'remove', mediaBookmarkId: mark.id });
+                const { isChangedElsewhere } = await this.post('mark', { action: 'remove', mediaBookmarkId: mark.id, fieldsJson: JSON.stringify({ wasList: [{ note: mark.note || '', color: mark.color }] }) });
+                if (isChangedElsewhere) { this.tell(this.t('You changed this note on another device, so it stays.'), 'info'); if (!this.isGone) await this.load(true); return; }
                 this.marks = this.marks.filter((one) => one.id !== mark.id);
                 this.tell(this.t('It is gone'), 'positive', () => this.run(async () => { await this.post('mark', { action: 'putBack', mediaBookmarkId: mark.id }); if (!this.isGone) await this.load(true); }));
             });

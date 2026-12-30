@@ -161,11 +161,14 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="action" required="true"><description>save, remove or putBack</description></parameter>
             <parameter name="mediaBookmarkId"><description>Of one that is there; to remove one whose id the page was never told, fields has its ref</description></parameter>
             <parameter name="mediaEditionId"><description>Of a new one</description></parameter>
-            <parameter name="fields" type="Map" allow-html="any"><description>{ref, cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color}; ref is the page's own key of a new one</description></parameter>
+            <parameter name="fields" type="Map" allow-html="any"><description>{ref, cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color, wasList}; ref is the page's own key of a new one, and wasList [{note, color}] what the page knew one that is there as</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="id"/>
             <parameter name="isRemoved" type="Boolean"><description>It was taken away since, and stays so</description></parameter>
+            <parameter name="isChangedElsewhere" type="Boolean"><description>Its note or color was changed elsewhere since, so nothing was changed or taken away</description></parameter>
+            <parameter name="note" allow-html="any"><description>As it is now</description></parameter>
+            <parameter name="color"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('changeMark', context))</script></actions>
     </service>

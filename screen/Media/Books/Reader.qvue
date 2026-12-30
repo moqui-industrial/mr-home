@@ -122,23 +122,30 @@ module.exports = {
         // ---- marks ----
         // Each is shown at once and goes to the server with a key of this page's (ref), by which one that is sent twice is one. Until the server has it, it is shown as not saved and kept in this browser as drafts are (sealed,
         // and gone with a sign-out, which asks first), with a note that is still being typed. It goes again with the connection, after a while, and as the book is opened the next time.
-        // unsent: by the key, {key, ref, id (by the server), name (of its list), base (its place), fields (color and note that go), typed (a note that nobody saved), was (the note before)}
+        // With a change goes what the person knew the mark as (known): one that was changed elsewhere since is not replaced, and the change is a mark of its own beside it.
+        // unsent: by the key, {key, slot (of its draft), ref, id (by the server), name (of its list), base (its place), fields (color and note that go), typed (a note that nobody saved),
+        // known ([{note, color}]: as the person saw it first, then what was sent since without an answer), shown (as the server has it, under what waits)}
         addMark(one, until) {
             const key = one.key || newKey(), changes = one.color ? { color: one.color, note: one.note || '' } : {};
-            return this.keepMark(this.unsent.get(key) || { key, ref: key, id: this.ids.get(key) || null, name: one.color ? 'highlights' : 'bookmarks', base: this.placeOf(one) }, changes, until);
+            return this.keepMark(this.unsent.get(key) || this.newEntry(key, one), changes, until);
         },
-        changeMark({ id, color, note }, until) { const entry = this.entryOf(id); return entry ? this.keepMark(entry, { color, note }, until) : null; },
+        newEntry(key, one) {
+            const id = this.ids.get(key) || null;
+            return { key, slot: key, ref: id ? newKey() : key, id, name: one.color ? 'highlights' : 'bookmarks', base: this.placeOf(one), known: id && this.saved.has(key) ? [this.saved.get(key)] : [] };
+        },
+        changeMark({ id, color, note, was }, until) { const entry = this.entryOf(id, was); return entry ? this.keepMark(entry, { color, note }, until, !!note || (was && was.note === note)) : null; },
         placeOf(one) {
             const { fraction, structureTag } = this.place || {}, all = Object.assign({ fraction, structureTag }, one);
             return Object.fromEntries(PLACE.filter((name) => all[name] != null).map((name) => [name, all[name]]));
         },
-        // of a mark that is shown, by the id that it has here
-        entryOf(id) {
+        // of a mark that is shown, by the id that it has here; was: as the person had it before them
+        entryOf(id, was) {
             const known = Array.from(this.unsent.values()).find((one) => one.key === id || one.id === id);
             const mark = known ? null : this.highlights.find((one) => one.id === id || one.id === this.ids.get(id));
-            return known || (mark ? { key: id, ref: newKey(), id: this.ids.get(id) || id, name: 'highlights', base: this.placeOf(mark), was: mark.note || '' } : null);
+            return known || (mark ? { key: id, slot: newKey(), ref: newKey(), id: this.ids.get(id) || id, name: 'highlights', base: this.placeOf(mark), known: [was || { note: mark.note || '', color: mark.color }] } : null);
         },
-        keepMark(entry, changes, until) {
+        keepMark(entry, changes, until, isFollowed) {
+            const { key } = entry, own = () => (entry.key === key ? true : { id: entry.key });
             entry.fields = Object.assign({}, entry.fields, changes);
             entry.typed = null;
             this.unsent.set(entry.key, entry);
@@ -146,7 +153,7 @@ module.exports = {
             this.draw(entry);
             const sending = this.sendMark(entry);
             // the reader keeps a note open until it is there, and says itself when it is not
-            if (until && changes.note) until(sending);
+            if (until && changes.note) until(sending.then(own)); else if (until && isFollowed) until(sending.then(own, () => null));
             return sending.then(() => true, (error) => { this.later(error); if (this.isGone || !(until && changes.note)) this.tellUnsent(error); return false; });
         },
         // one after another for each mark, the newest of what waits
@@ -155,21 +162,47 @@ module.exports = {
             entry.running = turn;
             return turn;
         },
-        async sendNow(entry, isAnew) {
-            const { fields } = entry;
+        async sendNow(entry) {
+            const { fields, id, ref, base, known: wasList } = entry, isWaiting = () => this.unsent.get(entry.key) === entry;
             // it went with the one before, or was taken away
-            if (!fields || this.unsent.get(entry.key) !== entry) return;
-            const out = await this.postMark('save', entry.id, entry.id ? fields : Object.assign({ ref: entry.ref }, entry.base, fields));
-            // of one that was taken away elsewhere meanwhile the words are not lost: they are a mark of their own
-            if (out.isRemoved && fields.note && !isAnew) { Object.assign(entry, { id: null, ref: newKey() }); this.keepDraft(entry); return this.sendNow(entry, true); }
+            if (!fields || !isWaiting()) return;
+            // the server may have it though its answer is lost, so that is written first
+            const said = { note: fields.note || '', color: fields.color };
+            if (said.color && !wasList.some((was) => was.note === said.note && was.color === said.color)) entry.known = wasList.slice(0, 1).concat(wasList.slice(1).slice(-8), said);
+            this.keepDraft(entry);
+            const out = await this.postMark('save', id, Object.assign(id ? {} : { ref }, id ? null : base, fields, { wasList }));
+            if (isWaiting() && (out.isChangedElsewhere || (out.isRemoved && (fields.note || entry.typed)))) { this.part(entry, out); return this.sendNow(entry); }
             entry.id = out.id;
             this.ids.set(entry.key, out.id);
+            if (!isWaiting()) return;
+            if (out.isRemoved) { this.forget(entry); this[entry.name] = this[entry.name].filter((one) => one.id !== entry.key && one.id !== out.id); this.tellApart(out); return; }
+            if (!id) entry.ref = newKey();
+            this.saved.set(entry.key, said);
+            entry.known = [said];
+            entry.shown = entry.name === 'highlights' ? { note: out.note || '', color: out.color } : {};
             if (entry.fields !== fields) { this.keepDraft(entry); return; }
             entry.fields = null;
-            entry.was = fields.note || '';
             const isDone = entry.typed == null;
             if (isDone) this.forget(entry); else this.keepDraft(entry);
-            this.draw(entry, isDone ? fields : null);
+            this.draw(entry, isDone ? entry.shown : null);
+        },
+        // What waits is a mark of its own, at the same place: the one that it was for was changed or taken away elsewhere (now: how it is there). Its ref is the same in each tab that has this draft, so that they make one
+        part(entry, now) {
+            const { key, id, ref, name, base, fields, known } = entry, isIt = (one) => one.id === key || (id && one.id === id), color = (fields && fields.color) || (known[0] || {}).color;
+            if (this.unsent.get(key) === entry) {
+                this.unsent.delete(key);
+                this[name] = now.isRemoved ? this[name].filter((one) => !isIt(one)) : this[name].map((one) => (isIt(one) ? Object.assign({}, one, { note: now.note || '', color: now.color || one.color, isUnsent: false }) : one));
+                if (now.id) { this.ids.set(key, now.id); this.saved.set(key, { note: now.note || '', color: now.color }); }
+            }
+            Object.assign(entry, { key: newKey(), ref: id ? ref : ref + '.2', id: null, base: Object.assign({}, base, color ? { color } : {}), known: [], shown: null });
+            this.unsent.set(entry.key, entry);
+            this.keepDraft(entry);
+            this.draw(entry);
+            this.tellApart(now, true);
+        },
+        tellApart({ isRemoved }, isKept) {
+            const message = !isRemoved ? this.t('You changed this note on another device as well. Both are kept.') : isKept ? this.t('You took this mark away on another device. Your note is kept as a new one.') : this.t('You took this mark away on another device.');
+            this.$q.notify({ type: 'info', message, group: 'home-book-apart', timeout: 10000 });
         },
         async postMark(action, mediaBookmarkId, fields) {
             const { mediaEditionId } = this.opened, stop = new AbortController(), ends = setTimeout(() => stop.abort(), ASK_MS);
@@ -197,20 +230,21 @@ module.exports = {
         draw(entry, saved) {
             const { key, id, name, base, fields, typed } = entry, isIt = (one) => one.id === key || (id && one.id === id), list = this[name], old = list.find(isIt) || {};
             const said = saved || fields || {}, note = typed != null && !saved ? typed : said.note != null ? said.note : old.note;
+            if (old.id && !old.isUnsent) entry.shown = { note: old.note || '', color: old.color };
             const mark = Object.assign({}, base, old, { id: old.id || key, note, isUnsent: !saved && !!(fields || typed != null) });
-            if (name === 'highlights') mark.color = said.color || old.color || 'yellow';
+            if (name === 'highlights') mark.color = said.color || old.color || base.color || 'yellow';
             const at = list.findIndex(isIt), others = list.filter((one) => !isIt(one));
             others.splice(at < 0 ? others.length : at, 0, mark);
             this[name] = others;
         },
 
         // ---- kept until it is sent ----
-        draftOf({ key }) { return DRAFT + this.opened.mediaEditionId + '.' + key; },
+        draftOf({ slot }) { return DRAFT + this.opened.mediaEditionId + '.' + slot; },
         keepDraft(entry) {
             clearTimeout(entry.timer);
             entry.timer = 0;
-            const { key, ref, id, name, base, fields, typed, was } = entry;
-            return moqui.drafts.put(this.draftOf(entry), JSON.stringify({ key, ref, id, name, base, fields, typed, was }));
+            const { key, ref, id, name, base, fields, typed, known } = entry;
+            return moqui.drafts.put(this.draftOf(entry), JSON.stringify({ key, ref, id, name, base, fields, typed, known }));
         },
         forget(entry) {
             clearTimeout(entry.timer);
@@ -227,10 +261,10 @@ module.exports = {
                 entry.typed = null;
                 if (entry.fields) { this.keepDraft(entry); this.draw(entry); return; }
                 this.forget(entry);
-                if (entry.id) this.draw(entry, { note: entry.was }); else this[entry.name] = this[entry.name].filter((other) => other.id !== entry.key);
+                if (entry.id) { if (entry.shown) this.draw(entry, entry.shown); } else this[entry.name] = this[entry.name].filter((other) => other.id !== entry.key);
                 return;
             }
-            const entry = this.unsent.get(id) || (one.key ? { key: one.key, ref: one.key, id: null, name: 'highlights', base: this.placeOf(one) } : this.entryOf(id));
+            const entry = this.unsent.get(id) || (one.key ? this.newEntry(one.key, one) : this.entryOf(id, one.was));
             if (!entry) return;
             entry.typed = one.note;
             this.unsent.set(entry.key, entry);
@@ -239,14 +273,30 @@ module.exports = {
         keepTyped() { this.unsent.forEach((entry) => { if (entry.timer) this.keepDraft(entry); }); },
         // what was not sent when the book was open before, here or in another tab
         restoreUnsent() {
-            const prefix = this.draftOf({ key: '' });
+            const prefix = this.draftOf({ slot: '' });
             moqui.drafts.keys(prefix).forEach((name) => {
                 let entry = null;
                 try { entry = JSON.parse(moqui.drafts.get(name)); } catch (error) { /* it is none */ }
                 if (!entry || !entry.key || !entry.base || !['highlights', 'bookmarks'].includes(entry.name)) { moqui.drafts.remove(name); return; }
-                if (!this.unsent.has(entry.key)) this.unsent.set(entry.key, entry);
+                entry.slot = name.slice(prefix.length);
+                if (!Array.isArray(entry.known)) entry.known = [];
+                this.restore(entry);
             });
             this.unsent.forEach((entry) => this.draw(entry));
+        },
+        restore(entry) {
+            const { id, known, fields, typed } = entry, saidOf = (one) => ({ note: one.typed != null ? one.typed.trim() : (one.fields || {}).note, color: (one.fields || {}).color });
+            const said = saidOf(entry), other = this.unsent.get(entry.key), mark = id && this[entry.name].find((one) => one.id === id);
+            if (other && other.slot === entry.slot) return;
+            const now = other ? saidOf(other) : mark ? { note: mark.note || '', color: mark.color } : null, news = now ? ['note', 'color'].filter((part) => said[part] != null && said[part] !== now[part]) : [];
+            // the server has it, or another draft of this browser
+            if (now && !news.length) { moqui.drafts.remove(this.draftOf(entry)); return; }
+            // two tabs changed one mark
+            if (other) { this.part(entry, {}); return; }
+            this.unsent.set(entry.key, entry);
+            const others = news.filter((part) => !known.some((was) => was[part] === now[part]));
+            if (others.some((part) => said[part] !== (known[0] || {})[part])) this.part(entry, { id, note: now.note, color: now.color });
+            else if (typed != null && !fields && others.length) this.forget(entry);
         },
         async removeMark({ id }) {
             const name = this.highlights.some((one) => one.id === id) ? 'highlights' : 'bookmarks', mark = this[name].find((one) => one.id === id);
@@ -263,7 +313,14 @@ module.exports = {
                 const known = (entry ? entry.id : this.ids.get(id) || id) || null, ref = entry ? entry.ref : null;
                 if (kept) kept.id = known;
                 // one that nobody sent is only here
-                if (known || entry.running) await this.postMark('remove', known, { ref });
+                if (known || entry.running) {
+                    const out = await this.postMark('remove', known, { ref, wasList: (entry ? entry.known : []).concat({ note: mark.note || '', color: mark.color }) });
+                    if (out.isChangedElsewhere) {
+                        this[name] = this[name].concat([Object.assign({}, mark, { note: out.note || '', color: out.color, isUnsent: false })]);
+                        this.$q.notify({ type: 'info', message: this.t('You changed this note on another device, so it stays.'), group: 'home-book-apart', timeout: 10000 });
+                        return;
+                    }
+                }
                 // a bookmark is set and taken with one key; a highlight may have a note
                 if (name === 'highlights') this.$q.notify({ type: 'positive', message: this.t('It is gone'), group: false, timeout: 10000, actions: [{ label: this.t('Undo'), noCaps: true, handler: () => (known ? this.postMark('putBack', known) : Promise.resolve()).then(back, moqui.handleAjaxError) }] });
             } catch (error) { back(); moqui.handleAjaxError(error); }
@@ -288,6 +345,7 @@ module.exports = {
         this.asked = Object.assign({}, this.$root.currentParameters);
         this.unsent = new Map();
         this.ids = new Map();
+        this.saved = new Map();
         this.load();
     },
     mounted() {

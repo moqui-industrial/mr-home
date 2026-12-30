@@ -315,11 +315,14 @@ function marks({mediaEditionId}) {
 function changeMark({action, mediaBookmarkId, mediaEditionId, fields}) {
     const given = fields || {}
     const has = name => given[name] !== undefined
+    // what the page knew its note and color as
+    const wasList = Array.from(given.wasList || [], was => ({noteText: was.note, color: was.color}))
+    const now = out => ({isChangedElsewhere: out.isChangedElsewhere, note: out.noteText, color: out.color})
     if (action === "remove" || action === "putBack") {
         // one whose answer never came is known by the page's own key
         const which = mediaBookmarkId ? {mediaBookmarkId} : {clientRef: given.ref}
-        call(PROGRESS + "remove#MediaBookmark", {...which, isBack: action === "putBack"})
-        return {id: mediaBookmarkId || given.ref}
+        const out = call(PROGRESS + "remove#MediaBookmark", {...which, isBack: action === "putBack", wasList})
+        return {id: mediaBookmarkId || given.ref, ...now(out)}
     }
     if (action !== "save") throw new Error("Unknown action " + action)
     const page = Number(given.pageNumber) || null
@@ -339,9 +342,10 @@ function changeMark({action, mediaBookmarkId, mediaEditionId, fields}) {
     const out = call(PROGRESS + "save#MediaBookmark", {
         ...(mediaBookmarkId ? {mediaBookmarkId} : place),
         ...(has("note") ? {noteText: given.note} : {}),
-        ...(has("color") ? {color: given.color} : {})
+        ...(has("color") ? {color: given.color} : {}),
+        wasList
     })
-    return {id: out.mediaBookmarkId, isRemoved: out.isRemoved}
+    return {id: out.mediaBookmarkId, isRemoved: out.isRemoved, ...now(out)}
 }
 
 // ----- corrections -----
