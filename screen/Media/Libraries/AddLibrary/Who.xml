@@ -34,7 +34,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="WhoStarted" condition="isStarted &amp;&amp; isHousehold"><widgets><container-box><box-header title="Who can see ${draft.libraryName}?"/><box-body>
             <form-single name="LibraryWho" transition="who" map="values">
                 <field name="seenBy"><default-field title="Who can see it?"><radio><list-options list="seenOptions" key="${key}" text="${text}"/></radio></default-field></field>
-                <field name="showLocation"><default-field title="Places"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
+                <field name="showLocation"><default-field title="Places##Media"><check><option key="Y" text="Show where photos, films and recordings were made to all who see the library"/></check></default-field></field>
             </form-single>
             <label type="p" style="text-caption m-muted" condition="takesPlaceOut" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has copies without it."/>
             <label type="p" style="text-caption m-muted" condition="!takesPlaceOut" text="Photos, films and recordings often say in their file where they were made. When you do not show it, who can only look has photos without it, and films and music do not play for them: this server has no media helper that can take the place out."/>

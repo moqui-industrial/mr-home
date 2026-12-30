@@ -6,7 +6,7 @@ const {text, yes} = ec.resource.script("component://framework/service/org/moqui/
 const {L, say} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const {lengthText} = ec.resource.script("component://mr-home/service/ironstone/home/Music.js")
 const PROGRESS = "mantle.media.MediaProgressServices."
-// The pages that open something at its place, each {itemTypeEnumId, editionTypeEnumIds, url, parametersOf(row)}. A phase that makes one names it here, and Home shows
+// The pages that open something at its place, each {itemTypeEnumId, editionTypeEnumIds, url, parametersOf(row), placeOf(row): what is said of where they are}. A phase that makes one names it here, and Home shows
 // what is to go on with there: videos (MP19), books (MP23), audiobooks (MP24)
 const OPENS = [
     {
@@ -20,6 +20,14 @@ const OPENS = [
         editionTypeEnumIds: ["MetEpub", "MetPdf"],
         url: "../Books/Read",
         parametersOf: ({mediaItemId, mediaEditionId}) => ({mediaItemId, mediaEditionId})
+    },
+    // on the page of the book, where Go on listening is: no address begins to play by itself
+    {
+        itemTypeEnumId: "MitBook",
+        editionTypeEnumIds: ["MetAudiobook"],
+        url: "../Books/BookDetail",
+        parametersOf: ({mediaItemId}) => ({mediaItemId}),
+        placeOf: row => ec.resource.script("component://mr-home/service/ironstone/home/Audiobooks.js").goingText(row)
     }
 ]
 
@@ -125,7 +133,7 @@ function going({opens = OPENS, count = 6}) {
                     title: row.title,
                     url: page.url,
                     parameters: page.parametersOf(row),
-                    placeText: row.hasPlace ? say("You are at ${place}", {place: placeText(row)}) : L("From the start")
+                    placeText: page.placeOf ? page.placeOf(row) : row.hasPlace ? say("You are at ${place}", {place: placeText(row)}) : L("From the start")
                 }
             })
     }

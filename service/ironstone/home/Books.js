@@ -8,6 +8,7 @@ const {L, say, countText, dateText, listText, readerNames, mayMake} = ec.resourc
     "component://mr-home/service/ironstone/home/Media.js"
 )
 const progress = ec.resource.script("component://mr-home/service/ironstone/home/Progress.js")
+const heard = ec.resource.script("component://mr-home/service/ironstone/home/Audiobooks.js")
 const BOOKS = "mantle.media.MediaBookServices."
 const COLLECTIONS = "mantle.media.MediaCollectionServices."
 const PROGRESS = "mantle.media.MediaProgressServices."
@@ -54,10 +55,10 @@ const languageText = tag => {
     return names[code] ? L(names[code]) : code
 }
 const percentOf = fraction => Math.floor(Number(fraction || 0) * 100)
-function stateText({stateEnumId, fraction}) {
+function stateText({stateEnumId, fraction, placeTypeEnumId}) {
     if (stateEnumId === "MpsFinished") return L("Finished")
     if (!stateEnumId) return ""
-    return fraction == null ? L("Begun") : say("${percent}% read", {percent: percentOf(fraction)})
+    return fraction == null ? L("Begun") : say(placeTypeEnumId === "MetAudiobook" ? "${percent}% heard" : "${percent}% read", {percent: percentOf(fraction)})
 }
 const seriesLine = ({seriesName, seriesText}) =>
     !seriesName ? "" : seriesText ? say("${series}, book ${number}", {series: seriesName, number: seriesText}) : seriesName
@@ -147,8 +148,9 @@ function book({mediaItemId}) {
     if (!out?.book) return {failure: L(NOT_THERE)}
     const {book: found} = out
     const editionList = editionsOf(out)
-    const mine = editionList.filter(edition => edition.isRead)
-    const last = lastRead(mine) || mine[0] || null
+    const mine = editionList.filter(edition => edition.isRead || edition.listenText)
+    const last = lastRead(mine) || mine.find(edition => !edition.problem) || mine[0] || null
+    const [toRead, toHear] = last && !last.problem ? [last.isRead, !last.isRead] : [false, false]
     const {nextBook} = found
     return {
         book: {
@@ -163,8 +165,12 @@ function book({mediaItemId}) {
                 title: nextBook.title,
                 text: say("Next in the series: ${title}", {title: nextBook.title})
             },
-            openId: last && !last.problem ? last.id : null,
-            openText: !last || last.problem ? null : L(last.hasPlace ? "Go on reading" : "Read")
+            openId: toRead ? last.id : null,
+            openText: toRead ? L(last.hasPlace ? "Go on reading" : "Read") : null,
+            // its audiobook, where that is what they had last, or all that there is
+            listenId: toHear ? last.id : null,
+            listenText: toHear ? L(last.isFinished ? "Listen again" : last.hasPlace ? "Go on listening" : "Listen") : null,
+            musicLibraryId: found.musicLibraryId
         },
         editionList
     }
@@ -191,6 +197,12 @@ function apartOf(rows, title) {
     }
     return apart
 }
+// kind: where there are several
+function listenText({durationMs}, kind) {
+    const length = durationMs ? heard.spanText(durationMs) : ""
+    if (kind) return length ? say("Listen (${kind}), ${length}", {kind, length}) : say("Listen (${kind})", {kind})
+    return length ? say("Listen, ${length}", {length}) : L("Listen")
+}
 function editionOf(row, apart = "") {
     const format = FORMATS[row.editionTypeEnumId] || null
     const place = row.progress
@@ -205,6 +217,7 @@ function editionOf(row, apart = "") {
         isRead: !!format,
         kindText: kind,
         readText: format ? say("Read (${kind})", {kind}) : null,
+        listenText: format ? null : listenText(row, apart && kind),
         aboutText: joined([
             row.languageTag ? languageText(row.languageTag) : null,
             row.publisher,
@@ -221,8 +234,10 @@ function editionOf(row, apart = "") {
             ? ""
             : place.stateEnumId === "MpsFinished"
               ? say("Finished on ${day}", {day: dateText(place.finishedDate)})
-              : place.hasPlace
-                ? say("You are at ${place}", {place: progress.placeText(place)})
+              : !format
+                ? heard.leftText(place, row.durationMs)
+                : place.hasPlace
+                  ? say("You are at ${place}", {place: progress.placeText(place)})
                 : "",
         savedAt: millisOf(place?.savedDate)
     }
@@ -324,11 +339,13 @@ function marks({mediaEditionId}) {
         structureTag: row.structureTag,
         color: row.color,
         note: row.noteText,
-        placeText: progress.placeText(row),
+        placeText: markText(row),
         dayText: dateText(row.createdDate)
     }))
     return {highlightList: all.filter(row => row.color), bookmarkList: all.filter(row => !row.color)}
 }
+// Of an audiobook the time in all of it, with the chapter there
+const markText = row => (row.offsetMs == null ? progress.placeText(row) : heard.timeText(row))
 // change#BookMark: what the reader or the page of the book does with one. ref is the page's own key of a new one, so that a post which comes twice makes one
 function changeMark({action, mediaBookmarkId, mediaEditionId, fields}) {
     const given = fields || {}
@@ -447,8 +464,8 @@ function change({action, idList, fields}) {
         // two books that are one: the first stays, with the editions of both
         join: () => {
             const [kept, from] = mediaItemIdList
-            const {joinedEditionId} = call("mantle.media.MediaItemServices.join#MediaEditions", {mediaItemId: kept, fromMediaItemId: from})
-            return {doneCount: 1, joinedEditionId}
+            const out = call("mantle.media.MediaItemServices.join#MediaEditions", {mediaItemId: kept, fromMediaItemId: from})
+            return {doneCount: 1, joinedEditionId: out.joinedEditionId, mediaItemId: out.mediaItemId}
         },
         separate: () => {
             const out = call("mantle.media.MediaItemServices.separate#MediaEdition", {mediaEditionId, isUndo: given.isUndo === true})
@@ -541,7 +558,7 @@ function notes({mediaItemId}) {
         [
             "- " +
                 [
-                    progress.placeText(row),
+                    markText(row),
                     dateText(row.createdDate),
                     row.color ? L("Highlight") : L("Bookmark")
                 ]

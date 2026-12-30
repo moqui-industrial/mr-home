@@ -85,7 +85,7 @@ along with this software (see the LICENSE.md file). If not, see
         <q-card-section class="q-gutter-y-md">
             <q-input dense outlined stack-label autofocus v-model="editing.name" name="albumName" for="album-name" :label="t('Name')" maxlength="200" :error="editing.needsName" :error-message="t('Give it a name.')" hide-bottom-space></q-input>
             <q-input dense outlined stack-label autogrow v-model="editing.description" name="albumDescription" for="album-description" :label="t('Words about it')" maxlength="4000"></q-input>
-            <q-select dense outlined stack-label emit-value map-options v-model="editing.sortEnumId" :options="thing ? thing.sortList : []" :label="t('Order')" for="album-order"></q-select>
+            <q-select dense outlined stack-label emit-value map-options v-model="editing.sortEnumId" :options="thing ? thing.sortList : []" :label="t('Order##Sort')" for="album-order"></q-select>
             <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
         </q-card-section>
         <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :loading="isBusy"></q-btn></q-card-actions>

@@ -39,10 +39,10 @@ along with this software (see the LICENSE.md file). If not, see
                 <div class="home-watch-row">
                     <q-btn flat round dense :icon="media.isPlaying ? 'sym_o_pause' : 'sym_o_play_arrow'" class="m-touch" :aria-label="media.isPlaying ? t('Pause') : t('Play')" @click="act((m) => m.toggle())"></q-btn>
                     <q-btn flat round dense icon="sym_o_replay_10" class="m-touch" :aria-label="t('Back 10 seconds')" @click="act((m) => m.skip(-10))"></q-btn>
-                    <q-btn v-if="!isNarrow" flat round dense icon="sym_o_forward_10" class="m-touch" :aria-label="t('On 10 seconds')" @click="act((m) => m.skip(10))"></q-btn>
+                    <q-btn v-if="!isNarrow" flat round dense icon="sym_o_forward_10" class="m-touch" :aria-label="t('Forward 10 seconds')" @click="act((m) => m.skip(10))"></q-btn>
                     <q-btn v-if="about.next" flat round dense icon="sym_o_skip_next" class="m-touch" :aria-label="t('Next episode')" @click="switchTo(about.next.id)"></q-btn>
                     <q-btn v-if="!isNarrow" flat round dense :icon="media.isMuted ? 'sym_o_volume_off' : 'sym_o_volume_up'" class="m-touch" :aria-label="media.isMuted ? t('Sound on') : t('Sound off')" :aria-pressed="String(!!media.isMuted)" @click="act((m) => m.setVolume(media.volume, !media.isMuted))"></q-btn>
-                    <input v-if="!isNarrow" type="range" class="home-watch-volume" min="0" max="1" step="0.05" :value="media.isMuted ? 0 : media.volume" :aria-label="t('Volume')" @input="setVolume(Number($event.target.value))">
+                    <input v-if="!isNarrow" type="range" class="home-watch-volume" min="0" max="1" step="0.05" :value="media.isMuted ? 0 : media.volume" :aria-label="t('Volume##Sound')" @input="setVolume(Number($event.target.value))">
                     <span class="col"></span>
                     <q-btn v-if="about.chapters.length > 1" flat round dense icon="sym_o_toc" class="m-touch" :aria-label="t('Chapters')"><q-menu auto-close class="home-watch-menu"><q-list>
                         <q-item v-for="(one, n) in about.chapters" :key="one.number" clickable :active="n === media.chapter" :aria-current="n === media.chapter ? 'true' : undefined" @click="act((m) => m.seek(one.start))">
@@ -52,7 +52,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <q-item v-for="one in subtitleChoices" :key="one.key" v-close-popup clickable role="menuitemradio" :aria-checked="String(one.key === (chosenKey || ''))" :active="one.key === (chosenKey || '')" @click="choose(one)"><q-item-section>{{one.label}}</q-item-section></q-item>
                         <q-separator></q-separator>
                         <q-item><q-item-section>{{t('Size')}}</q-item-section><q-item-section side><q-btn-toggle dense no-caps unelevated toggle-color="primary" :model-value="looks.size" :options="sizes" :aria-label="t('Size of subtitles')" @update:model-value="keep({ size: $event })"></q-btn-toggle></q-item-section></q-item>
-                        <q-item><q-item-section>{{t('Ground')}}</q-item-section><q-item-section side><q-btn-toggle dense no-caps unelevated toggle-color="primary" :model-value="looks.ground" :options="grounds" :aria-label="t('Ground of subtitles')" @update:model-value="keep({ ground: $event })"></q-btn-toggle></q-item-section></q-item>
+                        <q-item><q-item-section>{{t('Background')}}</q-item-section><q-item-section side><q-btn-toggle dense no-caps unelevated toggle-color="primary" :model-value="looks.ground" :options="grounds" :aria-label="t('Background of subtitles')" @update:model-value="keep({ ground: $event })"></q-btn-toggle></q-item-section></q-item>
                     </q-list></q-menu></q-btn>
                     <q-btn flat round dense icon="sym_o_settings" class="m-touch" :aria-label="t('Speed and more')"><q-menu class="home-watch-menu"><q-list>
                         <q-item><q-item-section>{{t('Speed')}}</q-item-section><q-item-section side><q-select dense borderless emit-value map-options popup-content-class="home-watch-menu" for="watch-speed" :aria-label="t('Speed')" :model-value="media.speed" :options="speeds" @update:model-value="act((m) => m.setSpeed($event))"></q-select></q-item-section></q-item>

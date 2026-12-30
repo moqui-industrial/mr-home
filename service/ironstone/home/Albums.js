@@ -33,6 +33,8 @@ const FILMS = "MlkVideos"
 const [SHELF, BOOKS] = ["MctBookshelf", "MlkBooks"]
 const NOT_THERE = "This is not available to you. It may not be shared any more, or it is gone."
 
+const joined = parts => parts.filter(Boolean).join(" · ")
+
 // ----- words -----
 // What is said of an album or a library of photos, and beside it what is said of a playlist or a library of music: both where the sentence is made, so that neither is changed
 // without the other. Of books it is said as of photos, but for what BookWords.js has: there an empty sentence is one that is not said
@@ -330,7 +332,7 @@ function sharedWithMe({limit}) {
                         item?.kind === "video"
                             ? "Video"
                             : item?.kind === "book"
-                              ? "Book"
+                              ? "Book##Media"
                               : album?.isMusic
                                 ? "Playlist"
                                 : album?.isBooks
@@ -988,13 +990,88 @@ function endOf(day) {
 
 // ----- search -----
 const ICONS = {photo: "sym_o_image", video: "sym_o_movie", album: "sym_o_photo_album", library: "sym_o_photo_library"}
-// search#Found: rows for the palette and for Search, {title, subtitle, icon, url}. Albums and libraries by their names go first
+const MOST_OF_A_KIND = 5
+// Of music, films and books what has these words in its title or name, each kind by the service of its own pages: {rows, isMore} of each
+function foundByTitle(search, count) {
+    const [music, videos] = ["mantle.media.MediaMusicServices.", "mantle.media.MediaVideoServices."]
+    const pageOf = (key, parameters) => routes.page(key, parameters)?.url || null
+    const kind = (service, listName, rowOf, more = {}) => {
+        const out = call(service, {search, count, ...more})
+        return {rows: Array.from(out[listName], rowOf), isMore: out.itemCount > count}
+    }
+    return [
+        kind(music + "find#MusicArtists", "artistList", row => ({
+            title: row.artistName,
+            subtitle: L("Artist"),
+            icon: "sym_o_artist",
+            url: pageOf("page.mediaArtist", {artist: row.artist})
+        })),
+        kind(videos + "find#VideoSeries", "seriesList", row => ({
+            title: row.seriesName,
+            subtitle: joined([L("Series##Videos"), countText(row.episodeCount, "${count} episode", "${count} episodes")]),
+            icon: "sym_o_video_library",
+            url: pageOf("page.mediaSeries", {mediaSeriesId: row.mediaSeriesId})
+        })),
+        kind(BOOK_SERVICES + "find#BookAuthors", "authorList", row => ({
+            title: row.authorName,
+            subtitle: L("Author"),
+            icon: "sym_o_person_edit",
+            url: pageOf("page.mediaAuthor", {author: row.author})
+        })),
+        kind(BOOK_SERVICES + "find#BookSeries", "seriesList", row => ({
+            title: row.seriesName,
+            subtitle: L("Series of books"),
+            icon: "sym_o_auto_stories",
+            url: pageOf("page.mediaBookSeries", {series: row.series})
+        })),
+        kind(music + "find#MusicAlbums", "albumList", row => ({
+            title: row.title,
+            subtitle: joined([L("Album##Music"), row.artistName]),
+            icon: "sym_o_album",
+            url: pageOf("page.mediaMusicAlbum", {mediaItemId: row.mediaItemId})
+        })),
+        kind(videos + "find#Videos", "videoList", row => filmRow(row, L("Film"), row.releaseYear), {kind: "film"}),
+        kind(BOOK_SERVICES + "find#Books", "bookList", row => ({
+            title: row.title,
+            subtitle: joined([L("Book##Media"), row.authorName]),
+            icon: "sym_o_menu_book",
+            url: openUrl("item", row.mediaItemId, "books")
+        })),
+        kind(videos + "find#Videos", "videoList", row => filmRow(row, L("Episode"), row.seriesName), {kind: "episode"}),
+        kind(music + "find#MusicTracks", "trackList", row => ({
+            title: row.title,
+            subtitle: joined([L("Song"), row.artistName, row.albumTitle]),
+            icon: "sym_o_music_note",
+            url: row.albumId ? pageOf("page.mediaMusicAlbum", {mediaItemId: row.albumId}) : pageOf("page.mediaSong", {search: row.title})
+        }))
+    ]
+}
+const filmRow = (row, kindText, more) => ({
+    title: row.title,
+    subtitle: joined([kindText, more]),
+    icon: ICONS.video,
+    url: openUrl("item", row.mediaItemId, "videos")
+})
+// As many as there is room for, a row of each kind in turn, so that none leaves the others out; those of a kind stand together
+function dealt(kinds, most) {
+    const taken = kinds.map(() => 0)
+    for (let round = 0, left = most; left > 0 && kinds.some(rows => rows.length > round); round++)
+        for (const [index, rows] of kinds.entries())
+            if (left > 0 && rows.length > round) {
+                taken[index]++
+                left--
+            }
+    return kinds.flatMap((rows, index) => rows.slice(0, taken[index]))
+}
+// search#Found: rows for the palette and for Search, {title, subtitle, icon, url}, a few of each kind. Albums and libraries by their names go first
 function search({text: asked, limit}) {
     const most = Math.min(50, Math.max(1, Number(limit) || 5))
-    const found = call("mantle.media.MediaSearchServices.search#Media", {text: asked, limit: most})
-    const ofBooks = text(asked) ? call(BOOK_SERVICES + "find#Books", {search: asked, count: most}) : {bookList: [], itemCount: 0}
-    const rows = [
-        ...Array.from(found.collectionList)
+    const words = text(asked)
+    if (!words) return {rows: []}
+    const found = call("mantle.media.MediaSearchServices.search#Media", {text: words, limit: most})
+    const byTitle = foundByTitle(words, Math.min(most, MOST_OF_A_KIND))
+    const kinds = [
+        Array.from(found.collectionList)
             .map(row => {
                 const isMusic = row.collectionTypeEnumId === PLAYLIST
                 const isBooks = row.collectionTypeEnumId === SHELF
@@ -1010,19 +1087,14 @@ function search({text: asked, limit}) {
                     url: openUrl("collection", row.mediaCollectionId, whatOf({isMusic, isBooks}))
                 }
             }),
-        ...Array.from(found.libraryList, row => ({
+        Array.from(found.libraryList, row => ({
             title: row.libraryName,
             subtitle: L("Media library"),
             icon: ICONS.library,
             url: openUrl("library", row.mediaLibraryId, OF_KIND[row.mediaKindEnumId])
         })),
-        ...Array.from(ofBooks.bookList, row => ({
-            title: row.title,
-            subtitle: [L("Book"), row.authorName].filter(Boolean).join(" · "),
-            icon: "sym_o_menu_book",
-            url: openUrl("item", row.mediaItemId, "books")
-        })),
-        ...Array.from(found.itemList, row => ({
+        ...byTitle.map(kind => kind.rows),
+        Array.from(found.itemList, row => ({
             title: row.title || L("Photo"),
             subtitle: [L(row.isVideo ? "Video" : "Photo"), row.takenDay ? inUtc(row.takenDay + "T00:00:00Z", "MMM d, yyyy") : ""]
                 .filter(Boolean)
@@ -1030,11 +1102,9 @@ function search({text: asked, limit}) {
             icon: row.isVideo ? ICONS.video : ICONS.photo,
             url: openUrl("item", row.mediaItemId, isWatched(row) && "videos")
         }))
-    ].filter(row => row.url)
-    return {
-        rows: rows.slice(0, most),
-        moreUrl: rows.length > most || found.hasMore || ofBooks.itemCount > most ? routes.page("page.search", {q: asked})?.url || null : null
-    }
+    ].map(rows => rows.filter(row => row.url))
+    const isMore = found.hasMore || byTitle.some(kind => kind.isMore) || kinds.flat().length > most
+    return {rows: dealt(kinds, most), moreUrl: isMore ? routes.page("page.search", {q: asked})?.url || null : null}
 }
 
 const operations = {

@@ -136,7 +136,7 @@ function album({mediaItemId}) {
     if (!out?.album) return {failure: L("This album is not available to you.")}
     const {genreList, libraryName} = out.album
     return {
-        album: {...albumOf(out.album), genreText: Array.from(genreList).join(", "), libraryName},
+        album: {...albumOf(out.album), genreText: Array.from(genreList).join(", "), libraryName, managedLibraryId: out.album.managedLibraryId},
         songList: Array.from(out.trackList, songOf)
     }
 }

@@ -69,7 +69,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="mediaCollectionId" from="mediaCollectionId"><default-field><hidden/></default-field></field>
                     <field name="name"><default-field title="Name" required="true"><text-line size="40" maxlength="200"/></default-field></field>
                     <field name="description"><default-field title="Words about it"><text-area rows="2" cols="40" maxlength="4000"/></default-field></field>
-                    <field name="sortEnumId"><default-field title="Order"><drop-down><list-options list="Array.from(album.sortList)" key="${value}" text="${label}"/></drop-down></default-field></field>
+                    <field name="sortEnumId"><default-field title="Order##Sort"><drop-down><list-options list="Array.from(album.sortList)" key="${value}" text="${label}"/></drop-down></default-field></field>
                     <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
             </widgets></section>
