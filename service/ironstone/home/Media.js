@@ -297,8 +297,7 @@ function openedLines(organizationPartyId) {
 }
 // Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
 const UNOPENED = {
-    MlkBooks: "Books cannot be opened here yet.",
-    MlkVideos: "Films cannot be opened here yet."
+    MlkBooks: "Books cannot be opened here yet."
 }
 const unopenedText = kindEnumId => (UNOPENED[kindEnumId] ? L(UNOPENED[kindEnumId]) : "")
 // ----- who has an album or a playlist, and who may make one -----

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of a video (VideoDetail.xml, Videos.qvue): what is said of it, the person's place, its versions, subtitles and chapters. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Video" default-menu-include="false">
+    <parameter name="mediaItemId"/>
+    <actions>
+        <service-call name="ironstone.home.VideoServices.get#Video" in-map="{mediaItemId:mediaItemId}" out-map="found"/>
+        <script>its = found.video || null; failure = found.failure || null; next = found.next || null; previous = found.previous || null
+            versionList = Array.from(found.versionList || []); subtitleList = Array.from(found.subtitleList || []); chapterList = Array.from(found.chapterList || [])
+            download = versionList.find(row => row.download)?.download || null</script>
+    </actions>
+    <widgets>
+        <link url="../ListTui" text="Videos" link-type="anchor"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="VideoFound" condition="its"><widgets>
+            <label type="h5" text="${its.title}"/>
+            <link url="../ListTui" text="${its.seriesName}" link-type="anchor" condition="its.mediaSeriesId" parameter-map="{mediaSeriesId:its.mediaSeriesId}"/>
+            <label type="p" text="${its.aboutText}"/>
+            <label type="p" condition="its.description" text="${its.description}"/>
+            <label type="p" condition="its.placeText" text="${its.placeText}"/>
+            <label type="p" condition="its.problem" text="${its.problem}"/>
+            <link url="${download}" url-type="plain" text="Download" link-type="anchor" condition="download"/>
+            <label type="p" condition="!download &amp;&amp; !its.problem" text="It can be watched in a browser."/>
+            <link url="." text="Previous episode" link-type="anchor" condition="previous" parameter-map="{mediaItemId:previous.id}"/>
+            <link url="." text="Next episode" link-type="anchor" condition="next" parameter-map="{mediaItemId:next.id}"/>
+            <label type="h6" text="Versions"/>
+            <form-list name="VideoVersionRows" list="versionList" skip-form="true" paginate="false" row-open-field="name">
+                <field name="name"><default-field title="Version"><display/></default-field></field>
+                <field name="aboutText"><default-field title="About it"><display/></default-field></field>
+                <field name="soundText"><default-field title="Sound"><display/></default-field></field>
+                <field name="note"><default-field title="Note"><display/></default-field></field>
+            </form-list>
+            <section name="VideoSubtitlesShown" condition="subtitleList.length"><widgets>
+                <form-list name="VideoSubtitleRows" list="subtitleList" skip-form="true" paginate="false" row-open-field="label">
+                    <field name="label"><default-field title="Subtitles"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+            <section name="VideoChaptersShown" condition="chapterList.length"><widgets>
+                <form-list name="VideoChapterRows" list="chapterList" skip-form="true" paginate="false" row-open-field="title">
+                    <field name="title"><default-field title="Chapter"><display/></default-field></field>
+                    <field name="timeText"><default-field title="Begins at"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

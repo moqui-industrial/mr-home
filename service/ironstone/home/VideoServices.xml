@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What Media's Videos shows and does (plan/design-media.md §6, Video player), in the words of its pages, over service/ironstone/home/Videos.js: what a person sees and may do is
+    answered by mantle.media's services as the person. A video is as m-media-grid takes an item, and what plays as the source of moqui.media answers. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Videos" allow-remote="false" read-only="true">
+        <description>A page of films or home videos, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="kind"><description>film, home or episode; without it all</description></parameter>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="search"/>
+            <parameter name="orderBy"><description>title, year, taken or added</description></parameter>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="videoList" type="List"/>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('videos', context))</script></actions>
+    </service>
+    <service verb="get" noun="VideoSeriesList" allow-remote="false" read-only="true">
+        <description>A page of series, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="search"/>
+            <parameter name="orderBy"><description>title, year, taken or added</description></parameter>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="seriesList" type="List"/>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('seriesList', context))</script></actions>
+    </service>
+    <service verb="get" noun="VideoChoices" allow-remote="false" read-only="true">
+        <description>The libraries that have videos, the kinds that there are, and what the person goes on with.</description>
+        <out-parameters>
+            <parameter name="libraryList" type="List"/>
+            <parameter name="kindList" type="List"/>
+            <parameter name="goingList" type="List"><description>What the person began and did not end, the last one first</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('choices', context))</script></actions>
+    </service>
+    <service verb="get" noun="VideoSeries" allow-remote="false" read-only="true">
+        <description>A series with its episodes by season, and the one that the person goes on with.</description>
+        <in-parameters>
+            <parameter name="mediaSeriesId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="series" type="Map"/>
+            <parameter name="seasonList" type="List"/>
+            <parameter name="failure"><description>Why there is none</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('series', context))</script></actions>
+    </service>
+    <service verb="get" noun="Video" allow-remote="false" read-only="true">
+        <description>One video with its versions, sounds, subtitles, chapters, and the episodes beside it.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="video" type="Map"/>
+            <parameter name="versionList" type="List"/>
+            <parameter name="subtitleList" type="List"/>
+            <parameter name="chapterList" type="List"/>
+            <parameter name="collectionList" type="List"/>
+            <parameter name="previous" type="Map"/>
+            <parameter name="next" type="Map"/>
+            <parameter name="failure"><description>Why there is none</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('video', context))</script></actions>
+    </service>
+    <service verb="get" noun="VideoSource" allow-remote="false">
+        <description>What the player is told of a video just before it plays (mr-moqui docs/ui/Qvt-Client.md, "The player"): its versions, of which the browser says which it plays, where to begin, and about, for the page that shows it.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+            <parameter name="device"><description>The key of the browser, as the player says it</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="files" type="List"/>
+            <parameter name="title"/>
+            <parameter name="line"/>
+            <parameter name="artwork"/>
+            <parameter name="length" type="Double"><description>Seconds</description></parameter>
+            <parameter name="chapters" type="List"/>
+            <parameter name="start" type="Double"/>
+            <parameter name="speed" type="Double"/>
+            <parameter name="revision" type="Long"/>
+            <parameter name="about" type="Map"/>
+            <parameter name="failure"><description>Why it does not play</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('source', context))</script></actions>
+    </service>
+    <service verb="get" noun="VideoCorrection" allow-remote="false" read-only="true">
+        <description>What is said of videos that the person may correct, for the editor.</description>
+        <in-parameters>
+            <parameter name="idList" type="List"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="foundCount" type="Integer"/>
+            <parameter name="idList" type="List"/>
+            <parameter name="values" type="Map"/>
+            <parameter name="mixedList" type="List"><description>The fields that they differ in</description></parameter>
+            <parameter name="heldList" type="List"><description>What somebody corrected: title, releaseYear, series</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('correction', context))</script></actions>
+    </service>
+    <service verb="change" noun="Videos" allow-remote="false">
+        <description>What is done with videos: favorite, unfavorite, correct, takeBack, keep (the converted version), finish and forget (the person's own place).</description>
+        <in-parameters>
+            <parameter name="action"/>
+            <parameter name="idList" type="List"/>
+            <parameter name="fields" type="Map"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="doneCount" type="Integer"/>
+            <parameter name="leftCount" type="Integer"/>
+            <parameter name="changedIdList" type="List"/>
+            <parameter name="undoList" type="List"/>
+            <parameter name="fileName"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('change', context))</script></actions>
+    </service>
+    <service verb="get" noun="VideoLooks" allow-remote="false" read-only="true">
+        <description>How the person has subtitles, and whether the next episode begins by itself.</description>
+        <out-parameters>
+            <parameter name="looks" type="Map"><description>{size, ground, startsNext, subtitles}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('looks', context))</script></actions>
+    </service>
+    <service verb="update" noun="VideoLooks" allow-remote="false">
+        <description>Keep some of that, for all devices of the person.</description>
+        <in-parameters>
+            <parameter name="looksJson"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="looks" type="Map"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Videos.js').execute('keepLooks', context))</script></actions>
+    </service>
+</services>

@@ -28,6 +28,7 @@ const ITEMS = "mantle.media.MediaItemServices."
 const ALBUM = "MctAlbum"
 const PLAYLIST = "MctPlaylist"
 const MUSIC = "MlkMusic"
+const FILMS = "MlkVideos"
 const NOT_THERE = "This is not available to you. It may not be shared any more, or it is gone."
 
 // ----- words -----
@@ -171,16 +172,19 @@ function sharedThing(asked) {
     if (kind === "item") {
         const {out} = read(ITEMS + "get#MediaItem", {mediaItemId: id})
         const item = out?.item
+        const isVideo = item?.itemTypeEnumId === "MitVideo"
+        const isVideos = isVideo && isWatched(Array.from(call(ITEMS + "get#MediaItemList", {mediaItemIdList: [id]}).itemList)[0])
         return ["MitPhoto", "MitVideo"].includes(item?.itemTypeEnumId)
             ? {
                   thing: {
                       id,
                       kind,
                       name: item.title,
-                      isVideo: item.itemTypeEnumId === "MitVideo",
+                      isVideo,
+                      isVideos,
                       count: 1,
                       ...share(),
-                      url: urlOf(kind, id)
+                      ...placesOf(kind, id, isVideos && "videos")
                   }
               }
             : failure
@@ -191,6 +195,7 @@ function sharedThing(asked) {
         if (!row || row.closedDate) return failure
         const {libraryName: name, description, mediaKindEnumId} = row
         const isMusic = mediaKindEnumId === MUSIC
+        const isVideos = mediaKindEnumId === FILMS
         return {
             thing: {
                 id,
@@ -198,9 +203,10 @@ function sharedThing(asked) {
                 name,
                 description,
                 isMusic,
+                isVideos,
                 unopenedText: unopenedText(mediaKindEnumId),
                 ...share(),
-                ...placesOf(kind, id, isMusic)
+                ...placesOf(kind, id, isMusic ? "music" : isVideos && "videos")
             }
         }
     }
@@ -211,26 +217,32 @@ function sharedThing(asked) {
                   ...albumOf(out.collection),
                   sortList: Object.entries(SORTS).map(([value, words]) => ({value, label: L(words)})),
                   ...share(),
-                  ...placesOf(kind, id, out.collection.collectionTypeEnumId === PLAYLIST)
+                  ...placesOf(kind, id, out.collection.collectionTypeEnumId === PLAYLIST && "music")
               }
           }
         : failure
 }
 // Its page in Media, for who has Media
-const PAGES = {library: "page.mediaLibrary", collection: "page.mediaAlbum", item: "page.mediaPhoto"}
-const MUSIC_PAGES = {library: "page.mediaMusic", collection: "page.mediaPlaylist"}
-const urlOf = (kind, id, isMusic) => routes.page((isMusic ? MUSIC_PAGES : PAGES)[kind], {[FIELDS[kind]]: id})?.url || null
-// Its page in Media, and that of a playlist or a library of music under the page of what was shared (MediaOpen.xml)
-const placesOf = (kind, id, isMusic) => ({
-    url: urlOf(kind, id, isMusic),
-    musicPath: !isMusic
-        ? null
-        : (kind === "library" ? "Music/List?tab=songs&mediaLibraryId=" : "Music/PlaylistDetail?mediaCollectionId=") +
-          encodeURIComponent(id)
+const PAGES = {
+    photos: {library: "page.mediaLibrary", collection: "page.mediaAlbum", item: "page.mediaPhoto"},
+    music: {library: "page.mediaMusic", collection: "page.mediaPlaylist"},
+    videos: {library: "page.mediaVideos", item: "page.mediaVideo"}
+}
+// A film, or a video as long as one, has the page of a video, where the place in it is kept. Any other is shown as photos are
+const LONG_MS = 600000
+const isWatched = row => !!row?.isVideo && (row.isFilm || row.durationMs >= LONG_MS)
+const urlOf = (kind, id, what) => routes.page(PAGES[what || "photos"][kind], {[FIELDS[kind]]: id})?.url || null
+// Its page in Media, and that of music or of videos under the page of what was shared (MediaOpen.xml)
+const OPEN_PATHS = {
+    music: {library: "Music/List?tab=songs&mediaLibraryId=", collection: "Music/PlaylistDetail?mediaCollectionId="},
+    videos: {library: "Videos/List?mediaLibraryId=", item: "Videos/VideoDetail?mediaItemId="}
+}
+const placesOf = (kind, id, what) => ({
+    url: urlOf(kind, id, what),
+    openPath: what ? OPEN_PATHS[what][kind] + encodeURIComponent(id) : null
 })
 // Its page anywhere: in Media, or where a guest finds what was shared
-const openUrl = (kind, id, isMusic) =>
-    urlOf(kind, id, isMusic) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
+const openUrl = (kind, id, what) => urlOf(kind, id, what) || routes.page("page.mediaShared", {[FIELDS[kind]]: id})?.url || null
 // A cover of the songs of each playlist
 function playlistCovers(albums) {
     if (!albums.some(album => album.isMusic)) return new Map()
@@ -937,14 +949,14 @@ function search({text: asked, limit}) {
                     title: row.collectionName,
                     subtitle: row.isMine ? L(mine) : say(theirs, {name: row.ownerName || L("somebody")}),
                     icon: isMusic ? "sym_o_queue_music" : ICONS.album,
-                    url: openUrl("collection", row.mediaCollectionId, isMusic)
+                    url: openUrl("collection", row.mediaCollectionId, isMusic && "music")
                 }
             }),
         ...Array.from(found.libraryList, row => ({
             title: row.libraryName,
             subtitle: L("Media library"),
             icon: ICONS.library,
-            url: openUrl("library", row.mediaLibraryId)
+            url: openUrl("library", row.mediaLibraryId, {[MUSIC]: "music", [FILMS]: "videos"}[row.mediaKindEnumId])
         })),
         ...Array.from(found.itemList, row => ({
             title: row.title || L("Photo"),
@@ -952,7 +964,7 @@ function search({text: asked, limit}) {
                 .filter(Boolean)
                 .join(" · "),
             icon: row.isVideo ? ICONS.video : ICONS.photo,
-            url: openUrl("item", row.mediaItemId)
+            url: openUrl("item", row.mediaItemId, isWatched(row) && "videos")
         }))
     ].filter(row => row.url)
     return {
