@@ -218,7 +218,8 @@ feature("the server's page answers who looks after it alone, and says what is no
         never.backup.isWrong == true
         never.backup.text.includes("paused") == true
         never.canRun == true
-        Array.from(never.backup.notIncluded).length == 4
+        Array.from(never.backup.notIncluded).length == 5
+        Array.from(never.backup.notIncluded).some(row => row.title === "Git repositories on disk") == true
         Array.from(never.steps, step => (step.isDone ? 1 : 0)).join("").endsWith("00") == true
         Array.from(never.systemList).length == 0
         never.backup.jobPlace == null

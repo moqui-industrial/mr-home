@@ -53,6 +53,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="unclearList" type="List"/>
             <parameter name="replacedList" type="List"/>
             <parameter name="songList" type="List"/>
+            <parameter name="bookList" type="List"><description>Books that may be the same: {pairKey, title, path, otherPath, sharedText}</description></parameter>
             <parameter name="sameList" type="List"/>
             <parameter name="unreadableList" type="List"/>
             <parameter name="unreadList" type="List"/>

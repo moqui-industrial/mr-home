@@ -14,6 +14,12 @@ const OPENS = [
         editionTypeEnumIds: null,
         url: "../Videos/Watch",
         parametersOf: ({mediaItemId}) => ({mediaItemId})
+    },
+    {
+        itemTypeEnumId: "MitBook",
+        editionTypeEnumIds: ["MetEpub", "MetPdf"],
+        url: "../Books/Read",
+        parametersOf: ({mediaItemId, mediaEditionId}) => ({mediaItemId, mediaEditionId})
     }
 ]
 

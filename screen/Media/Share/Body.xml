@@ -82,7 +82,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="permissionEnumId" from="'MshView'"><conditional-field condition="hasLevels" title="What they can do"><drop-down><list-options list="Array.from(permissionList)" key="${key}" text="${text}"/></drop-down></conditional-field>
                         <default-field><hidden/></default-field></field>
                     <field name="mayDownload"><default-field title="Files"><check><option key="Y" text="They can save the files"/></check></default-field></field>
-                    <field name="showLocation"><default-field title="Places"><check><option key="Y" text="${ec.l10n.localize(target.isMusic ? 'Give them what a file says of where it was recorded' : 'Show them where photos were taken')}"/></check></default-field></field>
+                    <field name="showLocation"><conditional-field condition="target.isBooks"><ignored/></conditional-field><default-field title="Places"><check><option key="Y" text="${ec.l10n.localize(target.isMusic ? 'Give them what a file says of where it was recorded' : 'Show them where photos were taken')}"/></check></default-field></field>
                     <field name="thruDate"><default-field title="Until" tooltip="The last day that they see it. Empty until you end it"><date-time type="date"/></default-field></field>
                     <field name="says"><default-field title="What this does"><display dynamic-transition="says" also-hidden="false" depends-optional="true" parameter-map="ids">
                         <depends-on field="whom"/><depends-on field="permissionEnumId"/><depends-on field="mayDownload"/><depends-on field="showLocation"/><depends-on field="thruDate"/></display></default-field></field>

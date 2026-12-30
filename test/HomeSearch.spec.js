@@ -250,6 +250,11 @@ spec({
                 pageName: "Juniper method",
                 pageText: "# Juniper method"
             })
+            // a book of the household that a guest has too: what is in Media is found there, and here by nobody
+            make("mantle.media.MediaLibrary", {mediaLibraryId: id("BOOKS"), libraryName: "Juniper books", mediaKindEnumId: "MlkBooks", organizationPartyId: HOME})
+            make("mantle.media.MediaItem", {mediaItemId: id("NOVEL"), mediaLibraryId: id("BOOKS"), itemTypeEnumId: "MitBook", title: "Juniper novel"})
+            for (const name of ["BOB", "SAM", "GUS"])
+                make("mantle.media.MediaShare", {mediaItemId: id("NOVEL"), userId: id(name), permissionEnumId: "MshView", fromDate: 0})
             // a note of Bob's work about his own contact
             const communicationEventId = id("NOTE")
             // the writer's organization is set by the rules of a note on a record of work
