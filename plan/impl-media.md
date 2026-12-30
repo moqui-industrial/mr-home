@@ -184,6 +184,9 @@ The user took the nine recommended answers of the design's open points on Decemb
 - All entities of Media are `generic-access="none"`. File names in `DbResource` stay readable in the data tools by an administrator, by the user's
   decision of December 29, 2026 (MP9).
 - foliate-js is vendored at commit `78914aef4466eb960965702401634c2cb348e9b1` (MIT): its positions, highlights and search.
+- **Large files of a repository on disk (MP25), decided by the user on December 30, 2026:** those that are in the database move to the disk every
+  night by default. The database's copy goes 14 days later at the earliest, after the file was checked. Who runs the server backs up the
+  repositories' folders with the database.
 
 ## 5. Findings
 
