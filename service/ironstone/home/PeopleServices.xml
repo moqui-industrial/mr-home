@@ -73,7 +73,9 @@ along with this software (see the LICENSE.md file). If not, see
             (mantle.party.HouseholdServices.get#Member, which says what of it the caller reads). person has what they are (kind) and what
             the caller may do; each of appList and permissionList has title, stateText, note and canSwitch; changeList is what an
             organizer may make of them, each with the lines that say what it changes. asksWho: that change, or switch, asks for a recent
-            sign-in. about has the address of the account (accountEmailAddress) for the caller's own page alone.</description>
+            sign-in. about has the address of the account (accountEmailAddress) for the caller's own page alone. Of a child, for who organizes the
+            household, person also has awayList, the households where the child is a guest [{householdName, isTrusted, text}], and writesTrustedOnly
+            (HouseholdServices.store#ChildWriting).</description>
         <in-parameters>
             <parameter name="householdPartyId" required="true"/>
             <parameter name="householdMemberId"/>

@@ -58,5 +58,12 @@ function someThingsText(list) {
     const first = thingsText(Array.from(list).slice(0, SHOWN))
     return rest > 0 ? first + "; " + ec.resource.expand("and ${count} more", "", {count: rest}) : first
 }
+// What a child who is a guest of another household does not have there while their own does not trust it, for who organizes theirs (design-core-apps.md §4.8)
+const withoutTrustText = names =>
+    ec.resource.expand(
+        "While this household does not trust ${household}, people there write to ${name} and call only in the rooms they share, and ${name} writes first to nobody there. Files, calendars, contacts and live locations that they share with ${name} by name do not arrive, nor photos unless ${name} has Media.",
+        "",
+        names
+    )
 
-;({permissionText, inOrder, kindText, thingText, thingsText, missedText, someThingsText, lastDayText})
+;({withoutTrustText, permissionText, inOrder, kindText, thingText, thingsText, missedText, someThingsText, lastDayText})

@@ -37,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="answer" method="post">
-        <service-call name="mantle.party.HouseholdInvitationServices.confirm#Invitation" in-map="{organizationPartyId:householdPartyId, householdInvitationId:householdInvitationId, agree:(agree === 'Y')}"/>
+        <service-call name="mantle.party.HouseholdInvitationServices.confirm#Invitation" in-map="{organizationPartyId:householdPartyId, householdInvitationId:householdInvitationId, agree:(agree === 'Y'), trusts:(trusts === 'Y')}"/>
         <default-response url="."/><error-response url="."/>
     </transition>
     <!-- a terminal has no dialog of its own that asks who somebody is: this one, before what needs a recent sign-in -->
@@ -52,7 +52,7 @@ along with this software (see the LICENSE.md file). If not, see
             const {at} = ec.resource.script('component://mr-home/template/Shown.js')
             const kinds = Object.fromEntries(ec.entity.find('mantle.party.HouseholdBundle').useCache(true).disableAuthz().list().map(row => [row.householdBundleId, ec.l10n.localize(row.description)]))
             const states = {waiting: 'Waiting', expired: 'Ran out', confirming: 'Waits for their other household', accepted: 'Accepted', ended: 'Ended'}
-            const {lastDayText, thingsText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            const {lastDayText, thingsText, withoutTrustText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
             const holds = Array.from(capabilities || [])
             canInvite = ['HOUSEHOLD_MEMBER_MANAGE', 'HOUSEHOLD_GUEST_INVITE'].some(id => holds.includes(id))
             invitations = Array.from(called.out?.invitationList || []).map(row => ({
@@ -69,7 +69,8 @@ along with this software (see the LICENSE.md file). If not, see
                 canShow: row.state === 'waiting',
                 canEnd: ['waiting', 'expired', 'confirming'].includes(row.state)
             }))
-            questions = Array.from(called.out?.confirmationList || []).map(row => ({...row, untilText: at(row.expireDate)}))
+            questions = Array.from(called.out?.confirmationList || []).map(row => ({...row, untilText: at(row.expireDate),
+                trustText: row.isTrusted ? ec.resource.expand('${householdName} is a household that is trusted here.', '', row) : withoutTrustText({name: row.name, household: row.householdName})}))
         ]]></script>
     </actions>
     <widgets>
@@ -88,8 +89,12 @@ along with this software (see the LICENSE.md file). If not, see
         <section-iterate name="Questions" list="questions" entry="question"><widgets>
             <container-box type="warning"><box-header title="${question.name} is invited elsewhere"/><box-body>
                 <label type="p" text="${question.inviterName} invites ${question.name} to ${question.householdName}. This household helps ${question.name} sign in, so it is asked first. Nothing changes here."/>
+                <label type="p" text="${question.trustText}"/>
+                <label type="p" condition="!question.isTrusted" text="To trust it opens these. You can end that later in Settings, and they are not told."/>
                 <label type="p" style="m-muted" text="Answer until ${question.untilText}."/>
-                <link url="answer" text="Agree" link-type="hidden-form" btn-type="primary" style="m-touch" parameter-map="{householdInvitationId:question.householdInvitationId, agree:'Y'}"/>
+                <link url="answer" text="Agree, and trust ${question.householdName}" link-type="hidden-form" btn-type="primary" style="m-touch" recent-auth="true" condition="!question.isTrusted"
+                        parameter-map="{householdInvitationId:question.householdInvitationId, agree:'Y', trusts:'Y'}"/>
+                <link url="answer" text="${question.isTrusted ? 'Agree' : 'Agree without that'}" link-type="hidden-form" btn-type="${question.isTrusted ? 'primary' : 'default'}" style="m-touch" parameter-map="{householdInvitationId:question.householdInvitationId, agree:'Y'}"/>
                 <link url="answer" text="Do not agree" link-type="hidden-form" style="m-touch" parameter-map="{householdInvitationId:question.householdInvitationId, agree:'N'}"/>
             </box-body></container-box>
         </widgets></section-iterate>
