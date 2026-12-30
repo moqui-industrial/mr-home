@@ -12,30 +12,46 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- What the player of the shell plays, large, with its queue (plan/design-media.md §6; mr-moqui docs/ui/Qvt-Client.md, "The player"): the cover, the title with its album and artist as links, the place in the song,
-    and the buttons, all of them of moqui.media, so that the bar and this page always say the same. What Media knows of the song (Music's transition song) is asked as it changes. -->
+    and the buttons, or of an audiobook its chapters, what is left of it, the speed, the sleep timer and the person's bookmarks (Books/Listen.qvue), all of them of moqui.media, so that the bar and this page always say the same. What Media knows of the song (Music's transition song) is asked as it changes. -->
 <template><div class="m-page-fill home-now">
     <div v-if="!isOn" class="home-now-none text-center q-pa-lg"><q-icon name="sym_o_music_note" size="56px" class="m-muted"></q-icon>
-        <h1 class="text-h5">{{t('Nothing plays')}}</h1><p>{{t('What you play in Music is shown here, with what comes after it.')}}</p>
+        <h1 class="text-h5">{{t('Nothing plays')}}</h1><p>{{t('What you play in Music or listen to in Books is shown here, with what comes after it.')}}</p>
         <q-btn unelevated no-caps color="primary" icon="sym_o_library_music" class="m-touch" :label="t('Music')" @click="$root.setUrl(musicPath + '/List')"></q-btn></div>
     <div v-else class="home-now-both">
         <section class="home-now-what" :aria-label="t('Now playing')">
-            <div class="home-now-cover"><m-media-picture v-if="picture" :key="picture" :src="picture" :placeholder="song ? song.placeholder : undefined"></m-media-picture><q-icon v-else name="sym_o_music_note" size="96px" class="m-muted"></q-icon></div>
-            <h1 class="text-h5 q-my-none home-now-title">{{current.title || (song && song.title) || t('Untitled')}}</h1>
+            <div class="home-now-cover"><m-media-picture v-if="picture" :key="picture" :src="picture" :placeholder="song ? song.placeholder : undefined"></m-media-picture><q-icon v-else :name="isBook ? 'sym_o_menu_book' : 'sym_o_music_note'" size="96px" class="m-muted"></q-icon></div>
+            <h1 v-if="isBook" class="text-h5 q-my-none home-now-title"><m-link v-if="book" :href="bookPath + '/BookDetail?mediaItemId=' + encodeURIComponent(book.itemId)">{{bookTitle}}</m-link><template v-else>{{bookTitle}}</template></h1>
+            <h1 v-else class="text-h5 q-my-none home-now-title">{{current.title || (song && song.title) || t('Untitled')}}</h1>
             <div class="home-now-line"><template v-if="song"><m-link v-if="song.artist" :href="musicPath + '/List?artist=' + encodeURIComponent(song.artist)">{{song.artistName}}</m-link><span v-else>{{song.artistName}}</span>
                 <template v-if="song.albumId"><span v-if="song.artistName"> · </span><m-link :href="musicPath + '/AlbumDetail?mediaItemId=' + encodeURIComponent(song.albumId)">{{song.albumTitle}}</m-link></template></template>
-                <span v-else>{{current.line}}</span></div>
+                <span v-else>{{isBook ? [chapterText, current.line].filter((part) => part).join(' · ') : current.line}}</span></div>
             <home-now-place></home-now-place>
-            <div class="home-now-buttons" dir="ltr">
-                <q-btn flat round :color="media.isShuffled ? 'primary' : undefined" icon="sym_o_shuffle" class="m-touch" :aria-label="media.isShuffled ? t('Back to the order of before') : t('Mix the order')" :aria-pressed="String(!!media.isShuffled)" :disable="isSpeech" @click="act((m) => m.shuffle(!media.isShuffled))"></q-btn>
+            <m-media-left v-if="isBook && isReady" class="home-now-left"></m-media-left>
+            <div v-if="isSpeech" class="home-now-buttons" dir="ltr">
+                <q-btn flat round icon="sym_o_skip_previous" class="m-touch" :aria-label="t('Previous chapter')" @click="act((m) => m.previous())"></q-btn>
+                <q-btn flat round :icon="'sym_o_replay_' + skipBy" size="lg" :aria-label="t('Back {count} seconds', { count: skipBy })" @click="act((m) => m.skip(-skipBy))"></q-btn>
+                <q-btn unelevated round color="primary" :icon="media.isPlaying ? 'sym_o_pause' : 'sym_o_play_arrow'" size="xl" :aria-label="media.isPlaying ? t('Pause') : t('Play')" @click="act((m) => m.toggle())"></q-btn>
+                <q-btn flat round :icon="'sym_o_forward_' + skipBy" size="lg" :aria-label="t('Forward {count} seconds', { count: skipBy })" @click="act((m) => m.skip(skipBy))"></q-btn>
+                <q-btn flat round icon="sym_o_skip_next" class="m-touch" :aria-label="t('Next chapter')" @click="act((m) => m.next())"></q-btn>
+            </div>
+            <div v-else class="home-now-buttons" dir="ltr">
+                <q-btn flat round :color="media.isShuffled ? 'primary' : undefined" icon="sym_o_shuffle" class="m-touch" :aria-label="media.isShuffled ? t('Back to the order of before') : t('Mix the order')" :aria-pressed="String(!!media.isShuffled)" :disable="media.items.some((item) => item.kind === 'book' || item.kind === 'video')" @click="act((m) => m.shuffle(!media.isShuffled))"></q-btn>
                 <q-btn flat round icon="sym_o_skip_previous" size="lg" :aria-label="t('Previous')" @click="act((m) => m.previous())"></q-btn>
                 <q-btn unelevated round color="primary" :icon="media.isPlaying ? 'sym_o_pause' : 'sym_o_play_arrow'" size="xl" :aria-label="media.isPlaying ? t('Pause') : t('Play')" @click="act((m) => m.toggle())"></q-btn>
                 <q-btn flat round icon="sym_o_skip_next" size="lg" :aria-label="t('Next')" @click="act((m) => m.next())"></q-btn>
                 <q-btn flat round :color="media.repeat === 'off' ? undefined : 'primary'" :icon="media.repeat === 'one' ? 'sym_o_repeat_one' : 'sym_o_repeat'" class="m-touch" :aria-label="repeatText" @click="act((m) => m.setRepeat({ off: 'all', all: 'one', one: 'off' }[media.repeat]))"></q-btn>
             </div>
+            <m-media-tools v-if="isSpeech && isReady" class="row justify-center items-center"></m-media-tools>
+            <p v-if="media.aside === 'music'" class="home-now-aside" data-aside>{{t('Your music is still here. It is paused, and comes back when you close the book.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Back to your music')" @click="act((m) => m.clear())"></q-btn></p>
             <div class="row justify-center items-center"><q-btn v-if="song" flat no-caps class="m-touch" :icon="song.isFavorite ? 'star' : 'sym_o_star'" :color="song.isFavorite ? 'amber-8' : undefined" :label="t('Favorite')" :aria-pressed="String(!!song.isFavorite)" @click="toggleFavorite"></q-btn></div>
             <div role="status" class="text-caption text-center home-now-said">{{media.message || ''}}</div>
         </section>
-        <section class="home-now-queue" :aria-label="t('Queue')"><h2 class="text-subtitle1 q-my-sm">{{t('Queue')}}</h2><m-media-queue v-if="isReady"></m-media-queue></section>
+        <div v-if="isBook" class="home-now-queue">
+            <section v-if="isReady && media.chapters.length > 1" :aria-label="t('Chapters')"><h2 class="text-subtitle1 q-my-sm">{{t('Chapters')}}</h2><m-media-chapters class="home-now-chapters" :style="{ height: 'min(' + media.chapters.length * 52 + 'px, 420px, 50vh)' }"></m-media-chapters></section>
+            <m-dynamic-container v-if="book" id="NowPlayingMarks" :key="book.id" :url="marksUrl"></m-dynamic-container>
+            <section v-if="isReady && hasOthers" :aria-label="t('Queue')"><h2 class="text-subtitle1 q-my-sm">{{t('Queue')}}</h2><m-media-queue></m-media-queue></section>
+        </div>
+        <section v-else class="home-now-queue" :aria-label="t('Queue')"><h2 class="text-subtitle1 q-my-sm">{{t('Queue')}}</h2><m-media-queue v-if="isReady"></m-media-queue></section>
     </div>
 </div></template>
 
@@ -52,26 +68,37 @@ const Place = {
         const { media } = this, h = Vue.h, length = media.wholeLength || media.length || 0, at = Math.min(this.at === null ? media.wholePosition || 0 : this.at, length || Infinity);
         return h('div', { class: 'home-now-place', dir: 'ltr' }, [
             h('span', null, this.text(at)),
-            h('input', { type: 'range', min: 0, max: Math.max(1, Math.round(length)), step: 1, value: Math.round(at), disabled: !length, 'aria-label': moqui.t('Place in the song'), 'aria-valuetext': this.text(at), onInput: (event) => { this.at = Number(event.target.value); }, onChange: this.go }),
+            h('input', { type: 'range', min: 0, max: Math.max(1, Math.round(length)), step: 1, value: Math.round(at), disabled: !length, 'aria-label': media.current && media.current.kind === 'book' ? moqui.t('Place in the book') : moqui.t('Place in the song'), 'aria-valuetext': this.text(at), onInput: (event) => { this.at = Number(event.target.value); }, onChange: this.go }),
             h('span', null, length ? this.text(length) : '')]);
     }
 };
 module.exports = {
     inject: { mScreen: { default: null } },
     components: { homeNowPlace: Place },
-    data: () => ({ media: moqui.media.state, song: null, isReady: false }),
+    data: () => ({ media: moqui.media.state, song: null, book: null, isReady: false }),
     computed: {
         isOn() { return !!(this.media.on && this.media.current); },
         current() { return this.media.current || {}; },
         currentId() { return this.isOn ? this.current.id : null; },
-        isSpeech() { return this.isOn && this.media.items.some((item) => item.kind === 'book' || item.kind === 'video'); },
+        isSpeech() { return this.isBook || this.current.kind === 'video'; },
+        skipBy() { return this.isReady ? moqui.media.skipSeconds() : 30; },
+        isBook() { return this.isOn && this.current.kind === 'book'; },
+        // the edition, by the group that Listen makes of it
+        bookId() { return this.isBook ? String((this.current.group || {}).id || '').replace(/^book-/, '') || null : null; },
+        bookTitle() { return (this.current.group || {}).title || this.current.title || this.t('Untitled'); },
+        chapterText() { const { chapters, chapter } = this.media; return (chapters[chapter] || {}).title || ''; },
+        hasOthers() { return this.media.items.some((item) => !item.group || item.group.id !== (this.current.group || {}).id); },
+        // Books beside this page, as Music is
+        bookBase() { return this.musicBase.replace(/\/Music$/, '/Books'); },
+        bookPath() { return this.musicPath.replace(/\/Music$/, '/Books'); },
+        marksUrl() { return moqui.withPageParameters(this.bookBase + '/Listen?only=marks&mediaEditionId=' + encodeURIComponent(this.book.id)); },
         picture() { return (this.song && this.song.pictures[960]) || this.current.artwork || null; },
         repeatText() { return { off: this.t('Repeat is off'), all: this.t('Repeats all'), one: this.t('Repeats this one') }[this.media.repeat]; },
         // Music beside this page: in Media, or under what was shared (MediaOpen.xml)
         musicBase() { return (this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/NowPlaying').replace(/\/NowPlaying$/, '/Music'); },
         musicPath() { return this.$root.linkBasePath + this.musicBase.slice(this.$root.basePath.length); }
     },
-    watch: { currentId: { immediate: true, handler() { this.load(); } } },
+    watch: { currentId: { immediate: true, handler() { this.load(); } }, bookId: { immediate: true, handler() { this.loadBook(); } } },
     methods: {
         t(text, values) { return moqui.t(text, values); },
         async act(what) { await moqui.media.ready(); what(moqui.media); },
@@ -86,6 +113,16 @@ module.exports = {
                 const { json } = await moqui.request(this.musicBase + '/song', { params: { mediaItemId: id } });
                 if (id === this.currentId) this.song = (json && json.song) || null;
             } catch (error) { if (id === this.currentId) this.song = null; }
+        },
+        // the page of the book, which its parts do not name
+        async loadBook() {
+            const id = this.bookId;
+            this.book = null;
+            if (!id) return;
+            try {
+                const { json } = await moqui.request(this.bookBase + '/Listen/audiobook', { params: { mediaEditionId: id } });
+                if (id === this.bookId) this.book = (json && json.audiobook) || null;
+            } catch (error) { /* it plays without a link to its page */ }
         },
         async toggleFavorite() {
             const { id, isFavorite } = this.song;
@@ -110,6 +147,8 @@ module.exports = {
 .home-now-buttons { display:flex; justify-content:center; align-items:center; gap:8px; }
 .home-now .q-btn { min-width:44px; min-height:44px; }
 .home-now-said { min-height:1.4em; }
+.home-now-left { text-align:center; }
+.home-now-aside { margin:8px auto; max-width:480px; }
 .home-now-queue { min-width:0; }
 .home-now-queue .m-media-queue { height:calc(100vh - var(--m-foot, 0px) - 160px); min-height:240px; }
 @media (max-width:799px) { .home-now-both { grid-template-columns:minmax(0, 1fr); gap:16px; } .home-now-cover { width:min(74vw, 340px); } .home-now-queue .m-media-queue { height:min(60vh, 480px); } }

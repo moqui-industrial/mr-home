@@ -261,6 +261,7 @@ module.exports = {
             if (this.view === 'AlbumDetail') {
                 acts.push({ key: 'add', icon: 'sym_o_playlist_add', label: t('Add to a playlist'), run: () => this.askPlaylist([its.id]) });
                 if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit([its.id], true) });
+                if (its.managedLibraryId && this.inMedia) acts.push({ key: 'book', icon: 'sym_o_menu_book', label: t('It is a book, not music'), run: () => this.$root.setUrl(this.$root.linkBasePath + '/Media/Libraries/AudiobookTurn?' + new URLSearchParams({ mediaLibraryId: its.managedLibraryId, mediaItemIds: its.id, answer: 'book' })) });
             } else {
                 if (its.manages) acts.push({ key: 'name', icon: 'sym_o_edit', label: t('Change the name'), run: () => this.askName() });
                 if (its.mayAdd) acts.push({ key: 'import', icon: 'sym_o_upload_file', label: t('Add the songs of a playlist file'), run: () => this.pickFile() });

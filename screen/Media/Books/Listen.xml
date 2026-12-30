@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- An audiobook (mediaEditionId) in the page of its book and beside what plays: Listen, its chapters and parts, and the person's own place, bookmarks and notes, of Listen.qvue. With only=marks these alone. What the player asks of it from
+    any page is here too: source, where the file of a part is, and bookmark. A terminal plays nothing: it has the chapters on the page of the book (BookTui.xml). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Audiobook" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
+    <parameter name="mediaEditionId"/>
+    <parameter name="only"/>
+    <transition name="audiobook" method="get">
+        <parameter name="mediaEditionId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AudiobookServices.get#Audiobook').parameters({mediaEditionId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- a post, as a place of another device is told once -->
+    <transition name="start" method="post">
+        <parameter name="mediaEditionId"/><parameter name="device"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AudiobookServices.start#Audiobook').parameters({mediaEditionId, device}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="source" method="post">
+        <parameter name="id"/><parameter name="isUnplayed"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AudiobookServices.get#AudiobookSource').parameters({mediaFileId: id, isUnplayed}).call()
+            if (ec.message.hasError()) ec.web.sendJsonResponse({})
+            else if (out.failure) ec.web.sendJsonError(404, out.failure)
+            else ec.web.sendJsonResponse(out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="bookmark" method="post">
+        <parameter name="id"/><parameter name="position"/><parameter name="fraction"/><parameter name="chapter" allow-html="any"/><parameter name="clientRef"/><parameter name="note" allow-html="any"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.AudiobookServices.keep#AudiobookMark').parameters({mediaFileId: id, position, fraction, chapter, clientRef, note}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <widgets>
+        <render-mode><text type="qvue" location="component://mr-home/screen/Media/Books/Listen.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: "text", text: ec.l10n.localize("Audiobooks play in the browser alone.")}, {t: "link", id: "ListenBooks", text: ec.l10n.localize("Books"), url: sri.buildUrl("../ListTui").getUrlWithParams()}])}]]></text></render-mode>
+    </widgets>
+</screen>

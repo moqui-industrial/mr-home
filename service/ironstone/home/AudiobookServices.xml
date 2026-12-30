@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Audiobooks of HOME's Media (plan/design-media.md §4, §6) in the words of their pages, over service/ironstone/home/Audiobooks.js: what a person sees and may do is answered by mantle.media's services as the
+    person, and where they are and what they marked is told to them alone. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Audiobook" allow-remote="false" transaction="ignore">
+        <description>An audiobook with its chapters, its parts and the person's own place and marks.</description>
+        <in-parameters>
+            <parameter name="mediaEditionId"><description>Or mediaItemId, its book</description></parameter>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="audiobook" type="Map"><description>{id (of the edition), itemId, groupId (in the player's queue), title, lengthText, partsText, openText, placeText, leftText, speedText, changedText, goneText, canPlay}</description></parameter>
+            <parameter name="chapterList" type="List"><description>{key, title, id (of the file), position (seconds in it), atText, lengthText, isCurrent}</description></parameter>
+            <parameter name="partList" type="List"><description>{key, title, lengthText, note, download (the address of the file, for who may save it)}</description></parameter>
+            <parameter name="markList" type="List"><description>{id, fileId, position, wholeMs, isGone (its part is not there any more), fraction, chapter, timeText, dayText, note}</description></parameter>
+            <parameter name="failure"><description>What is not there and what is not theirs have the same</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('page', context))</script></actions>
+    </service>
+    <service verb="start" noun="Audiobook" allow-remote="false" transaction="ignore">
+        <description>What the player of the shell is given as the person presses Listen.</description>
+        <in-parameters>
+            <parameter name="mediaEditionId"/>
+            <parameter name="device"><description>The key that the browser's places are saved with</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="itemList" type="List"><description>The parts, as items of moqui.media with kind, chapters and group</description></parameter>
+            <parameter name="startId"><description>That of the group, whose source says where the person goes on</description></parameter>
+            <parameter name="changedText"/>
+            <parameter name="offer" type="Map"><description>{id, position, text}: where another device was that was not taken, told this once</description></parameter>
+            <parameter name="failure"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('start', context))</script></actions>
+    </service>
+    <service verb="get" noun="AudiobookSource" allow-remote="false" transaction="ignore">
+        <description>Where the file of a part is, for the player as it loads it.</description>
+        <in-parameters>
+            <parameter name="mediaFileId"/>
+            <parameter name="isUnplayed"><description>true when this browser did not play it</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="url"/>
+            <parameter name="title"/>
+            <parameter name="line"/>
+            <parameter name="artwork"/>
+            <parameter name="length" type="Double"/>
+            <parameter name="start" type="Map"><description>{id, position}: where the person goes on in the book, or null</description></parameter>
+            <parameter name="speed" type="Double"/>
+            <parameter name="revision" type="Long"/>
+            <parameter name="failure"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('source', context))</script></actions>
+    </service>
+    <service verb="keep" noun="AudiobookMark" allow-remote="false">
+        <description>Keep a bookmark at a time of an audiobook, with a note or without one.</description>
+        <in-parameters>
+            <parameter name="mediaFileId"/>
+            <parameter name="position"><description>Seconds in the file</description></parameter>
+            <parameter name="fraction"/>
+            <parameter name="chapter" allow-html="any"/>
+            <parameter name="clientRef"><description>Its own key: sent twice it is one</description></parameter>
+            <parameter name="note" allow-html="any"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="id"/>
+            <parameter name="isRemoved" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('keep', context))</script></actions>
+    </service>
+    <service verb="get" noun="AudiobookChange" allow-remote="false" read-only="true">
+        <description>What saying that albums are books, or that books are music, would change, to read before it is said. For who manages the library.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId" required="true"/>
+            <parameter name="mediaItemIds"><description>With a comma between</description></parameter>
+            <parameter name="isBook" type="Boolean"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="nameText"/>
+            <parameter name="oneId"><description>The id, where it is one</description></parameter>
+            <parameter name="itemCount" type="Integer"><description>Those that would be another</description></parameter>
+            <parameter name="lineList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('changes', context))</script></actions>
+    </service>
+    <service verb="change" noun="Audiobooks" allow-remote="false">
+        <description>Say that albums are books or are music, or that books are music, and take that back within a day. For who manages the library.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId" required="true"/>
+            <parameter name="mediaItemIds"><description>With a comma between</description></parameter>
+            <parameter name="isBook" type="Boolean"/>
+            <parameter name="isUndo" type="Boolean"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="doneText"/>
+            <parameter name="warningList" type="List"/>
+            <parameter name="undoIds"><description>mediaItemIds for the undo</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Audiobooks.js').execute('settle', context))</script></actions>
+    </service>
+</services>

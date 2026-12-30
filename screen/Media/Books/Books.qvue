@@ -65,6 +65,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <div v-if="its.note" class="text-warning">{{its.note}}</div>
                     <div class="row items-center q-mt-sm home-books-acts">
                         <q-btn v-if="its.openId" unelevated no-caps color="primary" icon="sym_o_auto_stories" class="m-touch" :label="its.openText" data-book-open @click="read(its.openId)"></q-btn>
+                        <q-btn v-else-if="its.listenId" unelevated no-caps color="primary" icon="sym_o_headphones" class="m-touch" :label="its.listenText" :disable="!heard.listen" data-book-listen @click="heard.listen()"></q-btn>
                         <q-btn flat round :icon="its.isFavorite ? 'star' : 'sym_o_star'" :color="its.isFavorite ? 'amber-8' : undefined" class="m-touch" :aria-label="t('Favorite')" :title="t('Favorite')" :aria-pressed="String(!!its.isFavorite)" @click="toggleFavorite(its)"></q-btn>
                         <m-dynamic-dialog v-if="inMedia && its.mayShare" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl({ mediaItemId: its.id })" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
                         <q-btn flat round icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with it')"><q-menu auto-close><q-list style="min-width:220px">
@@ -75,7 +76,7 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
             <section class="home-books-part" :aria-label="t('What there is of it')">
                 <div v-for="edition in editions" :key="edition.id" class="home-books-row" :data-edition="edition.kindText">
-                    <q-btn v-if="edition.isRead && !edition.problem" outline no-caps color="primary" class="m-touch" :label="edition.readText" @click="read(edition.id)"></q-btn><span v-else class="text-weight-medium">{{edition.kindText}}</span>
+                    <q-btn v-if="edition.isRead && !edition.problem" outline no-caps color="primary" class="m-touch" :label="edition.readText" @click="read(edition.id)"></q-btn><q-btn v-else-if="edition.listenText && !edition.problem" outline no-caps color="primary" icon="sym_o_headphones" class="m-touch" :label="edition.listenText" @click="hear(edition.id)"></q-btn><span v-else class="text-weight-medium">{{edition.kindText}}</span>
                     <span class="col home-books-line">{{edition.problem || edition.aboutText}}</span>
                     <q-btn flat round dense icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with the {kind}', { kind: edition.kindText })"><q-menu auto-close><q-list style="min-width:220px">
                         <q-item v-for="act in editionActs(edition)" :key="act.key" clickable v-bind="act.href ? { href: act.href, download: '' } : {}" @click="act.run && act.run()"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
@@ -83,11 +84,12 @@ along with this software (see the LICENSE.md file). If not, see
                 </div>
                 <p v-if="!editions.length" class="m-muted">{{t('There is nothing to read of this book.')}}</p>
             </section>
+            <m-dynamic-container v-if="heardId" id="BookListen" :key="heardId" :url="listenUrl"></m-dynamic-container>
             <p v-if="its.description" class="home-books-description">{{its.description}}</p>
             <p v-if="its.nextBook"><m-link :href="linkTo('BookDetail', { mediaItemId: its.nextBook.id })">{{its.nextBook.text}}</m-link></p>
 
             <section class="home-books-part home-books-own" aria-labelledby="book-own"><h2 id="book-own" class="text-subtitle1 q-my-none row items-center no-wrap q-gutter-x-xs"><q-icon name="sym_o_lock" size="18px"></q-icon><span>{{t('Only you see this')}}</span></h2>
-                <div v-for="edition in editions.filter((one) => one.placeText)" :key="edition.id">{{edition.kindText}}: {{edition.placeText}}</div>
+                <div v-for="edition in editions.filter((one) => one.placeText && one.id !== heardId)" :key="edition.id">{{edition.kindText}}: {{edition.placeText}}</div>
                 <div class="row items-center no-wrap"><span id="book-stars">{{t('Your stars')}}</span><span class="q-ml-sm" role="group" aria-labelledby="book-stars">
                     <q-btn v-for="n in 5" :key="n" flat round dense class="m-touch" :icon="n <= (its.rating || 0) ? 'star' : 'sym_o_star'" :color="n <= (its.rating || 0) ? 'amber-8' : undefined" :aria-label="n === 1 ? t('One star') : t('{count} stars', { count: n })" :aria-pressed="String(n === its.rating)" @click="rate(n === its.rating ? null : n)"></q-btn></span></div>
                 <div v-for="mark in marks" :key="mark.id" class="home-books-mark" :data-mark="mark.id">
@@ -95,8 +97,8 @@ along with this software (see the LICENSE.md file). If not, see
                         <span class="col"><span class="home-books-line">{{[mark.placeText, mark.dayText].filter((part) => part).join(' · ')}}</span><span v-if="mark.text" class="home-books-quote">{{mark.text}}</span><span v-if="mark.note" class="home-books-note">{{mark.note}}</span></span></button>
                     <q-btn flat round dense icon="sym_o_delete" class="m-touch" :aria-label="t('Take this mark away')" :title="t('Take this mark away')" :disable="isBusy" @click="removeMark(mark)"></q-btn>
                 </div>
-                <p v-if="!marks.length" class="m-muted q-my-none">{{t('Bookmarks, highlights and notes that you make as you read are listed here.')}}</p>
-                <q-btn v-else flat dense no-caps color="primary" icon="sym_o_download" class="m-touch" :label="t('Save them as a file (Markdown)')" :disable="isBusy" @click="saveNotes"></q-btn>
+                <p v-if="!marks.length && editions.some((one) => one.isRead)" class="m-muted q-my-none">{{t('Bookmarks, highlights and notes that you make as you read are listed here.')}}</p>
+                <q-btn v-if="marks.length || heard.markCount" flat dense no-caps color="primary" icon="sym_o_download" class="m-touch" :label="t('Save them as a file (Markdown)')" :disable="isBusy" @click="saveNotes"></q-btn>
             </section>
         </template>
 
@@ -177,18 +179,20 @@ along with this software (see the LICENSE.md file). If not, see
 
 <script>
 const UNDO_MS = 10000, PART = 100, MOST = 1000;
-const FILTERS = ['tab', 'mediaLibraryId', 'author', 'series', 'genre', 'language', 'state', 'favorites', 'search', 'orderBy'];
+const FILTERS = ['tab', 'mediaLibraryId', 'author', 'series', 'genre', 'language', 'kind', 'state', 'favorites', 'search', 'orderBy'];
 const TABS = ['books', 'authors', 'series', 'shelves'];
 
 module.exports = {
     inject: { mScreen: { default: null } },
+    // its audiobook is a part of the page of its own (Listen.qvue), which says here how Listen is pressed
+    provide() { return { homeHeard: this.heard }; },
     data() {
         const asked = this.$root.currentParameters || {}, path = this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Books/List';
         return {
             // as it was opened: the shell's address is another one while this page goes
             path, askedId: asked[/BookDetail$/.test(path) ? 'mediaItemId' : 'mediaCollectionId'],
             filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, rows: [], rowCount: 0, its: null, editions: [], marks: [], failure: '', hasFailed: false, isLoaded: false, isReading: false,
-            chosen: [], isBusy: false, isFiltering: false, listHeight: 400, said: '', deleted: [],
+            chosen: [], isBusy: false, heard: { listen: null, markCount: 0 }, askedHeard: null, isFiltering: false, listHeight: 400, said: '', deleted: [],
             adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, values: {}, was: {}, note: '' }, editing: { isOpen: false, note: '', mixed: [], title: '', fields: [], values: {}, was: {}, held: [], ids: [] }
         };
     },
@@ -196,6 +200,8 @@ module.exports = {
         view() { return (/\/(BookDetail|ShelfDetail)$/.exec(this.path) || [])[1] || 'List'; },
         base() { return this.path.replace(/\/(List|BookDetail|ShelfDetail)$/, ''); },
         inMedia() { return /\/Media\/Books$/.test(this.base); },
+        heardId() { const heard = this.editions.filter((one) => one.listenText && !one.problem), its = this.its || {}; return (heard.find((one) => one.id === this.askedHeard) || heard.find((one) => one.id === its.listenId) || heard[0] || {}).id || null; },
+        listenUrl() { return moqui.withPageParameters(this.base + '/Listen?mediaEditionId=' + encodeURIComponent(this.heardId)); },
         mayMake() { return !!this.choices && this.choices.mayMake; },
         authorName() { return (this.choices && this.choices.authorName) || ''; },
         seriesName() { return (this.choices && this.choices.seriesName) || ''; },
@@ -207,12 +213,12 @@ module.exports = {
         findText() { return { books: this.t('Find a book'), authors: this.t('Find an author'), series: this.t('Find a series##Books') }[this.tab]; },
         listLabel() { return this.view === 'List' ? (this.tabs.find((one) => one.name === this.tab) || {}).label : this.t('Books'); },
         rowIcon() { return { authors: 'sym_o_person', series: 'sym_o_auto_stories', shelves: 'sym_o_shelves' }[this.view === 'List' ? this.tab : ''] || 'sym_o_menu_book'; },
-        narrowedCount() { return ['mediaLibraryId', 'genre', 'language', 'state', 'favorites'].filter((name) => this.filter[name]).length; },
+        narrowedCount() { return ['mediaLibraryId', 'genre', 'language', 'kind', 'state', 'favorites'].filter((name) => this.filter[name]).length; },
         emptyText() {
             if (this.tab === 'shelves') return this.t('There are no shelves yet. Make one here, or from the menu of a book.');
             if (this.narrowedCount || this.filter.search) return this.t('No book here is like that.');
             if (this.tab === 'series') return this.t('No book here says that it is of a series.');
-            return this.t('There are no books yet. A library of books has the EPUB and PDF files that are in its folders.');
+            return this.t('There are no books yet. A library of books has the EPUB and PDF files and the audiobooks that are in its folders.');
         },
         filterList() {
             const t = this.t, choices = this.choices, all = (label) => [{ label, value: '' }], list = [];
@@ -220,7 +226,8 @@ module.exports = {
             if (this.tab !== 'books') return list;
             if (choices && (choices.genreList.length || this.filter.genre)) list.push({ key: 'genre', label: t('Subject##Books'), options: all(t('All subjects')).concat(choices.genreList.map((row) => ({ label: row.genre, value: row.genre }))) });
             if (choices && (choices.languageList.length > 1 || this.filter.language)) list.push({ key: 'language', label: t('Language'), options: all(t('All languages')).concat(choices.languageList.map((row) => ({ label: row.text, value: row.language }))) });
-            list.push({ key: 'state', label: t('You'), options: all(t('All##Books')).concat([{ label: t('You are reading it'), value: 'reading' }, { label: t('Finished'), value: 'finished' }, { label: t('Not begun'), value: 'new' }]) });
+            if (choices && (choices.kindList.length > 1 || this.filter.kind)) list.push({ key: 'kind', label: t('What you do##Books'), options: all(t('To read or to listen to')).concat([{ label: t('To read'), value: 'read' }, { label: t('To listen to'), value: 'listen' }]) });
+            list.push({ key: 'state', label: t('You'), options: all(t('All##Books')).concat([{ label: t('You are in it##Books'), value: 'reading' }, { label: t('Finished'), value: 'finished' }, { label: t('Not begun'), value: 'new' }]) });
             list.push({ key: 'orderBy', label: t('Order'), options: [{ label: t('Title'), value: '' }, { label: t('Author'), value: 'author' }, { label: t('Series##Books'), value: 'series' }, { label: t('Year'), value: 'year' }, { label: t('Added last'), value: 'added' }] });
             return list;
         },
@@ -233,6 +240,7 @@ module.exports = {
         itsActs() {
             const t = this.t, its = this.its, acts = [{ key: 'shelf', icon: 'sym_o_bookmark_add', label: t('Put on a shelf'), run: () => this.askShelf([its.id]) }];
             if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit([its.id]) });
+            if (its.musicLibraryId && this.inMedia) acts.push({ key: 'music', icon: 'sym_o_library_music', label: t('It is music, not a book'), run: () => this.$root.setUrl(this.$root.linkBasePath + '/Media/Libraries/AudiobookTurn?' + new URLSearchParams({ mediaLibraryId: its.musicLibraryId, mediaItemIds: its.id, answer: 'music' })) });
             return acts;
         },
         shelfActs() {
@@ -242,7 +250,7 @@ module.exports = {
             return acts;
         }
     },
-    watch: { words(words) { const search = (words || '').trim() || null; if (search !== this.filter.search) this.narrow({ search }); } },
+    watch: { 'heard.listen'(listen) { if (listen && this.isHeardNext) { this.isHeardNext = false; listen(); } }, words(words) { const search = (words || '').trim() || null; if (search !== this.filter.search) this.narrow({ search }); } },
     methods: {
         t(text, values) { return moqui.t(text, values); },
         countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
@@ -251,6 +259,8 @@ module.exports = {
             return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length) + '/' + screen + (query ? '?' + query : '');
         },
         go(screen, params) { this.$root.setUrl(this.linkTo(screen, params)); },
+        // of several audiobooks the one that is asked for is shown, and plays as soon as it is there
+        hear(id) { if (id === this.heardId && this.heard.listen) { this.heard.listen(); return; } this.askedHeard = id; this.isHeardNext = true; },
         shareUrl(params) { return moqui.withPageParameters(this.base.replace(/\/Books$/, '/Share') + '?' + new URLSearchParams(params)); },
         asked(more) { return Object.assign(Object.fromEntries(FILTERS.filter((name) => name !== 'tab' && this.filter[name]).map((name) => [name, this.filter[name]])), more); },
         async get(name, params, signal) { return (await moqui.request(this.base + '/' + name, { params, signal })).json || {}; },
@@ -343,9 +353,9 @@ module.exports = {
             FILTERS.forEach((name) => { if (this.filter[name]) now[name] = this.filter[name]; else delete now[name]; });
             return now;
         },
-        show(tab) { this.filter = Object.assign({}, this.filter, { tab: tab === 'books' ? null : tab, orderBy: null, genre: null, language: null, state: null, favorites: null }); this.changed(); },
+        show(tab) { this.filter = Object.assign({}, this.filter, { tab: tab === 'books' ? null : tab, orderBy: null, genre: null, language: null, kind: null, state: null, favorites: null }); this.changed(); },
         narrow(change) { this.filter = Object.assign({}, this.filter, change); this.changed(); },
-        showAll() { this.isFiltering = false; this.words = ''; this.narrow({ mediaLibraryId: null, genre: null, language: null, state: null, favorites: null, search: null }); },
+        showAll() { this.isFiltering = false; this.words = ''; this.narrow({ mediaLibraryId: null, genre: null, language: null, kind: null, state: null, favorites: null, search: null }); },
         changed() {
             this.chosen = [];
             this.address.sync();

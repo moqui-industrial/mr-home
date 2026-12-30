@@ -21,7 +21,7 @@ const OF_BOOKS = {
         "What they add, everybody sees who has the shelf, as long as they may share it. A guest sees it only if they may share with that guest too.",
     "They can save the files, and see where photos were taken.": "They can save the files as they are, with all that is written in them.",
     "By this share they look at it here, and are offered no file to save. A picture on a screen can always be copied.":
-        "By this share they read here, and are offered no file to save. What is on a screen can always be copied.",
+        "By this share they read and listen here, and are offered no file to save. What is shown or played can always be copied.",
     "They can save the files as they are, with all that the camera wrote in them.":
         "They can save the files as they are, with all that is written in them.",
     "They can save copies. Of photos and videos these do not say where they were taken, nor with which camera.":
@@ -29,12 +29,12 @@ const OF_BOOKS = {
     "They see where photos were taken, on a map too.": "",
     "By this share they are not shown where photos were taken, here or on a map.": "",
     "This gives files and places only of what is in libraries that you may add to. The rest they look at.":
-        "This gives files only of what is in libraries that you may add to. The rest they read here.",
+        "This gives files only of what is in libraries that you may add to. The rest they read and listen to here.",
     "This gives files only of what is in libraries that you may add to. The rest they look at.":
-        "This gives files only of what is in libraries that you may add to. The rest they read here.",
+        "This gives files only of what is in libraries that you may add to. The rest they read and listen to here.",
     "This shows places only of what is in libraries that you may add to.": "",
     "In the album now these are ${count} of ${total}.": "On the shelf now these are ${count} of ${total}."
 }
 // Where the person is, what they marked and their stars are said to nobody (design §3, §8)
-const PRIVATE = "Nobody is told what they read, nor are they told what you read."
+const PRIVATE = "Nobody is told what they read or listen to, nor are they told what you do."
 ;({OF_BOOKS, PRIVATE})
