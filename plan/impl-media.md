@@ -88,8 +88,8 @@ The ids are `MP`, since `M1` to `M10` are the phases of the framework's [Media p
 | MP20 | `HM-EPUB`: `MediaServices.read#BookPackage`, `get#BookMember`, `search#Book` (`CORE/service/book`, [Books](../../../../../docs/interfaces/Books.md)), setting `media/books` | done |
 | MP21 | `HM-READER` for EPUB: two frames, pages, positions, search, highlights; lists of what a page may ask a browser to lay out, alike on the server and in the page, and a net for what still stops one | done |
 | MP22 | `HM-READER` for PDF, drawn in the reader's two frames with a worker that parses and one that draws; pdf.js's text layer, character maps and fonts | done |
-| MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | |
-| MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | |
+| MP23 | Books, BookDetail, Reader, bookshelves, bookmarks, a person's own export. `MediaReaderWalk`, `MediaProgressWalk` | done |
+| MP24 | Audiobooks: parts, chapters, speed, the sleep timer. `MediaPlayerWalk` | begun |
 
 ### Stage 5: large files and the end (ME7)
 
@@ -114,8 +114,8 @@ and its findings are fixed.
 | E | MP13 | MP16 | MP21 | reviewed, merged |
 | F | MP14 | MP17 | MP22 | MP14 and MP14b reviewed, merged; all reviewed, merged; then the first full run |
 | G | MP18 | MP25 | | reviewed (MP25 twice), merged |
-| H | MP19 | MP23 | | MP19 reviewed, merged; MP23 begun |
-| I | MP24 | | | |
+| H | MP19 | MP23 | | both reviewed, merged |
+| I | MP24 | | | MP24's player and Mantle's side reviewed; its pages begun |
 | J | MP26 | | | with the last full run |
 
 To be tried first in their phase, as they could change its shape: the helper reading in windows (MP4), the cost of one access
@@ -379,6 +379,11 @@ Each part was reviewed by itself, and again after its fixes.
 | FM91 | The database's copy of a moved file went after 14 days without a look at the file | It goes only after the file was read and is what its oid says; a bad one is restored |
 | FM92 | A scan of a git source that was resumed without its disk would mark every file missing | The root is read anew in each run, and "unavailable" is never "empty" |
 | FM93 | A film replaces the music queue, which does not come back; the design says nothing of it | MP24: the queue is set aside, and is there again, paused, at its place |
+| FM94 | A note changed without a connection replaced, when it was sent days later, a newer one from another device (MP23, before its merge) | What the note was goes with the change; where it is neither, both are kept and the person is told |
+| FM95 | The Undo of a join gave the book back as that of who added the other one, with the rights over it | Who added it, and when, are given back |
+| FM96 | An agent that acts for a person could ask for their favorites in music, films and photos | It is told none, as of places and stars |
+| FM97 | In the last minute of the sleep timer the first pause of a headset did not pause | A pause always pauses; the five minutes are added as well |
+| FM98 | "The backup leaves this out" had one entry more since MP25, and HomeLab's spec was not among that batch's checks | The spec names the entry. A change of the backup's page runs HomeLab and AdminBackups |
 
 MP23 writes `structureTag` as `pages:<count>` for a PDF, and saves `pageNumber` and `y`. Its byte route answers ranges with `cache: "no-store"`, or Chrome
 asks for them one by one.

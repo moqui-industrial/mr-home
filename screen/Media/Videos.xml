@@ -99,14 +99,6 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
-    <transition name="place" method="post">
-        <parameter name="id"/><parameter name="kind"/><parameter name="event"/><parameter name="position"/><parameter name="fraction"/><parameter name="speed"/><parameter name="moved"/><parameter name="waited"/><parameter name="revision"/><parameter name="device"/><parameter name="deviceName"/><parameter name="at"/>
-        <actions><script><![CDATA[
-            const out = ec.service.sync().name('ironstone.home.ProgressServices.save#Place').parameters({id, kind, event, position, fraction, speed, moved, waited, revision, device, deviceName, at}).call()
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
-        ]]></script></actions>
-        <default-response type="none"/>
-    </transition>
     <subscreens default-item="List"/>
     <widgets><subscreens-active/></widgets>
 </screen>

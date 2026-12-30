@@ -96,6 +96,8 @@ along with this software (see the LICENSE.md file). If not, see
             isOpen = !!library && !library.closedDate
             manages = !!library?.manages && isOpen
             hasProblems = !!library?.hasProblems
+            // one of some of everything has the pages of each kind
+            openKinds = !isOpen ? [] : library.mediaKindEnumId === 'MlkMixed' ? ['MlkPhotos', 'MlkMusic', 'MlkVideos', 'MlkBooks'] : [library.mediaKindEnumId]
             backgroundRun = null
             if (library?.adds && isOpen && folderList.length) {
                 // the page of the link stays by its library, and the links of the page name it
@@ -124,6 +126,11 @@ along with this software (see the LICENSE.md file). If not, see
                     </container>
                     <container style="col-12 col-md-auto">
                         <link url="../List" text="Libraries" icon="sym_o_folder_special" link-type="anchor-button"/>
+                        <!-- the pages of what is in it, by its kind -->
+                        <link url="../../Photos/List" text="Photos" icon="sym_o_photo_library" link-type="anchor-button" condition="openKinds.includes('MlkPhotos')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+                        <link url="../../Music/List" text="Music" icon="sym_o_library_music" link-type="anchor-button" condition="openKinds.includes('MlkMusic')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+                        <link url="../../Videos/List" text="Videos" icon="sym_o_movie" link-type="anchor-button" condition="openKinds.includes('MlkVideos')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
+                        <link url="../../Books/List" text="Books" icon="sym_o_menu_book" link-type="anchor-button" condition="openKinds.includes('MlkBooks')" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                         <link url="../AddFolder" text="Add a folder" icon="sym_o_create_new_folder" link-type="anchor-button" btn-type="primary" condition="manages" parameter-map="{mediaLibraryId:mediaLibraryId, mediaSourceId:null}"/>
                         <container-dialog id="EditLibraryDialog" button-text="Edit" icon="sym_o_edit" title="Edit ${library.libraryName}" width="560" condition="manages">
                             <form-single name="EditLibrary" transition="saveLibrary" map="editValues">

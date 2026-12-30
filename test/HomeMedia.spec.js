@@ -114,7 +114,7 @@ feature("who manages a library has its folder and who sees it, who sees it alone
         return {
             homes,
             told: [read("BOB"), read("CAROL")],
-            page: has(page, "HMD films", "Video disk", "Everyone in JONES HMD", "Stop sharing", "hmddisk"),
+            page: has(page, "HMD films", "Video disk", "Everyone in JONES HMD", "Stop sharing", "hmddisk", "Media/Videos/List?", "Media/Books/List?"),
             list: has(list, "HMD films", "HMD Sam's", "Video disk"),
             guest: visit("GUS", go => go.page("Media/Home")).startsWith("error")
         }
@@ -122,7 +122,7 @@ feature("who manages a library has its folder and who sees it, who sees it alone
     then({homes, told, page, list, guest}) {
         homes == [id("JONES")]
         told == ["3,1,1,true", "1,1,0,false"]
-        page == "HMD films,Video disk,Everyone in JONES HMD,Stop sharing"
+        page == "HMD films,Video disk,Everyone in JONES HMD,Stop sharing,Media/Videos/List?"
         list == "HMD films,HMD Sam's"
         guest == true
     }

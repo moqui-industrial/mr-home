@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What Media's Books shows and does (plan/design-media.md §6, "Books and the reader"), in the words of its pages, over service/ironstone/home/Books.js: what a person sees and may do is answered
+    by mantle.media's services as the person. A book is as m-media-grid takes an item, and a mark as m-book-reader does. Places, marks and stars are the person's own, and told to them alone. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Books" allow-remote="false" read-only="true">
+        <description>A page of books, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="author"><description>As a page of authors names one</description></parameter>
+            <parameter name="series"><description>As a page of series names one</description></parameter>
+            <parameter name="genre"/>
+            <parameter name="language"><description>As get#BookChoices has it, en</description></parameter>
+            <parameter name="kind"><description>read or listen</description></parameter>
+            <parameter name="state"><description>Of the person's own place: reading, finished or new</description></parameter>
+            <parameter name="favorites"><description>Y for the person's favorites alone</description></parameter>
+            <parameter name="search"><description>Words of the title, the author or the series, or an ISBN</description></parameter>
+            <parameter name="orderBy"><description>title, author, series, year or added</description></parameter>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="bookList" type="List"/>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('books', context))</script></actions>
+    </service>
+    <service verb="get" noun="BookAuthors" allow-remote="false" read-only="true">
+        <description>A page of authors, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="search"/>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="rowList" type="List"><description>{id, title, aboutText}</description></parameter>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('authors', context))</script></actions>
+    </service>
+    <service verb="get" noun="BookSeries" allow-remote="false" read-only="true">
+        <description>A page of series, 500 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="search"/>
+            <parameter name="from" type="Integer"/>
+            <parameter name="count" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="rowList" type="List"><description>{id, title, aboutText}</description></parameter>
+            <parameter name="itemCount" type="Integer"><description>Of all pages, with the first one</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('series', context))</script></actions>
+    </service>
+    <service verb="get" noun="BookChoices" allow-remote="false" read-only="true">
+        <description>By what books may be narrowed, and the names of the author and the series whose books are shown.</description>
+        <in-parameters>
+            <parameter name="mediaLibraryId"/>
+            <parameter name="author"/>
+            <parameter name="series"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="libraryList" type="List"/>
+            <parameter name="genreList" type="List"/>
+            <parameter name="languageList" type="List"><description>{language, text}</description></parameter>
+            <parameter name="kindList" type="List"/>
+            <parameter name="authorName"/>
+            <parameter name="seriesName"/>
+            <parameter name="mayMake" type="Boolean"><description>Whether the person may keep shelves here</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('choices', context))</script></actions>
+    </service>
+    <service verb="get" noun="Book" allow-remote="false" read-only="true">
+        <description>One book, with what can be read of it and the person's own place in each edition.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="book" type="Map"/>
+            <parameter name="editionList" type="List"><description>{id, isRead, kindText, readText, aboutText, problem, download, hasPlace, isFinished, placeText}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('book', context))</script></actions>
+    </service>
+    <service verb="get" noun="Shelves" allow-remote="false" read-only="true">
+        <description>The bookshelves that the person has.</description>
+        <in-parameters>
+            <parameter name="onlyToAdd"><description>Y for those that they may add to</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="shelfList" type="List"><description>With seenText, who sees what is put there, for who may</description></parameter>
+            <parameter name="mayMake" type="Boolean"/>
+            <parameter name="deletedList" type="List"><description>The person's own that can be had back: {id, title, untilText}; none with onlyToAdd</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('shelves', context))</script></actions>
+    </service>
+    <service verb="get" noun="Shelf" allow-remote="false" read-only="true">
+        <description>One bookshelf with its books, 1,000 at the most.</description>
+        <in-parameters>
+            <parameter name="mediaCollectionId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="shelf" type="Map"/>
+            <parameter name="bookList" type="List"><description>As get#Books, with itemSeqId and mayTakeOut</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('shelf', context))</script></actions>
+    </service>
+    <service verb="open" noun="Book" allow-remote="false">
+        <description>What the reader begins with: the edition that is asked for, else the one that the person read last, with their place and marks in it.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+            <parameter name="mediaEditionId"/>
+            <parameter name="device"><description>The key of this browser, as moqui.mediaProgress has it</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="title"/>
+            <parameter name="mediaEditionId"/>
+            <parameter name="format"><description>epub or pdf</description></parameter>
+            <parameter name="file" type="Map"><description>{mediaFileId, revision}, for /apps/mediaBook and /apps/mediaFile</description></parameter>
+            <parameter name="otherList" type="List"><description>What else can be read of it: {id, text}</description></parameter>
+            <parameter name="revision" type="Long"><description>And the next ones as ProgressServices.open#Place</description></parameter>
+            <parameter name="start" type="Map"/>
+            <parameter name="speed" type="Double"/>
+            <parameter name="isFinished" type="Boolean"/>
+            <parameter name="isChanged" type="Boolean"/>
+            <parameter name="offer" type="Map"/>
+            <parameter name="highlightList" type="List"/>
+            <parameter name="bookmarkList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('open', context))</script></actions>
+    </service>
+    <service verb="get" noun="BookMarks" allow-remote="false" read-only="true">
+        <description>The person's bookmarks, highlights and notes in one edition.</description>
+        <in-parameters>
+            <parameter name="mediaEditionId" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="highlightList" type="List"><description>As m-book-reader takes them, with placeText and dayText</description></parameter>
+            <parameter name="bookmarkList" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('marks', context))</script></actions>
+    </service>
+    <service verb="change" noun="BookMark" allow-remote="false">
+        <description>Keep a mark of the person's in a book, change its note or color, take it away or have it back.</description>
+        <in-parameters>
+            <parameter name="action" required="true"><description>save, remove or putBack</description></parameter>
+            <parameter name="mediaBookmarkId"><description>Of one that is there; to remove one whose id the page was never told, fields has its ref</description></parameter>
+            <parameter name="mediaEditionId"><description>Of a new one</description></parameter>
+            <parameter name="fields" type="Map" allow-html="any"><description>{ref, cfi, memberPath, pageNumber, y, text, chapter, fraction, structureTag, note, color, wasList}; ref is the page's own key of a new one, and wasList [{note, color}] what the page knew one that is there as</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="id"/>
+            <parameter name="isRemoved" type="Boolean"><description>It was taken away since, and stays so</description></parameter>
+            <parameter name="isChangedElsewhere" type="Boolean"><description>Its note or color was changed elsewhere since, so nothing was changed or taken away</description></parameter>
+            <parameter name="note" allow-html="any"><description>As it is now</description></parameter>
+            <parameter name="color"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('changeMark', context))</script></actions>
+    </service>
+    <service verb="get" noun="BookCorrection" allow-remote="false" read-only="true">
+        <description>Of books that were chosen what a form to correct them has to know.</description>
+        <in-parameters>
+            <parameter name="idList" type="List"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="foundCount" type="Integer"/>
+            <parameter name="idList" type="List"><description>Those that the person may correct</description></parameter>
+            <parameter name="values" type="Map"/>
+            <parameter name="mixedList" type="List"><description>The fields that they differ in</description></parameter>
+            <parameter name="heldList" type="List"><description>The fields that somebody corrected</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('correction', context))</script></actions>
+    </service>
+    <service verb="change" noun="Books" allow-remote="false">
+        <description>What the pages of books do. What is taken back is only what is still as that change left it.</description>
+        <in-parameters>
+            <parameter name="action" required="true"><description>favorite, unfavorite, rate, finish, restart, forget, correct, takeBack, join, separate, createShelf, updateShelf, deleteShelf, restoreShelf, addToShelf, takeOut, putBack or move</description></parameter>
+            <parameter name="idList" type="List"/>
+            <parameter name="fields" type="Map" allow-html="any"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="doneCount" type="Integer"/>
+            <parameter name="leftCount" type="Integer"><description>What was changed since, and stays</description></parameter>
+            <parameter name="unsharedCount" type="Integer"/>
+            <parameter name="changedIdList" type="List"/>
+            <parameter name="joinedEditionId"><description>Of a join, for its Undo: separate with it as mediaEditionId and isUndo</description></parameter>
+            <parameter name="wasRating" type="Integer"/>
+            <parameter name="undoList" type="List"/>
+            <parameter name="removalId"/>
+            <parameter name="sortEnumId"/>
+            <parameter name="mediaCollectionId"/>
+            <parameter name="mediaItemId"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('change', context))</script></actions>
+    </service>
+    <service verb="export" noun="BookNotes" allow-remote="false" read-only="true">
+        <description>The person's own bookmarks, highlights and notes as Markdown, by book, or those of one book.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="markdownText"/>
+            <parameter name="fileName"/>
+            <parameter name="markCount" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('notes', context))</script></actions>
+    </service>
+    <service verb="get" noun="BookText" allow-remote="false" read-only="true">
+        <description>One part of an EPUB as plain text, for the terminal: that of the person's place, without a number.</description>
+        <in-parameters>
+            <parameter name="mediaItemId"/>
+            <parameter name="mediaEditionId"/>
+            <parameter name="chapterNum" type="Integer"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="failure"><description>For what is not there and what is not the person's to see alike</description></parameter>
+            <parameter name="title"/>
+            <parameter name="mediaEditionId"/>
+            <parameter name="chapterNum" type="Integer"/>
+            <parameter name="chapterCount" type="Integer"/>
+            <parameter name="aboutText"/>
+            <parameter name="paragraphList" type="List"><description>{text}</description></parameter>
+            <parameter name="place" type="Map"><description>To save as the person's place: {cfi, memberPath, structureTag, fraction}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Books.js').execute('chapterText', context))</script></actions>
+    </service>
+</services>

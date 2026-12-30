@@ -147,7 +147,7 @@ module.exports = {
             const { id } = this, more = position == null ? {} : { position };
             this.isAsking = false;
             this.isOver = false;
-            const playing = moqui.media.play(Object.assign({ items: [{ id, kind: 'video', title: this.its.title, line: this.its.line }], start: id, source: this.base + '/playSource', progress: this.base + '/place', page: this.linkTo('Watch', { mediaItemId: id }) }, more));
+            const playing = moqui.media.play(Object.assign({ items: [{ id, kind: 'video', title: this.its.title, line: this.its.line }], start: id, source: this.base + '/playSource', progress: this.base.replace(/\/Videos$/, '') + '/place', page: this.linkTo('Watch', { mediaItemId: id }) }, more));
             this.take();
             await playing;
             if (!this.isGone && this.$refs.box && !this.$refs.box.contains(document.activeElement)) this.$refs.box.focus({ preventScroll: true });

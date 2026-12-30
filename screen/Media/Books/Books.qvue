@@ -1,0 +1,654 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Books (plan/design-media.md §6): the books, authors, series and shelves that a person sees (List), one book (BookDetail) and one shelf (ShelfDetail), over the JSON transitions of ../Books.xml. What a list shows is in its
+    address, so a reload, a link and Back come to the same one, and Back to the place in it too. Where the person is in a book, their stars and their marks are asked for them alone, and stand under "Only you see this".
+    The order of a shelf is changed by Alt with the arrows and from the menu of a book. Under MediaOpen.xml these are the pages of a book, a shelf or a library of books that was shared, for who has no Media too. -->
+<template><div class="m-page-fill home-books" @keydown.esc="stopChoosing">
+    <div v-if="view === 'List'" class="home-books-head">
+        <div v-if="chosen.length" class="row items-center no-wrap q-gutter-x-xs home-books-bar" role="group" :aria-label="t('What to do with what was chosen')">
+            <q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="t('Choose none')" @click="stopChoosing"></q-btn>
+            <span class="col ellipsis">{{t('{count} chosen', { count: chosen.length.toLocaleString() })}}</span>
+            <q-btn flat dense no-caps icon="sym_o_bookmark_add" class="m-touch" :label="isNarrow ? undefined : t('Put on a shelf')" :aria-label="t('Put on a shelf')" :disable="isBusy" @click="askShelf(chosen)"></q-btn>
+            <q-btn flat round dense icon="sym_o_more_vert" class="m-touch" :disable="isBusy" :aria-label="t('More to do with them')"><q-menu auto-close><q-list style="min-width:220px">
+                <q-item v-for="act in chosenActs" :key="act.key" clickable @click="act.run"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
+            </q-list></q-menu></q-btn>
+        </div>
+        <div v-else class="row items-center no-wrap q-gutter-x-sm home-books-bar">
+            <q-btn v-if="filter.author || filter.series" flat round dense icon="sym_o_arrow_back" class="m-touch" :aria-label="filter.series ? t('All series##Books') : t('All authors')" @click="go('List', { tab: filter.series ? 'series' : 'authors' })"></q-btn>
+            <h1 class="text-h5 q-my-none col ellipsis">{{filter.series ? seriesName || t('Series##Books') : filter.author ? authorName || t('Author') : t('Books')}}</h1>
+            <q-btn v-if="isNarrow && tab !== 'shelves'" flat round dense icon="sym_o_tune" class="m-touch" :color="narrowedCount ? 'primary' : undefined" :aria-label="narrowedCount ? t('Filter, {count} on', { count: narrowedCount }) : t('Filter')" @click="isFiltering = true">
+                <q-badge v-if="narrowedCount" floating>{{narrowedCount}}</q-badge></q-btn>
+            <q-btn v-if="tab === 'shelves' && mayMake" unelevated dense no-caps color="primary" icon="sym_o_add" class="m-touch q-px-sm" :round="isNarrow" :label="isNarrow ? undefined : t('New shelf')" :aria-label="t('New shelf')" :disable="isBusy" @click="askShelf([])"></q-btn>
+        </div>
+        <div class="row items-center home-books-tools">
+            <q-tabs v-if="!filter.author && !filter.series" :model-value="tab" dense no-caps inline-label align="left" active-color="primary" indicator-color="primary" class="home-books-tabs" :aria-label="t('What to show')" @update:model-value="show($event)">
+                <q-tab v-for="one in tabs" :key="one.name" :name="one.name" :label="one.label" class="m-touch"></q-tab></q-tabs>
+            <q-input v-if="tab !== 'shelves'" v-model="words" dense outlined clearable type="search" name="bookSearch" for="book-search" class="col home-books-find" :placeholder="findText" :aria-label="findText" debounce="300">
+                <template #prepend><q-icon name="sym_o_search" size="20px"></q-icon></template></q-input>
+            <template v-if="!isNarrow && tab !== 'shelves'">
+                <q-select v-for="one in filterList" :key="one.key" dense outlined options-dense emit-value map-options stack-label :clearable="!!filter[one.key] && one.key !== 'orderBy'" class="home-books-filter" :model-value="filter[one.key] || ''" :options="one.options" :label="one.label"
+                    :for="'book-filter-' + one.key" @update:model-value="narrow({ [one.key]: $event || null })"></q-select>
+                <q-btn v-if="tab === 'books'" dense no-caps :outline="!filter.favorites" :unelevated="!!filter.favorites" color="primary" class="q-px-sm m-touch" icon="sym_o_star" :aria-label="t('Favorites')" :title="t('Favorites')" :aria-pressed="String(!!filter.favorites)" @click="narrow({ favorites: filter.favorites ? null : 'Y' })"></q-btn>
+            </template>
+        </div>
+    </div>
+
+    <m-media-grid v-if="view === 'List' && tab === 'books'" ref="grid" kind="covers" cover-icon="menu_book" :ratio="0.667" :lines="2" :label="t('Books')" :groups="groups" :items="books" :source-key="sourceKey" v-model:selected="chosen" @open="openBook" @favorite="toggleFavorite($event)" @loaded="onLoaded">
+        <template #empty><div class="q-pa-lg text-center home-books-empty"><q-icon name="sym_o_menu_book" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{emptyText}}</p>
+            <q-btn v-if="narrowedCount || filter.search" outline no-caps color="primary" :label="t('Show all books')" @click="showAll"></q-btn>
+            <q-btn v-else-if="inMedia" outline no-caps color="primary" icon="sym_o_folder_special" :label="t('Libraries')" @click="$root.setUrl($root.linkBasePath + '/Media/Libraries/List')"></q-btn></div></template>
+    </m-media-grid>
+
+    <div v-else ref="list" class="home-books-list scroll" :style="{ height: listHeight + 'px' }" @scroll.passive="onScroll">
+        <p v-if="failure" role="alert" class="q-pa-md">{{failure}} <m-link :href="linkTo('List')">{{t('Books')}}</m-link></p>
+
+        <template v-if="view === 'BookDetail' && its">
+            <div class="home-books-card">
+                <div class="home-books-cover"><m-media-picture v-if="its.pictures[960]" :src="its.pictures[960]" :placeholder="its.placeholder"></m-media-picture><q-icon v-else name="sym_o_menu_book" size="56px" class="m-muted"></q-icon></div>
+                <div class="home-books-words">
+                    <h1 class="text-h5 q-my-none">{{its.title}}</h1>
+                    <div><template v-for="(one, n) in its.authorList" :key="one.author">{{n ? ', ' : ''}}<m-link :href="linkTo('List', { author: one.author })">{{one.authorName}}</m-link></template><span v-if="!its.authorList.length">{{its.authorText}}</span></div>
+                    <div v-if="its.series"><m-link :href="linkTo('List', { series: its.series, orderBy: 'series' })">{{its.seriesLine}}</m-link></div>
+                    <div class="text-caption m-muted">{{[its.year, its.genreText, its.libraryName].filter((part) => part).join(' · ')}}</div>
+                    <div v-if="its.narratorText" class="text-caption m-muted">{{t('Read aloud by {names}', { names: its.narratorText })}}</div>
+                    <div v-if="its.note" class="text-warning">{{its.note}}</div>
+                    <div class="row items-center q-mt-sm home-books-acts">
+                        <q-btn v-if="its.openId" unelevated no-caps color="primary" icon="sym_o_auto_stories" class="m-touch" :label="its.openText" data-book-open @click="read(its.openId)"></q-btn>
+                        <q-btn flat round :icon="its.isFavorite ? 'star' : 'sym_o_star'" :color="its.isFavorite ? 'amber-8' : undefined" class="m-touch" :aria-label="t('Favorite')" :title="t('Favorite')" :aria-pressed="String(!!its.isFavorite)" @click="toggleFavorite(its)"></q-btn>
+                        <m-dynamic-dialog v-if="inMedia && its.mayShare" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl({ mediaItemId: its.id })" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
+                        <q-btn flat round icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with it')"><q-menu auto-close><q-list style="min-width:220px">
+                            <q-item v-for="act in itsActs" :key="act.key" clickable @click="act.run"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
+                        </q-list></q-menu></q-btn>
+                    </div>
+                </div>
+            </div>
+            <section class="home-books-part" :aria-label="t('What there is of it')">
+                <div v-for="edition in editions" :key="edition.id" class="home-books-row" :data-edition="edition.kindText">
+                    <q-btn v-if="edition.isRead && !edition.problem" outline no-caps color="primary" class="m-touch" :label="edition.readText" @click="read(edition.id)"></q-btn><span v-else class="text-weight-medium">{{edition.kindText}}</span>
+                    <span class="col home-books-line">{{edition.problem || edition.aboutText}}</span>
+                    <q-btn flat round dense icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with the {kind}', { kind: edition.kindText })"><q-menu auto-close><q-list style="min-width:220px">
+                        <q-item v-for="act in editionActs(edition)" :key="act.key" clickable v-bind="act.href ? { href: act.href, download: '' } : {}" @click="act.run && act.run()"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
+                    </q-list></q-menu></q-btn>
+                </div>
+                <p v-if="!editions.length" class="m-muted">{{t('There is nothing to read of this book.')}}</p>
+            </section>
+            <p v-if="its.description" class="home-books-description">{{its.description}}</p>
+            <p v-if="its.nextBook"><m-link :href="linkTo('BookDetail', { mediaItemId: its.nextBook.id })">{{its.nextBook.text}}</m-link></p>
+
+            <section class="home-books-part home-books-own" aria-labelledby="book-own"><h2 id="book-own" class="text-subtitle1 q-my-none row items-center no-wrap q-gutter-x-xs"><q-icon name="sym_o_lock" size="18px"></q-icon><span>{{t('Only you see this')}}</span></h2>
+                <div v-for="edition in editions.filter((one) => one.placeText)" :key="edition.id">{{edition.kindText}}: {{edition.placeText}}</div>
+                <div class="row items-center no-wrap"><span id="book-stars">{{t('Your stars')}}</span><span class="q-ml-sm" role="group" aria-labelledby="book-stars">
+                    <q-btn v-for="n in 5" :key="n" flat round dense class="m-touch" :icon="n <= (its.rating || 0) ? 'star' : 'sym_o_star'" :color="n <= (its.rating || 0) ? 'amber-8' : undefined" :aria-label="n === 1 ? t('One star') : t('{count} stars', { count: n })" :aria-pressed="String(n === its.rating)" @click="rate(n === its.rating ? null : n)"></q-btn></span></div>
+                <div v-for="mark in marks" :key="mark.id" class="home-books-mark" :data-mark="mark.id">
+                    <button type="button" class="home-books-go" @click="read(mark.editionId, mark.id)"><q-icon :name="mark.color ? 'sym_o_format_ink_highlighter' : 'sym_o_bookmark'" size="18px" class="m-muted"></q-icon>
+                        <span class="col"><span class="home-books-line">{{[mark.placeText, mark.dayText].filter((part) => part).join(' · ')}}</span><span v-if="mark.text" class="home-books-quote">{{mark.text}}</span><span v-if="mark.note" class="home-books-note">{{mark.note}}</span></span></button>
+                    <q-btn flat round dense icon="sym_o_delete" class="m-touch" :aria-label="t('Take this mark away')" :title="t('Take this mark away')" :disable="isBusy" @click="removeMark(mark)"></q-btn>
+                </div>
+                <p v-if="!marks.length" class="m-muted q-my-none">{{t('Bookmarks, highlights and notes that you make as you read are listed here.')}}</p>
+                <q-btn v-else flat dense no-caps color="primary" icon="sym_o_download" class="m-touch" :label="t('Save them as a file (Markdown)')" :disable="isBusy" @click="saveNotes"></q-btn>
+            </section>
+        </template>
+
+        <template v-else>
+            <div v-if="view === 'ShelfDetail' && its" class="home-books-words q-pb-md">
+                <h1 class="text-h5 q-my-none">{{its.title}}</h1>
+                <p v-if="its.description" class="home-books-description q-my-xs">{{its.description}}</p>
+                <div class="text-caption m-muted">{{its.aboutText}}</div>
+                <div v-if="its.seenText" class="text-caption"><q-icon :name="its.isShared ? 'sym_o_group' : 'sym_o_lock'" size="16px"></q-icon> {{its.seenText}}</div>
+                <div class="row items-center q-mt-sm home-books-acts">
+                    <m-dynamic-dialog v-if="its.manages && inMedia" :ref="watchShare" id="ShareMediaDialog" :url="shareUrl({ mediaCollectionId: its.id })" :title="t('Share')" width="640" button-icon="sym_o_group_add" :button-text="t('Share')" :tooltip="t('Who can see it')" color="primary" button-class="m-touch"></m-dynamic-dialog>
+                    <q-btn v-if="shelfActs.length" flat round icon="sym_o_more_vert" class="m-touch" :aria-label="t('More to do with it')"><q-menu auto-close><q-list style="min-width:220px">
+                        <q-item v-for="act in shelfActs" :key="act.key" clickable @click="act.run"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
+                    </q-list></q-menu></q-btn>
+                </div>
+                <p v-if="its.moreText" class="text-caption q-mb-none">{{its.moreText}}</p>
+                <p v-if="!rows.length" class="m-muted">{{t('There are no books on it yet. Put some there from the menu of a book.')}}</p>
+            </div>
+            <div role="list" :aria-label="listLabel">
+                <div v-for="(row, index) in rows" :key="row.key" class="home-books-row" role="listitem">
+                    <button type="button" class="home-books-go" :data-row="row.key" :aria-keyshortcuts="mayOrder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined" @click="openRow(row)" @keydown="onRowKey($event, index)">
+                        <span class="home-books-thumb" :class="{ 'is-book': row.pictures }"><m-media-picture v-if="row.pictures && row.pictures[320]" :src="row.pictures[320]" :placeholder="row.placeholder"></m-media-picture><q-icon v-else :name="rowIcon" size="22px"></q-icon></span>
+                        <span class="col ellipsis"><span class="home-books-title">{{row.title}}</span><span class="home-books-line">{{row.note || row.line || row.aboutText}}</span></span></button>
+                    <q-btn v-if="view === 'ShelfDetail'" flat round dense icon="sym_o_more_vert" class="m-touch" :aria-label="t('What to do with {title}', { title: row.title })" aria-haspopup="menu"><q-menu auto-close><q-list style="min-width:220px">
+                        <q-item v-for="act in rowActs(row, index)" :key="act.key" clickable @click="act.run"><q-item-section avatar><q-icon :name="act.icon"></q-icon></q-item-section><q-item-section>{{act.label}}</q-item-section></q-item>
+                    </q-list></q-menu></q-btn>
+                </div>
+            </div>
+            <q-btn v-if="view === 'List' && rows.length < rowCount" flat no-caps color="primary" class="m-touch" :label="t('Show more')" :disable="isReading" @click="more"></q-btn>
+            <div v-if="view === 'List' && isLoaded && !rows.length" class="q-pa-lg text-center home-books-empty"><q-icon :name="rowIcon" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{emptyText}}</p></div>
+            <section v-if="view === 'List' && tab === 'shelves' && deleted.length" class="home-books-part" :aria-label="t('Deleted shelves')"><h2 class="text-subtitle2 q-my-none">{{t('Deleted shelves')}}</h2>
+                <div v-for="one in deleted" :key="one.id" class="home-books-row"><span class="home-books-thumb"><q-icon name="sym_o_delete" size="22px"></q-icon></span><span class="col ellipsis"><span class="home-books-title">{{one.title}}</span><span class="home-books-line">{{one.untilText}}</span></span>
+                    <q-btn outline dense no-caps color="primary" class="m-touch q-px-sm" :label="t('Have it back')" :aria-label="t('Have {title} back', { title: one.title })" :disable="isBusy" @click="restore(one)"></q-btn></div></section>
+        </template>
+        <div v-if="!isLoaded && !hasFailed" class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
+        <div v-if="hasFailed" role="alert" class="q-pa-md">{{t('This could not be loaded.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="load(true)"></q-btn></div>
+    </div>
+    <div class="m-visually-hidden" role="status" aria-live="polite">{{said}}</div>
+
+    <q-dialog v-model="isFiltering" position="bottom" no-route-dismiss><q-card class="home-books-sheet" :aria-label="t('Filter')">
+        <q-card-section class="q-gutter-y-md"><div class="text-h6">{{t('Which books')}}</div>
+            <q-select v-for="one in filterList" :key="one.key" outlined emit-value map-options stack-label :model-value="filter[one.key] || ''" :options="one.options" :label="one.label" :for="'book-sheet-' + one.key" @update:model-value="narrow({ [one.key]: $event || null })"></q-select>
+            <q-toggle v-if="tab === 'books'" :model-value="!!filter.favorites" :label="t('Your favorites alone')" @update:model-value="narrow({ favorites: $event ? 'Y' : null })"></q-toggle></q-card-section>
+        <q-card-actions align="right"><q-btn v-if="narrowedCount" flat no-caps :label="t('Show all books')" @click="showAll"></q-btn><q-btn v-close-popup unelevated no-caps color="primary" :label="t('Done')"></q-btn></q-card-actions>
+    </q-card></q-dialog>
+
+    <q-dialog v-model="adding.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="adding.title"><form @submit.prevent="makeShelf">
+        <q-card-section class="text-h6 q-pb-none">{{adding.title}}</q-card-section>
+        <q-list v-if="adding.ids.length && adding.list.length" class="q-mt-sm scroll" style="max-height:40vh">
+            <q-item v-for="one in adding.list" :key="one.id" clickable :disable="isBusy" @click="addTo(one)"><q-item-section avatar><q-icon name="sym_o_shelves"></q-icon></q-item-section><q-item-section>{{one.title}}<q-item-label caption>{{one.aboutText}}</q-item-label>
+                <q-item-label caption><q-icon :name="one.isShared ? 'sym_o_group' : 'sym_o_lock'" size="16px"></q-icon> {{one.seenText}}</q-item-label></q-item-section></q-item></q-list>
+        <q-card-section v-if="adding.mayMake"><m-text-line name="shelfTitle" id="shelf-title" v-model="adding.name" :label="adding.ids.length ? t('Or a new shelf') : t('Name')"></m-text-line>
+            <div class="text-caption m-muted">{{t('Nobody else sees it until you share it.')}}</div></q-card-section>
+        <q-card-section v-else-if="!adding.list.length" class="m-muted">{{t('There is no shelf that you may add to.')}}</q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn v-if="adding.mayMake" type="submit" unelevated no-caps color="primary" :label="t('Make it')" :disable="isBusy || !adding.name.trim()"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+
+    <q-dialog v-model="naming.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="t('Change the shelf')"><form @submit.prevent="saveName">
+        <q-card-section class="text-h6 q-pb-none">{{t('Change the shelf')}}</q-card-section>
+        <q-card-section class="q-gutter-y-md"><m-text-line name="shelfName" id="shelf-name" v-model="naming.values.title" :label="t('Name')"></m-text-line>
+            <q-input dense outlined stack-label autogrow v-model="naming.values.description" name="shelfDescription" for="shelf-description" :label="t('Words about it')" maxlength="4000"></q-input>
+            <div v-if="naming.note" class="text-warning" role="alert">{{naming.note}}</div></q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :disable="isBusy || !(naming.values.title || '').trim()"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+
+    <q-dialog v-model="editing.isOpen"><q-card style="width:560px;max-width:94vw" :aria-label="editing.title"><form @submit.prevent="saveEdit">
+        <q-card-section class="text-h6 q-pb-none">{{editing.title}}</q-card-section>
+        <q-card-section class="q-gutter-y-md scroll" style="max-height:70vh">
+            <q-input v-for="field in editing.fields" :key="field.name" dense outlined stack-label :autogrow="!!field.isLong" v-model="editing.values[field.name]" :name="'book-' + field.name" :for="'book-edit-' + field.name" :label="field.label" :placeholder="field.isMixed ? t('Several, which stay') : undefined" :maxlength="field.isLong ? 20000 : 255"
+                :hint="field.hint" :hide-hint="!field.hint" hide-bottom-space></q-input>
+            <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
+            <div v-if="editing.held.length" class="text-caption">{{t('A person corrected some of this.')}} <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use what the files say again')" :disable="isBusy" @click="fileSays"></q-btn></div>
+            <div class="text-caption m-muted">{{t('The files themselves are not changed.')}}</div>
+        </q-card-section>
+        <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :disable="isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+</div></template>
+
+<script>
+const UNDO_MS = 10000, PART = 100, MOST = 1000;
+const FILTERS = ['tab', 'mediaLibraryId', 'author', 'series', 'genre', 'language', 'state', 'favorites', 'search', 'orderBy'];
+const TABS = ['books', 'authors', 'series', 'shelves'];
+
+module.exports = {
+    inject: { mScreen: { default: null } },
+    data() {
+        const asked = this.$root.currentParameters || {}, path = this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Books/List';
+        return {
+            // as it was opened: the shell's address is another one while this page goes
+            path, askedId: asked[/BookDetail$/.test(path) ? 'mediaItemId' : 'mediaCollectionId'],
+            filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, rows: [], rowCount: 0, its: null, editions: [], marks: [], failure: '', hasFailed: false, isLoaded: false, isReading: false,
+            chosen: [], isBusy: false, isFiltering: false, listHeight: 400, said: '', deleted: [],
+            adding: { isOpen: false, ids: [], list: [], name: '', title: '', mayMake: false }, naming: { isOpen: false, values: {}, was: {}, note: '' }, editing: { isOpen: false, note: '', mixed: [], title: '', fields: [], values: {}, was: {}, held: [], ids: [] }
+        };
+    },
+    computed: {
+        view() { return (/\/(BookDetail|ShelfDetail)$/.exec(this.path) || [])[1] || 'List'; },
+        base() { return this.path.replace(/\/(List|BookDetail|ShelfDetail)$/, ''); },
+        inMedia() { return /\/Media\/Books$/.test(this.base); },
+        mayMake() { return !!this.choices && this.choices.mayMake; },
+        authorName() { return (this.choices && this.choices.authorName) || ''; },
+        seriesName() { return (this.choices && this.choices.seriesName) || ''; },
+        tab() { return TABS.includes(this.filter.tab) ? this.filter.tab : 'books'; },
+        isNarrow() { return this.$q.screen.lt.sm; },
+        mayOrder() { return this.view === 'ShelfDetail' && !!this.its && this.its.manages && this.rows.length > 1; },
+        sourceKey() { return JSON.stringify(this.filter); },
+        tabs() { const t = this.t; return [{ name: 'books', label: t('Books') }, { name: 'authors', label: t('Authors') }, { name: 'series', label: t('Series##Books') }, { name: 'shelves', label: t('Shelves##Books') }]; },
+        findText() { return { books: this.t('Find a book'), authors: this.t('Find an author'), series: this.t('Find a series##Books') }[this.tab]; },
+        listLabel() { return this.view === 'List' ? (this.tabs.find((one) => one.name === this.tab) || {}).label : this.t('Books'); },
+        rowIcon() { return { authors: 'sym_o_person', series: 'sym_o_auto_stories', shelves: 'sym_o_shelves' }[this.view === 'List' ? this.tab : ''] || 'sym_o_menu_book'; },
+        narrowedCount() { return ['mediaLibraryId', 'genre', 'language', 'state', 'favorites'].filter((name) => this.filter[name]).length; },
+        emptyText() {
+            if (this.tab === 'shelves') return this.t('There are no shelves yet. Make one here, or from the menu of a book.');
+            if (this.narrowedCount || this.filter.search) return this.t('No book here is like that.');
+            if (this.tab === 'series') return this.t('No book here says that it is of a series.');
+            return this.t('There are no books yet. A library of books has the EPUB and PDF files that are in its folders.');
+        },
+        filterList() {
+            const t = this.t, choices = this.choices, all = (label) => [{ label, value: '' }], list = [];
+            if (choices && (choices.libraryList.length > 1 || this.filter.mediaLibraryId)) list.push({ key: 'mediaLibraryId', label: t('Library'), options: all(t('All libraries')).concat(choices.libraryList.map((row) => ({ label: row.libraryName, value: row.mediaLibraryId }))) });
+            if (this.tab !== 'books') return list;
+            if (choices && (choices.genreList.length || this.filter.genre)) list.push({ key: 'genre', label: t('Subject##Books'), options: all(t('All subjects')).concat(choices.genreList.map((row) => ({ label: row.genre, value: row.genre }))) });
+            if (choices && (choices.languageList.length > 1 || this.filter.language)) list.push({ key: 'language', label: t('Language'), options: all(t('All languages')).concat(choices.languageList.map((row) => ({ label: row.text, value: row.language }))) });
+            list.push({ key: 'state', label: t('You'), options: all(t('All##Books')).concat([{ label: t('You are reading it'), value: 'reading' }, { label: t('Finished'), value: 'finished' }, { label: t('Not begun'), value: 'new' }]) });
+            list.push({ key: 'orderBy', label: t('Order'), options: [{ label: t('Title'), value: '' }, { label: t('Author'), value: 'author' }, { label: t('Series##Books'), value: 'series' }, { label: t('Year'), value: 'year' }, { label: t('Added last'), value: 'added' }] });
+            return list;
+        },
+        chosenActs() {
+            const t = this.t, ids = Array.from(this.chosen), acts = [{ key: 'favorite', icon: 'sym_o_star', label: t('Mark as favorites'), run: () => this.mark(ids, true) }, { key: 'unfavorite', icon: 'sym_o_star_border', label: t('Favorites no longer'), run: () => this.mark(ids, false) },
+                { key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of them'), run: () => this.edit(ids) }];
+            if (ids.length === 2) acts.push({ key: 'join', icon: 'sym_o_merge', label: t('They are one book'), run: () => this.askJoin(ids) });
+            return acts;
+        },
+        itsActs() {
+            const t = this.t, its = this.its, acts = [{ key: 'shelf', icon: 'sym_o_bookmark_add', label: t('Put on a shelf'), run: () => this.askShelf([its.id]) }];
+            if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit([its.id]) });
+            return acts;
+        },
+        shelfActs() {
+            const t = this.t, acts = [];
+            if (this.its.manages) acts.push({ key: 'name', icon: 'sym_o_edit', label: t('Change the name'), run: () => this.askName() });
+            if (this.its.isMine) acts.push({ key: 'delete', icon: 'sym_o_delete', label: t('Delete the shelf'), run: () => this.askDelete() });
+            return acts;
+        }
+    },
+    watch: { words(words) { const search = (words || '').trim() || null; if (search !== this.filter.search) this.narrow({ search }); } },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        countText(count, one, many) { return this.t(count === 1 ? one : many, { count: count.toLocaleString() }); },
+        linkTo(screen, params) {
+            const query = Object.entries(params || {}).filter(([, value]) => value).map(([name, value]) => name + '=' + encodeURIComponent(value)).join('&');
+            return this.$root.linkBasePath + this.base.slice(this.$root.basePath.length) + '/' + screen + (query ? '?' + query : '');
+        },
+        go(screen, params) { this.$root.setUrl(this.linkTo(screen, params)); },
+        shareUrl(params) { return moqui.withPageParameters(this.base.replace(/\/Books$/, '/Share') + '?' + new URLSearchParams(params)); },
+        asked(more) { return Object.assign(Object.fromEntries(FILTERS.filter((name) => name !== 'tab' && this.filter[name]).map((name) => [name, this.filter[name]])), more); },
+        async get(name, params, signal) { return (await moqui.request(this.base + '/' + name, { params, signal })).json || {}; },
+        async post(name, params) { return (await moqui.request(this.base + '/' + name, { method: 'POST', params })).json || {}; },
+        read(mediaEditionId, markId) { this.go('Read', { mediaItemId: this.its.id, mediaEditionId, markId }); },
+
+        // ---- what is shown ----
+        // the grid's one group, whose first part says how many there are
+        async groups() {
+            const { itemCount, bookList } = await this.get('books', this.asked({ from: 0, count: PART }));
+            if (!bookList) throw new Error('no books');
+            return itemCount ? [{ id: 'all', count: itemCount }] : [];
+        },
+        async books(group, { from, count, signal }) {
+            const { bookList } = await this.get('books', this.asked({ from, count }), signal);
+            if (!bookList) throw new Error('no books');
+            bookList.forEach((book, n) => this.places.set(book.id, from + n));
+            return bookList;
+        },
+        keyed(row) { return Object.assign(row, { key: row.itemSeqId || row.id }); },
+        // isQuiet: what is there stays until the answer comes
+        async load(isQuiet) {
+            const now = this.asking = (this.asking || 0) + 1, isNow = () => now === this.asking && !this.isGone;
+            this.hasFailed = false;
+            this.isReading = true;
+            if (!isQuiet) { this.isLoaded = false; this.rows = []; }
+            try {
+                if (this.view === 'BookDetail') {
+                    const { book, editionList, failure } = await this.get('book', { mediaItemId: this.askedId });
+                    const marks = book ? await this.marksOf(editionList) : [];
+                    if (!isNow()) return;
+                    this.failure = book ? '' : failure || this.t('This book is not available to you.');
+                    this.its = book || null;
+                    this.editions = editionList || [];
+                    this.marks = marks;
+                } else if (this.view === 'ShelfDetail') {
+                    const { shelf, bookList, failure } = await this.get('shelf', { mediaCollectionId: this.askedId });
+                    if (!isNow()) return;
+                    this.failure = shelf ? '' : failure || this.t('This shelf is not available to you.');
+                    this.its = shelf || null;
+                    this.rows = (bookList || []).map(this.keyed);
+                } else if (this.tab === 'shelves') {
+                    const { shelfList, deletedList } = await this.get('shelves');
+                    if (!isNow()) return;
+                    if (!shelfList) throw new Error('no shelves');
+                    this.deleted = deletedList;
+                    this.rows = shelfList.map(this.keyed);
+                    this.rowCount = this.rows.length;
+                } else if (this.tab !== 'books') {
+                    // as many as were shown
+                    const { rowList, itemCount } = await this.readRows(0, Math.min(500, Math.max(PART, isQuiet ? this.rows.length : (this.back || {}).count || 0)));
+                    if (!isNow()) return;
+                    this.rows = rowList.map(this.keyed);
+                    this.rowCount = itemCount;
+                }
+                this.isLoaded = true;
+                await this.$nextTick();
+                this.measure();
+                const place = this.back;
+                this.back = null;
+                if (place && place.top && this.$refs.list) this.$refs.list.scrollTop = place.top;
+            } catch (error) { if (isNow()) this.hasFailed = true; } finally { if (now === this.asking) this.isReading = false; }
+        },
+        async readRows(from, count) {
+            const answer = await this.get(this.tab === 'authors' ? 'authors' : 'seriesList', this.asked({ from, count }));
+            if (!answer.rowList) throw new Error('nothing');
+            return answer;
+        },
+        async more() {
+            const key = this.sourceKey;
+            this.isReading = true;
+            try { const { rowList } = await this.readRows(this.rows.length, PART); if (key === this.sourceKey) this.rows = this.rows.concat(rowList.map(this.keyed)); } catch (error) { moqui.handleAjaxError(error); } finally { this.isReading = false; }
+        },
+        // of all that is there to read, by the place in each
+        async marksOf(editions) {
+            const lists = await Promise.all(editions.filter((edition) => edition.isRead).map(async ({ id }) => { const { bookmarkList, highlightList } = await this.get('marks', { mediaEditionId: id }); return (bookmarkList || []).concat(highlightList || []).map((mark) => Object.assign(mark, { editionId: id })); }));
+            return lists.flatMap((list) => list.sort((left, right) => (left.fraction || 0) - (right.fraction || 0)));
+        },
+        async loadChoices() {
+            try { const choices = await this.get('choices', this.asked()); if (choices.libraryList && !this.isGone) this.choices = choices; } catch (error) { /* the books are there without the filters */ }
+        },
+        refresh() { this.loadChoices(); if (this.$refs.grid) return this.$refs.grid.refresh(); return this.load(true); },
+        refreshSoon() { clearTimeout(this.refreshTimer); this.refreshTimer = setTimeout(() => this.refresh(), 500); },
+        shellRefresh() { return this.refresh(); },
+        measure() { const list = this.$refs.list; if (list && list.getBoundingClientRect) this.listHeight = Math.max(240, Math.floor(moqui.contentHeight(list, 240))); },
+
+        // ---- the address, and the place in a list ----
+        parametersOf() {
+            const now = Object.assign({}, this.$root.currentParameters);
+            FILTERS.forEach((name) => { if (this.filter[name]) now[name] = this.filter[name]; else delete now[name]; });
+            return now;
+        },
+        show(tab) { this.filter = Object.assign({}, this.filter, { tab: tab === 'books' ? null : tab, orderBy: null, genre: null, language: null, state: null, favorites: null }); this.changed(); },
+        narrow(change) { this.filter = Object.assign({}, this.filter, change); this.changed(); },
+        showAll() { this.isFiltering = false; this.words = ''; this.narrow({ mediaLibraryId: null, genre: null, language: null, state: null, favorites: null, search: null }); },
+        changed() {
+            this.chosen = [];
+            this.address.sync();
+            this.notePlace(null);
+            this.loadChoices();
+            if (this.tab !== 'books') this.load(); else this.asking = (this.asking || 0) + 1;
+        },
+        notePlace(place) { const { state } = window.history; window.history.replaceState(Object.assign({}, state, { homeBooks: place }), '', window.location.href); },
+        onScroll() { clearTimeout(this.placeTimer); this.placeTimer = setTimeout(() => { if (!this.isGone && this.$refs.list) this.notePlace({ top: this.$refs.list.scrollTop, count: this.rows.length }); }, 200); },
+        onLoaded() { const place = this.back; this.back = null; if (place && place.id && this.$refs.grid) { this.$refs.grid.locate({ id: place.id }, 'all', place.index); this.$refs.grid.focusItem({ id: place.id }); } },
+        openBook(book) { this.notePlace({ id: book.id, index: this.places.get(book.id) || 0 }); this.go('BookDetail', { mediaItemId: book.id }); },
+        openRow(row) {
+            const { mediaLibraryId } = this.filter;
+            if (this.view === 'ShelfDetail') this.go('BookDetail', { mediaItemId: row.id });
+            else if (this.tab === 'shelves') this.go('ShelfDetail', { mediaCollectionId: row.id });
+            else this.go('List', this.tab === 'authors' ? { author: row.id, mediaLibraryId } : { series: row.id, orderBy: 'series', mediaLibraryId });
+        },
+        stopChoosing() { if (this.chosen.length) this.chosen = []; },
+
+        // ---- what is done ----
+        tell(message, type, undo) { return this.$q.notify({ type: type || 'positive', message, group: false, timeout: undo ? UNDO_MS : 5000, actions: undo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] }); },
+        // one thing at a time; an Undo waits for it
+        run(work) {
+            const done = (this.running || Promise.resolve()).then(async () => {
+                this.isBusy = true;
+                try { return await work(); } catch (error) { moqui.handleAjaxError(error); return null; } finally { this.isBusy = false; }
+            });
+            this.running = done;
+            return done;
+        },
+        async change(action, ids, fields) {
+            if (ids.length > MOST) throw { message: this.t('Choose {count} at the most', { count: MOST }) };
+            return this.post('change', { action, idsJson: JSON.stringify(ids), fieldsJson: JSON.stringify(fields || {}) });
+        },
+        undoBy(action, ids, fields) {
+            return () => this.run(async () => {
+                const { leftCount } = await this.change(action, ids, fields);
+                if (!this.isGone) await this.refresh();
+                if (leftCount) this.tell(this.countText(leftCount, 'One was changed since, and stays as it is now.', '{count} were changed since, and stay as they are now.'), 'warning');
+            });
+        },
+        toggleFavorite(item) { return this.mark([item.id], !item.isFavorite, true); },
+        mark(ids, isFavorite, isOne) {
+            return this.run(async () => {
+                const { changedIdList } = await this.change(isFavorite ? 'favorite' : 'unfavorite', ids);
+                if (this.its && ids.includes(this.its.id)) this.its = Object.assign({}, this.its, { isFavorite });
+                if (this.$refs.grid) { if (this.filter.favorites) await this.refresh(); else this.$refs.grid.update(ids.map((id) => ({ id, isFavorite }))); }
+                if (!isOne) this.tell(isFavorite ? this.countText(changedIdList.length, 'One more favorite', '{count} more favorites') : this.countText(changedIdList.length, 'One favorite less', '{count} favorites less'), 'positive',
+                    changedIdList.length ? this.undoBy(isFavorite ? 'unfavorite' : 'favorite', changedIdList, { isUndo: true }) : null);
+            });
+        },
+        rate(rating) { const { id } = this.its; return this.run(async () => { await this.change('rate', [id], { rating }); if (this.its && this.its.id === id) this.its = Object.assign({}, this.its, { rating }); }); },
+        editionActs(edition) {
+            const t = this.t, acts = [], act = (key, icon, label, run) => acts.push({ key, icon, label, run });
+            if (edition.download) acts.push({ key: 'download', icon: 'sym_o_download', label: t('Save the file'), href: edition.download });
+            if (edition.isFinished) act('restart', 'sym_o_replay', t('Read it again'), () => this.atEdition('restart', edition, t('You begin it anew. Your marks stay')));
+            else act('finish', 'sym_o_done_all', t('Mark as finished'), () => this.atEdition('finish', edition, t('It is finished')));
+            if (edition.hasPlace) act('forget', 'sym_o_history_off', t('Forget my place'), () => this.atEdition('forget', edition, t('Your place is forgotten. Your marks stay')));
+            if (this.its.mayChange && this.editions.length > 1) act('separate', 'sym_o_call_split', t('It is another book'), () => this.separate(edition));
+            return acts;
+        },
+        atEdition(action, { id }, message) { return this.run(async () => { await this.change(action, [], { mediaEditionId: id }); await this.load(true); this.tell(message); }); },
+        separate({ id, kindText }) {
+            this.$q.dialog({ title: this.t('It is another book'), message: this.t('The {kind} becomes a book of its own in the library, with your places and marks in it. Nobody has it by a share of this one any more.', { kind: kindText }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Take it apart') } })
+                .onOk(() => this.run(async () => { const { mediaItemId } = await this.change('separate', [], { mediaEditionId: id }); if (mediaItemId) this.go('BookDetail', { mediaItemId }); }));
+        },
+        askJoin(ids) {
+            this.$q.dialog({ title: this.t('They are one book'), message: this.t('The first that you chose stays, with the files of both. Who has it by a share has them all, and what the other one was shared with ends. The page of the book takes them apart again.'), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Make them one') } })
+                .onOk(() => this.run(async () => {
+                    const { joinedEditionId } = await this.change('join', ids);
+                    this.stopChoosing();
+                    this.go('BookDetail', { mediaItemId: ids[0] });
+                    if (joinedEditionId) this.tell(this.t('They are one book now'), 'positive', () => this.run(async () => { await this.change('separate', [], { mediaEditionId: joinedEditionId, isUndo: true }); this.go('List'); }));
+                }));
+        },
+
+        // ---- marks ----
+        removeMark(mark) {
+            return this.run(async () => {
+                const { isChangedElsewhere } = await this.post('mark', { action: 'remove', mediaBookmarkId: mark.id, fieldsJson: JSON.stringify({ wasList: [{ note: mark.note || '', color: mark.color }] }) });
+                if (isChangedElsewhere) { this.tell(this.t('You changed this note on another device, so it stays.'), 'info'); if (!this.isGone) await this.load(true); return; }
+                this.marks = this.marks.filter((one) => one.id !== mark.id);
+                this.tell(this.t('It is gone'), 'positive', () => this.run(async () => { await this.post('mark', { action: 'putBack', mediaBookmarkId: mark.id }); if (!this.isGone) await this.load(true); }));
+            });
+        },
+        saveNotes() {
+            return this.run(async () => {
+                const { markdownText, fileName, failure } = await this.get('notes', { mediaItemId: this.its.id });
+                if (!markdownText) { this.tell(failure || this.t('This could not be loaded.'), 'warning'); return; }
+                const link = document.createElement('a'), url = URL.createObjectURL(new Blob([markdownText], { type: 'text/markdown' }));
+                link.href = url;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+            });
+        },
+
+        // ---- shelves ----
+        askShelf(given) {
+            const ids = Array.from(given);
+            return this.run(async () => {
+                const { shelfList, mayMake } = ids.length ? await this.get('shelves', { onlyToAdd: 'Y' }) : { shelfList: [], mayMake: true };
+                this.adding = { isOpen: true, ids, mayMake, list: (shelfList || []).filter((one) => this.view !== 'ShelfDetail' || one.id !== this.askedId), name: '', title: ids.length ? this.t('Put on a shelf') : this.t('New shelf') };
+            });
+        },
+        addTo(shelf) {
+            const { ids } = this.adding;
+            return this.run(async () => {
+                const { doneCount, unsharedCount, undoList } = await this.change('addToShelf', ids, { mediaCollectionId: shelf.id });
+                this.adding.isOpen = false;
+                this.stopChoosing();
+                if (!doneCount) { this.tell(this.t('{name} has it already', { name: shelf.title }), 'info'); return; }
+                this.tell(this.t(doneCount === 1 ? 'One book is on {name}' : '{count} books are on {name}', { count: doneCount.toLocaleString(), name: shelf.title }), 'positive', () => this.run(async () => { await this.change('takeOut', [], { mediaCollectionId: shelf.id, entryList: undoList }); if (!this.isGone) await this.refresh(); }));
+                if (unsharedCount && shelf.isShared) this.tell(this.countText(unsharedCount, 'One of them is not yours to show others. On the shelf it is seen only by who sees it anyway.', '{count} of them are not yours to show others. On the shelf they are seen only by who sees them anyway.'), 'warning');
+            });
+        },
+        makeShelf() {
+            const { ids, name } = this.adding;
+            if (!name.trim()) return;
+            return this.run(async () => {
+                const { mediaCollectionId, doneCount } = await this.change('createShelf', ids, { title: name.trim() });
+                this.adding.isOpen = false;
+                this.stopChoosing();
+                if (ids.length) this.tell(this.t(doneCount === 1 ? 'One book is on {name}' : '{count} books are on {name}', { count: doneCount.toLocaleString(), name: name.trim() }));
+                else this.go('ShelfDetail', { mediaCollectionId });
+            });
+        },
+        // was: as it was when it was opened, and what is changed here alone is sent. Of what somebody else changed meanwhile the person is told, and a second Save has theirs
+        named({ title, description }) { return { title: title || '', description: description || '' }; },
+        askName() { const was = this.named(this.its); this.naming = { isOpen: true, id: this.its.id, values: Object.assign({}, was), was, note: '' }; },
+        saveName() {
+            const now = this.naming, { id: mediaCollectionId, was } = now, mine = { title: now.values.title.trim(), description: now.values.description.trim() };
+            const names = Object.keys(mine).filter((name) => mine[name] !== was[name]);
+            if (!names.length) { now.isOpen = false; return; }
+            return this.run(async () => {
+                const { shelf, failure } = await this.get('shelf', { mediaCollectionId });
+                if (!shelf) { now.note = failure || this.t('This shelf is not available to you.'); return; }
+                const is = this.named(shelf), others = names.filter((name) => is[name] !== was[name] && is[name] !== mine[name]);
+                if (others.length) { now.was = is; now.note = this.changedText(others.map((name) => is[name])); return; }
+                await this.change('updateShelf', [], Object.assign({ mediaCollectionId }, Object.fromEntries(names.map((name) => [name, mine[name]]))));
+                now.isOpen = false;
+                await this.load(true);
+            });
+        },
+        changedText(values) { return this.t('Somebody changed this meanwhile. It is now: {said}. Save again to have yours.', { said: values.map((value) => value || this.t('(empty)')).join(' · ') }); },
+        askDelete() {
+            const { id, title } = this.its;
+            this.$q.dialog({ title: this.t('Delete the shelf'), message: this.t('{title} is gone for everybody who has it. Its books stay in their libraries. For 30 days you can have it back.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'negative', label: this.t('Delete') } })
+                .onOk(() => this.run(async () => { await this.change('deleteShelf', [], { mediaCollectionId: id }); this.go('List', { tab: 'shelves' }); }));
+        },
+        restore({ id, title }) { return this.run(async () => { await this.change('restoreShelf', [], { mediaCollectionId: id }); await this.load(true); this.tell(this.t('{title} is back, for everybody who had it', { title })); }); },
+        // who sees it is said anew as soon as the dialog that shares it is closed
+        watchShare(dialog) {
+            if (!dialog || dialog === this.shareDialog) return;
+            this.shareDialog = dialog;
+            this.$watch(() => dialog.isShown, (isShown) => { if (!isShown && !this.isGone) this.load(true); });
+        },
+        rowActs(book, index) {
+            const t = this.t, acts = [{ key: 'shelf', icon: 'sym_o_bookmark_add', label: t('Put on a shelf'), run: () => this.askShelf([book.id]) }], last = this.rows.length - 1;
+            if (this.mayOrder && index > 0) acts.push({ key: 'up', icon: 'sym_o_arrow_upward', label: t('Move up'), run: () => this.move(book, -1) }, { key: 'top', icon: 'sym_o_vertical_align_top', label: t('Move to the start'), run: () => this.move(book, -MOST) });
+            if (this.mayOrder && index < last) acts.push({ key: 'down', icon: 'sym_o_arrow_downward', label: t('Move down'), run: () => this.move(book, 1) }, { key: 'end', icon: 'sym_o_vertical_align_bottom', label: t('Move to the end'), run: () => this.move(book, MOST) });
+            if (book.mayTakeOut) acts.push({ key: 'out', icon: 'sym_o_remove_circle', label: t('Take off the shelf'), run: () => this.takeOut(book) });
+            return acts;
+        },
+        takeOut(book) {
+            const mediaCollectionId = this.its.id;
+            return this.run(async () => {
+                const { doneCount, removalId } = await this.change('takeOut', [], { mediaCollectionId, entryList: [{ itemSeqId: book.itemSeqId, mediaItemId: book.id }] });
+                await this.load(true);
+                if (doneCount) this.tell(this.t('{title} is off the shelf', { title: book.title }), 'positive', this.undoBy('putBack', [], { mediaCollectionId, removalId }));
+            });
+        },
+        // by as many places as that, from where the book stands now: the list may have been read again since its menu was opened
+        move(book, by) {
+            const from = this.rows.findIndex((row) => row.key === book.key), to = Math.min(this.rows.length - 1, Math.max(0, from + by)), mediaCollectionId = this.its.id;
+            if (from < 0 || to === from) return;
+            const rows = this.rows.slice(), [own] = rows.splice(from, 1);
+            rows.splice(to, 0, own);
+            const next = rows[to + 1];
+            this.asking = (this.asking || 0) + 1;
+            this.rows = rows;
+            this.said = this.t('{name} is now number {place} of {count}', { name: own.title, place: to + 1, count: rows.length });
+            this.$nextTick(() => this.focusRow(own.key));
+            return this.run(async () => {
+                try {
+                    const { undoList, sortEnumId } = await this.change('move', [], { mediaCollectionId, itemSeqIdList: [own.itemSeqId], beforeItemSeqId: next ? next.itemSeqId : '' });
+                    if (this.untold) this.untold();
+                    this.untold = this.tell(this.t('{title} is moved', { title: own.title }), 'positive', this.undoBy('move', [], { mediaCollectionId, undoList, sortEnumId }));
+                } catch (error) { await this.load(true); throw error; }
+            });
+        },
+        focusRow(key) { const button = this.$el.querySelector && this.$el.querySelector("[data-row='" + key + "']"); if (button) button.focus(); },
+        onRowKey(event, index) {
+            const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+            if (!by || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.altKey) { if (this.mayOrder) { event.preventDefault(); this.move(this.rows[index], by); } return; }
+            if (!this.rows[index + by]) return;
+            event.preventDefault();
+            this.focusRow(this.rows[index + by].key);
+        },
+
+        // ---- corrections ----
+        edit(ids) {
+            const t = this.t;
+            return this.run(async () => {
+                const { foundCount, idList, values, mixedList, heldList } = await this.post('correction', { idsJson: JSON.stringify(ids) });
+                if (!idList || !idList.length) { this.tell(t('Who manages the library corrects this, or who added it.'), 'warning'); return; }
+                const isOne = idList.length === 1, several = t('Several names have ; between them'), left = foundCount - idList.length;
+                const field = (name, label, more) => Object.assign({ name, label, isMixed: mixedList.includes(name) }, more);
+                this.editing = { isOpen: true, note: '', mixed: mixedList, ids: idList, held: heldList, was: values, values: Object.assign({}, values),
+                    fields: [isOne && field('title', t('Title')), field('authorName', t('Author'), { hint: several }), field('seriesName', t('Series##Books')), isOne && field('seriesText', t('Number in the series')), field('releaseYear', t('Year')),
+                        field('languageTag', t('Language'), { hint: t('As its code: en, de or pt-BR') }), field('genre', t('Subjects'), { hint: several }), isOne && field('description', t('Words about it'), { isLong: true })].filter((one) => one),
+                    title: (isOne ? t('Correct what is said of it') : t('Correct {count} books', { count: idList.length })) + (left ? ' (' + this.countText(left, 'one is not yours to correct', '{count} are not yours to correct') + ')' : '') };
+            });
+        },
+        saveEdit() {
+            const { ids, values, was, fields } = this.editing, changed = {};
+            fields.forEach(({ name }) => { const now = String(values[name] == null ? '' : values[name]).trim(); if (now !== was[name]) changed[name] = now; });
+            if (!Object.keys(changed).length) { this.editing.isOpen = false; return; }
+            return this.correct(ids, changed, this.t('It is saved'), this.editing);
+        },
+        fileSays() { return this.correct(this.editing.ids, { fileFieldList: this.editing.held }, this.t('It is as the files say, as soon as they are read')); },
+        // asked: the editor, whose books are looked at again first
+        correct(ids, fields, message, asked) {
+            return this.run(async () => {
+                if (asked) {
+                    const { idList, values, mixedList } = await this.post('correction', { idsJson: JSON.stringify(ids) }), goneCount = ids.length - (idList || []).length;
+                    if (goneCount) {
+                        asked.ids = idList || [];
+                        asked.note = this.countText(goneCount, 'One of them is not there any more, or not yours to correct.', '{count} of them are not there any more, or not yours to correct.') + (asked.ids.length ? ' ' + this.t('Save again to change the others.') : '');
+                        return;
+                    }
+                    const isMixed = (name) => mixedList.includes(name), others = Object.keys(fields).filter((name) => (isMixed(name) ? !asked.mixed.includes(name) : values[name] !== asked.was[name] && values[name] !== fields[name]));
+                    if (others.length) {
+                        asked.mixed = mixedList;
+                        asked.was = values;
+                        asked.note = this.changedText(others.map((name) => (isMixed(name) ? this.t('(several)') : values[name])));
+                        return;
+                    }
+                }
+                const { undoList } = await this.change('correct', ids, fields);
+                this.editing.isOpen = false;
+                this.stopChoosing();
+                await this.refresh();
+                this.tell(message, 'positive', undoList.length ? this.undoBy('takeBack', [], { undoList }) : null);
+            });
+        }
+    },
+    created() {
+        this.places = new Map();
+        this.back = (window.history.state || {}).homeBooks || null;
+        // for the filters alone: nothing opens over this page
+        this.address = moqui.layerAddress({ shell: this.$root, name: 'open', params: () => this.parametersOf(), shown: () => null, close: () => null, open: () => Promise.resolve() });
+        if (this.view === 'List') this.loadChoices();
+        if (this.view !== 'List' || this.tab !== 'books') this.load();
+        if (moqui.watch) moqui.watch.follow(this, this.base, () => this.refreshSoon(), this.view === 'BookDetail' ? ['book', 'marks'] : this.view === 'ShelfDetail' ? ['shelf'] : ['books', 'authors', 'seriesList', 'shelves']);
+    },
+    mounted() {
+        this.measure();
+        this.onResize = () => this.measure();
+        window.addEventListener('resize', this.onResize);
+        this.sizes = moqui.observeContent(this.$el, this.onResize);
+    },
+    updated() { this.measure(); },
+    beforeUnmount() {
+        this.isGone = true;
+        this.address.stop();
+        clearTimeout(this.refreshTimer);
+        clearTimeout(this.placeTimer);
+        window.removeEventListener('resize', this.onResize);
+        if (this.sizes) this.sizes.disconnect();
+    }
+};
+</script>
+
+<style>
+.home-books-bar { min-height:44px; }
+.home-books-tools { gap:8px; margin-block:4px 8px; }
+.home-books-tabs { flex:none; max-width:100%; }
+.home-books-find { flex:1 1 180px; max-width:360px; }
+.home-books-filter { min-width:130px; }
+.home-books-empty { max-width:28rem; margin:0 auto; }
+.home-books-list { overflow-x:hidden; }
+.home-books-row { display:flex; align-items:center; gap:8px; min-height:56px; padding:4px; }
+.home-books-go { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:12px; min-height:48px; padding:4px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.home-books-go:hover { background:color-mix(in srgb, var(--m-text) 6%, transparent); }
+.home-books-title { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.home-books-line { display:block; font-size:.8rem; color:var(--m-text-muted); overflow:hidden; text-overflow:ellipsis; }
+.home-books-thumb { position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:6px; overflow:hidden; color:var(--m-text-muted); background:color-mix(in srgb, var(--m-text) 8%, transparent); }
+.home-books-thumb.is-book { height:62px; }
+.home-books-card { display:flex; gap:20px; padding:4px 4px 16px; }
+.home-books-cover { flex:none; position:relative; display:grid; place-items:center; width:160px; height:240px; border-radius:8px; overflow:hidden; background:color-mix(in srgb, var(--m-text) 8%, transparent); }
+.home-books-words { flex:1; min-width:0; align-self:end; overflow-wrap:anywhere; }
+.home-books-acts { gap:8px; }
+.home-books-description { white-space:pre-line; overflow-wrap:anywhere; max-width:70ch; }
+.home-books-part { margin-block:16px; padding:12px 4px 0; border-top:1px solid color-mix(in srgb, var(--m-text) 14%, transparent); }
+.home-books-own > * + * { margin-top:8px; }
+.home-books-mark { display:flex; align-items:flex-start; gap:8px; }
+.home-books-mark .home-books-go { align-items:flex-start; }
+.home-books-quote, .home-books-note { display:block; overflow-wrap:anywhere; white-space:pre-line; }
+.home-books-quote { font-style:italic; }
+.home-books-sheet { width:100%; max-width:560px; }
+@media (max-width:599px) { .home-books-card { flex-direction:column; align-items:center; text-align:center; } .home-books-words { align-self:stretch; } .home-books-card .home-books-acts { justify-content:center; } .home-books-find { flex:1 1 100%; max-width:none; } }
+</style>

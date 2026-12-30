@@ -31,6 +31,7 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
     // is named; with null none is. A path is under /apps, or from the root of the site where it starts with a slash
     //   go.page(path, values)  what the page says, as a terminal has it, or "error: " and the refusal
     //   go.json(path, values)  what a transition answers to a page that asks it, or {error}
+    //   go.headers(path, values, ...names)  these headers of what it answers
     //   go.post(path, values)  the same of one that changes something; {} where it leads on to a page
     function visit(name, steps, householdPartyId = home) {
         login(id(name), PASSWORD)
@@ -39,13 +40,14 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
             if (mode) test.renderMode(mode)
             const inHome = householdPartyId ? {householdPartyId} : {}
             const alone = mode ? {lastStandalone: "true"} : {}
-            const {output, errorMessages} = test.render(
+            const rendered = test.render(
                 path.startsWith("/") ? path.slice(1) : "apps/" + path,
                 {...inHome, ...alone, ...values},
                 method
             )
+            const {output, errorMessages} = rendered
             ec.message.clearErrors()
-            return {output: String(output || ""), error: Array.from(errorMessages || []).join(" | ")}
+            return {rendered, output: String(output || ""), error: Array.from(errorMessages || []).join(" | ")}
         }
         const answer = ({output, error}) => (error ? {error} : isJson(output) ? JSON.parse(output) : {})
         try {
@@ -55,7 +57,11 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
                     return error ? "error: " + error : output
                 },
                 json: (path, values) => answer(ask(path, values, "get")),
-                post: (path, values) => answer(ask(path, values, "post"))
+                post: (path, values) => answer(ask(path, values, "post")),
+                headers(path, values, ...names) {
+                    const {rendered} = ask(path, values, "get")
+                    return names.map(name => rendered.header(name))
+                }
             })
         } finally {
             ec.message.clearAll()

@@ -64,6 +64,19 @@ along with this software (see the LICENSE.md file). If not, see
         </actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="sayBooks" method="post">
+        <actions>
+            <if condition="!['same', 'other'].includes(answer)"><return error="true" message="Say whether they are the same book"/></if>
+            <service-call name="mantle.media.MediaBookServices.settle#MediaBooks" in-map="{mediaLibraryId:mediaLibraryId, isSame:(answer === 'same'),
+                    pairList:String(pairKeys || '').split(',').filter(Boolean).map(pair => ({mediaItemId:pair.split(' ')[0], otherItemId:pair.split(' ')[1]}))}" out-map="settled"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                const {countText} = ec.resource.script('component://mr-home/service/ironstone/home/Media.js')
+                if (settled.settledCount) ec.message.addMessage(countText(settled.settledCount, '${count} book is settled', '${count} books are settled'), 'success')
+                if (settled.changedCount) ec.message.addMessage(countText(settled.changedCount, '${count} is not asked any more, as something changed since the page was shown', '${count} are not asked any more, as something changed since the page was shown'), 'warning')
+            ]]></script></if>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <transition name="keep" method="post">
         <service-call name="mantle.media.MediaItemServices.keep#MediaProblems" in-map="{shownList:ec.resource.script('component://mr-home/service/ironstone/home/Media.js').shownOf(shownKeys)}" out-map="kept"/>
         <actions><if condition="!ec.message.hasError()"><script><![CDATA[
@@ -119,11 +132,13 @@ along with this software (see the LICENSE.md file). If not, see
             unclearList = listOf('unclearList')
             replacedList = listOf('replacedList')
             songList = listOf('songList')
+            bookList = listOf('bookList')
             sameList = listOf('sameList')
             unreadableList = listOf('unreadableList')
             unreadList = listOf('unreadList')
-            isClear = !!page && ![goneList, missingList, unclearList, replacedList, songList, sameList, unreadableList, unreadList].some(list => list.length)
+            isClear = !!page && ![goneList, missingList, unclearList, replacedList, songList, bookList, sameList, unreadableList, unreadList].some(list => list.length)
             answerOptions = [{key: 'same', text: ec.l10n.localize('The same pictures, edited')}, {key: 'other', text: ec.l10n.localize('Other pictures')}]
+            bookOptions = [{key: 'same', text: ec.l10n.localize('The same book')}, {key: 'other', text: ec.l10n.localize('Two books')}]
             songOptions = [{key: 'same', text: ec.l10n.localize('Songs of that album')}, {key: 'other', text: ec.l10n.localize('Songs of another album')}]
         ]]></script>
     </actions>
@@ -194,6 +209,30 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="same"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="It belongs there" icon="sym_o_check" style="m-touch" condition="!keptText" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'same'}"/></default-field></field>
                         <field name="other"><default-field title=""><link url="saySongs" link-type="hidden-form-link" text="Another album" icon="sym_o_add" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, songKeys:shownKey, answer:'other'}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="title"/><field-ref name="message"/><field-ref name="path"/><field-ref name="same"/><field-ref name="other"/></column></columns>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+
+            <section name="BooksAlike" condition="bookList.length"><widgets>
+                <container-box><box-header title="Books that may be the same"/><box-body>
+                    <label type="p" text="An EPUB, a PDF or an audiobook of one title by one author, in different folders. The same book is shown once from then on, with each of them, and people keep their places. To give many one answer, choose them first and answer by the menu of the list."/>
+                    <form-list name="BookList" list="bookList" transition="sayBooks" multi="true" paginate="false">
+                        <row-selection id-field="pairKey" parameter="pairKeys" list-mode="true">
+                            <action>
+                                <form-single name="SayBooks" transition="sayBooks">
+                                    <field name="mediaLibraryId"><default-field><hidden/></default-field></field>
+                                    <field name="answer"><default-field title="The chosen ones are"><drop-down allow-empty="true"><list-options list="bookOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                                    <field name="submitButton"><default-field title="Say so"><submit/></default-field></field>
+                                    <field-layout><field-row-big><field-ref name="answer"/><field-ref name="submitButton"/></field-row-big></field-layout>
+                                </form-single>
+                            </action>
+                        </row-selection>
+                        <field name="title"><default-field title="Book"><label type="div" text="${title}"/><label type="div" style="text-caption m-muted" condition="sharedText" text="${sharedText}"/></default-field></field>
+                        <field name="path"><default-field title="File"><display/></default-field></field>
+                        <field name="otherPath"><default-field title="Other file"><display/></default-field></field>
+                        <field name="same"><default-field title=""><link url="sayBooks" link-type="hidden-form-link" text="The same book" icon="sym_o_check" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, pairKeys:pairKey, answer:'same'}"/></default-field></field>
+                        <field name="other"><default-field title=""><link url="sayBooks" link-type="hidden-form-link" text="Two books" icon="sym_o_call_split" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, pairKeys:pairKey, answer:'other'}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="title"/><field-ref name="path"/><field-ref name="otherPath"/><field-ref name="same"/><field-ref name="other"/></column></columns>
                     </form-list>
                 </box-body></container-box>
             </widgets></section>

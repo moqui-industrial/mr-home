@@ -26,14 +26,15 @@ along with this software (see the LICENSE.md file). If not, see
         const MOST = 50
         const get = (service, parameters) => ec.service.sync().name('ironstone.home.' + service).parameters(parameters || {}).call()
         const ids = mediaLibraryId ? {mediaLibraryId} : mediaCollectionId ? {mediaCollectionId} : null
-        one = mediaItemId ? get('PhotoServices.get#Photo', {mediaItemId}) : null
         const asked = ids || (mediaItemId ? {mediaItemId} : null)
         const found = asked ? get('AlbumServices.get#SharedThing', asked) : {}
+        const isBook = !!found.thing?.isBooks
+        one = mediaItemId && !isBook ? get('PhotoServices.get#Photo', {mediaItemId}) : null
         thing = found.thing || null
         failure = found.failure || one?.failure || null
         above = ids || {}
         thingList = asked ? [] : Array.from(get('AlbumServices.get#SharedWithMe').thingList)
-        const hasPhotos = thing && !thing.isMusic && !thing.isVideos
+        const hasPhotos = thing && !thing.isMusic && !thing.isVideos && !isBook
         monthList = hasPhotos && mediaLibraryId ? Array.from(get('PhotoServices.get#PhotoMonths', {mediaLibraryId}).groupList) : []
         month = monthList.find(row => row.id === groupId) || null
         pageNow = Math.max(0, Number(pageIndex) || 0)
@@ -74,11 +75,13 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="h5" text="${thing.name}"/>
             <label type="p" condition="lineText" text="${lineText}"/>
             <label type="p" condition="thing.description" text="${thing.description}"/>
-            <label type="p" condition="thing.unopenedText" text="${thing.unopenedText}"/>
             <link url="../Music/PlaylistTui" text="Songs" link-type="anchor" condition="thing.isMusic &amp;&amp; mediaCollectionId" parameter-map="{mediaCollectionId:mediaCollectionId}"/>
             <link url="../Music/ListTui" text="Songs" link-type="anchor" condition="thing.isMusic &amp;&amp; mediaLibraryId" parameter-map="{tab:'songs', mediaLibraryId:mediaLibraryId}"/>
             <link url="../Videos/ListTui" text="Videos" link-type="anchor" condition="thing.isVideos &amp;&amp; mediaLibraryId" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
             <link url="../Videos/VideoTui" text="About it" link-type="anchor" condition="thing.isVideos &amp;&amp; mediaItemId" parameter-map="{mediaItemId:mediaItemId}"/>
+            <link url="../Books/ShelfTui" text="Books" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaCollectionId" parameter-map="{mediaCollectionId:mediaCollectionId}"/>
+            <link url="../Books/ListTui" text="Books" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaLibraryId" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+            <link url="../Books/BookTui" text="Open the book" link-type="anchor" condition="thing.isBooks &amp;&amp; mediaItemId" parameter-map="{mediaItemId:mediaItemId}"/>
             <section name="SharedMonthsShown" condition="monthList.length &amp;&amp; !month"><widgets>
                 <form-list name="SharedMonths" list="monthList" skip-form="true" paginate="false" row-open-field="label">
                     <field name="label"><default-field title="Month"><link url="." text="${label}" link-type="anchor" parameter-map="{...above, groupId:id}"/></default-field></field>
