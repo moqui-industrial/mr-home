@@ -31,6 +31,7 @@ const KINDS = {
     MlkMixed: ["Some of everything", "sym_o_perm_media", "${count} item", "${count} items"]
 }
 const kindOf = enumId => KINDS[enumId] || KINDS.MlkMixed
+const iconOf = enumId => kindOf(enumId)[1]
 const kindOptions = () => Object.entries(KINDS).map(([key, [text]]) => ({key, text: L(text)}))
 
 // ----- a library -----
@@ -43,6 +44,7 @@ function attentionOf(row) {
         [row.goneCount, "problems", "${count} folder is not connected any more", "${count} folders are not connected any more"],
         [row.missingCount, "problems", "${count} file was not found", "${count} files were not found"],
         [row.unclearCount, "problems", "${count} new file needs an answer", "${count} new files need an answer"],
+        [row.audiobookCount, "problems", "${count} album may be an audiobook", "${count} albums may be audiobooks"],
         [
             row.unreadableCount,
             "problems",
@@ -295,11 +297,6 @@ function openedLines(organizationPartyId) {
         ...children.map(partyId => childElsewhereText({name: partyName(partyId, {stored: true})}))
     ]
 }
-// Of a kind of library that has no pages yet, a sentence; empty for one that has. A library of some of everything shows its photos and videos
-const UNOPENED = {
-    MlkBooks: "Books cannot be opened here yet."
-}
-const unopenedText = kindEnumId => (UNOPENED[kindEnumId] ? L(UNOPENED[kindEnumId]) : "")
 // ----- who has an album or a playlist, and who may make one -----
 const listText = names => {
     if (names.length < 2) return names.join("")
@@ -481,7 +478,7 @@ function library(asked) {
 }
 
 // ----- what the looks for changes could not settle -----
-// get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, songList, sameList, unreadableList, unreadList, moreText}. A picture is there
+// get#Problems, for who manages the library: {library, missingList, unclearList, replacedList, songList, spokenList, bookList, sameList, unreadableList, unreadList, moreText}. A picture is there
 // for a file that is
 const LISTED = 100
 // What a press acts on is what was shown: a file with its content and its state then, as one word of a parameter, and those of several with a comma between
@@ -505,7 +502,7 @@ const pictured = file => ({
 })
 function problems({mediaLibraryId}) {
     const {library: found, sourceList} = call(LIBRARIES + "get#MediaLibrary", {mediaLibraryId})
-    const {problemList, unreadList} = call("mantle.media.MediaItemServices.get#MediaProblems", {mediaLibraryId, limit: LISTED})
+    const {problemList, unreadList, bookList} = call("mantle.media.MediaItemServices.get#MediaProblems", {mediaLibraryId, limit: LISTED})
     const folders = new Map(Array.from(sourceList || [], row => [row.mediaSourceId, folder(row)]))
     const goneList = Array.from(sourceList || []).filter(row => row.needsAnswer)
     const placed = row => {
@@ -533,6 +530,17 @@ function problems({mediaLibraryId}) {
         unclearList: unclear.filter(row => !row.isReplaced && !row.isForAlbum),
         replacedList: unclear.filter(row => row.isReplaced),
         songList: unclear.filter(row => row.isForAlbum),
+        // albums that may be audiobooks
+        spokenList: ec.resource.script("component://mr-home/service/ironstone/home/Audiobooks.js").possible({mediaLibraryId}),
+        // books of one title and author in two folders
+        bookList: Array.from(bookList || [], ({book, other}) => ({
+            pairKey: [book.mediaItemId, other.mediaItemId].join(" "),
+            title: [book.title, book.authorName].filter(Boolean).join(" · "),
+            path: book.path,
+            otherPath: other.path,
+            sharedText:
+                book.isShown || other.isShown ? L("Others have one of them by a share. If they are the same, they have both files.") : ""
+        })),
         sameList: ofKind("duplicate").map(group => {
             const fileList = Array.from(group.fileList, file => pictured(placed(file)))
             const isOnly = file => file.isAlone && !!file.mediaItemId
@@ -777,6 +785,7 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
 ;({
     execute: (name, parameters) => operations[name](parameters),
     kindOptions,
+    iconOf,
     everyOptions,
     placeOptions,
     places,
@@ -792,7 +801,6 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     withoutMediaText,
     childElsewhereText,
     openedLines,
-    unopenedText,
     listText,
     guestText,
     childText,

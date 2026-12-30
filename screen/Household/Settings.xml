@@ -181,9 +181,14 @@ along with this software (see the LICENSE.md file). If not, see
                     </box-body-nopad></container-box>
                 </widgets></section>
                 <container-box><box-header title="Trusted households"/><box-body>
-                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media. A child here can share files, folders, calendars, events, contact books, a live location and albums of their own with guests who live there, until the trust ends. With other guests a child shares nothing by name, unless they may invite guests."/>
-                    <label type="p" text="A child from here who is a guest there and the people there can write to each other first and call, and what they share with the child by name arrives. Where they trust this household too, everybody who lives in the two finds each other, children too. A child can then ask somebody who lives there to be a guest here, by sharing one thing of their own with them. You are told when they agree, and their place ends with the trust unless you keep them as a guest."/>
-                    <label type="p" text="Without trust a child who is a guest somewhere and the people there write and call only in the rooms with others that they share. A chat of the two alone, also a room that the others have left, stays to be read until there is trust or somebody else is in it."/>
+                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media."/>
+                    <label type="p" text="A child here can share files, folders, calendars, events, contact books, a live location and albums of their own with guests who live there, until the trust ends."/>
+                    <label type="p" text="With other guests a child shares nothing by name, unless they may invite guests."/>
+                    <label type="p" text="A child from here who is a guest there and the people there can write to each other first and call, and what they share with the child by name arrives."/>
+                    <label type="p" text="Where they trust this household too, everybody who lives in the two finds each other, children too. A child can then ask somebody who lives there to be a guest here, by sharing one thing of their own with them."/>
+                    <label type="p" text="You are told when they agree, and their place ends with the trust unless you keep them as a guest."/>
+                    <label type="p" text="Without trust a child who is a guest somewhere and the people there write and call only in the rooms with others that they share."/>
+                    <label type="p" text="A chat of the two alone, also a room that the others have left, stays to be read until there is trust or somebody else is in it."/>
                     <label type="p" text="It gives them no place here and shows them nothing else, and they are not told."/>
                     <section name="Trusted" condition="trustedList.length"><widgets>
                         <form-list name="TrustedHouseholds" list="trustedList" skip-form="true" paginate="false">

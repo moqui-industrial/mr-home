@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- Plays a video (mediaItemId) in the player of the shell, of Watch.qvue. A terminal plays nothing: there it is what the video is. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Watch" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
+        default-menu-title="Watch##Video" default-menu-include="false" render-modes="vue,qvue,tui" server-static="vue,qvue">
     <parameter name="mediaItemId"/>
     <widgets>
         <render-mode><text type="qvue" location="component://mr-home/screen/Media/Videos/Watch.qvue" template="false"/>

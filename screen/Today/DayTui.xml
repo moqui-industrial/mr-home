@@ -57,8 +57,8 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <label type="h5" text="${dayText}"/>
         <container>
-            <link url="." text="Mine" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view === 'household'" parameter-map="{view:'mine', doneKey:null, doneText:null}"/>
-            <link url="." text="Household" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view !== 'household'" parameter-map="{view:'household', doneKey:null, doneText:null}"/>
+            <link url="." text="Mine" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view === 'household'" parameter-map="{view:'mine', doneKey:'', doneText:''}"/>
+            <link url="." text="Household" link-type="anchor" condition="day.hasHousehold &amp;&amp; day.view !== 'household'" parameter-map="{view:'household', doneKey:'', doneText:''}"/>
         </container>
         <link url="//Today/HouseholdChoice" text="Choose another household" link-type="anchor" condition="!notice &amp;&amp; households.length &gt; 1"/>
         <label type="p" condition="notice === 'none'" text="You are in no household. To join one, open the link of your invitation."/>

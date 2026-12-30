@@ -16,6 +16,11 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Music" default-menu-include="false">
     <parameter name="tab"/><parameter name="mediaLibraryId"/><parameter name="artist"/><parameter name="genre"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="pageIndex"/>
+    <transition name="favorite" method="post">
+        <parameter name="itemId"/><parameter name="isFavorite"/>
+        <service-call name="ironstone.home.MusicServices.change#Music" in-map="{action:(isFavorite === 'Y' ? 'favorite' : 'unfavorite'), idList:[itemId]}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <actions>
         <service-call name="ironstone.home.MusicServices.get#MusicChoices" in-map="{mediaLibraryId, artist}" out-map="choices"/>
         <script><![CDATA[
@@ -43,11 +48,13 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <label type="h5" text="Music"/>
         <container>
-            <link url="." text="Albums##Music" link-type="anchor" condition="shownTab !== 'albums'" parameter-map="{...filters, tab:'albums', orderBy:null}"/>
-            <link url="." text="Artists" link-type="anchor" condition="shownTab !== 'artists'" parameter-map="{tab:'artists', mediaLibraryId:filters.mediaLibraryId}"/>
-            <link url="." text="Songs" link-type="anchor" condition="shownTab !== 'songs'" parameter-map="{...filters, tab:'songs', orderBy:null}"/>
-            <link url="." text="Playlists" link-type="anchor" condition="shownTab !== 'playlists'" parameter-map="{tab:'playlists'}"/>
+            <link url="." text="Albums##Music" link-type="anchor" condition="shownTab !== 'albums'" parameter-map="{...filters, tab:'albums', orderBy:null, pageIndex:null}"/>
+            <link url="." text="Artists" link-type="anchor" condition="shownTab !== 'artists'" parameter-map="{tab:'artists', mediaLibraryId:filters.mediaLibraryId, artist:null, genre:null, favorites:null, search:null, orderBy:null, pageIndex:null}"/>
+            <link url="." text="Songs" link-type="anchor" condition="shownTab !== 'songs'" parameter-map="{...filters, tab:'songs', orderBy:null, pageIndex:null}"/>
+            <link url="." text="Playlists" link-type="anchor" condition="shownTab !== 'playlists'" parameter-map="{tab:'playlists', mediaLibraryId:null, artist:null, genre:null, favorites:null, search:null, orderBy:null, pageIndex:null}"/>
         </container>
+        <label type="p" text="Music plays in the browser alone."/>
+        <label type="p" condition="choices.mayMake" text="In a browser you can also make playlists, add songs to them, and correct what is said of songs."/>
         <label type="h6" text="${choices.artistName}" condition="choices.artistName"/>
         <section name="MusicNarrowed" condition="shownTab !== 'playlists'"><widgets>
             <form-single name="MusicFilter" transition=".">
@@ -57,7 +64,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="genre"><default-field title="Genre"><drop-down><list-options list="genreOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Music"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
-                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="Title"/><option key="artist" text="Artist"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order##Sort"><drop-down><option key="" text="Title"/><option key="artist" text="Artist"/><option key="added" text="Added last"/></drop-down></default-field></field>
                 <field name="showButton"><default-field title="Show"><submit/></default-field></field>
             </form-single>
         </widgets></section>
@@ -71,7 +78,7 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="ArtistsShown" condition="shownTab === 'artists' &amp;&amp; !isEmpty"><widgets>
             <form-list name="MusicArtistRows" list="artistList" skip-form="true" paginate="false" row-open-field="title">
-                <field name="title"><default-field title="Artist"><link url="." text="${title}" link-type="anchor" parameter-map="{tab:'albums', artist:id, mediaLibraryId:filters.mediaLibraryId}"/></default-field></field>
+                <field name="title"><default-field title="Artist"><link url="." text="${title}" link-type="anchor" parameter-map="{...filters, tab:'albums', artist:id, search:null, orderBy:null, pageIndex:null}"/></default-field></field>
                 <field name="aboutText"><default-field title="Music"><display/></default-field></field>
             </form-list>
         </widgets></section>
@@ -80,8 +87,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="title"><default-field title="Title"><display/></default-field></field>
                 <field name="artistName"><default-field title="Artist"><display/></default-field></field>
                 <field name="albumTitle"><default-field title="Album"><link url="../AlbumTui" text="${albumTitle}" link-type="anchor" condition="albumId" parameter-map="{mediaItemId:albumId}"/></default-field></field>
-                <field name="lengthText"><default-field title="Length"><display/></default-field></field>
+                <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
+                <field name="acts"><default-field title="">
+                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!isFavorite" parameter-map="{...filters, pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>
+                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="isFavorite" parameter-map="{...filters, pageIndex:pageNow, itemId:id, isFavorite:'N'}"/>
+                </default-field></field>
             </form-list>
         </widgets></section>
         <section name="PlaylistsShown" condition="shownTab === 'playlists' &amp;&amp; !isEmpty"><widgets>

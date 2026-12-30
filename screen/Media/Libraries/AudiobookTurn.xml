@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- "It is a book" of albums, and "It is music" of a book (plan/design-media.md §4), for who manages the library: what that changes is said before, and for a day it can be taken back here. From the library's Problems, and from the page of
+    an album or a book. mediaItemIds: with a comma between. answer: book or music. undoIds: of what was just said. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Book or music" default-menu-include="false">
+    <parameter name="mediaLibraryId"/>
+    <parameter name="mediaItemIds"/>
+    <parameter name="answer"/>
+    <parameter name="undoIds"/>
+
+    <transition name="turn" method="post">
+        <actions>
+            <if condition="!['book', 'music'].includes(answer)"><return error="true" message="Say whether they are books or music"/></if>
+            <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, isBook:answer === 'book'}" out-map="turned"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                if (turned.doneText) ec.message.addMessage(turned.doneText, 'success')
+                for (const line of Array.from(turned.warningList)) ec.message.addMessage(line, 'warning')
+                undoIds = turned.undoIds
+            ]]></script></if>
+        </actions>
+        <default-response url="." parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:answer, undoIds:undoIds}"/><error-response url="."/>
+    </transition>
+    <transition name="undo" method="post">
+        <actions>
+            <service-call name="ironstone.home.AudiobookServices.change#Audiobooks" in-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:undoIds, isBook:answer === 'music', isUndo:true}" out-map="turned"/>
+            <if condition="!ec.message.hasError()"><script><![CDATA[
+                if (turned.doneText) ec.message.addMessage(turned.doneText, 'success')
+                for (const line of Array.from(turned.warningList)) ec.message.addMessage(line, 'warning')
+            ]]></script></if>
+        </actions>
+        <default-response url="." parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:answer, undoIds:''}"/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <set field="isBook" from="answer !== 'music'"/>
+        <set field="called" from="ec.resource.script('component://framework/service/org/moqui/admin/AdminCalls.js').read('ironstone.home.AudiobookServices.get#AudiobookChange',
+                {mediaLibraryId:mediaLibraryId, mediaItemIds:undoIds || mediaItemIds, isBook:undoIds ? !isBook : isBook, isUndo:!!undoIds}, ec.l10n.localize('This library is not available to you.'))"/>
+        <script><![CDATA[
+            failure = called.failure
+            found = called.out || null
+            lineList = Array.from(found?.lineList || [], text => ({text}))
+            isDone = !!undoIds
+            isBackable = isDone && !!found?.backCount
+            // what it is now
+            itsUrl = !found?.oneId ? null : isBook === isDone ? '../../Books/BookDetail' : '../../Music/AlbumDetail'
+        ]]></script>
+    </actions>
+    <widgets>
+        <section name="TurnRefused" condition="failure"><widgets>
+            <label type="p" style="text-negative" text="${failure}"/>
+            <link url="../List" text="Libraries" icon="sym_o_folder_special" link-type="anchor-button"/>
+        </widgets></section>
+        <section name="TurnFound" condition="found"><widgets>
+            <label type="h5" text="${found.nameText}"/>
+            <section name="TurnAsked" condition="!isDone &amp;&amp; (found.itemCount || found.marksText)"><widgets>
+                <section-iterate name="TurnLines" list="lineList" entry="line"><widgets><label type="p" text="${line.text}"/></widgets></section-iterate>
+                <link url="turn" text="${isBook ? 'It is a book' : 'It is music'}" icon="${isBook ? 'sym_o_menu_book' : 'sym_o_library_music'}" link-type="hidden-form" btn-type="primary" style="m-touch"
+                    parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:(isBook ? 'book' : 'music')}"/>
+            </widgets></section>
+            <label type="p" condition="!isDone &amp;&amp; !found.itemCount &amp;&amp; !found.marksText" text="There is nothing to change here."/>
+            <label type="p" condition="isDone &amp;&amp; !isBackable" text="This cannot be taken back any more. It was more than a day ago, or was taken back or changed since."/>
+            <section name="TurnDone" condition="isBackable"><widgets>
+                <label type="p" text="Until a day after it was said you can take this back."/>
+                <label type="p" text="${found.marksText}" condition="found.marksText"/>
+                <link url="undo" text="Undo" icon="sym_o_undo" link-type="hidden-form" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId, mediaItemIds:mediaItemIds, answer:answer, undoIds:undoIds}"/>
+            </widgets></section>
+            <container style="q-mt-md">
+                <link url="${itsUrl}" text="Open it" icon="sym_o_open_in_new" link-type="anchor-button" style="m-touch" condition="itsUrl" parameter-map="{mediaItemId:found.oneId}"/>
+                <link url="../Problems" text="Problems of the library" icon="sym_o_arrow_back" link-type="anchor-button" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/>
+            </container>
+        </widgets></section>
+    </widgets>
+</screen>

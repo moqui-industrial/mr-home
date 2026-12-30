@@ -26,12 +26,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <q-btn v-if="addTo" unelevated dense no-caps color="primary" icon="sym_o_photo_album" class="q-px-sm m-touch" :label="isNarrow ? t('Add##Files') : t('Add to {name}', { name: addTo.name })" :disable="isBusy" @click="addToAlbum(selected, addTo)"></q-btn>
                 <q-btn v-else flat dense no-caps icon="sym_o_photo_album" class="m-touch" :label="isNarrow ? undefined : t('Add to album')" :aria-label="t('Add to album')" :disable="isBusy" @click="askAlbum(selected)"></q-btn>
                 <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_download" class="m-touch" :label="t('Download')" :disable="isBusy" @click="download(selected)"></q-btn>
-                <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_calendar_month" class="m-touch" :label="t('Change date')" :disable="isBusy" @click="askDays(selected)"></q-btn>
+                <q-btn v-if="!isNarrow" flat dense no-caps icon="sym_o_calendar_month" class="m-touch" :label="t('Change the date')" :disable="isBusy" @click="askDays(selected)"></q-btn>
                 <q-btn flat round dense icon="sym_o_more_vert" class="m-touch" :disable="isBusy" :aria-label="t('More to do with them')">
                     <q-menu auto-close><q-list style="min-width:220px">
                         <q-item clickable @click="mark(selected, false)"><q-item-section avatar><q-icon name="sym_o_star_border"></q-icon></q-item-section><q-item-section>{{t('Favorites no longer')}}</q-item-section></q-item>
                         <q-item v-if="isNarrow" clickable @click="download(selected)"><q-item-section avatar><q-icon name="sym_o_download"></q-icon></q-item-section><q-item-section>{{t('Download')}}</q-item-section></q-item>
-                        <q-item v-if="isNarrow" clickable @click="askDays(selected)"><q-item-section avatar><q-icon name="sym_o_calendar_month"></q-icon></q-item-section><q-item-section>{{t('Change date')}}</q-item-section></q-item>
+                        <q-item v-if="isNarrow" clickable @click="askDays(selected)"><q-item-section avatar><q-icon name="sym_o_calendar_month"></q-icon></q-item-section><q-item-section>{{t('Change the date')}}</q-item-section></q-item>
                         <q-separator></q-separator>
                         <q-item clickable @click="take('remove', selected)"><q-item-section avatar><q-icon name="sym_o_remove_circle_outline"></q-icon></q-item-section>
                             <q-item-section>{{t('Remove from the library')}}<q-item-label caption>{{t('The files stay where they are')}}</q-item-label></q-item-section></q-item>
@@ -110,7 +110,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <dl>
                     <dt>{{t('When')}}</dt><dd>{{its.whenText}}<div v-if="its.whenNote" class="text-caption m-muted">{{its.whenNote}}</div></dd>
                     <template v-if="its.placeText"><dt>{{t('Where')}}</dt><dd>{{its.placeText}}<div><q-btn flat dense no-caps size="sm" color="primary" icon="sym_o_map" :label="t('Show on a map')" @click="showPlace(its)"></q-btn></div></dd></template>
-                    <template v-if="its.cameraText || its.lensText"><dt>{{t('Camera')}}</dt><dd>{{its.cameraText}}<div v-if="its.lensText" class="text-caption m-muted">{{its.lensText}}</div></dd></template>
+                    <template v-if="its.cameraText || its.lensText"><dt>{{t('Camera##Photo')}}</dt><dd>{{its.cameraText}}<div v-if="its.lensText" class="text-caption m-muted">{{its.lensText}}</div></dd></template>
                     <dt>{{its.fileList.length > 1 ? t('Files') : t('File')}}</dt>
                     <dd><div v-for="(file, index) in its.fileList" :key="index" class="q-mb-xs"><span v-if="its.fileList.length > 1">{{file.kindText}}: </span>{{file.text}}
                         <div v-if="file.path" class="text-caption m-muted home-photo-path">{{file.path}}</div><div v-if="file.note" class="text-caption">{{file.note}}</div></div>
@@ -170,7 +170,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('title')"></q-btn></div></div>
             <div><q-input dense outlined stack-label autogrow v-model="editing.description" name="photoDescription" for="photo-description" :label="t('Words about it')" maxlength="4000"></q-input><div v-if="editing.isDescriptionHeld" class="text-caption">{{t('A person wrote it.')}}
                 <q-btn flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('description')"></q-btn></div></div>
-            <div><div class="row q-col-gutter-sm"><q-input class="col-7" dense outlined stack-label type="date" v-model="editing.takenDay" name="photoDay" for="photo-day" :label="t('Day')" :error="editing.needsDay && !editing.takenDay" :error-message="t('Give a day.')" hide-bottom-space></q-input>
+            <div><div class="row q-col-gutter-sm"><q-input class="col-7" dense outlined stack-label type="date" v-model="editing.takenDay" name="photoDay" for="photo-day" :label="t('Day##Date')" :error="editing.needsDay && !editing.takenDay" :error-message="t('Give a day.')" hide-bottom-space></q-input>
                     <q-input class="col-5" dense outlined stack-label type="time" v-model="editing.takenTime" name="photoTime" for="photo-time" :label="t('Time there')"></q-input></div>
                 <div class="text-caption">{{editing.whenNote}} <q-btn v-if="editing.isDayHeld" flat dense no-caps size="sm" color="primary" :label="t('Use the file\'s again')" :disable="isBusy" @click="fileSays('takenDay')"></q-btn></div></div>
             <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
@@ -179,11 +179,11 @@ along with this software (see the LICENSE.md file). If not, see
         <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :loading="isBusy"></q-btn></q-card-actions>
     </form></q-card></q-dialog>
 
-    <q-dialog v-model="days.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="t('Change date')"><form @submit.prevent="saveDays">
+    <q-dialog v-model="days.isOpen"><q-card style="width:460px;max-width:94vw" :aria-label="t('Change the date')"><form @submit.prevent="saveDays">
         <q-card-section class="text-h6 q-pb-none">{{days.ids.length === 1 ? t('Change its date') : t('Change the date of {count}', { count: days.ids.length.toLocaleString() })}}</q-card-section>
         <q-card-section class="q-gutter-y-md">
             <q-option-group v-model="days.how" :options="dayOptions" name="photosHow"></q-option-group>
-            <q-input v-if="days.how === 'day'" dense outlined stack-label type="date" v-model="days.takenDay" name="photosDay" for="photos-day" :label="t('Day')" :hint="t('Each keeps its time.')"></q-input>
+            <q-input v-if="days.how === 'day'" dense outlined stack-label type="date" v-model="days.takenDay" name="photosDay" for="photos-day" :label="t('Day##Date')" :hint="t('Each keeps its time.')"></q-input>
             <div v-else-if="days.how === 'shift'" class="row q-col-gutter-sm items-start">
                 <q-input class="col-4" dense outlined stack-label type="number" min="0" step="any" v-model="days.amount" name="photosAmount" for="photos-amount" :label="t('How much')"></q-input>
                 <q-select class="col-4" dense outlined emit-value map-options v-model="days.unit" :options="unitOptions" :aria-label="t('Unit')"></q-select>
@@ -664,7 +664,7 @@ module.exports = {
         askDays(given) {
             const ids = Array.from(given), t = this.t;
             return this.run(async () => {
-                const allowed = await this.allowed(ids, 'changeIdList', { title: t('Change date'), one: t('Who manages the library corrects it, or who added it.'), none: t('Who manages the library corrects these, or who added them.'),
+                const allowed = await this.allowed(ids, 'changeIdList', { title: t('Change the date'), one: t('Who manages the library corrects it, or who added it.'), none: t('Who manages the library corrects these, or who added them.'),
                     leftOne: t('One of them is not yours to correct, and stays as it is.'), left: t('{count} of them are not yours to correct, and stay as they are.'), goOne: t('Change the other one'), go: t('Change the other {count}') });
                 if (allowed.length) this.days = { isOpen: true, ids: allowed, how: 'day', takenDay: '', amount: 1, unit: 'hours', way: 1 };
             });

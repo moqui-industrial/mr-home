@@ -250,15 +250,20 @@ feature("a terminal has Music, an album and a playlist as text", {
     when() {
         return visit("BOB", go => {
             const [{id: mediaCollectionId}] = Array.from(go.json(MUSIC + "playlists").playlistList)
+            const favorite = {mediaItemId: id("BLUE"), itemId: id("SNOW"), isFavorite: "Y"}
             return {
-                albums: go.page(MUSIC + "ListTui"),
+                marked: go.post(MUSIC + "AlbumTui/favorite", favorite).error || "",
+                songs: go.page(MUSIC + "ListTui", {tab: "songs"}),
                 album: go.page(MUSIC + "AlbumTui", {mediaItemId: id("BLUE")}),
                 playlist: go.page(MUSIC + "PlaylistTui", {mediaCollectionId})
             }
         })
     },
-    then({albums, album, playlist}) {
-        albums.includes("HMX BLUE") && albums.includes("HMX RED")
+    then({marked, songs, album, playlist}) {
+        marked == "" && album.includes("Favorite no longer")
+        songs.includes("HMX BLUE") && songs.includes("HMX RED")
+        // a song's own artist is no filter of the list that comes back once it is marked
+        !songs.includes(id("ANN"))
         album.includes("HMX SNOW") && album.includes("Ann Lee") && !album.includes("HMX SUN")
         playlist.includes("HMX SUN")
     }

@@ -33,7 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="LibrariesFound" condition="libraryList.length"><widgets>
                 <form-list name="LibraryList" list="libraryList" skip-form="true" paginate="false">
                     <field name="libraryName"><default-field title="Name"><link url="../LibraryDetail" text="${libraryName}" icon="${icon}" link-type="anchor" style="m-touch" parameter-map="{mediaLibraryId:mediaLibraryId}"/></default-field></field>
-                    <field name="kindText"><default-field title="Of"><display/></default-field></field>
+                    <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                     <field name="itemsText"><default-field title="What is in it"><display/></default-field></field>
                     <field name="whoseText"><default-field title="Whose"><display/></default-field></field>
                     <field name="mayText"><default-field title="You"><display/></default-field></field>

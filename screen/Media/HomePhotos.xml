@@ -27,6 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <widgets>
         <render-mode><text type="qvue" location="component://mr-home/screen/Media/HomePhotos.qvue" template="false"/>
-            <text type="tui"><![CDATA[${JSON.stringify({t: "link", id: "HomePhotos", text: ec.l10n.localize("Photos"), url: sri.buildUrl("//Media/Photos/ListTui").getUrlWithParams()})}]]></text></render-mode>
+            <text type="tui"><![CDATA[${JSON.stringify([["Photos", "//Media/Photos/ListTui"], ["Albums", "//Media/Collections/List"], ["Shared with you", "//Media/MediaOpen/Tui"]].map(([words, path], index) =>
+                ({t: "link", id: "HomePhotos" + index, text: ec.l10n.localize(words), url: sri.buildUrl(path).getUrlWithParams()})))}]]></text></render-mode>
     </widgets>
 </screen>

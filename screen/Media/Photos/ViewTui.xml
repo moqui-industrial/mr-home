@@ -12,13 +12,18 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The terminal's twin of one photo (View.xml, Photos.qvue): what is said of it, a favorite, and its download where the original was shared. -->
+<!-- The terminal's twin of one photo (View.xml, Photos.qvue): what is said of it, a favorite, its title and words, and its download where the original was shared. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Photo" default-menu-include="false">
     <parameter name="mediaItemId"/>
     <transition name="favorite" method="post">
         <parameter name="isFavorite"/>
         <service-call name="ironstone.home.PhotoServices.change#Photos" in-map="{action:(isFavorite === 'Y' ? 'favorite' : 'unfavorite'), idList:[mediaItemId]}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="save" method="post">
+        <parameter name="title"/><parameter name="description"/>
+        <service-call name="ironstone.home.PhotoServices.change#Photos" in-map="{action:'update', idList:[mediaItemId], fields:{title:(title || ''), description:(description || '')}}"/>
         <default-response url="."/><error-response url="."/>
     </transition>
     <actions>
@@ -28,7 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
             photo = found.photo || null
             failure = found.failure || null
             const line = (label, ...parts) => ({label: ec.l10n.localize(label), text: parts.filter(Boolean).join(' · ')})
-            lines = !its ? [] : [line('When', its.whenText, its.whenNote), line('Where', its.placeText), line('Camera', its.cameraText, its.lensText),
+            lines = !its ? [] : [line('When', its.whenText, its.whenNote), line('Where', its.placeText), line('Camera##Photo', its.cameraText, its.lensText),
                 ...Array.from(its.fileList, file => line('File', file.text, file.path, file.note)), line('Library', its.libraryText, its.addedText),
                 line('Albums', ...Array.from(its.albumList, album => album.name)), line('Who can see it', its.seenBy?.audienceText, ...Array.from(its.seenBy?.nameList || []))].filter(row => row.text)
         ]]></script>
@@ -50,6 +55,15 @@ along with this software (see the LICENSE.md file). If not, see
             <link url="../AddToAlbumTui" text="Add to an album" link-type="anchor" parameter-map="{mediaItemId:its.id}"/>
             <link url="//Media/LocalMap" text="Show on a map" link-type="anchor" condition="its.placeText" parameter-map="{adapterKey:'homePhotos', recordKey:JSON.stringify({mediaItemId:its.id})}"/>
             <link url="${photo.download}" url-type="plain" text="Download" link-type="anchor" condition="photo.download"/>
+            <section name="PhotoWordsShown" condition="its.mayChange"><widgets>
+                <form-single name="PhotoWords" transition="save" map="its">
+                    <field name="mediaItemId" from="its.id"><default-field><hidden/></default-field></field>
+                    <field name="title"><default-field title="Title"><text-line size="40" maxlength="200"/></default-field></field>
+                    <field name="description"><default-field title="Description"><text-area rows="2" cols="40" maxlength="4000"/></default-field></field>
+                    <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+                <label type="p" text="In a browser you can correct its day too, take it out of the library and put it in the trash."/>
+            </widgets></section>
         </widgets></section>
     </widgets>
 </screen>

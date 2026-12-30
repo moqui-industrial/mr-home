@@ -12,10 +12,20 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The terminal's twin of a video (VideoDetail.xml, Videos.qvue): what is said of it, the person's place, its versions, subtitles and chapters. -->
+<!-- The terminal's twin of a video (VideoDetail.xml, Videos.qvue): what is said of it, the person's place and favorite, its versions, subtitles and chapters. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Video" default-menu-include="false">
     <parameter name="mediaItemId"/>
+    <transition name="favorite" method="post">
+        <parameter name="itemId"/><parameter name="isFavorite"/>
+        <service-call name="ironstone.home.VideoServices.change#Videos" in-map="{action:(isFavorite === 'Y' ? 'favorite' : 'unfavorite'), idList:[itemId]}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="settle" method="post">
+        <parameter name="itemId"/><parameter name="how"/>
+        <service-call name="ironstone.home.VideoServices.change#Videos" in-map="{action:(how === 'forget' ? 'forget' : 'finish'), idList:[itemId]}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <actions>
         <service-call name="ironstone.home.VideoServices.get#Video" in-map="{mediaItemId:mediaItemId}" out-map="found"/>
         <script>its = found.video || null; failure = found.failure || null; next = found.next || null; previous = found.previous || null
@@ -33,7 +43,14 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" condition="its.placeText" text="${its.placeText}"/>
             <label type="p" condition="its.problem" text="${its.problem}"/>
             <link url="${download}" url-type="plain" text="Download" link-type="anchor" condition="download"/>
-            <label type="p" condition="!download &amp;&amp; !its.problem" text="It can be watched in a browser."/>
+            <label type="p" condition="!its.problem" text="It can be watched in a browser."/>
+            <label type="p" condition="its.mayChange" text="What is said of it can be corrected in a browser."/>
+            <container>
+                <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="!its.isFavorite" parameter-map="{mediaItemId, itemId:its.id, isFavorite:'Y'}"/>
+                <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="its.isFavorite" parameter-map="{mediaItemId, itemId:its.id, isFavorite:'N'}"/>
+                <link url="settle" text="I watched it" link-type="hidden-form-link" condition="!its.isFinished &amp;&amp; versionList.length" parameter-map="{mediaItemId, itemId:its.id, how:'finish'}"/>
+                <link url="settle" text="Forget where I am" link-type="hidden-form-link" condition="its.isFinished || its.percent" parameter-map="{mediaItemId, itemId:its.id, how:'forget'}"/>
+            </container>
             <link url="." text="Previous episode" link-type="anchor" condition="previous" parameter-map="{mediaItemId:previous.id}"/>
             <link url="." text="Next episode" link-type="anchor" condition="next" parameter-map="{mediaItemId:next.id}"/>
             <label type="h6" text="Versions"/>

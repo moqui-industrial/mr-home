@@ -40,6 +40,7 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Photos" menu-index="2" location="component://mr-home/screen/Media/Photos.xml"/>
         <subscreens-item name="Music" menu-index="3" location="component://mr-home/screen/Media/Music.xml"/>
         <subscreens-item name="Videos" menu-index="4" location="component://mr-home/screen/Media/Videos.xml"/>
+        <subscreens-item name="Books" menu-index="5" location="component://mr-home/screen/Media/Books.xml"/>
         <subscreens-item name="Collections" menu-index="6" location="component://mr-home/screen/Media/Collections.xml"/>
         <subscreens-item name="Libraries" menu-index="7" location="component://mr-home/screen/Media/Libraries.xml"/>
         <subscreens-item name="Settings" menu-index="8" location="component://mr-home/screen/Media/Settings.xml"/>

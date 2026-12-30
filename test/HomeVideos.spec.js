@@ -178,7 +178,7 @@ feature("a child and a guest watch what was shared with them, each at a place of
             visit(name, go => ({
                 thing: go.json(OPEN + "thing", {mediaItemId: id("HEAT")}).thing,
                 films: go.json(OPEN + "Videos/videos").videoList,
-                kept: go.post(OPEN + "Videos/place", place),
+                kept: go.post(OPEN + "place", place),
                 film: watch(go, OPEN + "Videos/", "HEAT"),
                 download: go.json(OPEN + "Videos/video", {mediaItemId: id("HEAT")}).versionList.map(row => row.download),
                 other: watch(go, OPEN + "Videos/", "PART1"),
@@ -206,5 +206,6 @@ feature("a terminal has the films, a series and a video as text", {
     then({films, series}) {
         films.includes("HVX HEAT") && !films.includes("HVX PART1")
         series.includes("HVX PART2") && series.includes("Season 1, episode 2")
+        /"text":"All series","url":"([^"]*)"/.exec(series)?.[1].includes("mediaSeriesId") == false
     }
 })

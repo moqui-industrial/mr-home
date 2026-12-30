@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
         <h1 class="text-h5 q-my-none col ellipsis">{{t('Photos on a map')}}</h1></div>
     <div v-if="hasFailed" role="alert" class="q-pa-lg text-center"><p>{{t('It could not be loaded.')}}</p><q-btn outline no-caps :label="t('Try again')" @click="start"></q-btn></div>
     <div v-else-if="!config" class="row justify-center q-pa-lg" role="status" :aria-label="t('Loading')"><q-spinner size="32px"></q-spinner></div>
-    <div v-else-if="!config.extent" class="q-pa-lg text-center"><q-icon name="sym_o_map" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{t('Of no photo here you see where it was taken.')}}</p>
+    <div v-else-if="!config.extent" class="q-pa-lg text-center"><q-icon name="sym_o_map" size="48px" class="m-muted"></q-icon><p class="q-mt-md">{{t('No photo here shows you where it was taken.')}}</p>
         <p class="m-muted">{{t('A camera or phone writes the place in the file, when it is set to.')}}</p></div>
     <template v-else>
         <m-map id="PhotoMapView" :config="config" :config-url="configUrl" :height="$q.screen.lt.sm ? '46vh' : '52vh'" @view-change="onView" @select="choose"></m-map>

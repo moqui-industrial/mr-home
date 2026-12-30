@@ -1,0 +1,234 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- An audiobook (plan/design-media.md §6) in the page of its book (Books.qvue) and, with only=marks, beside what plays (NowPlaying.qvue): its chapters and parts with their lengths, and the person's own place, bookmarks and notes at a
+    time of it, over the transitions of Listen.xml. It plays in the player of the shell (mr-moqui docs/ui/Qvt-Client.md, "The player"), whose queue has the parts as one. homeHeard: what the page around it presses Listen by, and how many marks are here.
+    A note is kept in this browser while it is typed, until the server has it, by the script that the reader has too (moqui.mediaMarks). -->
+<template><div class="home-listen">
+    <p v-if="failure" role="alert">{{failure}}</p>
+    <template v-else-if="its">
+        <m-media-ask v-if="offer" :text="offer.text" can-go @go="answer(true)" @stay="answer(false)"></m-media-ask>
+        <section v-if="!isMarksAlone" class="home-books-part" aria-labelledby="listen-title">
+            <div class="row items-center home-listen-head"><h2 id="listen-title" class="text-subtitle1 q-my-none">{{t('Audiobook')}}</h2><span class="col home-books-line">{{[its.lengthText, its.partsText].filter((part) => part).join(' · ')}}</span>
+                <q-btn v-if="!homeHeard && its.canPlay" unelevated no-caps color="primary" icon="sym_o_headphones" class="m-touch" :label="its.openText" :disable="isBusy" data-listen @click="listen()"></q-btn></div>
+            <p v-if="its.changedText" class="home-listen-changed" data-changed>{{its.changedText}}</p>
+            <p v-if="its.goneText" class="text-warning q-mb-none">{{its.goneText}}</p>
+            <q-virtual-scroll v-if="chapters.length" ref="chapters" :items="chapters" :virtual-scroll-item-size="52" class="home-listen-chapters" :style="{ height: Math.min(420, chapters.length * 52) + 'px' }" role="list" :aria-label="t('Chapters')">
+                <template #default="{ item, index }"><div :key="item.key" class="home-listen-row" role="listitem">
+                    <button type="button" class="home-books-go" :aria-current="index === hereIndex ? 'true' : undefined" :data-chapter="item.key" :disabled="!its.canPlay || isBusy" @click="listen(item)">
+                        <q-icon :name="index === hereIndex ? 'sym_o_equalizer' : 'sym_o_play_arrow'" size="20px" :color="index === hereIndex ? 'primary' : undefined" :class="{ 'm-muted': index !== hereIndex }"></q-icon>
+                        <span class="col ellipsis"><span class="home-books-title">{{item.title}}</span><span class="home-books-line">{{item.atText}}</span></span><span class="home-books-line">{{item.lengthText}}</span></button></div></template>
+            </q-virtual-scroll>
+            <q-expansion-item v-if="parts.length > 1 || parts.some((part) => part.download)" dense class="q-mt-sm" :label="t('Files')" :caption="its.partsText" header-class="m-touch">
+                <div role="list" :aria-label="t('Files')"><div v-for="part in parts" :key="part.key" class="home-listen-row" role="listitem"><span class="col ellipsis q-pl-sm">{{part.title}}<span v-if="part.note" class="home-books-line text-warning">{{part.note}}</span></span><span class="home-books-line">{{part.lengthText}}</span>
+                    <q-btn v-if="part.download" flat round dense icon="sym_o_download" class="m-touch" :href="part.download" download :aria-label="t('Save the file of {name}', { name: part.title })" :title="t('Save the file')"></q-btn></div></div>
+            </q-expansion-item>
+        </section>
+        <section class="home-books-part home-books-own" aria-labelledby="listen-own">
+            <h2 id="listen-own" class="text-subtitle1 q-my-none row items-center no-wrap q-gutter-x-xs"><q-icon name="sym_o_lock" size="18px"></q-icon><span>{{t('Your bookmarks in the audiobook')}}</span></h2>
+            <div v-if="!isMarksAlone && (its.placeText || its.leftText)" data-place>{{[its.placeText, its.leftText, its.speedText].filter((part) => part).join(' · ')}}</div>
+            <div v-for="mark in marks" :key="mark.id" class="home-books-mark" :data-heard-mark="mark.id">
+                <button type="button" class="home-books-go" :disabled="mark.isGone || !its.canPlay || isBusy" @click="listen({ id: mark.fileId, position: mark.position })"><q-icon name="sym_o_bookmark" size="18px" class="m-muted"></q-icon>
+                    <span class="col"><span class="home-books-line">{{[mark.timeText, mark.dayText].filter((part) => part).join(' · ')}}</span><span v-if="mark.isUnsent" class="home-books-line text-warning" data-mark-unsent>{{t('Not saved yet')}}</span><span v-if="mark.isGone" class="home-books-line">{{t('The part that it was in is not there any more.')}}</span><span v-if="mark.note" class="home-books-note">{{mark.note}}</span></span></button>
+                <q-btn flat round dense icon="sym_o_edit_note" class="m-touch" :aria-label="mark.note ? t('Change the note at {time}', { time: mark.timeText }) : t('Write a note at {time}', { time: mark.timeText })" :title="mark.note ? t('Change the note') : t('Write a note')" @click="openNote(mark)"></q-btn>
+                <q-btn flat round dense icon="sym_o_delete" class="m-touch" :aria-label="t('Take the bookmark at {time} away', { time: mark.timeText })" :title="t('Take this mark away')" :disable="isBusy" @click="removeMark(mark)"></q-btn>
+            </div>
+            <p v-if="!marks.length" class="m-muted q-my-none">{{t('Bookmarks that you make as you listen are listed here, each with its time, and a note if you write one. Only you see them.')}}</p>
+            <q-btn v-if="isHere" outline no-caps color="primary" icon="sym_o_edit_note" class="m-touch" :label="t('Note at this time')" data-note-here @click="noteHere"></q-btn>
+        </section>
+    </template>
+    <div v-else-if="!hasFailed" class="row justify-center q-pa-md" role="status" :aria-label="t('Loading')"><q-spinner size="24px"></q-spinner></div>
+    <div v-if="hasFailed && !its" role="alert">{{t('This could not be loaded.')}} <q-btn flat dense no-caps color="primary" class="m-touch" :label="t('Try again')" @click="load"></q-btn></div>
+
+    <q-dialog v-model="noting.isOpen" :persistent="isWriting || noting.isBusy"><q-card style="width:480px;max-width:94vw" :aria-label="t('Note at {time}', { time: noting.timeText })"><form @submit.prevent="saveNote">
+        <q-card-section class="q-pb-none"><div class="text-h6">{{t('Note at {time}', { time: noting.timeText })}}</div><div v-if="noting.isOld" class="text-caption">{{t('You typed this before, and it was not saved.')}}</div></q-card-section>
+        <q-card-section><q-input v-model="noting.text" dense outlined autogrow autofocus name="heardNote" for="heard-note" maxlength="10000" :readonly="noting.isBusy" :label="t('Your note')" @update:model-value="onTyped"></q-input>
+            <div class="text-caption m-muted q-mt-xs">{{t('Only you see this')}}</div><div v-if="noting.problem" class="text-warning" role="alert">{{noting.problem}}</div></q-card-section>
+        <q-card-actions align="right"><q-btn flat no-caps :disable="noting.isBusy" :label="isWriting ? t('Do not keep it') : noting.sent == null ? t('Cancel') : t('Close')" @click="leaveNote"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :disable="noting.isBusy"></q-btn></q-card-actions>
+    </form></q-card></q-dialog>
+</div></template>
+
+<script>
+// of a mark what is sent with a new one, and what it is drawn by until the server has it
+const PLACE = ['fileId', 'position', 'wholeMs', 'fraction', 'chapter', 'timeText', 'dayText'];
+// key: of the mark, by what this page or the server calls it; place: of one that is new; sent: what was saved and not taken
+const noNote = () => ({ isOpen: false, isBusy: false, isOld: false, key: '', place: null, timeText: '', was: '', text: '', sent: null, problem: '' });
+
+module.exports = {
+    inject: { mScreen: { default: null }, homeHeard: { default: null } },
+    data() {
+        const asked = (this.mScreen && this.mScreen.parameters) || this.$root.currentParameters || {};
+        return { path: this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Books/Listen', editionId: asked.mediaEditionId, isMarksAlone: asked.only === 'marks', media: moqui.media.state,
+            its: null, chapters: [], parts: [], marks: [], failure: '', hasFailed: false, isBusy: false, offer: null, noting: noNote() };
+    },
+    computed: {
+        books() { return this.path.replace(/\/Listen$/, ''); },
+        // Media's root, or that of what was shared, for who has no Media
+        above() { return this.books.replace(/\/Books$/, ''); },
+        // it is what plays, or waits to go on
+        isHere() { const { on, current } = this.media; return !!(on && current && current.group && this.its && current.group.id === this.its.groupId); },
+        // the chapter that plays, else that of the place
+        hereIndex() { return this.isHere ? this.media.chapter : this.chapters.findIndex((one) => one.isCurrent); },
+        isWriting() { const { isOpen, text, was, sent } = this.noting; return isOpen && text.trim() !== (sent == null ? was : sent); }
+    },
+    methods: {
+        t(text, values) { return moqui.t(text, values); },
+        async post(name, params, base) { return (await moqui.request((base || this.path) + '/' + name, { method: 'POST', params })).json || {}; },
+        tell(message, type) { return this.$q.notify({ type: type || 'positive', message, group: false, timeout: 6000 }); },
+        async run(work) {
+            if (this.isBusy) return;
+            this.isBusy = true;
+            try { await work(); } catch (error) { moqui.handleAjaxError(error); } finally { this.isBusy = false; }
+        },
+        async load() {
+            const now = this.asking = (this.asking || 0) + 1, isFirst = !this.its;
+            this.hasFailed = false;
+            try {
+                await moqui.mediaMarks.ready();
+                const { json } = await moqui.request(this.path + '/audiobook', { params: { mediaEditionId: this.editionId } });
+                if (now !== this.asking || this.isGone) return;
+                const { audiobook, chapterList, partList, markList, failure } = json || {};
+                if (!audiobook && !failure) throw new Error('nothing');
+                this.failure = failure || '';
+                this.its = audiobook || null;
+                this.chapters = Vue.markRaw(chapterList || []);
+                this.parts = partList || [];
+                this.showMarks(markList || []);
+                if (this.own) this.own.redraw();
+                if (!isFirst || !audiobook) return;
+                this.openMarks();
+                this.own.restore().then((typed) => { this.typed = typed; if (!this.isGone) this.offerTyped(); });
+                await this.$nextTick();
+                if (this.hereIndex > 3 && this.$refs.chapters) this.$refs.chapters.scrollTo(this.hereIndex, 'center-force');
+            } catch (error) { if (now === this.asking) this.hasFailed = true; }
+        },
+        refreshSoon() { clearTimeout(this.refreshTimer); this.refreshTimer = setTimeout(() => this.load(), 500); },
+        shellRefresh() { return this.load(); },
+
+        // ---- listening ----
+        // target: {id, position} of a chapter or a mark; without one where the person was, which its source says
+        listen(target) {
+            return this.run(async () => {
+                const media = moqui.media;
+                if (this.isHere && media.state.status !== 'ended') {
+                    await media.ready();
+                    if (target) media.seekEntry(target.id, target.position);
+                    media.resume();
+                    return;
+                }
+                await moqui.mediaProgress.ready();
+                const { itemList, startId, changedText, offer, failure } = await this.post('start', { mediaEditionId: this.editionId, device: moqui.mediaProgress.deviceKey() });
+                if (!itemList) { this.tell(failure || this.t('This could not be loaded.'), 'warning'); return; }
+                await media.play(Object.assign({ items: itemList, source: this.path + '/source', bookmark: this.path + '/bookmark', progress: this.above + '/place', page: this.above + '/NowPlaying' }, target ? { start: target.id, position: target.position } : { start: startId }));
+                this.offer = offer || null;
+                if (changedText && !target) this.tell(changedText, 'info');
+                if (media.state.aside === 'music') this.tell(this.t('Your music is still here. It is paused, and comes back when you close the book.'), 'info');
+            });
+        },
+        async answer(isGoing) {
+            const { id, position } = this.offer;
+            this.offer = null;
+            if (!isGoing) return;
+            await moqui.media.ready();
+            moqui.media.seekEntry(id, position);
+            moqui.media.resume();
+        },
+
+        // ---- marks ----
+        // sent, kept until the server has the very text, and told apart from what another device did by moqui.mediaMarks, as in the reader (mr-moqui docs/ui/Qvt-Client.md, "Marks and notes")
+        openMarks() {
+            this.own = moqui.mediaMarks.open({ editionId: this.editionId, title: this.its.title, lists: ['marks'], read: () => this.marks, write: (name, list) => this.showMarks(list), send: this.sendMark, tell: (notice) => this.$q.notify(notice), mayUndo: () => true,
+                placeOf: (one) => Object.fromEntries(PLACE.filter((name) => one[name] != null).map((name) => [name, one[name]])) });
+        },
+        async sendMark(action, id, fields, { signal }) {
+            const { ref, note, wasList, fileId, position, fraction, chapter } = fields, isNew = action === 'save' && !id;
+            const params = isNew ? { id: fileId, position, fraction, chapter, clientRef: ref, note, wasListJson: JSON.stringify(wasList) } : { action, mediaBookmarkId: id || undefined, mediaEditionId: this.editionId, fieldsJson: JSON.stringify(fields) };
+            return (await moqui.request(isNew ? this.path + '/bookmark' : this.books + '/mark', { method: 'POST', signal, params })).json;
+        },
+        showMarks(list) {
+            this.marks = list.slice().sort((one, other) => (one.wholeMs || 0) - (other.wholeMs || 0));
+            if (this.homeHeard) this.homeHeard.markCount = this.marks.length;
+            // the note that was not taken went by itself meanwhile
+            const now = this.noting, mark = now.isOpen && !now.isBusy && now.sent != null && this.marks.find((one) => one.id === now.key);
+            if (mark && !mark.isUnsent && (mark.note || '') === now.text.trim()) now.isOpen = false;
+        },
+        removeMark({ id }) { return this.run(async () => { await this.own.remove(id); if (!this.isGone) await this.load(); }); },
+        openNote(mark) { this.noting = Object.assign(noNote(), { isOpen: true, key: mark.id, timeText: mark.timeText, was: mark.note || '', text: mark.note || '' }); },
+        noteHere() {
+            const { current, position, wholePosition, wholeLength, chapters, chapter } = this.media, key = moqui.mediaMarks.newKey(), timeText = moqui.media.timeText(wholePosition);
+            this.noting = Object.assign(noNote(), { isOpen: true, key, timeText,
+                place: { key, fileId: current.id, position, wholeMs: Math.round(wholePosition * 1000), fraction: wholeLength > 0 ? Math.min(1, wholePosition / wholeLength) : null, chapter: ((chapters || [])[chapter] || {}).title || '', timeText } });
+        },
+        async saveNote() {
+            const now = this.noting, note = now.text.trim();
+            if (now.isBusy) return;
+            Object.assign(now, { isBusy: true, problem: '', sent: note });
+            // it may be a mark of its own from now on
+            let taken = null, entry = null;
+            const until = (promise, one) => { taken = promise; entry = one; };
+            const going = now.place ? this.own.add(Object.assign({ note }, now.place), until) : this.own.change({ id: now.key, note, was: { note: now.was } }, until);
+            try {
+                // without a text there is none to keep open for: the list says that it is not saved
+                await (taken || going);
+                now.isOpen = false;
+                if (!this.isGone) { await this.load(); this.offerTyped(); }
+            } catch (error) {
+                if (entry.key !== now.key) Object.assign(now, { key: entry.key, place: null });
+                now.problem = error && error.isRefused ? error.message : this.t('It is not saved yet, and is tried again by itself. What you typed stays here, also when you leave this page.');
+            } finally { now.isBusy = false; }
+        },
+        // what was typed and not saved is left; what is on its way goes on
+        leaveNote() { const now = this.noting; this.own.type({ id: now.key, note: null }); now.isOpen = false; },
+        onTyped(text) { const now = this.noting; if (text.trim() === now.was && now.sent == null) this.own.type({ id: now.key, note: null }); else this.own.type(now.place ? Object.assign({}, now.place, { note: text }) : { id: now.key, note: text, was: { note: now.was } }); },
+        // what the person typed before they left the page, one after another
+        offerTyped() {
+            const one = !this.noting.isOpen && this.typed.shift();
+            if (!one) return;
+            const mark = this.marks.find((other) => other.id === one.key || other.id === one.id) || {};
+            this.noting = Object.assign(noNote(), { isOpen: true, isOld: true, key: one.key, timeText: one.base.timeText || mark.timeText || '', was: one.was, text: one.note });
+        }
+    },
+    created() {
+        this.own = null;
+        this.typed = [];
+        this.load();
+        if (this.homeHeard) this.homeHeard.listen = (target) => this.listen(target);
+        // the bar's bookmark, here or in the player's own page, is in the list once the server has it
+        this.unwatch = moqui.media.watch(({ type, item }) => { if (type === 'bookmark' && this.its && item.group && item.group.id === this.its.groupId) this.refreshSoon(); });
+        if (moqui.watch) moqui.watch.follow(this, this.path, () => this.refreshSoon(), ['audiobook']);
+    },
+    beforeUnmount() {
+        this.isGone = true;
+        if (this.own) this.own.close();
+        this.unwatch();
+        clearTimeout(this.refreshTimer);
+        if (this.homeHeard) Object.assign(this.homeHeard, { listen: null, markCount: 0 });
+    }
+};
+</script>
+
+<style>
+.home-listen-head { gap:12px; }
+.home-listen-changed { margin:8px 0 0; padding:8px 12px; border-radius:8px; background:color-mix(in srgb, var(--m-text) 8%, transparent); }
+.home-listen-chapters { margin-top:8px; overflow-x:hidden; }
+.home-listen-row { display:flex; align-items:center; gap:8px; height:52px; padding:0 4px; }
+.home-listen .home-books-part { margin-block:16px; padding:12px 4px 0; border-top:1px solid color-mix(in srgb, var(--m-text) 14%, transparent); }
+.home-listen .home-books-own > * + * { margin-top:8px; }
+.home-listen .home-books-go { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:12px; min-height:48px; padding:4px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.home-listen .home-books-go:hover:not(:disabled) { background:color-mix(in srgb, var(--m-text) 6%, transparent); }
+.home-listen .home-books-title { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.home-listen .home-books-line { display:block; font-size:.8rem; color:var(--m-text-muted); overflow:hidden; text-overflow:ellipsis; }
+.home-listen .home-books-mark { display:flex; align-items:flex-start; gap:8px; }
+.home-listen .home-books-mark .home-books-go { align-items:flex-start; }
+.home-listen .home-books-note { display:block; overflow-wrap:anywhere; white-space:pre-line; }
+</style>

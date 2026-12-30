@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Media's Books (plan/design-media.md §1, §2, §6): the books, authors, series and shelves that the person sees. List is the page, BookDetail a book and ShelfDetail a shelf, all three of Books.qvue, and Read is the
+    reader. What they read and do goes through the JSON transitions here, each a service of ironstone.home.BookServices; the bytes of a book come from /apps/mediaBook and /apps/mediaFile. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Books" default-menu-index="5" menu-image="sym_o_menu_book" menu-image-type="icon">
+    <transition name="books" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="author"/><parameter name="series"/><parameter name="genre"/><parameter name="language"/><parameter name="kind"/><parameter name="state"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#Books').parameters({mediaLibraryId, author, series, genre, language, kind, state, favorites, search, orderBy, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="authors" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="search"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#BookAuthors').parameters({mediaLibraryId, search, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="seriesList" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="search"/><parameter name="from"/><parameter name="count"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#BookSeries').parameters({mediaLibraryId, search, from, count}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="choices" method="get" read-only="true">
+        <parameter name="mediaLibraryId"/><parameter name="author"/><parameter name="series"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#BookChoices').parameters({mediaLibraryId, author, series}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="book" method="get" read-only="true">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#Book').parameters({mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="shelves" method="get" read-only="true">
+        <parameter name="onlyToAdd"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#Shelves').parameters({onlyToAdd}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="shelf" method="get" read-only="true">
+        <parameter name="mediaCollectionId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#Shelf').parameters({mediaCollectionId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="marks" method="get" read-only="true">
+        <parameter name="mediaEditionId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#BookMarks').parameters({mediaEditionId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="notes" method="get" read-only="true">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.export#BookNotes').parameters({mediaItemId}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what the reader begins with: a post, as a place of another device is told once -->
+    <transition name="open" method="post">
+        <parameter name="mediaItemId"/><parameter name="mediaEditionId"/><parameter name="device"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.open#Book').parameters({mediaItemId, mediaEditionId, device}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what was chosen may be more than an address holds: a post that changes nothing -->
+    <transition name="correction" method="post">
+        <parameter name="idsJson"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.get#BookCorrection').parameters({idList: JSON.parse(idsJson || '[]')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="change" method="post">
+        <parameter name="action"/><parameter name="idsJson"/><parameter name="fieldsJson" allow-html="any"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.change#Books').parameters({action, idList: JSON.parse(idsJson || '[]'), fields: JSON.parse(fieldsJson || '{}')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="mark" method="post">
+        <parameter name="action"/><parameter name="mediaBookmarkId"/><parameter name="mediaEditionId"/><parameter name="fieldsJson" allow-html="any"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('ironstone.home.BookServices.change#BookMark').parameters({action, mediaBookmarkId, mediaEditionId, fields: JSON.parse(fieldsJson || '{}')}).call()
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : out)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <subscreens default-item="List"/>
+    <widgets><subscreens-active/></widgets>
+</screen>

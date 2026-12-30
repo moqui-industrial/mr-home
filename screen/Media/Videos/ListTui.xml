@@ -16,6 +16,11 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Videos" default-menu-include="false">
     <parameter name="tab"/><parameter name="mediaSeriesId"/><parameter name="mediaLibraryId"/><parameter name="favorites"/><parameter name="search"/><parameter name="orderBy"/><parameter name="pageIndex"/>
+    <transition name="favorite" method="post">
+        <parameter name="itemId"/><parameter name="isFavorite"/>
+        <service-call name="ironstone.home.VideoServices.change#Videos" in-map="{action:(isFavorite === 'Y' ? 'favorite' : 'unfavorite'), idList:[itemId]}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <actions>
         <service-call name="ironstone.home.VideoServices.get#VideoChoices" out-map="choices"/>
         <script><![CDATA[
@@ -39,6 +44,8 @@ along with this software (see the LICENSE.md file). If not, see
             const list = hasMore ? rows.slice(0, MOST) : rows
             videoList = list.map(row => ({...row, stateText: row.isFinished ? L('Watched') : row.percent ? row.percent + '%' : '', about: found ? row.numberText : row.line}))
             isEmpty = !list.length
+            shownSeriesId = mediaSeriesId || ''
+            goingList = Array.from(choices.goingList || [], row => ({...row, stateText: row.percent ? row.percent + '%' : ''}))
         ]]></script>
     </actions>
     <widgets>
@@ -50,16 +57,25 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets><fail-widgets>
             <label type="h5" text="Videos"/>
             <container>
-                <link url="." text="Films" link-type="anchor" condition="shownTab !== 'films'" parameter-map="{...filters, tab:'films', orderBy:null}"/>
-                <link url="." text="Series##Videos" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{...filters, tab:'series', orderBy:null}"/>
-                <link url="." text="Home videos" link-type="anchor" condition="shownTab !== 'home'" parameter-map="{...filters, tab:'home', orderBy:null}"/>
+                <link url="." text="Films" link-type="anchor" condition="shownTab !== 'films'" parameter-map="{...filters, tab:'films', orderBy:null, pageIndex:null}"/>
+                <link url="." text="Series##Videos" link-type="anchor" condition="shownTab !== 'series'" parameter-map="{...filters, tab:'series', orderBy:null, pageIndex:null}"/>
+                <link url="." text="Home videos" link-type="anchor" condition="shownTab !== 'home'" parameter-map="{...filters, tab:'home', orderBy:null, pageIndex:null}"/>
             </container>
+            <label type="p" text="Videos play in the browser alone."/>
+            <section name="VideosGoingShown" condition="goingList.length"><widgets>
+                <label type="h6" text="Go on watching"/>
+                <form-list name="VideoGoingRows" list="goingList" skip-form="true" paginate="false" row-open-field="title">
+                    <field name="title"><default-field title="Title"><link url="../VideoTui" text="${title}" link-type="anchor" parameter-map="{mediaItemId:id}"/></default-field></field>
+                    <field name="line"><default-field title="About it"><display/></default-field></field>
+                    <field name="stateText"><default-field title="Watched"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
             <form-single name="VideoFilter" transition=".">
                 <field name="tab"><default-field><hidden default-value="${shownTab}"/></default-field></field>
                 <field name="search"><default-field title="Find"><text-line/></default-field></field>
                 <field name="mediaLibraryId"><default-field title="Library"><drop-down><list-options list="libraryOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="favorites"><default-field title="Favorites"><drop-down><option key="" text="All##Videos"/><option key="Y" text="Your favorites alone"/></drop-down></default-field></field>
-                <field name="orderBy"><default-field title="Order"><drop-down><option key="" text="As usual"/><option key="title" text="Title"/><option key="added" text="Added last"/></drop-down></default-field></field>
+                <field name="orderBy"><default-field title="Order##Sort"><drop-down><option key="" text="As usual"/><option key="title" text="Title"/><option key="added" text="Added last"/></drop-down></default-field></field>
                 <field name="showButton"><default-field title="Show"><submit/></default-field></field>
             </form-single>
         </fail-widgets></section>
@@ -70,8 +86,12 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="../VideoTui" text="${title}" link-type="anchor" condition="kind === 'video'" parameter-map="{mediaItemId:id}"/>
                     <link url="." text="${title}" link-type="anchor" condition="kind !== 'video'" parameter-map="{mediaSeriesId:id}"/></default-field></field>
                 <field name="about"><default-field title="About it"><display/></default-field></field>
-                <field name="stateText"><default-field title="Seen"><display/></default-field></field>
+                <field name="stateText"><default-field title="Watched"><display/></default-field></field>
                 <field name="problem"><default-field title="Note"><display/></default-field></field>
+                <field name="acts"><default-field title="">
+                    <link url="favorite" text="Favorite" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; !isFavorite" parameter-map="{...filters, mediaSeriesId:(shownSeriesId || ''), pageIndex:pageNow, itemId:id, isFavorite:'Y'}"/>
+                    <link url="favorite" text="Favorite no longer" link-type="hidden-form-link" condition="kind === 'video' &amp;&amp; isFavorite" parameter-map="{...filters, mediaSeriesId:(shownSeriesId || ''), pageIndex:pageNow, itemId:id, isFavorite:'N'}"/>
+                </default-field></field>
             </form-list>
         </widgets></section>
         <container>

@@ -20,6 +20,12 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><if condition="!ec.message.hasError()"><message type="success">It is forgotten.</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <!-- the person's own marks and notes, as a file for them alone -->
+    <transition name="saveNotes" method="get" read-only="true">
+        <service-call name="ironstone.home.BookServices.export#BookNotes" out-map="notes"/>
+        <actions><script>ec.web.sendTextResponse(notes.markdownText, 'text/markdown;charset=UTF-8', notes.fileName)</script></actions>
+        <default-response type="none"/>
+    </transition>
     <actions><script><![CDATA[
         const {permissionText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
         const holds = Array.from(capabilities || [])
@@ -40,6 +46,7 @@ along with this software (see the LICENSE.md file). If not, see
         </box-body></container-box>
         <container-box><box-header title="What you read, listened to and watched"/><box-body>
             <label type="p" text="Media keeps where you are in a book, an audiobook or a video, so that you can go on from there on any of your devices. Nobody else sees it."/>
+            <link url="saveNotes" text="Save my bookmarks and notes as a file (Markdown)" icon="sym_o_download" link-type="anchor-button" target-window="_blank" style="m-touch"/>
             <link url="forgetHistory" text="Forget what I read, listened to and watched" icon="sym_o_delete_sweep" link-type="hidden-form-link" btn-type="danger" style="m-touch"
                     confirmation="Forget where you are in every book, audiobook and video, and which you finished? This cannot be undone. Your favorites, ratings, bookmarks and notes stay."/>
         </box-body></container-box>

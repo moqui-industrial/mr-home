@@ -72,7 +72,7 @@ along with this software (see the LICENSE.md file). If not, see
         <notification-topic topic="LocationAudienceJoined"/>
         <notification-topic topic="LocationOngoingReminder"/>
 
-        <!-- photos, albums and libraries of Media in the search of the header, each for who may see it: here, as a guest has no Media and finds what was shared -->
+        <!-- photos, music, films, books and what holds them in Media, in the search of the header, each for who may see it: here, as a guest has no Media and finds what was shared -->
         <palette-source group="Media" label="Media" icon="sym_o_photo_library" service="ironstone.home.AlbumServices.search#Found" sequence="47"/>
 
         <!-- whom one may find, write to, call and share a place on the map with: said here, as somebody may have HOME's maps and not its Comms -->

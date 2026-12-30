@@ -170,7 +170,7 @@ module.exports = {
             if (!choices) return list;
             if (choices.libraryList.length > 1 || this.filter.mediaLibraryId) list.push({ key: 'mediaLibraryId', label: t('Library'), options: [{ label: t('All libraries'), value: '' }].concat(choices.libraryList.map((row) => ({ label: row.libraryName, value: row.mediaLibraryId }))) });
             const byTitle = { label: t('Title'), value: this.tab === 'home' ? 'title' : '' }, byDay = { label: t('Newest first'), value: '' };
-            list.push({ key: 'orderBy', label: t('Order'), options: (this.tab === 'home' ? [byDay, byTitle] : this.tab === 'films' ? [byTitle, { label: t('Year'), value: 'year' }] : [byTitle]).concat({ label: t('Added last'), value: 'added' }) });
+            list.push({ key: 'orderBy', label: t('Order##Sort'), options: (this.tab === 'home' ? [byDay, byTitle] : this.tab === 'films' ? [byTitle, { label: t('Year'), value: 'year' }] : [byTitle]).concat({ label: t('Added last'), value: 'added' }) });
             return list;
         },
         season() { return this.seasons.find((one) => one.id === this.seasonId) || this.seasons[0] || { episodeList: [] }; },

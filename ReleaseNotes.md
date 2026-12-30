@@ -4,7 +4,7 @@
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
-Household, Commons, Comms, Home Lab and Maps, and the libraries of Media, and the other apps are designs.
+Household, Commons, Comms, Home Lab, Maps and Media, and the other apps are designs.
 
 What this release includes:
 
@@ -23,7 +23,7 @@ What this release includes:
 - Commons' files: one's own, the household's and what was shared, with previews, versions and uploads; sharing with somebody of the household or with all of it; links that open without an account, by who may give
   them; and a copy for the household of what somebody shared, when they leave and want it.
 - Commons' vault: passwords, codes and private contacts, for oneself or shared with the household's members and children. A child has it when an organizer turns it on, and nobody who organizes a household can open it.
-- Search, in Today and in the header (Ctrl+K): the household's people, contacts, tasks, events, pages and files, and one's own. A guest finds what was given to them.
+- Search, in Today and in the header (Ctrl+K): the household's people, contacts, tasks, events, pages, files and what is in Media, and one's own. A guest finds what was given to them.
 - Comms: the household's room, direct messages and rooms among its people, each person's own mail, calls with one's own history, voicemail and whiteboards. A message becomes a task or an event, or is put on a contact. There are no public rooms. A
   notice opens in the Comms app that its reader may open, a household's in HOME's.
 - Home Lab: how to have HOME on one's own phone or computer, what of one's own is signed in, what one's files, mail and messages take, and whether calendar sync, mail, messages, maps and backups work. Who looks after the server (the group
@@ -32,9 +32,18 @@ What this release includes:
   or in one that who looks after the server offers. A library says where its folders are and whether they are there, who can see it, and what waits for an answer: files not found, edited or doubled, and an empty folder.
   What was taken out, and the files in the trash, are on a page of their own, to put back or to delete for good.
   A household from before Media: an organizer turns it on for each person in Household, Apps and access, and making libraries of the household on the person's page.
-  Home Lab's Media storage has the server's disks, what is offered to which household, the small pictures and the media helper. Pages to watch and read come next.
+  Home Lab's Media storage has the server's disks, what is offered to which household, the small pictures and the media helper. Films of any size are added in parts, which go on after a lost connection.
+- Media's Photos: photos and videos by month, with a viewer, favorites, dates and titles corrected for one or many with Undo, and a map of where they were taken. Phones add their photos on the page, and one that is there already is said.
+- Albums, playlists and shelves, one's own or the household's, and sharing: with the household, with chosen people, or with a guest where one may. The page that shares says who will see what, whether they may save files and
+  see where a photo was taken, and what stays hidden from whom. What was shared opens in Today, also for who has no Media.
+- Trusted households: an organizer names another household, a grandparent's, say, whose people may share with the children here and see what is a child's own once it is shared with them.
 - Media's Music: albums, artists, songs and playlists of all the libraries one has, to find by words, library, genre and favorites. Music goes on from page to page, with Now playing for its cover and queue. What the files say of an album or of
   many songs is corrected in the catalog, with Undo. Playlists are put in order by hand or by keys, and come from and go to M3U8 files. The terminal has the lists.
+- Media's Videos: films, series by season and home videos, with versions, subtitles, chapters and one's own place, which goes along to another device. A film that a browser does not play is converted by the media helper while one waits.
+- Media's Books: EPUB and PDF, with authors, series, stars and shelves, and a reader with contents, search, bookmarks, highlights and notes, which are one's own alone and can be saved as a file.
+  What a book brings along runs no script and asks nothing of another server.
+- Media's audiobooks, in Books: a file with chapters or a folder of files plays as one book, beside the one to read where there is one, with speed, skips, a sleep timer, bookmarks with notes, and one's own place, which goes along to another device. A
+  book sets the music aside, which is there again, paused, when the book is closed. An album that may be an audiobook is music until who manages the library says that it is a book, which can be taken back for a day.
 - Maps, with a profile of HOME's: the place of a contact's address or of an event is chosen on the map, and a location is shared with the household, which says how many people see it and as of when. Nobody of a household searches addresses at a service
   outside the server unless its operator grants `MAPS_OUTSIDE_SEARCH`.
 - Guests, invited to chosen chat rooms, drives, folders, files, calendars, events and tasks, until a last day if there is one. When their time is over these end with it, but not between people who also work together or share another household.
@@ -62,5 +71,7 @@ It is recorded in these files:
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
 
-A server that had HOME before December 29, 2026 loads mr-home's and mr-mantle's seed data again (`moqui load types=seed`: the grants of Home Lab and the job that ends a guest's place), the framework's `seed-initial` for `MAPS_OUTSIDE_SEARCH`, and indexes
+**A server that had HOME before this release loads the seed data of mr-home and mr-mantle again** (`moqui load types=seed`, with the server stopped), whatever day its build is of. In it are the addresses at which things open: until it is loaded, Search and
+the palette leave out what has none yet, as artists, series, authors and music albums of Media, and say nothing of it. In it are also Media's app with its grants, notices, jobs and row filters, the grants of Home Lab, and the job that ends a guest's place.
+Photos on a map also need mr-mantle's initial `data/15-seed-initial/Access.xml` once, by `moqui load location=...`. A server of before December 29, 2026 also loads the framework's `seed-initial` for `MAPS_OUTSIDE_SEARCH`, and indexes
 `MantleTask` and `MantleEvent` again once (mr-mantle's [Upgrading](https://github.com/moqui/mr-mantle/blob/master/docs/Upgrading.md)). In a household from before, an organizer turns the vault on in People, for themself and for the others.

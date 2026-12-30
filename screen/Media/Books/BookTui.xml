@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The terminal's twin of a book (BookDetail.xml, Books.qvue): what is said of it, what can be read, and the person's own place, stars and marks. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Book##Media" default-menu-include="false">
+    <parameter name="mediaItemId"/>
+    <transition name="rate" method="post">
+        <service-call name="ironstone.home.BookServices.change#Books" in-map="{action:'rate', idList:[mediaItemId], fields:{rating:rating}}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="act" method="post">
+        <actions>
+            <if condition="!['finish', 'restart', 'forget'].includes(action)"><return error="true" message="That is not available"/></if>
+            <service-call name="ironstone.home.BookServices.change#Books" in-map="{action:action, fields:{mediaEditionId:mediaEditionId}}"/>
+        </actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions>
+        <service-call name="ironstone.home.BookServices.get#Book" in-map="{mediaItemId:mediaItemId}" out-map="found"/>
+        <script><![CDATA[
+            its = found.book || null
+            failure = found.failure || null
+            editionList = Array.from(found.editionList || [])
+            rating = its?.rating || ''
+            starOptions = [1, 2, 3, 4, 5].map(count => ({key: count, text: '★'.repeat(count)}))
+            const heard = editionList.find(({listenText, problem}) => listenText && !problem)
+            audiobook = heard ? ec.service.sync().name('ironstone.home.AudiobookServices.get#Audiobook').parameters({mediaEditionId: heard.id}).call() : {}
+            heardLine = audiobook?.audiobook ? [audiobook.audiobook.placeText, audiobook.audiobook.leftText, audiobook.audiobook.speedText].filter(Boolean).join(' · ') : ''
+            chapterList = Array.from(audiobook?.chapterList || [])
+            const marksOf = id => ec.service.sync().name('ironstone.home.BookServices.get#BookMarks').parameters({mediaEditionId: id}).call()
+            markList = editionList.flatMap(({id, kindText}) => { const {highlightList, bookmarkList} = marksOf(id); return [...bookmarkList, ...highlightList].map(mark => ({...mark, kindText})) })
+        ]]></script>
+    </actions>
+    <widgets>
+        <link url="../ListTui" text="Books##Media" link-type="anchor" parameter-map="{tab:'books'}"/>
+        <label type="p" condition="failure" text="${failure}"/>
+        <section name="BookFound" condition="its"><widgets>
+            <label type="h5" text="${its.title}"/>
+            <section-iterate name="BookAuthors" list="Array.from(its.authorList)" entry="one"><widgets>
+                <link url="../ListTui" text="${one.authorName}" link-type="anchor" parameter-map="{tab:'books', author:one.author}"/></widgets></section-iterate>
+            <link url="../ListTui" text="${its.seriesLine}" link-type="anchor" condition="its.series" parameter-map="{tab:'books', series:its.series, orderBy:'series'}"/>
+            <label type="p" condition="its.genreText" text="${its.genreText}"/>
+            <label type="p" condition="its.description" text="${its.description}"/>
+            <label type="p" condition="its.note" text="${its.note}"/>
+            <link url="." text="${its.nextBook?.text}" link-type="anchor" condition="its.nextBook" parameter-map="{mediaItemId:its.nextBook?.id}"/>
+            <form-list name="BookEditions" list="editionList" skip-form="true" paginate="false" row-open-field="kindText">
+                <field name="kindText"><default-field title="Kind"><link url="../ReadTui" text="${readText || kindText}" link-type="anchor" condition="isRead &amp;&amp; !problem" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, chapterNum:''}"/>
+                    <label text="${problem ? kindText : listenText}" condition="!isRead || problem"/></default-field></field>
+                <field name="aboutText"><default-field title="Edition"><display/></default-field></field>
+                <field name="placeText"><default-field title="You"><display/></default-field></field>
+                <field name="problem"><default-field title="Note"><display/></default-field></field>
+                <field name="finish"><default-field title=""><link url="act" text="${isFinished ? (isRead ? 'Read the book again' : 'Listen again') : 'Mark as finished'}" link-type="hidden-form-link" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:(isFinished ? 'restart' : 'finish')}"/></default-field></field>
+                <field name="forget"><default-field title=""><link url="act" text="Forget my place" link-type="hidden-form-link" condition="hasPlace" parameter-map="{mediaItemId:mediaItemId, mediaEditionId:id, action:'forget'}"/></default-field></field>
+            </form-list>
+            <section name="BookHeard" condition="audiobook?.audiobook"><widgets>
+                <label type="h6" text="Audiobook"/>
+                <label type="p" text="Audiobooks play in the browser alone."/>
+                <label type="p" condition="audiobook.audiobook.changedText" text="${audiobook.audiobook.changedText}"/>
+                <label type="p" condition="audiobook.audiobook.goneText" text="${audiobook.audiobook.goneText}"/>
+                <form-list name="BookChapters" list="chapterList" skip-form="true" paginate="false" row-open-field="title">
+                    <field name="title"><default-field title="Chapter"><display/></default-field></field>
+                    <field name="atText"><default-field title="At##Time"><display/></default-field></field>
+                    <field name="lengthText"><default-field title="Length##Time"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+            <link url="../../Libraries/AudiobookTurn" text="It is music, not a book" link-type="anchor" condition="its.musicLibraryId" parameter-map="{mediaLibraryId:its.musicLibraryId, mediaItemIds:its.id, answer:'music'}"/>
+            <label type="h6" text="Only you see this"/>
+            <label type="p" condition="heardLine" text="${heardLine}"/>
+            <form-single name="BookStars" transition="rate">
+                <field name="mediaItemId"><default-field><hidden/></default-field></field>
+                <field name="rating"><default-field title="Your stars"><drop-down allow-empty="true"><list-options list="starOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+            </form-single>
+            <section name="BookMarksFound" condition="markList.length"><widgets>
+                <form-list name="BookMarkRows" list="markList" skip-form="true" paginate="false" row-open-field="placeText">
+                    <field name="placeText"><default-field title="Where##Book"><display/></default-field></field>
+                    <field name="text"><default-field title="Words##Book"><display/></default-field></field>
+                    <field name="note"><default-field title="Your note"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>
