@@ -88,7 +88,7 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets><fail-widgets>
                 <label type="p" style="m-muted" text="There is nobody here whom you could share it with."/>
             </fail-widgets></section>
-            <label type="p" style="text-caption m-muted q-mt-sm" condition="!mayShareOutside" text="To share with a guest, somebody who does not live here, ask an organizer of the household."/>
+            <label type="p" style="text-caption m-muted q-mt-sm" condition="!mayShareOutside" text="${ec.l10n.localize(hasGuest ? 'To share with another guest, ask an organizer of the household.' : 'To share with a guest, somebody who does not live here, ask an organizer of the household.')}"/>
             <section name="ShareInvite" condition="inviteUrl"><widgets>
                 <label type="span" style="text-caption m-muted" text="Somebody who is not here yet comes in as a guest first, and the invitation can name this."/>
                 <link url="${inviteUrl}" url-type="plain" text="Invite a guest" icon="sym_o_person_add" link-type="anchor"/>

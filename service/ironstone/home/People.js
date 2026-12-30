@@ -444,6 +444,48 @@ function serverPeople({householdPartyId}) {
     }
 }
 
+// trust#Household: trusted from now on, and what that opens, of what counts now: a child with Media off at home opens what people from there share, and a guest
+// from there sees what is a child's who may not share with every guest
+function trustHousehold({householdPartyId, trustedPartyId}) {
+    const {trusted} = lib.call("mantle.party.HouseholdServices.add#TrustedHousehold", {
+        organizationPartyId: householdPartyId,
+        trustedPartyId
+    })
+    const {reader} = ec.resource.script("component://mr-mantle/service/mantle/media/MediaAccess.js")
+    const children = households
+        .peopleOf(householdPartyId)
+        .filter(partyId => households.membershipOf(householdPartyId, partyId)?.memberKindEnumId === "HmkChild")
+        .flatMap(partyId => {
+            const account = household.accountOf(partyId)
+            const ask = account && reader({userId: account.userId, everywhere: true})
+            if (!ask) return []
+            const isKept = !ask.homes().every(home => ask.mayShareOutside(home, account.userId))
+            return [{name: lib.partyName(partyId, {stored: true}), isHeldOff: ask.isHeldOff(), isKept}]
+        })
+    const namesOf = some => some.map(child => child.name).join(", ")
+    const guests = Array.from(trusted.guestNameList)
+    const names = {household: trusted.name, guests: guests.join(", ")}
+    const [opening, kept] = [children.filter(child => child.isHeldOff), children.filter(child => child.isKept)]
+    const lineList = []
+    if (opening.length)
+        lineList.push(
+            says(
+                guests.length === 0
+                    ? "${children} can now open what people of ${household} share."
+                    : guests.length === 1
+                      ? "${children} can now open what ${guests} shares."
+                      : "${children} can now open what ${guests} share.",
+                {...names, children: namesOf(opening)}
+            )
+        )
+    if (kept.length && guests.length)
+        lineList.push(
+            says("${guests} can now see photos of ${children} in what is shared with them.", {...names, children: namesOf(kept)})
+        )
+    if (!lineList.length) lineList.push(says("${household} is trusted now. It changes nothing for anybody here yet.", names))
+    return {lineList}
+}
+
 ;({
     startOptions,
     addPerson,
@@ -457,5 +499,6 @@ function serverPeople({householdPartyId}) {
     leavingItems,
     leave,
     end,
+    trustHousehold,
     serverPeople
 })

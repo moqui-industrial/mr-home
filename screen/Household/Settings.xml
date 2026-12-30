@@ -13,8 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- The household's settings (plan/design-core-apps.md §4.7, §3.8): name, picture, address with its place on the map, time zone, language and units, for who may
-    change them (HOUSEHOLD_SETTINGS_MANAGE) and to read for the others; the things the household shares, for who organizes it; and who runs this
-    server, by name. -->
+    change them (HOUSEHOLD_SETTINGS_MANAGE) and to read for the others; the things the household shares, for who organizes it; the households
+    it trusts (§4.8), which an organizer chooses and the others read; and who runs this server, by name. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Settings" default-menu-index="5" menu-image="sym_o_settings" menu-image-type="icon">
     <transition name="getCountryStates" method="get" read-only="true">
@@ -42,6 +42,16 @@ along with this software (see the LICENSE.md file). If not, see
         <service-call name="mantle.party.HouseholdServices.store#HouseholdPicture" in-map="{organizationPartyId:householdPartyId, remove:true}"/>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <transition name="trustHousehold" method="post">
+        <service-call name="ironstone.home.PeopleServices.trust#Household" in-map="{householdPartyId:householdPartyId, trustedPartyId:trustedPartyId}" out-map="trusting"/>
+        <actions><script>if (!ec.message.hasError()) for (const line of Array.from(trusting?.lineList || [])) ec.message.addMessage(line, 'success')</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="endTrust" method="post">
+        <service-call name="mantle.party.HouseholdServices.end#TrustedHousehold" in-map="{organizationPartyId:householdPartyId, trustedPartyId:trustedPartyId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">It is trusted no more. What had opened by it is closed from the next click on.</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <!-- for who sees the household alone, whom get#Household answers -->
     <transition name="picture" method="get" read-only="true">
         <actions><script><![CDATA[
@@ -62,6 +72,7 @@ along with this software (see the LICENSE.md file). If not, see
         <set field="things" from="Array.from(called.out?.thingList || []).map(thing =&gt; ({label:thing.label, stateText:ec.l10n.localize(thing.ready ? 'Ready' : 'Missing')}))"/>
         <set field="missingThings" from="Array.from(called.out?.thingList || []).some(thing =&gt; !thing.ready)"/>
         <if condition="home"><service-call name="ironstone.home.PeopleServices.find#ServerPeople" in-map="{householdPartyId:householdPartyId}" out-map="server"/></if>
+        <if condition="home"><service-call name="mantle.party.HouseholdServices.get#TrustedHouseholds" in-map="{organizationPartyId:householdPartyId}" out-map="trust"/></if>
         <if condition="canChange"><set field="localeList" from="Array.from(ec.l10n.getAvailableLocales()).map(row =&gt; ({locale:row.locale, name:row.name})).sort((a, b) =&gt; a.name.localeCompare(b.name))"/>
         <set field="zoneList" from="ec.l10n.getAvailableTimeZones()"/></if>
         <script><![CDATA[
@@ -75,6 +86,11 @@ along with this software (see the LICENSE.md file). If not, see
             homeRows = home ? [['Name', home.householdName], ['Time zone', home.timeZone || ec.l10n.localize('Not chosen')], ['Language', localeName],
                 ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
             pictureUrl = home?.hasPicture ? sri.buildUrl('picture').getUrlWithParams() : null
+            const trustRow = row => ({trustedPartyId: row.organizationPartyId, name: row.name, guestText: Array.from(row.guestNameList).join(', '),
+                sinceText: row.fromDate ? ec.l10n.format(row.fromDate, 'd MMM yyyy') : ''})
+            trustedList = Array.from(trust?.trustedList || []).map(trustRow)
+            offerList = Array.from(trust?.offerList || []).map(trustRow)
+            mayTrust = trust?.canChange === true
             serverNames = Array.from(server?.nameList || []).join(', ')
         ]]></script>
     </actions>
@@ -155,6 +171,37 @@ along with this software (see the LICENSE.md file). If not, see
                         <container style="q-pa-sm"><link url="../SetUp" text="Set up what is missing" icon="sym_o_checklist" link-type="anchor-button" condition="missingThings"/></container>
                     </box-body-nopad></container-box>
                 </widgets></section>
+                <container-box><box-header title="Trusted households"/><box-body>
+                    <label type="p" text="What people of a trusted household share opens for the children here, also without Media, and guests from there see the children's photos in what is shared with them."/>
+                    <label type="p" text="It gives them no place here and shows them nothing else, and they are not told."/>
+                    <section name="Trusted" condition="trustedList.length"><widgets>
+                        <form-list name="TrustedHouseholds" list="trustedList" skip-form="true" paginate="false">
+                            <field name="name"><default-field title="Trusted"><display/></default-field></field>
+                            <field name="guestText"><default-field title="Guests from there"><display/></default-field></field>
+                            <field name="sinceText"><default-field title="Since"><display/></default-field></field>
+                            <field name="endIt"><default-field title=""><link url="endTrust" text="End" link-type="hidden-form-link" btn-type="danger" style="m-touch" condition="mayTrust"
+                                    parameter-map="{trustedPartyId:trustedPartyId}" confirmation="Trust ${name} no more?"/></default-field></field>
+                            <columns type="mobile">
+                                <column><field-ref name="name"/><field-ref name="guestText"/></column>
+                                <column><field-ref name="sinceText"/><field-ref name="endIt"/></column>
+                            </columns>
+                        </form-list>
+                    </widgets><fail-widgets><label type="p" style="m-muted" text="No household is trusted."/></fail-widgets></section>
+                    <section name="TrustOffers" condition="offerList.length"><widgets>
+                        <form-list name="HouseholdsToTrust" list="offerList" skip-form="true" paginate="false">
+                            <field name="name"><default-field title="You could trust"><display/></default-field></field>
+                            <field name="guestText"><default-field title="Guests from there"><display/></default-field></field>
+                            <field name="addIt"><default-field title=""><link url="trustHousehold" text="Add" icon="sym_o_add" link-type="hidden-form-link" style="m-touch"
+                                    parameter-map="{trustedPartyId:trustedPartyId}" confirmation="Trust ${name}?"/></default-field></field>
+                            <columns type="mobile">
+                                <column><field-ref name="name"/><field-ref name="guestText"/></column>
+                                <column><field-ref name="addIt"/></column>
+                            </columns>
+                        </form-list>
+                    </widgets></section>
+                    <label type="p" style="text-caption m-muted q-mb-none" condition="mayTrust &amp;&amp; !offerList.length"
+                            text="There is no other to choose. A household can be trusted when somebody who lives there is a guest here, or somebody who lives here is a guest there."/>
+                </box-body></container-box>
                 <container-box><box-header title="Who runs this server"/><box-body>
                     <label type="p" condition="serverNames" text="${serverNames}"/>
                     <label type="p" text="Running a server means they can read what is on it: the household's records, in the database, in its backups, or by signing in as one of you."/>

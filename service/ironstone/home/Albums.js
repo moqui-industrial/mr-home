@@ -395,6 +395,8 @@ function shareDialog(asked) {
         ownerName: audience?.ownerUserId && audience.ownerUserId !== ec.user.userId ? audience.ownerName : null,
         lineList: linesOf(target, choices, audience),
         mayShareOutside: choices.mayShareOutside,
+        // a child may with those of a household that theirs trusts
+        hasGuest: guests.size > 0,
         // with who is no guest yet: an invitation, which an organizer sends
         inviteUrl: choices.mayShareOutside && target.kind !== "item" ? inviteUrl() : null
     }
@@ -436,7 +438,7 @@ function guestLines({content}, guest) {
         )
     )
     if (content.hasOtherHidden) hidden.push(say("Photos of somebody whom you do not know stay hidden from ${guest}.", {guest}))
-    if (hidden.length) hidden.push(L("A guest is shown nothing of who may not share with guests."))
+    if (hidden.length) hidden.push(L("A guest is shown nothing of who may not share with them."))
     const shown = givers.length
         ? [say("In it are photos that ${names} added. They go to ${guest} too.", {names: listText(givers), guest})]
         : []
@@ -603,11 +605,11 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
     function albumLines() {
         if (person?.content)
             return [
-                L("They see what is in the album, and what is added to it later, of those who may share it with guests."),
+                L("They see what is in the album, and what is added to it later, of those who may share it with them."),
                 ...guestLines(person, person.name),
                 ...(isGuest
                     ? [
-                          say("While ${name} has the album, only who may share with guests adds photos of their own to it.", {
+                          say("While ${name} has the album, only who may share with them adds photos of their own to it.", {
                               name: person.name
                           })
                       ]
@@ -620,7 +622,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
             ...(level > 0
                 ? [
                       L(
-                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with guests too."
+                          "What they add, everybody sees who has the album, as long as they may share it. A guest sees it only if they may share with that guest too."
                       )
                   ]
                 : [])

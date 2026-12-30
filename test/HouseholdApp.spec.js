@@ -379,3 +379,27 @@ feature("a notice of a household leads to the page of what it tells, of that hou
         it.help == page
     }
 })
+
+feature("an organizer trusts a guest's household in the settings, which say what opens, and the others read which", {
+    when() {
+        system(() => {
+            organization("GRANS", true)
+            for (const name of ["GRAN", "KIM"]) person(name, true)
+            joins("GRAN", "GRANS", "Member", "MEMBER")
+            joins("GRAN", "JONES", "Guest", "GUEST")
+            const householdMemberId = joins("KIM", "JONES", "Child", "CHILD")
+            for (const row of rows("mantle.party.HouseholdMemberApp", {householdMemberId, appKey: "Media"})) row.setAll({thruDate: new Date(Date.now() - 1000)}).update()
+        })
+        const offered = visit("BOB", go => String(go("/Settings.tui").output))
+        const {lineList, error} = as("BOB", P + "trust#Household", {...JONES, trustedPartyId: id("GRANS")})
+        return {offered, lines: list(lineList), error, read: visit("KIM", go => String(go("/Settings.tui").output))}
+    },
+    then({offered, lines, error, read}) {
+        offered.includes("GRAN Jones's household") && offered.includes("trustHousehold")
+        error == undefined
+        lines[0] == "KIM Jones can now open what GRAN Jones shares."
+        lines[1].startsWith("GRAN Jones can now see photos of ")
+        // a child reads it, with no button
+        read.includes("GRAN Jones's household") && !read.includes("endTrust")
+    }
+})
