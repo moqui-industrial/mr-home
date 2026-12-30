@@ -597,3 +597,89 @@ feature("on a page of the business's apps, for who has none that says whom they 
         home.includes("FAY") == false && home.includes("CAROL")
     }
 })
+// Mantle's HouseholdReach.spec.js has the rules; here they are asked by the pages of Comms
+feature(
+    "where two households trust each other their children find, write to and call each other, and where one trusts alone nobody does",
+    {
+        when() {
+            const found = () =>
+                Array.from(
+                    run("SAM", "JONES", "org.moqui.comms.CommsServices.search#Users", {term: "Kim"}).userList || [],
+                    row => row.id
+                )
+            const calls = () =>
+                !Array.from(
+                    run("SAM", "JONES", CHAT + "get#RefusedUsers", {userIdList: [id("KIM")], hook: "call-target"})
+                        .refusedUserIdList
+                ).length
+            const asked = () => [reaches("SAM", "KIM"), reaches("KIM", "SAM", "SMITH"), found().includes(id("KIM")), calls()]
+            const trusts = (home, other) =>
+                system(() =>
+                    make("mantle.party.PartyRelationship", {
+                        relationshipTypeEnumId: "PrtTrustedHousehold",
+                        fromPartyId: id(home),
+                        toPartyId: id(other),
+                        fromDate: 0
+                    })
+                )
+            trusts("JONES", "SMITH")
+            const alone = asked()
+            trusts("SMITH", "JONES")
+            const both = asked()
+            const {error, chatRoomId} = run("SAM", "JONES", CHAT + "create#Room", {
+                roomTypeEnumId: "CrtDirect",
+                memberUserIdList: [id("KIM")]
+            })
+            return {alone, both, error, writes: !!chatRoomId}
+        },
+        then({alone, both, error, writes}) {
+            alone == [false, false, false, false]
+            both == [true, true, true, true]
+            error == undefined && writes
+        }
+    }
+)
+feature(
+    "a room whose only people are two whom a trust joined stays to be read as it ends, and goes on once a third person is in it",
+    {
+        when() {
+            const [lake, pier, own] = system(() => {
+                joins("SAM", "SMITH", "Guest", "GUEST")
+                make("moqui.chat.ChatActor", {chatActorId: id("HELP"), userId: id("HELP"), kindEnumId: "CakLocal"})
+                const pier = room("PIER", ["DOT", "SAM", "CAROL", "HELP"])
+                const own = room("OWN", ["DOT", "SAM"])
+                change("mantle.party.HouseholdProfile", {organizationPartyId: id("SMITH"), chatRoomId: own})
+                return [room("LAKE", ["DOT", "SAM", "CAROL"]), pier, own]
+            })
+            const members = {roomTypeEnumId: "CrtDirect", memberUserIdList: [id("SAM")]}
+            const {chatRoomId: direct} = run("DOT", "SMITH", CHAT + "create#Room", members)
+            // Carol, of Sam's household, leaves the pier's room to the two and an agent
+            const carol = leftDate =>
+                system(() => change("moqui.chat.ChatRoomMember", {chatRoomId: pier, chatActorId: id("CAROL"), leftDate}))
+            carol(Date.now())
+            const says = (name, home, chatRoomId) =>
+                !run(name, home, CHAT + "send#Message", {chatRoomId, body: "The lake at six"}).error
+            const both = chatRoomId => says("DOT", "SMITH", chatRoomId) && says("SAM", "JONES", chatRoomId)
+            const all = () => ({
+                two: [direct, pier].map(both),
+                others: [lake, own].map(both),
+                reached: reaches("DOT", "SAM", "SMITH") || reaches("SAM", "DOT"),
+                reads: [direct, pier].every(chatRoomId => run("SAM", "JONES", CHAT + "get#RoomAccess", {chatRoomId}).canRead)
+            })
+            const trusted = all()
+            system(() => {
+                const pair = {fromPartyId: id("JONES"), toPartyId: id("SMITH"), relationshipTypeEnumId: "PrtTrustedHousehold"}
+                for (const {partyRelationshipId} of rows("mantle.party.PartyRelationship", pair))
+                    change("mantle.party.PartyRelationship", {partyRelationshipId, thruDate: Date.now() - 1000})
+            })
+            const after = all()
+            carol(null)
+            return {trusted, after, back: both(pier)}
+        },
+        then({trusted, after, back}) {
+            trusted == {two: [true, true], others: [true, true], reached: true, reads: true}
+            after == {two: [false, false], others: [true, true], reached: false, reads: true}
+            back == true
+        }
+    }
+)

@@ -25,6 +25,13 @@ along with this software (see the LICENSE.md file). If not, see
         <error-response url="."/>
     </transition>
 
+    <!-- a child of a household that trusts one of the person's shared something with them (Mantle's TrustedGuests.js) -->
+    <transition name="answerInvitation" method="post">
+        <service-call name="mantle.party.HouseholdInvitationServices.answer#OwnInvitation" out-map="answered" in-map="{householdInvitationId:householdInvitationId, agree:(agree === 'Y'), thingCount:(thingCount || null)}"/>
+        <actions><if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.l10n.localize({done: 'You are a guest there now. Shared with me has what was shared with you.',
+                confirming: 'Somebody who helps you sign in is asked first.', ended: 'You did not agree. Nothing changes.'}[answered.step]), 'success')</script></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <transition name="endNamed" method="post">
         <service-call name="mantle.party.HouseholdOutsideServices.end#NamedShare" in-map="{shareKey:shareKey}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">It is not shared any more</message></if></actions>
@@ -39,6 +46,9 @@ along with this software (see the LICENSE.md file). If not, see
         namedNotes = Array.from(shared.out?.noteList || [])
         // the one that HOME opens where a page names none
         const chosenId = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').placeFor(null)?.organizationPartyId
+        const {thingsText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+        askedRows = Array.from(ec.service.sync().name('mantle.party.HouseholdInvitationServices.find#OwnInvitations').call()?.invitationList || [], row => ({...row,
+            thingsText: thingsText(row.thingList), untilText: ec.l10n.format(new Date(Number(row.expireDate)), 'MMM d, yyyy')}))
         const kinds = {standard: 'Member', child: 'Child', guest: 'Guest'}
         homeRows = Array.from(households).map((home) => ({homeId: home.householdPartyId, name: home.name, kindText: ec.l10n.localize(kinds[home.experience]),
             isOpen: home.householdPartyId === householdPartyId && home.householdPartyId === chosenId, mayLeave: home.experience !== 'child'}))
@@ -46,6 +56,17 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <label type="h5" text="Your households" style="q-mt-none"/>
         <label type="p" condition="!homeRows.length" text="You are in no household. To join one, open the link of your invitation."/>
+        <section-iterate name="AskedToBeGuest" list="askedRows" entry="asked"><widgets>
+            <container-box type="info"><box-header title="${asked.inviterName} asks you to be a guest of ${asked.householdName}"/><box-body>
+                <label type="p" condition="asked.thingsText" text="Shared with you: ${asked.thingsText}"/>
+                <label type="p" condition="asked.state === 'confirming'" text="Somebody who helps you sign in is asked first."/>
+                <section name="AskedAnswer" condition="asked.state !== 'confirming'"><widgets>
+                    <label type="p" style="m-muted" text="Who lives there sees that you are a guest. You can leave at any time. Answer until ${asked.untilText}."/>
+                    <link url="answerInvitation" text="Agree" link-type="hidden-form" btn-type="primary" style="m-touch" parameter-map="{householdInvitationId:asked.householdInvitationId, agree:'Y', thingCount:asked.thingCount}"/>
+                    <link url="answerInvitation" text="Do not agree" link-type="hidden-form" style="m-touch" parameter-map="{householdInvitationId:asked.householdInvitationId, agree:'N'}"/>
+                </widgets></section>
+            </box-body></container-box>
+        </widgets></section-iterate>
         <section-iterate name="Homes" list="homeRows" entry="home"><widgets>
             <container-box><box-header title="${home.name}"/><box-body>
                 <label type="p" text="${home.kindText}"/>

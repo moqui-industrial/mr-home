@@ -155,7 +155,7 @@ spec({
                 toPartyId: id("WORKS"),
                 fromDate: 0
             })
-            for (const name of ["FAY", "CUS", "SUP", "LEE", "NED", "TIA"]) change("mantle.party.Person", {partyId: id(name), lastName: "Linden"})
+            for (const name of ["FAY", "CUS", "SUP", "LEE", "NED", "TIA"]) change("mantle.party.Person", {partyId: id(name), lastName: "Rowanlee"})
             for (const [name, roleTypeId] of [["FAY", "Employee"], ["CUS", "Customer"], ["SUP", "Contact"], ["NED", "Contact"]])
                 make("mantle.party.PartyRole", {partyId: id(name), roleTypeId})
             make("mantle.party.PartyRelationship", {
@@ -381,14 +381,14 @@ feature("BOSS's palette sources find at work nothing of the household's, for who
 
 feature("at work people are found as before, but for those who are here by a household alone", {
     when() {
-        const names = found => ["CUS", "FAY", "LEE", "NED", "SUP", "TIA"].filter(name => JSON.stringify(found).includes(name + " Linden")).join()
+        const names = found => ["CUS", "FAY", "LEE", "NED", "SUP", "TIA"].filter(name => JSON.stringify(found).includes(name + " Rowanlee")).join()
         const asked = (service, parameters) => names(atWork("BOB", "ironstone.commons." + service, parameters))
-        const picked = path => names(page("BOB", "apps/Commons/" + path, {term: "Linden"}))
+        const picked = path => names(page("BOB", "apps/Commons/" + path, {term: "Rowanlee"}))
         return {
             // as many as there are, so that nobody's place is taken
-            palette: asked("PaletteServices.search#People", {text: "Linden", limit: 5}),
-            attendees: asked("CalendarServices.search#Attendees", {term: "Linden"}),
-            directory: asked("ContactServices.find#ContactRows", {scope: "directory", text: "Linden"}),
+            palette: asked("PaletteServices.search#People", {text: "Rowanlee", limit: 5}),
+            attendees: asked("CalendarServices.search#Attendees", {term: "Rowanlee"}),
+            directory: asked("ContactServices.find#ContactRows", {scope: "directory", text: "Rowanlee"}),
             parties: picked("QuickCreate/searchParties"),
             customers: picked("Requests/List/customerSearch"),
             // the page of a contact, by its id
@@ -490,7 +490,8 @@ feature("neither meaning, a filter by field nor a note of one's work finds someb
             Array.from(
                 as(name, UNIVERSAL, {
                     entityType: "MantleParty",
-                    limit: 50,
+                    // past those that other specs of a run left
+                    limit: 500,
                     filters: {"contactMechs.contactMechPurposeId": "EmailPrimary"}
                 }).results || [],
                 row => row.id

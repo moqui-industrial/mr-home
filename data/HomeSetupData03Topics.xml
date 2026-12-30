@@ -22,7 +22,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.user.NotificationTopicLink topic="HouseholdAccessChanged" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="${endReason ? '/qapps/Today/Settings/Households' : householdMemberId ? '/qapps/Household/People/MemberDetail?householdPartyId=' + organizationPartyId + '&amp;householdMemberId=' + householdMemberId : '/qapps/Household/Settings?householdPartyId=' + organizationPartyId}"/>
     <moqui.security.user.NotificationTopicLink topic="HouseholdInvitation" topicLinkId="HOME" sequenceNum="1"
-            linkTemplate="/qapps/Household/${householdMemberId ? 'People/MemberDetail' : 'Invitations'}?householdPartyId=${organizationPartyId}${householdMemberId ? '&amp;householdMemberId=' + householdMemberId : ''}"/>
+            linkTemplate="${isAsked ? '/qapps/Today/Settings/Households' : '/qapps/Household/' + (householdMemberId ? 'People/MemberDetail' : 'Invitations') + '?householdPartyId=' + organizationPartyId + (householdMemberId ? '&amp;householdMemberId=' + householdMemberId : '')}"/>
     <moqui.security.user.NotificationTopicLink topic="WorkItemChanged" topicLinkId="HOME" sequenceNum="20"
             linkTemplate="/apps/Today/openRecord?docType=MantleWorkEffort&amp;id=${workEffortId}"/>
     <!-- work in the background, of which HOME has the look for changes in a folder of Media: the page of its library, in the household it was asked for in -->

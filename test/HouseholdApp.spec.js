@@ -399,7 +399,8 @@ feature("an organizer trusts a guest's household in the settings, which say what
         return {offered, lines: list(lineList), visited, error, read: visit("KIM", go => String(go("/Settings.tui").output))}
     },
     then({offered, lines, visited, error, read}) {
-        visited.length == 1 && /^KIM Jones can now open what people of .+ share\.$/.test(visited[0])
+        visited.length == 2 && /^KIM Jones and the people of .+ can now write to each other and call/.test(visited[0])
+        /^KIM Jones can now open what people of .+ share\.$/.test(visited[1])
         offered.includes("GRAN Jones's household") && offered.includes("trustHousehold")
         error == undefined
         lines[0] == "KIM Jones can now open what GRAN Jones shares."
