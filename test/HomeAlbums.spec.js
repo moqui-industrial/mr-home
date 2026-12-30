@@ -16,11 +16,11 @@ const inside = (go, base = ALBUM) =>
     Array.from(go.json(base + "photos", {mediaCollectionId: kept.album, from: 0, count: 10}).photoList || [])
 const Access = () => ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 // what the palette of the shell shows for the words, in the household in use
-const found = (who, text) => {
+const found = (who, text, limit = 5) => {
     login(id(who), kit.PASSWORD)
     try {
         const search = () =>
-            ec.service.sync().name("ironstone.home.AlbumServices.search#Found").parameters({text}).disableAuthz().call()
+            ec.service.sync().name("ironstone.home.AlbumServices.search#Found").parameters({text, limit}).disableAuthz().call()
         return Array.from(Access().inHousehold(HOME, search).rows, row => row.title + " " + row.url.split("?")[0])
     } finally {
         logout()
@@ -212,5 +212,60 @@ feature("a library that was shared is answered with its own page, which says who
         errors == ""
         has(url, "Media/Libraries/LibraryDetail", "mediaLibraryId=" + id("BOBS"), "Share/Body") ==
             "Media/Libraries/LibraryDetail,mediaLibraryId=" + id("BOBS")
+    }
+})
+
+feature("a search has a few of each kind: artists, music albums, songs, films, series, episodes, books and authors of who asks", {
+    when() {
+        kit.doing("BOB", () => {
+            const library = (name, kind) => {
+                make(M + "MediaLibrary", {mediaLibraryId: id(name), libraryName: name, mediaKindEnumId: "Mlk" + kind, ownerUserId: id("BOB")})
+                return (key, type, title, more = {}) =>
+                    make(M + "MediaItem", {mediaItemId: id(key), mediaLibraryId: id(name), itemTypeEnumId: "Mit" + type, title, sortTitle: title.toLowerCase(), addedByUserId: id("BOB"), ...more})
+            }
+            const creator = (name, key, itemKeys, roleEnumId) => {
+                const {mediaCreatorId} = make(M + "MediaCreator", {mediaCreatorId: id(key), mediaLibraryId: id(name), creatorName: "Marigold " + key, sortName: "marigold " + key.toLowerCase()})
+                for (const itemKey of itemKeys) make(M + "MediaItemCreator", {mediaItemId: id(itemKey), mediaCreatorId, roleEnumId, sequenceNum: 1})
+            }
+            const music = library("TUNES", "Music")
+            music("RECORD", "MusicAlbum", "Marigold Record")
+            music("SONG", "Track", "Marigold Song", {parentItemId: id("RECORD")})
+            music("LONE", "Track", "Marigold Lone")
+            creator("TUNES", "Band", ["RECORD", "SONG"], "McroArtist")
+            const film = library("CINEMA", "Videos")
+            film("FILM", "Video", "Marigold Film", {releaseYear: 1999})
+            film("EPISODE", "Video", "Marigold Pilot")
+            make(M + "MediaSeries", {mediaSeriesId: id("SHOW"), mediaLibraryId: id("CINEMA"), seriesName: "Marigold Show"})
+            make(M + "MediaItemSeries", {mediaItemId: id("EPISODE"), mediaSeriesId: id("SHOW"), groupText: "1", sequenceText: "1", sequenceNum: 1})
+            const book = library("NOVELS", "Books")
+            book("BOOK", "Book", "Marigold Book")
+            creator("NOVELS", "Writer", ["BOOK"], "McroAuthor")
+            // Dan hears the music, and has no Media
+            make(M + "MediaShare", {mediaLibraryId: id("TUNES"), userId: id("DAN"), permissionEnumId: "MshView", fromDate: 0})
+        })
+        return {bob: found("BOB", "Marigold", 50), few: found("BOB", "Marigold", 4), carol: found("CAROL", "Marigold", 50), dan: found("DAN", "Marigold", 50)}
+    },
+    then({bob, few, carol, dan}) {
+        bob ==
+            [
+                "Marigold Band /qapps/Media/Music/List",
+                "Marigold Show /qapps/Media/Videos/List",
+                "Marigold Writer /qapps/Media/Books/List",
+                "Marigold Record /qapps/Media/Music/AlbumDetail",
+                "Marigold Film /qapps/Media/Videos/VideoDetail",
+                "Marigold Book /qapps/Media/Books/BookDetail",
+                "Marigold Pilot /qapps/Media/Videos/VideoDetail",
+                "Marigold Lone /qapps/Media/Music/List",
+                "Marigold Song /qapps/Media/Music/AlbumDetail"
+            ]
+        few.length == 4
+        carol == []
+        dan ==
+            [
+                "Marigold Band /qapps/Today/MediaOpen/Music/List",
+                "Marigold Record /qapps/Today/MediaOpen/Music/AlbumDetail",
+                "Marigold Lone /qapps/Today/MediaOpen/Music/List",
+                "Marigold Song /qapps/Today/MediaOpen/Music/AlbumDetail"
+            ]
     }
 })

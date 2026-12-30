@@ -92,6 +92,43 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_SHARED" routeKey="page.mediaShared" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Today.xml" description="Shared with you"
             urlTemplate="/qapps/Today/MediaOpen?householdPartyId={householdPartyId}"/>
+    <!-- what a search finds beside things of their own: in Media, and for who has no Media under what was shared -->
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_MUSIC_ALBUM" routeKey="page.mediaMusicAlbum" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Music album"
+            urlTemplate="/qapps/Media/Music/AlbumDetail?householdPartyId={householdPartyId}&amp;mediaItemId={mediaItemId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_MUSIC_ALBUM_SHARED" routeKey="page.mediaMusicAlbum" routeApp="home" componentName="mr-home" priority="20"
+            screenLocation="component://mr-home/screen/Today.xml" description="Music album"
+            urlTemplate="/qapps/Today/MediaOpen/Music/AlbumDetail?householdPartyId={householdPartyId}&amp;mediaItemId={mediaItemId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_SONG" routeKey="page.mediaSong" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Song"
+            urlTemplate="/qapps/Media/Music/List?householdPartyId={householdPartyId}&amp;tab=songs&amp;search={search}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_SONG_SHARED" routeKey="page.mediaSong" routeApp="home" componentName="mr-home" priority="20"
+            screenLocation="component://mr-home/screen/Today.xml" description="Song"
+            urlTemplate="/qapps/Today/MediaOpen/Music/List?householdPartyId={householdPartyId}&amp;tab=songs&amp;search={search}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_ARTIST" routeKey="page.mediaArtist" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Artist"
+            urlTemplate="/qapps/Media/Music/List?householdPartyId={householdPartyId}&amp;artist={artist}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_ARTIST_SHARED" routeKey="page.mediaArtist" routeApp="home" componentName="mr-home" priority="20"
+            screenLocation="component://mr-home/screen/Today.xml" description="Artist"
+            urlTemplate="/qapps/Today/MediaOpen/Music/List?householdPartyId={householdPartyId}&amp;artist={artist}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_SERIES" routeKey="page.mediaSeries" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Series"
+            urlTemplate="/qapps/Media/Videos/List?householdPartyId={householdPartyId}&amp;tab=series&amp;mediaSeriesId={mediaSeriesId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_SERIES_SHARED" routeKey="page.mediaSeries" routeApp="home" componentName="mr-home" priority="20"
+            screenLocation="component://mr-home/screen/Today.xml" description="Series"
+            urlTemplate="/qapps/Today/MediaOpen/Videos/List?householdPartyId={householdPartyId}&amp;tab=series&amp;mediaSeriesId={mediaSeriesId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_AUTHOR" routeKey="page.mediaAuthor" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Author"
+            urlTemplate="/qapps/Media/Books/List?householdPartyId={householdPartyId}&amp;author={author}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_AUTHOR_SHARED" routeKey="page.mediaAuthor" routeApp="home" componentName="mr-home" priority="20"
+            screenLocation="component://mr-home/screen/Today.xml" description="Author"
+            urlTemplate="/qapps/Today/MediaOpen/Books/List?householdPartyId={householdPartyId}&amp;author={author}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_BOOK_SERIES" routeKey="page.mediaBookSeries" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Media.xml" description="Series of books"
+            urlTemplate="/qapps/Media/Books/List?householdPartyId={householdPartyId}&amp;series={series}&amp;orderBy=series"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_MEDIA_BOOK_SERIES_SHARED" routeKey="page.mediaBookSeries" routeApp="home" componentName="mr-home" priority="20"
+            screenLocation="component://mr-home/screen/Today.xml" description="Series of books"
+            urlTemplate="/qapps/Today/MediaOpen/Books/List?householdPartyId={householdPartyId}&amp;series={series}&amp;orderBy=series"/>
 
     <!-- Commons -->
     <moqui.maps.MapRoute mapRouteId="HOME_TASK" routeKey="page.task" routeApp="home" componentName="mr-home" priority="10"

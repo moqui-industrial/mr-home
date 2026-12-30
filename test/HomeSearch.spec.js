@@ -65,6 +65,7 @@ const inHome = (name, work) =>
         0,
         "HomeCommons"
     ).out
+const MEDIA = "mantle.media."
 const HomeSearch = () => ec.resource.script("component://mr-mantle/service/mantle/search/HomeSearch.js")
 // how many of these records stay as hits of the person's search in their household, whatever the index says of them
 const kept = (name, documentId, entity, key, more = {}) => {
@@ -250,11 +251,6 @@ spec({
                 pageName: "Juniper method",
                 pageText: "# Juniper method"
             })
-            // a book of the household that a guest has too: what is in Media is found there, and here by nobody
-            make("mantle.media.MediaLibrary", {mediaLibraryId: id("BOOKS"), libraryName: "Juniper books", mediaKindEnumId: "MlkBooks", organizationPartyId: HOME})
-            make("mantle.media.MediaItem", {mediaItemId: id("NOVEL"), mediaLibraryId: id("BOOKS"), itemTypeEnumId: "MitBook", title: "Juniper novel"})
-            for (const name of ["BOB", "SAM", "GUS"])
-                make("mantle.media.MediaShare", {mediaItemId: id("NOVEL"), userId: id(name), permissionEnumId: "MshView", fromDate: 0})
             // a note of Bob's work about his own contact
             const communicationEventId = id("NOTE")
             // the writer's organization is set by the rules of a note on a record of work
@@ -280,6 +276,17 @@ spec({
             }
             ec.factory.waitWorkerPoolEmpty(600)
         })
+        // a book of Bob's that a child and a guest have too, and Carol has not
+        system(() => {
+            make(MEDIA + "MediaLibrary", {mediaLibraryId: id("BOOKS"), libraryName: "Shelf", mediaKindEnumId: "MlkBooks", ownerUserId: id("BOB")})
+            make(MEDIA + "MediaItem", {mediaItemId: id("NOVEL"), mediaLibraryId: id("BOOKS"), itemTypeEnumId: "MitBook", title: "Juniper novel"})
+        })
+        // given by Bob, as a share counts for as long as who gave it may give it
+        const {error} = doing("BOB", () => {
+            for (const name of ["SAM", "GUS"])
+                make(MEDIA + "MediaShare", {mediaItemId: id("NOVEL"), userId: id(name), permissionEnumId: "MshView", fromDate: 0})
+        })
+        if (error) throw new Error(error)
     }
 })
 
@@ -352,16 +359,19 @@ feature("the palette in HOME has people, pages, files, events and records of the
                 "People: Aunt,Plumbing",
                 "Pages: rules",
                 "Files: juniper-bob.txt,juniper-house.txt",
+                "Media: novel",
                 "Events: class,dinner,swim"
             ]
         carol[2] == "Pages: diary,rules"
         carol[3] == "Files: juniper-carol.txt,juniper-house.txt"
         carol[4] == "Events: class,dentist,dinner,swim"
         sam[1] == "People: Plumbing"
-        gus == ["Records: hedge"]
+        sam[4] == "Media: novel"
+        carol.length == 5
+        gus == ["Records: hedge", "Media: novel"]
         kinds == ["My contact", "Household contact", "Household page", "Task"]
         urls.length > 12
-        urls.every(url => /^\/qapps\/(HomeCommons|Today)\//.test(url)) == true
+        urls.every(url => /^\/qapps\/(HomeCommons|Today|Media)\//.test(url)) == true
     }
 })
 

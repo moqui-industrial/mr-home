@@ -150,7 +150,7 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Albums.js').execute('shareThing', context) || {})</script></actions>
     </service>
     <service verb="search" noun="Found" allow-remote="false" read-only="true">
-        <description>Media for the palette of the shell and the page of Search: albums, libraries and photos by their words, tags, albums and days, each opening in Media, or for who has no Media where a guest finds what was shared.</description>
+        <description>Media for the palette of the shell and the page of Search: photos and videos by their words, tags, albums and days, and by title or name albums, libraries, playlists, bookshelves, artists, music albums, songs, films, series, episodes, books and authors, a few of each kind, each opening in Media, or for who has no Media where a guest finds what was shared.</description>
         <in-parameters>
             <parameter name="text" required="true"/>
             <parameter name="limit" type="Integer" default="5"/>
