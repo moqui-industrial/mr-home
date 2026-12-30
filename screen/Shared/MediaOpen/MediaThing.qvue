@@ -86,6 +86,7 @@ along with this software (see the LICENSE.md file). If not, see
             <q-input dense outlined stack-label autofocus v-model="editing.name" name="albumName" for="album-name" :label="t('Name')" maxlength="200" :error="editing.needsName" :error-message="t('Give it a name.')" hide-bottom-space></q-input>
             <q-input dense outlined stack-label autogrow v-model="editing.description" name="albumDescription" for="album-description" :label="t('Words about it')" maxlength="4000"></q-input>
             <q-select dense outlined stack-label emit-value map-options v-model="editing.sortEnumId" :options="thing ? thing.sortList : []" :label="t('Order')" for="album-order"></q-select>
+            <div v-if="editing.note" class="text-warning" role="alert">{{editing.note}}</div>
         </q-card-section>
         <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('Cancel')"></q-btn><q-btn type="submit" unelevated no-caps color="primary" :label="t('Save')" :loading="isBusy"></q-btn></q-card-actions>
     </form></q-card></q-dialog>
@@ -286,8 +287,8 @@ module.exports = {
             });
         },
         async toStart() {
-            const [first] = await this.items(null, { from: 0, count: 1 });
-            return this.move(this.selected, first ? first.id : null);
+            const ids = Array.from(this.selected), [first] = await this.items(null, { from: 0, count: 1 });
+            return this.move(ids, first ? first.id : null);
         },
         // before one photo, or at the end
         move(given, beforeId) {
@@ -309,16 +310,31 @@ module.exports = {
         useAsCover(id) {
             return this.run(async () => { await this.change('update', { coverItemId: id }); await this.refresh(); this.tell(this.t('It is the cover of the album')); });
         },
-        edit() { const { name, description, sortEnumId } = this.thing; this.editing = { isOpen: true, name, description: description || '', sortEnumId, needsName: false }; },
+        // was: as it was when it was opened. The page may have read the album again since, with what somebody else changed
+        edit() { const was = this.editable(this.thing); this.editing = { isOpen: true, ...was, was, needsName: false, note: '' }; },
+        editable({ name, description, sortEnumId }) { return { name: name || '', description: description || '', sortEnumId }; },
+        // what was changed here alone. Of what somebody else changed meanwhile the person is told, and a second Save has theirs
         saveEdit() {
-            const now = this.editing, was = this.thing, fields = {};
-            now.needsName = !now.name.trim();
+            const now = this.editing, { was } = now, mine = { name: now.name.trim(), description: now.description.trim(), sortEnumId: now.sortEnumId };
+            now.needsName = !mine.name;
             if (now.needsName) return;
-            if (now.name.trim() !== was.name) fields.collectionName = now.name.trim();
-            if (now.description.trim() !== (was.description || '')) fields.description = now.description.trim();
-            if (now.sortEnumId !== was.sortEnumId) fields.sortEnumId = now.sortEnumId;
-            if (!Object.keys(fields).length) { now.isOpen = false; return; }
-            return this.run(async () => { await this.change('update', fields); this.editing.isOpen = false; await this.refresh(); this.tell(this.t('It is saved')); });
+            const names = Object.keys(mine).filter((name) => mine[name] !== was[name]);
+            if (!names.length) { now.isOpen = false; return; }
+            return this.run(async () => {
+                const { thing, failure } = await this.get('thing', this.thingIds);
+                if (!thing) { now.note = failure || this.t('This is not available to you.'); return; }
+                const is = this.editable(thing), others = names.filter((name) => is[name] !== was[name] && is[name] !== mine[name]);
+                if (others.length) {
+                    const textOf = (name) => (name === 'sortEnumId' ? (thing.sortList.find((one) => one.value === is.sortEnumId) || {}).label : is[name]) || this.t('(empty)');
+                    now.was = is;
+                    now.note = this.t('Somebody changed this meanwhile. It is now: {said}. Save again to have yours.', { said: others.map(textOf).join(' · ') });
+                    return;
+                }
+                await this.change('update', Object.fromEntries(names.map((name) => [name === 'name' ? 'collectionName' : name, mine[name]])));
+                now.isOpen = false;
+                await this.refresh();
+                this.tell(this.t('It is saved'));
+            });
         },
         remove() {
             const { id, name, isShared } = this.thing;
