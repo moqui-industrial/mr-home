@@ -884,7 +884,8 @@ changes the last three.
 | `movedDate`, `movedTime` | The local date and time it was moved to, on a page or a phone. The task's `estimatedCompletionDate` is worked out from these or the scheduled date, again when the time zone changes |
 | `turnPartyId` | Whose turn it is, whoever ends up doing it |
 | `outcomeEnumId` | Done, skipped, the day passed, withdrawn (by Undo) |
-| `doneByPartyId`, `doneDate`, `outcomeNote` | Who and when |
+| `doneByPartyId`, `doneDate`, `outcomeNote` | Who did it or skipped it, and when |
+| `closedByPartyId` | Who closed it: they pressed Done or Skip, for themself or for somebody else, or said that it looks good. Undo is theirs (§4.3) |
 | `coveredCount` | Scheduled dates that passed while it was open |
 | `lookedByPartyId`, `lookedDate` | Who said it looks good, when a look was asked for |
 | `revision` | Raised by every change |
