@@ -24,18 +24,20 @@ Press **Add chore**, type what is to do, and save. It is then yours, whenever it
 | Start | Tells the others that you are at it. You need not |
 | I'll do it | You take one that is for anyone |
 | Move to… | Another day, this time only |
-| Skip this time | It is not done this time. The next one comes as ever |
+| Skip this time | It is not done this time. The next one still comes when it is due |
 | Ask someone to swap | It stays yours until somebody says yes |
 | Ask for help | Who says yes does it with you |
 | I can't this time | Anyone can take it now. Nobody asks why |
-| Undo | Takes back what you just did, until something was done with the next one |
+| Undo | Takes back what you just did, also what you said for somebody else. You can until the end of the next day, or until somebody does something about the next one |
 | Ready to look at | You did the work, and somebody else looks at it |
 
 Done, Start, Skip and Ready to look at also work without a network: they wait in the open page and go out when there is
-one again. Leave the page open until then.
+one again. Leave the page open until then. If somebody else did it meanwhile, **My chores** says at the top that yours was
+not sent, and you can send it again or discard it.
 
 ### Who sees and changes what
 
 Everyone of the household sees its chores. You change those that only you are on, and those for anyone that you added.
 Who arranges the chores changes any, and can say who did one. A guest sees only the chores that name them. Your reminder
-of a chore is yours alone, and nobody else sees that you have one.
+of a chore is yours alone, and nobody else sees that you have one: at a time of the day it is due, or some time before,
+for a chore that has a time. One with no date has none.

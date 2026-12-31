@@ -82,7 +82,7 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="Chore" condition="page"><widgets>
             <container style="row items-center q-col-gutter-sm q-mb-sm">
-                <container style="col">
+                <container style="col m-wrap-anywhere">
                     <label text="${chore.choreName}" type="h5"/>
                     <label type="div" style="m-muted" text="${page.whereText}" condition="page.whereText"/>
                     <status-chip text="${page.stateText}" color="grey-7" condition="chore.statusId !== 'ChoreActive'"/>
@@ -98,7 +98,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                                 <field name="toPartyId"><default-field title="Who does it?" required="true"><radio><list-options list="page.nameList" key="${partyId}" text="${name}"/></radio></default-field></field>
                                 <field name="choreName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
-                                <field name="submitButton"><default-field title="Copy"><submit/></default-field></field>
+                                <field name="submitButton"><default-field container-style="m-touch" title="Copy"><submit/></default-field></field>
                             </form-single>
                         </container-dialog>
                         <link url="end" text="End" link-type="hidden-form-link" condition="page.mayEnd" confirmation="End ${chore.choreName}? It does not come round any more. What was done stays in its history." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
@@ -135,24 +135,24 @@ along with this software (see the LICENSE.md file). If not, see
                                     <field name="isAway"><default-field><hidden/></default-field></field>
                                     <field name="expectedRevision"><default-field><hidden/></default-field></field>
                                     <field name="awayThruDate"><default-field title="Away until" tooltip="Empty for not away"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
-                                    <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                                    <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
                                 </form-single>
                             </container-dialog>
                         </container></widgets></section-iterate>
                     </container>
                 </widgets></section>
             </box-body></container-box>
-            <section name="MyReminder" condition="page.isMine"><widgets>
+            <section name="MyReminder" condition="page.isMine &amp;&amp; page.mayRemind"><widgets>
                 <container-box><box-header title="My reminder"/><box-body>
                     <label type="p" text="${page.reminderText || ec.l10n.localize('You have none for this.')}"/>
                     <container-dialog id="ReminderDialog" button-text="Change" button-style="m-touch" type="default" icon="sym_o_notifications" title="My reminder" width="440">
                         <form-single name="ReminderForm" transition="remind" map="page.reminderValues">
                             <field name="choreId"><default-field><hidden/></default-field></field>
-                            <field name="how"><default-field title="When?"><radio><option key="none" text="None"/><option key="time" text="At a time of the day"/><option key="before" text="Before it is due"/></radio></default-field></field>
+                            <field name="how"><default-field title="When?"><radio><list-options list="page.reminderOptions" key="${key}" text="${text}"/></radio></default-field></field>
                             <field name="reminderTime"><default-field title="At"><date-time type="time" format="HH:mm"/><visible-when field="how" value="time"/></default-field></field>
                             <field name="reminderMinutes"><default-field title="How long before?"><drop-down><list-options list="page.beforeOptions" key="${key}" text="${text}"/></drop-down><visible-when field="how" value="before"/></default-field></field>
                             <field name="reminderMethodEnumId"><default-field title="By"><radio><option key="WermNotification" text="Notification"/><option key="WermEmail" text="Email"/></radio><visible-when field="how" value="time,before"/></default-field></field>
-                            <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                            <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
                         </form-single>
                     </container-dialog>
                     <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="Only you are told, and nobody else sees that you have one."/>
@@ -164,9 +164,10 @@ along with this software (see the LICENSE.md file). If not, see
                     <form-single name="HistoryDay" transition="." map="{choreId:choreId, historyThru:page.historyThru}">
                         <field name="choreId"><default-field><hidden/></default-field></field>
                         <field name="historyThru"><default-field title="Up to this day"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
-                        <field name="submitButton"><default-field title="Show"><submit/></default-field></field>
+                        <field name="submitButton"><default-field container-style="m-touch" title="Show"><submit/></default-field></field>
                     </form-single>
                     </widgets></section>
+                    <container style="m-touch">
                     <form-list name="ChoreHistoryList" list="page.history" skip-form="true" paginate="false">
                         <field name="dueText"><default-field title="Due"><display/></default-field></field>
                         <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
@@ -182,12 +183,13 @@ along with this software (see the LICENSE.md file). If not, see
                                     <field name="expectedRevision"><default-field><hidden/></default-field></field>
                                     <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                                     <field name="doneByPartyId"><default-field title="Who did it?" required="true"><radio><list-options list="doerList" key="${partyId}" text="${name}"/></radio></default-field></field>
-                                    <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
+                                    <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
                                 </form-single>
                             </container-dialog>
                         </default-field></field>
                         <columns type="mobile"><column><field-ref name="dueText"/><field-ref name="whoText"/><field-ref name="noteText"/></column><column><field-ref name="stateText"/><field-ref name="doneText"/><field-ref name="correct"/></column></columns>
                     </form-list>
+                    </container>
                 </box-body-nopad></container-box>
             </widgets></section>
             <record-files record-entity="mantle.work.chore.Chore" record-id="${choreId}"/>

@@ -35,6 +35,28 @@ spec({
 feature("Done waits at its card without a network, and goes with it", {
     when() {
         page.waitFor(() => !!cardOf("Make the bed"))
+        // what was pressed for a chore that is not here any more, and refused
+        page.evaluate(async () => {
+            const values = {
+                by: "home.chores",
+                record: "mantle.work.effort.WorkEffort:GONE",
+                key: "complete",
+                parameters: {},
+                params: {}
+            }
+            const now = {pressedDate: Date.now(), at: Date.now(), attempts: 0, nextDate: 0}
+            const gone = {...values, ...now, clientRef: "gone1", path: "/qapps/Chores/MyChores/complete", link: ""}
+            const key = moqui.scopedKey(moqui.UNSENT_CHANGES + moqui.unsentOwner + "/gone1")
+            const error = "This is not to do any more"
+            localStorage.setItem(key, await moqui.sealUnsent(JSON.stringify({...gone, words: "Wash up: Done", error})))
+            await moqui.pageQueue.start()
+            return true
+        })
+        const told = page.waitFor(() =>
+            /Wash up: Done · Not sent: This is not to do any more/.test(document.querySelector(".m-queued-rest").innerText)
+        )
+        page.evaluate(() => pressIn(document.querySelector(".m-queued-rest"), "Discard"))
+        const discarded = page.waitFor(() => !document.querySelector(".m-queued-rest").innerText && !moqui.unsentCount())
         const height = page.evaluate(() => {
             Object.defineProperty(navigator, "onLine", {value: false, configurable: true})
             return pressIn(cardOf("Make the bed"), "Done")
@@ -46,9 +68,11 @@ feature("Done waits at its card without a network, and goes with it", {
             return true
         })
         const goes = page.waitFor(() => /Done today[^]*Make the bed[^]*SAM Jones did it/.test(document.body.innerText))
-        return {height, waits, goes}
+        return {told, discarded, height, waits, goes}
     },
-    then({height, waits, goes}) {
+    then({told, discarded, height, waits, goes}) {
+        told == true
+        discarded == true
         height >= 48
         waits == true
         goes == true

@@ -39,7 +39,9 @@ const plainText = refusal =>
 // ===== a day and a time in words =====
 // Days are text, yyyy-MM-dd, as Mantle answers them, in the zone of the household
 const todayIn = householdPartyId => zones.dayIn(ec.user.nowTimestamp, zones.organizationZone(householdPartyId))
-const written = (day, pattern) => ec.l10n.format(ec.l10n.parseDate(day, "yyyy-MM-dd"), pattern)
+// a day is the same one in the zone of whoever reads it
+const written = (day, pattern) =>
+    ec.l10n.format(ec.l10n.parseTimestamp(day + " 12:00", "yyyy-MM-dd HH:mm", null, "UTC"), pattern, null, "UTC")
 const dateText = (day, today) => written(day, day.slice(0, 4) === today.slice(0, 4) ? "MMM d" : "MMM d, yyyy")
 const near = (day, today) => day > lib.addDays(today, -7) && day < lib.addDays(today, 7)
 // Today, Tomorrow, a day of this week by its name, and any other by its date
@@ -63,10 +65,14 @@ function dueText({dueDate, dueTime, isLate}, today) {
 }
 
 // ===== names =====
-const joined = names =>
-    names.length < 2 ? names[0] || "" : names.reduce((list, name) => says("${names} and ${name}", {names: list, name}))
-const either = names =>
-    names.length < 2 ? names[0] || "" : names.reduce((list, name) => says("${names} or ${name}", {names: list, name}))
+// A list as a language writes one: all but the last by the first pattern, and the last by its own ("You, Carol and Sam"; 你、Carol 和 Sam)
+const listed = (names, lastWords) => {
+    const [first = "", ...others] = names
+    const wordsAt = at => (at < others.length - 1 ? "${names}, ${name}" : lastWords)
+    return others.reduce((list, name, at) => says(wordsAt(at), {names: list, name}), first)
+}
+const joined = names => listed(names, "${names} and ${name}")
+const either = names => listed(names, "${names} or ${name}")
 const namesOf = list => Array.from(list || [], row => (row.isMe ? L("You") : row.name))
 const othersOf = list =>
     Array.from(list || [])
@@ -304,8 +310,8 @@ function mine(householdPartyId) {
     const times = Array.from(call(CHORES + "find#MyChores").occurrenceList || [])
     const cards = cardsOf(times, today)
     const asked = askedOfMe(today)
-    // a look that the user is asked for is there already, with the words of who asked
-    const isAsked = card => asked.some(each => each.card.workEffortId === card.workEffortId)
+    // a look that the user is asked for is there already, with the words of who asked. Any other question is about work that they may have too
+    const isAsked = card => asked.some(each => each.isLook && each.card.workEffortId === card.workEffortId)
     const of = key => cards.filter((card, at) => times[at].section === key && !isAsked(card))
     const sections = SECTIONS.map(([key, title]) => ({key, title: L(title), isFolded: key === "coming", cards: of(key)}))
     const hasToDo = asked.length > 0 || sections.some(({key, cards}) => ["todo", "anytime"].includes(key) && cards.length)
@@ -405,10 +411,11 @@ function detail({householdPartyId, choreId, historyThru}) {
         whereText: [chore.thingName, chore.placeName].filter(Boolean).join(", "),
         lookText: chore.lookRequired ? lookOf(chore) : null,
         reminderText: reminderText(reminder),
+        ...reminderChoices(chore),
         beforeOptions: Object.entries(BEFORE).map(([key, words]) => ({key, text: L(words)})),
         reminderValues: {
             choreId: chore.choreId,
-            how: reminder?.reminderTime ? "time" : reminder ? "before" : "none",
+            how: !reminder ? "none" : reminder.reminderTime || !chore.dueTime ? "time" : "before",
             reminderTime: reminder?.reminderTime || "08:00",
             reminderMinutes: String(reminder?.reminderMinutes ?? 60),
             reminderMethodEnumId: reminder?.reminderMethodEnumId || "WermNotification"
@@ -473,6 +480,13 @@ function historyOf(found, today, mayCorrect) {
         pageOperationKey: ec.user.randomString(24)
     }))
 }
+// What a reminder of a chore can be: a time before it needs one that it is due at, and any at all a day. Of one with no day that one is left can be taken off
+function reminderChoices({scheduleEnumId, dueTime, reminder}) {
+    const hasDay = scheduleEnumId !== WHENEVER
+    const choices = [["none", "None"], ...(hasDay ? [["time", "At a time of the day"]] : [])]
+    if (hasDay && dueTime) choices.push(["before", "Before it is due"])
+    return {mayRemind: hasDay || !!reminder, reminderOptions: options(choices)}
+}
 const BEFORE = {0: "When it is due", 30: "Half an hour before", 60: "An hour before", 1440: "A day before"}
 function reminderText(reminder) {
     if (!reminder) return null
@@ -486,6 +500,8 @@ function reminderText(reminder) {
 }
 
 // ===== the form of a chore =====
+// What repeatOf() says, as far as the form has a choice for it: every year alone, and not every second one
+const inForm = said => (said?.repeat === "year" && said.count > 1 ? null : said)
 const options = pairs => pairs.map(([key, words]) => ({key: String(key), text: L(words)}))
 // What ChoreForm.xml has: the choices, and the values of a chore (a row of find#Chores) or of a new one
 function formOf(chore = null, householdPartyId = null) {
@@ -493,7 +509,8 @@ function formOf(chore = null, householdPartyId = null) {
     const people = Array.from(nameList || [])
     const others = people.filter(row => !row.isMe)
     const today = todayIn(householdPartyId)
-    const found = chore?.scheduleEnumId === DAYS ? repeatOf(chore.rrule, chore.firstDueDate) : null
+    const said = chore?.scheduleEnumId === DAYS ? repeatOf(chore.rrule, chore.firstDueDate) : null
+    const found = inForm(said)
     const kept = chore?.scheduleEnumId === DAYS && !found
     const repeat = kept ? "kept" : found?.repeat || "week"
     const onIt = Array.from(chore?.personList || [], row => row.partyId)
@@ -504,6 +521,31 @@ function formOf(chore = null, householdPartyId = null) {
     const monthDay = found?.repeat === "month" ? found.days[0] : String(Math.min(28, Number(today.slice(8))))
     if (!monthDays.includes(monthDay)) monthDays.splice(-1, 0, monthDay)
     const who = !chore ? mine : {ChaAnyone: "anyone", ChaTurns: "turns"}[chore.assignmentEnumId] || onIt[0]
+    const values = {
+        choreId: chore?.choreId || null,
+        expectedRevision: chore?.revision ?? null,
+        pageOperationKey: ec.user.randomString(24),
+        choreName: chore?.choreName || null,
+        who,
+        turnPartyIds: onIt.length > 1 ? onIt : people.map(row => row.partyId),
+        scheduleEnumId: chore?.scheduleEnumId || WHENEVER,
+        repeat,
+        ...Object.fromEntries(
+            Object.entries(COUNTS).map(([key, field]) => [field, String(found?.repeat === key ? found.count : 1)])
+        ),
+        weekdays: found?.repeat === "week" ? found.days : [weekdayOf(today)],
+        monthDay,
+        intervalQuantity: chore?.intervalQuantity || 1,
+        intervalUomId: chore?.intervalUomId || "TF_wk",
+        firstDueDate: chore?.firstDueDate || today,
+        dueTime: chore?.dueTime || null,
+        passedEnumId: chore?.passedEnumId || "ChpStays",
+        instructions: chore?.instructions || null,
+        helpNote: chore?.helpNote || null,
+        lookRequired: chore?.lookRequired ? "Y" : "N",
+        lookReason: chore?.lookReason || null,
+        lookPartyId: chore?.lookPartyId || null
+    }
     return {
         isNew: !chore,
         hasWho: hasOthers(householdPartyId),
@@ -521,7 +563,7 @@ function formOf(chore = null, householdPartyId = null) {
             [AFTER_DONE, "Some time after it was last done"]
         ]),
         repeatOptions: [
-            ...(kept ? [{key: "kept", text: L("As it is now")}] : []),
+            ...(kept ? [{key: "kept", text: said ? scheduleText({...chore, dueTime: null}) : L("As it is now")}] : []),
             ...options([
                 ["day", "Every day"],
                 ["week", "On days of the week"],
@@ -542,36 +584,18 @@ function formOf(chore = null, householdPartyId = null) {
             ["ChpStays", "It stays"],
             ["ChpMovesOn", "It moves on"]
         ]),
-        values: {
-            choreId: chore?.choreId || null,
-            expectedRevision: chore?.revision ?? null,
-            pageOperationKey: ec.user.randomString(24),
-            choreName: chore?.choreName || null,
-            who,
-            turnPartyIds: onIt.length > 1 ? onIt : people.map(row => row.partyId),
-            scheduleEnumId: chore?.scheduleEnumId || WHENEVER,
-            repeat,
-            everyCount: String(found?.count || 1),
-            weekdays: found?.repeat === "week" ? found.days : [weekdayOf(today)],
-            monthDay,
-            intervalQuantity: chore?.intervalQuantity || 1,
-            intervalUomId: chore?.intervalUomId || "TF_wk",
-            firstDueDate: chore?.firstDueDate || today,
-            dueTime: chore?.dueTime || null,
-            passedEnumId: chore?.passedEnumId || "ChpStays",
-            instructions: chore?.instructions || null,
-            helpNote: chore?.helpNote || null,
-            lookRequired: chore?.lookRequired ? "Y" : "N",
-            lookReason: chore?.lookReason || null,
-            lookPartyId: chore?.lookPartyId || null
-        }
+        // the page asks for it again after each change
+        values: {...values, dates: datesText(values, householdPartyId)}
     }
 }
 const listOf = value =>
     value == null || value === "" ? [] : Array.isArray(value) ? Array.from(value, text) : text(value).split(",")
+// How many days, weeks or months apart, each a field of its own, by the kind of repeating
+const COUNTS = {day: "everyDays", week: "everyWeeks", month: "everyMonths"}
 // The rule that the form says; undefined for one that stays as it is
-function ruleOf({repeat, everyCount, weekdays, monthDay}) {
-    const every = Number(text(everyCount) || 1) > 1 ? ";INTERVAL=" + Number(text(everyCount)) : ""
+function ruleOf({repeat, weekdays, monthDay, ...form}) {
+    const count = Number(text(form[COUNTS[repeat]]) || 1)
+    const every = count > 1 ? ";INTERVAL=" + count : ""
     if (repeat === "kept") return undefined
     if (repeat === "day") return "FREQ=DAILY" + every
     if (repeat === "year") return "FREQ=YEARLY"
@@ -605,21 +629,34 @@ function datesText(form, householdPartyId) {
         near(day, today) ? dayText(day, today) : written(day, "EEE") + ", " + dateText(day, today)
     )
     if (!days.length) return L("That schedule has no day left")
+    // after it was done: the second day is so only if the first one is kept
+    if (schedule.scheduleEnumId === AFTER_DONE && !out.isFromNext)
+        return says("Next: ${day}. If it is done that day, after it: ${days}", {day: days[0], days: days.slice(1).join("; ")})
     return says(out.isFromNext ? "The one that is open now stays as it is. After it: ${days}" : "Next: ${days}", {
         days: days.join("; ")
     })
+}
+function isSameSchedule(form, chore) {
+    if (chore?.scheduleEnumId !== DAYS || chore.firstDueDate !== textOrNull(form.firstDueDate)) return false
+    const found = inForm(repeatOf(chore.rrule, chore.firstDueDate))
+    if (!found) return false
+    const {repeat, count, days} = found
+    return ruleOf(form) === ruleOf({repeat, weekdays: days, monthDay: days[0], [COUNTS[repeat]]: count})
 }
 // Saves the form: a new chore, one for each of those who do their own, or a change of one. Answers its id, or the first one's
 function save(form) {
     const choreId = textOrNull(form.choreId)
     const {who} = form
+    const schedule = scheduleOf(form)
+    // a rule that the person did not change stays as it was written, also where the form would write it another way
+    if (choreId && schedule.rrule && isSameSchedule(form, choreOf(choreId))) delete schedule.rrule
     const several = listOf(form.turnPartyIds)
     const look = yes(form.lookRequired)
     const fields = {
         choreName: form.choreName,
         instructions: textOrNull(form.instructions),
         helpNote: textOrNull(form.helpNote),
-        ...scheduleOf(form),
+        ...schedule,
         // left out of the form for who may not say it
         ...("lookRequired" in form && form.lookRequired != null
             ? {
@@ -662,13 +699,23 @@ function copy({choreId, partyId, choreName, pageOperationKey}) {
     ]
     // a place or a thing is left out for who may not choose one
     const fields = lib.pick(chore, [...names, "timeZone", "passedEnumId", "lookRequired", "lookReason", "facilityId", "assetId"])
+    // who is named to look at it, unless that is who does this one, or may not look any more
+    const {lookPartyId} = chore
+    const mayLook =
+        !!lookPartyId &&
+        lookPartyId !== partyId &&
+        Array.from(call(CHORES + "find#ChorePeople").lookList || []).some(row => row.partyId === lookPartyId)
     const made = {
         ...fields,
+        lookPartyId: mayLook ? lookPartyId : null,
         choreName: textOrNull(choreName) || chore.choreName,
         assignmentEnumId: "ChaOne",
         partyIdList: [partyId]
     }
-    return call(CHORES + "store#Chore", {...made, operationKey: pressOf({pageOperationKey}, made)}).choreId
+    const {choreId: madeId} = call(CHORES + "store#Chore", {...made, operationKey: pressOf({pageOperationKey}, made)})
+    if (madeId && lookPartyId && !mayLook)
+        ec.message.addMessage(says("${name} cannot look at this one, so anyone who may can.", {name: chore.lookName}), "info")
+    return madeId
 }
 
 // ===== a press =====
@@ -716,7 +763,8 @@ function ask(p) {
         askedPartyId: textOrNull(p.askedPartyId) === "anyone" ? null : textOrNull(p.askedPartyId),
         doneByPartyId: textOrNull(p.doneByPartyId),
         isForAnyone: yes(p.isForAnyone),
-        message: textOrNull(p.message)
+        message: textOrNull(p.message),
+        pressedDate: textOrNull(p.pressedDate)
     }
     const out = call(CHORES + "ask#ChoreQuestion", {...values, operationKey: pressOf(p, values)})
     if (!ec.message.hasError() && out.message) ec.message.addMessage(out.message, "info")

@@ -79,8 +79,8 @@ along with this software (see the LICENSE.md file). If not, see
 
     <widgets>
         <section name="ChoreCard"><widgets>
-            <render-mode><text type="qvt"><![CDATA[<q-card flat bordered class="q-pa-sm">]]></text><text type="html"><![CDATA[<div class="card">]]></text><text type="tui" template="false">[]</text></render-mode>
-            <link url="//Chores/ChoreDetail" text="${card.choreName}" link-type="anchor" style="text-subtitle1 text-weight-medium" condition="!isOfChore" parameter-map="{choreId:card.choreId}"/>
+            <render-mode><text type="qvt"><![CDATA[<q-card flat bordered class="q-pa-sm m-wrap">]]></text><text type="html"><![CDATA[<div class="card">]]></text><text type="tui" template="false">[]</text></render-mode>
+            <link url="//Chores/ChoreDetail" text="${card.choreName}" link-type="anchor" style="text-subtitle1 text-weight-medium m-wrap-anywhere" condition="!isOfChore" parameter-map="{choreId:card.choreId}"/>
             <container style="row items-center">
                 <status-chip text="${card.stateText}" color="${card.stateColor}" style="q-ml-none q-mr-sm"/>
                 <label type="span" text="${card.dueText}" condition="card.dueText"/>
@@ -107,7 +107,7 @@ along with this software (see the LICENSE.md file). If not, see
             <!-- what the person can do with it now: what comes next as a button, and the rest in the menu -->
             <section name="ChoreButtons" condition="card.hasButtons"><widgets><container style="row items-center q-gutter-sm q-mt-xs">
                 <section name="ChoreMain" condition="card.isQueued"><widgets><container>
-                <render-mode><text type="qvt"><![CDATA[<m-queued record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
+                <render-mode><text type="qvt"><![CDATA[<m-queued by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
                 <link url="complete" text="${ec.l10n.localize(card.main === 'did' ? 'I did it' : 'Done')}" icon="sym_o_check" link-type="hidden-form" btn-type="primary" style="m-touch" condition="['done', 'did'].includes(card.main)"
                         parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
                 <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="primary" style="m-touch" condition="card.main === 'start'"
@@ -125,7 +125,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <link url="reopen" text="Undo" icon="sym_o_undo" link-type="hidden-form" style="m-touch" condition="card.mayUndo" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
                 <section name="ChoreMenu" condition="card.hasMenu"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
                     <section name="ChoreQueuedItems"><widgets>
-                        <render-mode><text type="qvt"><![CDATA[<m-queued quiet record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
+                        <render-mode><text type="qvt"><![CDATA[<m-queued quiet by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
                         <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form-link" style="m-touch" condition="card.mayStart" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
                         <container-dialog id="DoneDialog_${card.workEffortId}" button-text="${ec.l10n.localize(card.mayNameDoer ? 'Somebody else did it' : 'Done, with a note')}" button-style="m-btn-flat m-touch" icon="sym_o_edit_note" title="${card.choreName}" width="440" condition="card.mayTell">
                             <form-single name="DoneForm_${card.workEffortId}" transition="${card.isLook ? 'ready' : 'complete'}" map="{workEffortId:card.workEffortId, choreId:card.choreId, doneByPartyId:card.doneByPartyId, pageOperationKey:card.pageOperationKey}">
@@ -135,7 +135,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="doneByPartyId"><conditional-field condition="card.mayNameDoer" title="Who did it?"><radio><list-options list="card.doerList" key="${partyId}" text="${name}"/></radio></conditional-field>
                                     <default-field><hidden/></default-field></field>
                                 <field name="outcomeNote"><default-field title="Note"><text-line maxlength="255"/></default-field></field>
-                                <field name="submitButton"><default-field title="${ec.l10n.localize(card.isLook ? 'Ready to look at' : 'Done')}"><submit icon="sym_o_check"/></default-field></field>
+                                <field name="submitButton"><default-field container-style="m-touch" title="${ec.l10n.localize(card.isLook ? 'Ready to look at' : 'Done')}"><submit icon="sym_o_check"/></default-field></field>
                             </form-single>
                         </container-dialog>
                         <container-dialog id="SkipDialog_${card.workEffortId}" button-text="Skip this time" button-style="m-btn-flat m-touch" icon="sym_o_skip_next" title="Skip this time" width="440" condition="card.maySkip">
@@ -144,7 +144,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="choreId"><default-field><hidden/></default-field></field>
                                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                                 <field name="outcomeNote"><default-field title="Why, if you like"><text-line maxlength="255"/></default-field></field>
-                                <field name="submitButton"><default-field title="Skip"><submit/></default-field></field>
+                                <field name="submitButton"><default-field container-style="m-touch" title="Skip"><submit/></default-field></field>
                             </form-single>
                         </container-dialog>
                         <render-mode><text type="qvt"><![CDATA[</m-queued>]]></text><text type="tui" template="false">[]</text></render-mode>
@@ -172,7 +172,7 @@ along with this software (see the LICENSE.md file). If not, see
             </container></widgets></section>
             <!-- what waits of the menu's, where no button beside it tells it -->
             <section name="ChoreWaits" condition="card.hasMenu &amp;&amp; !card.isQueued"><widgets>
-                <render-mode><text type="qvt"><![CDATA[<m-queued record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
+                <render-mode><text type="qvt"><![CDATA[<m-queued by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
                 <render-mode><text type="qvt"><![CDATA[</m-queued>]]></text><text type="tui" template="false">[]</text></render-mode>
             </widgets></section>
             <render-mode><text type="qvt"><![CDATA[</q-card>]]></text><text type="html"><![CDATA[</div>]]></text><text type="tui" template="false">[]</text></render-mode>
