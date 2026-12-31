@@ -278,14 +278,14 @@ Nobody is told. One that waits for a look does not pass (§4.6).
 
 | Action | Who | What happens |
 | --- | --- | --- |
-| **Done** | The assignee; anyone with `CHORE_DO` for a chore for anyone or, as "I did it", for someone else's | Closes it with the person who did it and when. A note is optional. For a person without an account, whoever taps it chooses who did it |
+| **Done** | The assignee; anyone with `CHORE_DO` for a chore for anyone or, as "I did it", for someone else's | Closes it with the person who did it and when. A note is optional. For a person without an account, whoever taps it chooses who did it; for anyone else, who has `CHORE_EDIT` |
 | **Start** | The same | Working on it. Optional, except for a chore that asks for a look (§4.6) |
 | **I'll do it** | Anyone with `CHORE_DO`, on a chore for anyone | Assigns it to them. It then appears in their Today and task list |
 | **Move to…** | The assignee, `CHORE_EDIT` | A new date for this occurrence only. The schedule does not change |
 | **Skip this time** | The assignee, `CHORE_EDIT` | Closes it as Skipped, reason optional; the next date follows §4.2 |
 | **Ask someone to swap** | The assignee | A question (`HS-HELP`) to one person or to anyone. It stays theirs until someone says yes, then it is reassigned. The turn order does not change |
 | **Ask for help** | The assignee | State Needs help, a question to one person or anyone. Whoever says yes becomes a second assignee |
-| **I can't this time** | The assignee | Opens this occurrence to anyone. No reason is asked |
+| **I can't this time** | The assignee | Opens this occurrence to anyone, and ends what was asked about it. Who only helps takes just themself off. No reason is asked |
 | **Undo** | Who closed it, `CHORE_EDIT`; until the next occurrence is started, done, moved or asked about, or the next day ends | Opens the old occurrence again and withdraws the next one |
 
 A swap, help and a skip need nobody's approval, for a child as for an adult.
@@ -299,19 +299,22 @@ while it is To do and whose turn it is still has it. Turns that change each week
 **Two people at once.** The occurrence is locked while it closes. The second person is told "Noah did this" and gets no
 error. Closing one that is already closed changes nothing, so a Done that is sent twice makes no second one. The one
 exception is an occurrence that closed because its day passed: a Done or Skip that was pressed before that takes its
-place, with who and when, and the next one stays as it is.
+place, with who and when, and the next one stays as it is. One that was withdrawn is refused in words, so that a Done on
+it is not lost unseen.
 
 **Undo** is `reopen#ChoreOccurrence`, since the next occurrence has to be withdrawn with it. A withdrawn occurrence is
 cancelled as a task and makes no next one: its outcome is written first, and the rule looks at it. The tasks' own Undo
 (`undo#TaskStatus`) refuses a purpose of the group `EngTaskOwnService`, which `WepChore` joins, so Today takes a chore
 back through its own source. What closing wrote goes too: the dates it covered, the end of a chore that had no more dates,
-and for a chore for anyone who did it, so that anyone can take it again. One whose day passed is not opened again.
+and for a chore for anyone who did it, so that anyone can take it again; one who took it before stays on it. It is To do
+again, never Working on it. A note, a file, a reminder or another name on the next one since then is something done with
+it too. One whose day passed is not opened again.
 
 ### 4.4 One rule for Chores, Today, the phone and CalDAV
 
 | Where | How it closes | What is needed |
 | --- | --- | --- |
-| Chores, and HOME's Today | `mantle.work.ChoreServices.complete#ChoreOccurrence`, which changes the status through `TaskServices.set#TaskStatus`. Today's `act#TodayItem` calls it as the owning app's service | `HA-CHORE`, `HA-TODAY`, `HC-TODAY` |
+| Chores, and HOME's Today | `mantle.work.ChoreServices.complete#ChoreOccurrence`, which writes the task itself: `TaskServices.set#TaskStatus` knows no time but now, has no way from a passed day to Done, and refuses managed work. Today's `act#TodayItem` calls it as the owning app's service | `HA-CHORE`, `HA-TODAY`, `HC-TODAY` |
 | Any other way to a task, such as REST | Mantle's `update#Task` or `set#TaskStatus` on the `WetTask`, by who may do so in the table of §4.3 (§10.4) | `HA-CHORE` |
 | An open page of Chores without a network | The page keeps Done, Start and Skip and sends them, each with its operation key, when the network is back | `HK-PAGEQUEUE` |
 | HOME's app, started without a network (`later`) | The same services, as operations of the clients' outbox. The outbox has no such operation today | `HK-APPOFFLINE` |
@@ -351,8 +354,9 @@ The occurrence never gets a `WorkEffortRecurrence` row, so the two rules cannot 
 
 A chore shows in Today on its day and needs no reminder. A person can add their own to a chore, on ChoreDetail: at a
 time of day, or some time before a timed chore. It is kept on their `ChoreParticipant` row and copied to each occurrence
-as a `WorkEffortReminder`, which Mantle's job sends for tasks too, to that person only. An organizer cannot set one for
-someone else, and no one is told that a reminder was ignored.
+that they have, while they have it, as a `WorkEffortReminder`, which Mantle's job sends for tasks too, to that person
+only. It follows a move and a swap. The notice says "A chore", since a lock screen shows it; only a mail names the chore.
+An organizer cannot set one for someone else, and no one is told that a reminder was ignored.
 
 ### 4.6 A chore that asks for a look
 
@@ -926,7 +930,7 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | --- | --- | --- |
 | `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
-| `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take and reopen also with `expectedRevision`; start, complete and skip ask only whether the occurrence is open and theirs to close, since a page may have kept them. Complete and skip take `pressedDate` | The table of §4.3 |
+| `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take and reopen also with `expectedRevision`, checked when given; start, complete and skip ask only whether the occurrence is open and theirs to close, since a page may have kept them, and take `pressedDate`. Each answers the occurrence and the next one as `find#ChoreOccurrences` has them, with until when Undo is possible | The table of §4.3 |
 | `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, and that each question ends with the occurrence | The assignee |
 | `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; `CHORE_ACCEPT` and not the doer for a look |
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
@@ -958,9 +962,10 @@ over the same Mantle services. Only the panels Chatter, RecordFiles and the map 
 
 **Chore occurrence flow** (a proposed status flow, named by each occurrence's `statusFlowId`, since a task of no project
 takes Mantle's default otherwise): `WeInPlanning` to `WeInProgress`, `WeComplete` or `WeCancelled`; `WeInProgress` to
-`WeInPlanning`, `WeComplete` or `WeCancelled`; `WeComplete` and `WeCancelled` back to `WeInPlanning`. The default flow
-has approval, hold and closed, and leads from completed only to closed or in progress. The flow is written without
-`StatusFlow.managedBy`: the moves of a flow that has it are open to all other work.
+`WeInPlanning`, `WeComplete` or `WeCancelled`; `WeComplete` and `WeCancelled` back to `WeInPlanning`; and `WeCancelled`
+to `WeComplete`, for a Done that arrives after its day passed, which `complete#ChoreOccurrence` alone may use. The
+default flow has approval, hold and closed, and leads from completed only to closed or in progress. The flow is written
+without `StatusFlow.managedBy`: the moves of a flow that has it are open to all other work.
 
 | Rule on `WorkEffort` | Effect on a chore |
 | --- | --- |
