@@ -196,6 +196,115 @@ feature("a child and a guest watch what was shared with them, each at a place of
     }
 })
 
+// A sound of a second, 16 kHz mono, loud as speech is: a file is read by its first bytes, whatever its name
+function tone() {
+    const rate = 16000
+    const bytes = new Uint8Array(44 + rate * 2)
+    const view = new DataView(bytes.buffer)
+    const text = (at, value) => value.split("").forEach((letter, i) => (bytes[at + i] = letter.charCodeAt(0)))
+    text(0, "RIFF")
+    view.setUint32(4, 36 + rate * 2, true)
+    text(8, "WAVEfmt ")
+    view.setUint32(16, 16, true)
+    for (const [at, value] of [[20, 1], [22, 1], [32, 2], [34, 16]]) view.setUint16(at, value, true)
+    view.setUint32(24, rate, true)
+    view.setUint32(28, rate * 2, true)
+    text(36, "data")
+    view.setUint32(40, rate * 2, true)
+    for (let i = 0; i < rate; i++) view.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * 300 * i) / rate) * 6000), true)
+    return bytes
+}
+
+feature("what is said in a video is written down for who may show it to a model, asked again as the job runs, and never through a share", {
+    requires: ["llm"],
+    when() {
+        const JOB = "moqui.call.CallFileTranscript"
+        const BINDING = "moqui.llm.LlmFeatureBinding"
+        const heat = {mediaItemId: id("HEAT")}
+        const rowsOf = (entity, condition) => ec.entity.find(entity).condition(condition)
+        const bindings = system(() => Array.from(rowsOf(BINDING, {featureId: "transcribe"}).list(), row => row.getMap()))
+        const unbind = () => rowsOf(BINDING, {featureId: "transcribe"}).deleteAll()
+        // the job is taken by the drain, or here, as its requester
+        const ran = fileTranscriptId => {
+            const job = () => system(() => rowsOf(JOB, {fileTranscriptId}).one())
+            const until = Date.now() + 10000
+            while (["CrxPending", "CrxRunning"].includes(job().statusId) && Date.now() < until) {
+                const claimed = system(() => call("org.moqui.call.CallTranscriptServices.claim#FileTranscript", {}))
+                if (!claimed?.fileTranscriptId) sleep(20)
+                else {
+                    login(claimed.username, kit.PASSWORD)
+                    ec.service.sync().name("org.moqui.call.CallTranscriptServices.run#FileTranscript").parameters(claimed).disableAuthz().call()
+                    login("john.doe")
+                }
+            }
+            return job()
+        }
+        const own = userId => system(() => {
+            const row = ec.entity.find(M + "MediaLibrary").condition("mediaLibraryId", id("FILMS")).one()
+            row.ownerUserId = userId
+            row.update()
+        })
+        try {
+            system(() => {
+                const film = ec.resource.getLocationReference("dbresource://spec/HVX/HEAT.mp4")
+                film.putBytes(tone())
+                const row = ec.entity.find(M + "MediaFile").condition("mediaFileId", id("HEAT")).one()
+                row.versionName = film.getCurrentVersion().versionName
+                row.contentTag = ec.resource.getContentAddress(film.location + "#" + row.versionName).tag
+                row.update()
+                unbind()
+                make("moqui.llm.LlmModel", {modelId: id("STT"), llmEndpointId: "local", providerModel: "fake:stt", tier: "fast"})
+                make(BINDING, {featureId: "transcribe", modelId: id("STT"), reasoningLevel: "none"})
+                make("moqui.security.UserGroup", {userGroupId: id("AI"), description: "HVX Assist"})
+                make("moqui.security.UserGroupPermission", {userGroupId: id("AI"), userPermissionId: "AgentUse", fromDate: 0})
+                make("moqui.security.UserGroupMember", {userGroupId: id("AI"), userId: id("BOB"), fromDate: 0})
+            })
+            const shared = [visit("SAM", go => go.post(VIDEOS + "transcribe", heat)), visit("DAN", go => go.post(OPEN + "transcribe", heat))]
+            const asked = visit("BOB", go => go.post(VIDEOS + "transcribe", heat)).fileTranscript
+            const done = ran(asked.fileTranscriptId)
+            const seen = visit("BOB", go => ({
+                job: go.json(VIDEOS + "transcriptStatus", heat).fileTranscript,
+                other: go.json(VIDEOS + "transcriptStatus", {mediaItemId: id("PART1")}).fileTranscript,
+                options: go.json(VIDEOS + "transcriptOptions", {fileTranscriptId: asked.fileTranscriptId}).options
+            }))
+            // Assist has the words of the job, with no media helper too
+            const told = kit.doing("BOB", () =>
+                withConf("media@enabled", "false", () =>
+                    call("org.moqui.resource.DocumentServices.read#Document", {source: {kind: "media", ...heat}, view: "transcript"})))
+            const ofSam = visit("SAM", go => go.json(VIDEOS + "transcriptStatus", {fileTranscriptId: asked.fileTranscriptId}))
+            const dropped = visit("BOB", go => go.post(VIDEOS + "discardTranscript", {fileTranscriptId: asked.fileTranscriptId}))
+            // the library is somebody else's when the job is run
+            const late = system(() => {
+                const row = make(JOB, {fileTranscriptId: id("LATE"), userId: id("BOB"), ...heat, fileName: "HVX HEAT", statusId: "CrxPending", requestedDate: new Date(), progress: 0})
+                return row.fileTranscriptId
+            })
+            own(id("SAM"))
+            const refused = ran(late)
+            return {shared, asked, done, seen, told, ofSam, dropped, refused}
+        } finally {
+            own(id("BOB"))
+            system(() => {
+                rowsOf(JOB, {userId: id("BOB")}).deleteAll()
+                unbind()
+                rowsOf("moqui.llm.LlmModel", {modelId: id("STT")}).deleteAll()
+                for (const row of bindings) ec.entity.makeValue(BINDING).setAll(row).create()
+            })
+        }
+    },
+    then({shared, asked, done, seen, told, ofSam, dropped, refused}) {
+        shared.every(answer => !answer.fileTranscript && (answer.reasonCode == "notFound" || answer.error))
+        shared[0].reasonCode == "notFound"
+        asked.state == "pending" && asked.fileName == "HVX HEAT" && asked.mediaItemId == id("HEAT")
+        done.statusId == "CrxDone" && done.turnCount == 1 && !!done.sourceTag && !done.driveId && !done.path
+        done.document.includes("Speaker: Fake transcript of")
+        seen.job.state == "done" && !seen.job.document && !seen.other && seen.options.pageName == "HVX HEAT"
+        told.reasonCode == null && told.result.parts[0].text.startsWith("0:00 Speaker: Fake transcript of")
+        ofSam.reasonCode == "notFound" && !ofSam.fileTranscript
+        dropped.discarded == true
+        refused.statusId == "CrxFailed" && refused.reasonCode == "notFound" && !refused.document
+    }
+})
+
 feature("a terminal has the films, a series and a video as text", {
     when() {
         return visit("BOB", go => ({

@@ -74,6 +74,12 @@ along with this software (see the LICENSE.md file). If not, see
                     </div>
                 </div>
             </div>
+            <div v-if="!isSeries && transcript.job" class="row items-center no-wrap q-gutter-x-sm q-mb-md home-videos-transcript" role="status">
+                <q-icon name="sym_o_speech_to_text" size="20px" :color="transcript.job.state === 'failed' ? 'negative' : 'primary'"></q-icon>
+                <div class="col"><div>{{transcriptText}}</div><div v-if="transcriptNote" class="text-caption m-muted">{{transcriptNote}}</div>
+                    <q-linear-progress v-if="isTranscribing" :value="transcript.job.progress" :indeterminate="transcript.job.state === 'pending'" class="q-mt-xs" :aria-label="transcriptText"></q-linear-progress></div>
+                <q-btn v-if="transcript.job.state === 'done'" flat dense no-caps color="primary" class="m-touch" :label="t('Save')" @click="transcript.isOpen = true"></q-btn>
+                <q-btn flat round dense icon="sym_o_close" class="m-touch" :aria-label="isTranscribing ? t('Stop') : t('Discard')" :title="isTranscribing ? t('Stop') : t('Discard')" :disable="isBusy" @click="dropTranscript"></q-btn></div>
             <template v-if="isSeries">
                 <q-tabs v-if="seasons.length > 1" :model-value="season.id" dense no-caps align="left" active-color="primary" indicator-color="primary" outside-arrows mobile-arrows :aria-label="t('Seasons')" @update:model-value="seasonId = $event">
                     <q-tab v-for="one in seasons" :key="one.id" :name="one.id" :label="one.title" class="m-touch"></q-tab></q-tabs>
@@ -104,6 +110,7 @@ along with this software (see the LICENSE.md file). If not, see
         </template>
     </div>
 
+    <m-transcript-save v-if="transcript.job" v-model="transcript.isOpen" :source="{ fileTranscriptId: transcript.job.fileTranscriptId }" :request="askTranscript" @saved="showTranscript(null)"></m-transcript-save>
     <q-dialog v-model="editing.isOpen"><q-card style="width:520px;max-width:94vw" :aria-label="editing.title"><form @submit.prevent="saveEdit">
         <q-card-section class="text-h6 q-pb-none">{{editing.title}}</q-card-section>
         <q-card-section class="q-gutter-y-md">
@@ -144,7 +151,8 @@ module.exports = {
             // as it was opened: the shell's address is another one while this page goes
             path: this.mScreen ? this.mScreen.path : this.$root.basePath + '/Media/Videos/List', askedId: asked.mediaItemId,
             filter: Object.fromEntries(FILTERS.map((name) => [name, asked[name] || null])), words: asked.search || '', choices: null, its: null, found: null, seasons: [], seasonId: null, failure: '', hasFailed: false, hasPosters: false,
-            chosen: [], isBusy: false, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, mixed: [], held: [], ids: [], note: '' }
+            chosen: [], isBusy: false, editing: { isOpen: false, title: '', fields: [], values: {}, was: {}, mixed: [], held: [], ids: [], note: '' },
+            transcript: { job: null, isOpen: false }
         };
     },
     computed: {
@@ -187,8 +195,20 @@ module.exports = {
             if (its.isFinished || its.placeText) acts.push({ key: 'forget', icon: 'sym_o_restart_alt', label: t('Forget where I am'), run: () => this.settle('forget', ids) });
             if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit(ids) });
             if (its.mayAssist && this.inMedia && moqui.assist?.addDocument && moqui.assist.featureOn('documents')) acts.push({ key: 'assist', icon: 'sym_o_auto_awesome', label: t('Ask Assist'), run: () => moqui.assist.addDocument({ kind: 'media', mediaItemId: its.id }, its.title) });
+            if (its.mayAssist && this.inMedia && (!this.transcript.job || this.transcript.job.state === 'failed')) acts.push({ key: 'transcribe', icon: 'sym_o_speech_to_text', label: t('Write down what is said'), run: () => this.transcribe(its) });
             if (its.manages) acts.push({ key: 'keep', icon: 'sym_o_save', label: t('Keep the converted version'), run: () => this.keep(its) });
             return acts;
+        },
+        isTranscribing() { const { job } = this.transcript; return !!job && ['pending', 'running'].includes(job.state); },
+        transcriptText() {
+            const t = this.t, { state, progress } = this.transcript.job;
+            if (state === 'pending') return t('Waiting to write down what is said');
+            if (state === 'running') return t('Writing down what is said: {percent}%', { percent: Math.round(100 * (progress || 0)) });
+            return state === 'done' ? t('What is said is written down') : t('What is said was not written down');
+        },
+        transcriptNote() {
+            if (this.transcript.job.message) return this.transcript.job.message;
+            return this.isTranscribing ? this.t('A long video takes a while. You may leave this page.') : this.t('Assist can use it for some days, until you save or discard it.');
         }
     },
     watch: { words(words) { const search = (words || '').trim() || null; if (search !== this.filter.search) this.narrow({ search }); } },
@@ -239,6 +259,7 @@ module.exports = {
                     if (!found.video) { this.its = null; this.failure = found.failure || this.t('This video is not available to you.'); return; }
                     this.found = found;
                     this.its = found.video;
+                    if (this.its.mayAssist && this.inMedia && !this.isTranscribing) this.readTranscript({ mediaItemId: this.its.id });
                 } else if (this.filter.mediaSeriesId) {
                     const { series, seasonList, failure } = await this.get('series', { mediaSeriesId: this.filter.mediaSeriesId });
                     if (!isNow()) return;
@@ -318,6 +339,34 @@ module.exports = {
             this.$q.dialog({ title: this.t('Keep the converted version'), message: this.t('Of {title} the version that was made for a browser is kept as a file beside the original. Else it is thrown away some weeks after it was watched last.', { title }), cancel: { flat: true, noCaps: true, label: this.t('Cancel') }, ok: { unelevated: true, noCaps: true, color: 'primary', label: this.t('Keep it') } })
                 .onOk(() => this.run(async () => { const { fileName } = await this.change('keep', [id]); if (fileName) this.tell(this.t('It is kept as {name}', { name: fileName })); await this.refresh(); }));
         },
+        // ---- what is said, written down: a job on the server, asked after while it waits or runs ----
+        transcribe({ id }) {
+            return this.run(async () => {
+                if (this.transcript.job) await this.post('discardTranscript', { fileTranscriptId: this.transcript.job.fileTranscriptId });
+                const { fileTranscript, messageInfos } = await this.post('transcribe', { mediaItemId: id });
+                if (messageInfos) moqui.notifyMessages(messageInfos, []);
+                this.showTranscript(fileTranscript);
+            });
+        },
+        async readTranscript(params) {
+            let job;
+            try { job = (await this.get('transcriptStatus', params)).fileTranscript || null; } catch (error) { job = this.transcript.job; }
+            if (!this.isGone) this.showTranscript(job);
+        },
+        showTranscript(job) {
+            clearTimeout(this.transcriptTimer);
+            this.transcript.job = job || null;
+            if (this.isTranscribing) this.transcriptTimer = setTimeout(() => this.readTranscript({ fileTranscriptId: job.fileTranscriptId }), 3000);
+        },
+        dropTranscript() { return this.run(async () => { await this.post('discardTranscript', { fileTranscriptId: this.transcript.job.fileTranscriptId }); this.showTranscript(null); }); },
+        // for the dialog that saves it, which tells its own errors of the options
+        async askTranscript(name, params, method) {
+            try {
+                const answer = method === 'POST' ? await this.post(name, params) : await this.get(name, params);
+                if (answer.errors && method === 'POST') moqui.notifyMessages([], answer.errors);
+                return answer;
+            } catch (error) { moqui.handleAjaxError(error); throw error; }
+        },
         // a file that is no version of this film after all
         part({ id }, { mediaEditionId, name }) {
             return this.run(async () => {
@@ -383,7 +432,7 @@ module.exports = {
         this.load();
         if (moqui.watch) moqui.watch.follow(this, this.base, () => this.refreshSoon(), this.view === 'VideoDetail' ? ['video'] : this.filter.mediaSeriesId ? ['series'] : ['videos', 'seriesList']);
     },
-    beforeUnmount() { this.isGone = true; this.address.stop(); clearTimeout(this.refreshTimer); }
+    beforeUnmount() { this.isGone = true; this.address.stop(); clearTimeout(this.refreshTimer); clearTimeout(this.transcriptTimer); }
 };
 </script>
 
@@ -401,6 +450,7 @@ module.exports = {
 .home-videos-words { flex:1; min-width:0; }
 .home-videos-description { white-space:pre-line; }
 .home-videos-acts { gap:8px; }
+.home-videos-transcript { max-width:720px; }
 .home-videos-under, .home-videos-title, .home-videos-line { display:block; min-width:0; }
 .home-videos-title, .home-videos-line { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .home-videos-line { font-size:.8rem; color:var(--m-text-muted); }

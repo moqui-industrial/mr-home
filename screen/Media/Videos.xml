@@ -99,6 +99,43 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- what is said in a video, as text: the job of a file's transcript that BOSS's Files has (mr-moqui CallTranscriptServices transcribe#File), of the person's own. Whether they may is asked
+        of Mantle as it is asked for and as it runs: of a library of their own or their household's, never through a share. save puts it in their notes or their files -->
+    <transition name="transcribe" method="post" begin-transaction="false">
+        <parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            ec.web.sendJsonResponse(ec.resource.script('component://mr-boss/service/ironstone/commons/FileTranscripts.js').start({mediaItemId}))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="transcriptStatus" method="get" read-only="true">
+        <parameter name="fileTranscriptId"/><parameter name="mediaItemId"/>
+        <actions><script><![CDATA[
+            ec.web.sendJsonResponse(ec.resource.script('component://mr-boss/service/ironstone/commons/FileTranscripts.js').status({fileTranscriptId, mediaItemId}))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="discardTranscript" method="post" begin-transaction="false">
+        <parameter name="fileTranscriptId"/>
+        <actions><script><![CDATA[
+            ec.web.sendJsonResponse(ec.resource.script('component://mr-boss/service/ironstone/commons/FileTranscripts.js').discard({fileTranscriptId}))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="transcriptOptions" method="get" read-only="true">
+        <parameter name="fileTranscriptId"/>
+        <actions><script><![CDATA[
+            ec.web.sendJsonResponse(ec.resource.script('component://mr-boss/service/ironstone/commons/FileTranscripts.js').options({fileTranscriptId}))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="saveTranscript" method="post" begin-transaction="false">
+        <parameter name="fileTranscriptId"/><parameter name="target"/><parameter name="pageName"/><parameter name="filePath"/><parameter name="summary"/><parameter name="summaryNoticeSeen"/>
+        <actions><script><![CDATA[
+            ec.web.sendJsonResponse(ec.resource.script('component://mr-boss/service/ironstone/commons/FileTranscripts.js').save({fileTranscriptId, target, pageName, filePath, summary, summaryNoticeSeen}))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
     <subscreens default-item="List"/>
     <widgets><subscreens-active/></widgets>
 </screen>
