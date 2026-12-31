@@ -46,7 +46,7 @@ feature("an organizer adds a child in steps, reads what that gives, and has a li
         button(bob, "Next").click()
         shows(bob, "How will Tim sign in?")
         button(bob, "Next").click()
-        shows(bob, "Adds a child, Tim Jones, to Jones Household with Today, Commons, Comms, Maps, Media, Home Lab, Household.")
+        shows(bob, "Adds a child, Tim Jones, to Jones Household with Today, Commons, Comms, Maps, Media, Chores, Home Lab, Household.")
         const said = bob.text()
         button(bob, "Add them").click()
         shows(bob, "The link for Tim Jones")

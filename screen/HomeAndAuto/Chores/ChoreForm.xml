@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- AddChore and EditChore (plan/design-home-auto.md §4.8): a new chore in two fields, its name and who does it, with all else under More; with choreId a change of
+    that chore. The pages open it as a dialog, and it is a page of its own in the terminal. The next days it shows are Mantle's find#ChoreDates, asked as the form
+    changes, so that what is shown is what will be. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Chore" default-menu-include="false">
+    <parameter name="choreId"/>
+
+    <!-- the next three days of the form as it stands, in words -->
+    <transition name="dates" method="post" read-only="true">
+        <parameter name="choreId"/><parameter name="scheduleEnumId"/><parameter name="repeat"/><parameter name="everyCount"/><parameter name="weekdays"/><parameter name="monthDay"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="firstDueDate"/><parameter name="dueTime"/><parameter name="passedEnumId"/>
+        <actions><script><![CDATA[
+            ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').datesText({choreId, scheduleEnumId, repeat, everyCount, weekdays, monthDay,
+                intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId}, householdPartyId))
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="save" method="post">
+        <parameter name="choreId"/><parameter name="scheduleEnumId"/><parameter name="repeat"/><parameter name="everyCount"/><parameter name="weekdays"/><parameter name="monthDay"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="firstDueDate"/><parameter name="dueTime"/><parameter name="passedEnumId"/>
+        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="choreName"/><parameter name="who"/><parameter name="turnPartyIds"/><parameter name="instructions"/><parameter name="helpNote"/>
+        <parameter name="lookRequired"/><parameter name="lookReason"/><parameter name="lookPartyId"/>
+        <actions><script><![CDATA[
+            savedChoreId = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').save({choreId, expectedRevision, pageOperationKey, choreName, who, turnPartyIds,
+                scheduleEnumId, repeat, everyCount, weekdays, monthDay, intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId, instructions, helpNote,
+                lookRequired, lookReason, lookPartyId})
+        ]]></script></actions>
+        <conditional-response url="../ChoreDetail"><condition><expression>choreId</expression></condition><parameter name="choreId"/></conditional-response>
+        <default-response url="../MyChores"/>
+        <error-response url="."/>
+    </transition>
+
+    <actions><script><![CDATA[
+        const chores = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js')
+        chore = choreId ? chores.choreOf(choreId) : null
+        isMissing = !!choreId && !(chore && chore.mayEdit)
+        form = isMissing ? null : chores.formOf(chore, householdPartyId)
+    ]]></script></actions>
+    <widgets>
+        <label type="p" style="m-muted" text="That chore is not available" condition="isMissing"/>
+        <section name="ChoreFields" condition="form"><widgets>
+            <form-single name="ChoreForm" transition="save" map="form.values" focus-field="choreName">
+                <field name="choreId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="choreName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
+                <field name="who"><conditional-field condition="form.hasWho" title="Who does it?"><drop-down><list-options list="form.whoOptions" key="${key}" text="${text}"/></drop-down></conditional-field>
+                    <default-field><hidden/></default-field></field>
+                <field name="turnPartyIds"><conditional-field condition="form.hasWho" title="Which of you?"><check><list-options list="form.peopleOptions" key="${key}" text="${text}"/></check>
+                    <visible-when field="who" value="turns,each"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="scheduleEnumId"><default-field title="When?"><radio><list-options list="form.scheduleOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="repeat"><default-field title="How often?"><drop-down><list-options list="form.repeatOptions" key="${key}" text="${text}"/></drop-down>
+                    <visible-when field="scheduleEnumId" value="ChsDays"/></default-field></field>
+                <field name="weekdays"><default-field title="On these days"><check><list-options list="form.weekdayOptions" key="${key}" text="${text}"/></check>
+                    <visible-when field="repeat" value="week"/></default-field></field>
+                <field name="monthDay"><default-field title="Day of the month"><drop-down><list-options list="form.monthDayOptions" key="${key}" text="${text}"/></drop-down>
+                    <visible-when field="repeat" value="month"/></default-field></field>
+                <field name="everyCount"><default-field title="Every how many?" tooltip="1 is each day, week or month, and 2 every second one"><drop-down><list-options list="form.countOptions" key="${key}" text="${text}"/></drop-down>
+                    <visible-when field="repeat" value="day,week,month"/></default-field></field>
+                <field name="intervalQuantity"><default-field title="How long after?"><text-line size="4" input-type="number"/>
+                    <visible-when field="scheduleEnumId" value="ChsAfterDone"/></default-field></field>
+                <field name="intervalUomId"><default-field title="Days, weeks or months"><drop-down><list-options list="form.unitOptions" key="${key}" text="${text}"/></drop-down>
+                    <visible-when field="scheduleEnumId" value="ChsAfterDone"/></default-field></field>
+                <field name="firstDueDate"><default-field title="Starting"><date-time type="date" format="yyyy-MM-dd"/>
+                    <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
+                <field name="dueTime"><default-field title="At a time, if it has one"><date-time type="time" format="HH:mm"/>
+                    <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
+                <field name="passedEnumId"><default-field title="When its day passes"><radio><list-options list="form.passedOptions" key="${key}" text="${text}"/></radio>
+                    <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
+                <field name="dates"><default-field title="What this does"><display dynamic-transition="dates" also-hidden="false" depends-optional="true" parameter-map="{choreId:choreId}">
+                    <depends-on field="scheduleEnumId"/><depends-on field="repeat"/><depends-on field="weekdays"/><depends-on field="monthDay"/><depends-on field="everyCount"/>
+                    <depends-on field="intervalQuantity"/><depends-on field="intervalUomId"/><depends-on field="firstDueDate"/><depends-on field="dueTime"/><depends-on field="passedEnumId"/></display></default-field></field>
+                <field name="instructions"><default-field title="How it is done"><text-area rows="3" autogrow="true"/></default-field></field>
+                <field name="helpNote"><default-field title="A note, such as: an adult helps with the oven"><text-line maxlength="255"/></default-field></field>
+                <field name="lookRequired"><conditional-field condition="form.mayLook" title="Somebody looks at it before it is done"><radio><option key="N" text="No"/><option key="Y" text="Yes"/></radio></conditional-field>
+                    <default-field><ignored/></default-field></field>
+                <field name="lookReason"><conditional-field condition="form.mayLook" title="Why? They read this before they start"><text-line maxlength="255"/>
+                    <visible-when field="lookRequired" value="Y"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="lookPartyId"><conditional-field condition="form.mayLook" title="Who looks at it?"><drop-down allow-empty="true"><list-options list="form.lookOptions" key="${key}" text="${text}"/></drop-down>
+                    <visible-when field="lookRequired" value="Y"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Save"><submit icon="sym_o_check"/></default-field></field>
+                <field-layout>
+                    <field-ref name="choreName"/><field-ref name="who"/><field-ref name="turnPartyIds"/>
+                    <field-accordion active="false"><field-group title="More">
+                        <field-ref name="scheduleEnumId"/><field-ref name="repeat"/><field-ref name="weekdays"/><field-ref name="monthDay"/><field-ref name="everyCount"/>
+                        <field-ref name="intervalQuantity"/><field-ref name="intervalUomId"/><field-ref name="firstDueDate"/><field-ref name="dueTime"/><field-ref name="passedEnumId"/><field-ref name="dates"/>
+                        <field-ref name="instructions"/><field-ref name="helpNote"/><field-ref name="lookRequired"/><field-ref name="lookReason"/><field-ref name="lookPartyId"/>
+                    </field-group></field-accordion>
+                    <field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

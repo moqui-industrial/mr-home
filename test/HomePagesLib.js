@@ -19,7 +19,7 @@ function pages({id, login, PASSWORD, home}) {
             const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml")
             if (!post) test.renderMode(mode)
             if (mode === "qvt") test.withStaticData()
-            const inHome = /^(Today|Household|HomeCommons|HomeComms|HomeLab|Media)\b/.test(path) ? {householdPartyId: home} : {}
+            const inHome = /^(Today|Household|HomeCommons|HomeComms|HomeLab|Media|Chores)\b/.test(path) ? {householdPartyId: home} : {}
             const last = post ? {} : {lastStandalone: mode === "html" ? "-2" : "true"}
             const {output, errorMessages} = test.render(
                 path.startsWith("/") ? path.slice(1) : "apps/" + path,

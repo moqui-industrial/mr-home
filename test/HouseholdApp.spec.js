@@ -109,7 +109,7 @@ feature("a change of what somebody is says first what changes", {
         // what was added beside the start ends too where a guest may not have it
         it.guest.includes("look after the household's money") == true
         it.asks.join() == ",PERSONAL_FINANCE_MANAGE,HOME_ORGANIZER,HOME_ORGANIZER"
-        it.guest.includes("Turned off: Maps; Media; Home Lab; Household.") == true
+        it.guest.includes("Turned off: Maps; Media; Chores; Home Lab; Household.") == true
     }
 })
 
@@ -136,7 +136,7 @@ feature("a child is added in steps, with one summary, and has a sign-in by a lin
     },
     then(it) {
         it.bad == "Say what they will be"
-        it.review.includes("Adds a child, Lou Jones, to JONES HHP with Today, Commons, Comms, Maps, Media, Home Lab, Household.") == true
+        it.review.includes("Adds a child, Lou Jones, to JONES HHP with Today, Commons, Comms, Maps, Media, Chores, Home Lab, Household.") == true
         it.review.includes("You get a link to hand over. Lou Jones chooses the password.") == true
         it.none == 0
         it.added == ""
@@ -284,7 +284,7 @@ feature("what comes with an app is said where the app is turned on, where a pers
     },
     then(it) {
         list(it.option.permissions).includes("PARTY_LOCATION_EDIT") == true
-        it.pages[0].includes("What somebody can do with Maps is on their own page. It comes and ends with the app, but what was given to them by hand stays.") == true
+        it.pages[0].includes("What somebody can do with Maps, Chores is on their own page. It comes and ends with the app, but what was given to them by hand stays.") == true
         it.pages.every(page => page.includes("With it they can: change addresses on the map.")) == true
         it.pages.every(page => page.includes("What was given to them by hand stays when it is turned off: change addresses on the map.")) == true
         it.said + it.off + it.given == ""

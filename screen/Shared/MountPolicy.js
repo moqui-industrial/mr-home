@@ -55,6 +55,9 @@ const APPS = {
                 "A second hour column in the day and week views; your household's zone shows only when it is not yours"
         }
     },
+    Chores: {
+        hide: ["filePicker"] // a chore's files: a copy from a drive, whose files are Commons', and not everybody of Chores has that
+    },
     HomeCommons: {
         hide: [
             // Contacts: the directory and what joins it, the roles of customers and suppliers, an employee's card, the tabs of

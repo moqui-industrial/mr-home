@@ -14,6 +14,7 @@ is remote.
 | `/qapps/HomeCommons` | `HOME_COMMONS` | the same, for whom an organizer has turned the app on, a child and a guest too |
 | `/qapps/HomeComms` | `HOME_COMMS` | the same |
 | `/qapps/Media` | `HOME_MEDIA` | as Today, for a member or a child, not a guest; with `scan#MediaSource` and `move#MediaItems` for the work that goes on in the background |
+| `/qapps/Chores` | `HOME_CHORES` | as Today, for a member or a child, and for a guest whom an organizer turns it on for |
 | `/qapps/HomeLab` | `HOME_LAB` | as Today, for a member or a child, not a guest |
 | | `HOME_LAB_OPERATORS` | the same grant, for who looks after the server, in a household or in none |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
@@ -229,6 +230,21 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
   household's libraries (`find#LeavingFolders`) and which albums of theirs it is shown (`find#LeavingAlbums`), and may leave copies. Who manages a library reads on its page who took a folder along and until when its items are kept, and no name of a file. The notice
   of it has ids and no name of a person or a library, as the records of notices are read by administrators.
 - **Children.** An organizer sees and sets whether a child has the app and what they may do in the household's libraries. Whether a child has a library, what is in it and what they read, hear or watch is answered to no adult.
+
+## Chores
+
+`/qapps/Chores` has My chores, the page of one chore and its form. Every read and press is Mantle's `ChoreServices`, by the permissions `CHORE_VIEW`, `CHORE_DO`, `CHORE_EDIT` and
+`CHORE_ACCEPT` in the household of the page, which come and end with the app. A card has the buttons that the service said this person may press, and the service asks again at each press.
+
+- **A guest** holds `CHORE_DO` alone: they see the chores that name them, with the name of a place or thing and no link, and of the people the ones on those chores. Any other chore is answered
+  like one that is not there.
+- **A child** adds a chore for themself or for anyone, changes one that only they are on, and names nobody else. Nothing tells an adult what a child did, skipped or left.
+- **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). A request for another
+  record, or for one's drives (`pickerData`, `pickerFolder`, `pickerSearch`), is refused before the panel runs, so Chores alone is no way to a file of anything else.
+- **The map.** `Chores/LocalMap` answers for a place or a thing, and only for who holds `MAINTENANCE_RESOURCE_VIEW` here.
+- **Links.** A chore, and one time of it, open at `ChoreDetail` for who sees the chore; for anybody else the link is plain text.
+- **A press** carries a key of its own (`operationKey`), so one that comes twice is done once. One that waited in the page for a network says when it was pressed, which the service takes only between
+  the making of that time and now.
 
 ## An invitation
 

@@ -12,6 +12,10 @@ const permissionWords = {
     MEDIA_LIBRARY_ADD: "make libraries of the household in Media",
     MEDIA_SOURCE_USE: "connect a library in Media to storage that who runs this server offered",
     MEDIA_SHARE_OUTSIDE: "share photos and other media with guests",
+    CHORE_VIEW: "see the household's chores and who has them",
+    CHORE_DO: "do chores, and add some for oneself or for anyone",
+    CHORE_EDIT: "change any chore and say who does it",
+    CHORE_ACCEPT: "look at a chore that somebody else did, where it asks for that",
     HOUSEHOLD_ASSIST_MANAGE: "decide what Child Assist may do, once there is one",
     PARTY_LOCATION_EDIT: "change addresses on the map",
     PERSONAL_FINANCE_MANAGE: "look after the household's money"

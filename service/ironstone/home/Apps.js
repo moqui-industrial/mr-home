@@ -28,8 +28,12 @@ const APPS = [
         key: "Media",
         title: "Media",
         group: "HOME_MEDIA",
-        leaving: {find: "ironstone.home.PeopleServices.find#LeavingMedia", settle: "ironstone.home.PeopleServices.settle#LeavingMedia"}
+        leaving: {
+            find: "ironstone.home.PeopleServices.find#LeavingMedia",
+            settle: "ironstone.home.PeopleServices.settle#LeavingMedia"
+        }
     },
+    {key: "Chores", title: "Chores", group: "HOME_CHORES"},
     {key: "HomeLab", title: "Home Lab", group: "HOME_LAB"},
     {key: "Household", title: "Household", group: "HOME_HOUSEHOLD", organizing: true}
 ]

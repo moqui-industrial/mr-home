@@ -1,14 +1,14 @@
 # IronStone HOME - Home Organization-Mechanization Ensuite
 
 > **Being built, and not ready for production (before 0.1.0).** HOME has Today, Household,
-> Commons, Comms, Home Lab, Maps and Media; the others are a design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
+> Commons, Comms, Home Lab, Maps, Media and Chores; the others are a design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
 > builds on, are in early development: their data model and stored data change without migrations, and a security
 > review is under way with its findings recorded openly in the mr-moqui repository. That review has not read HOME yet.
 > Run them only on development machines, with no real data or credentials, and not exposed to the internet. The full
 > notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
 IronStone HOME is a suite of household applications for [MR Moqui](https://github.com/moqui/mr-moqui), the
-Moqui framework in Rust. Today, Household, Commons, Comms, Home Lab, Maps and Media are built, and the other apps are planned. The suite is to help people
+Moqui framework in Rust. Today, Household, Commons, Comms, Home Lab, Maps, Media and Chores are built, and the other apps are planned. The suite is to help people
 organize life at home: their shared digital space, photos, music, videos and books, maps and places, conversations,
 projects, schoolwork and homeschooling, chores, the house and vehicles, the kitchen, and money. It should be useful to one person, a family, or another household arrangement, with selected
 participation by extended family and friends.
@@ -70,12 +70,13 @@ decisions and the questions still open:
   [Money](plan/design-money.md) ([plan](plan/impl-money.md)). [What several of them share](plan/design-core-apps.md#17-framework-and-data-needs)
   is built once. [Apps without a network](plan/impl-app-offline.md) is a plan of its own, after them
 
-Of the apps, seven are there. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
+Of the apps, eight are there. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
 person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, the households it trusts and whom its children write to first, and help for a child to sign in. Commons has the calendar, files with what is shared, tasks (private
 or the household's), notes, the household's pages and contacts, and a vault for passwords, on BOSS's screens with a home's words. Search, in Today and in the header, finds the household's
 things, and one's own that nobody else finds. Comms has chat, mail, calls and whiteboards with the people of one's households, of one that trusts it and is trusted, one's rooms and, for an adult, one's contacts, and no public rooms. Home Lab has one's own devices and storage,
 whether the server's services work, and for who looks after the server its backups, checks, disks and first steps. Maps is the framework's, with HOME's profile. Media has libraries of photos, music, videos, books and audiobooks with their players
-and reader, on [mr-mantle's catalog](https://github.com/moqui/mr-mantle/blob/master/docs/Media.md), albums, and what is shared with whom. A guest is invited to chosen things, until a last day if there is one, and Household's
+and reader, on [mr-mantle's catalog](https://github.com/moqui/mr-mantle/blob/master/docs/Media.md), albums, and what is shared with whom. Chores has what a person has to do in the house and what anyone can take, with turns, schedules, swaps, help and a look at the work; its services are
+[mr-mantle's](https://github.com/moqui/mr-mantle/blob/master/service/mantle/work/ChoreServices.xml). A guest is invited to chosen things, until a last day if there is one, and Household's
 Shared outside lists what reaches people without a place there. What a child may do outside, and AI agents around the child, are switches on the child's page. Child Assist comes later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*, and [a household for `john.doe`](#set-up-a-household).
 
 ## What is here
@@ -87,7 +88,8 @@ Shared outside lists what reaches people without a place there. What a child may
   an item of it, the counts, quick create), `HouseholdTodayServices` (what of Household waits for a person), `AccessServices` (who may use and do what), `PeopleServices`
   (adding, inviting and leaving, and what trusting another household opens), `SetUpServices` (making a household), `DemoServices` (the demo data's household), and `Apps.js`, the list of apps, with the services by which an app sets
   itself up and says what somebody who leaves has in it (`LeavingFiles.js` for the files of Commons); `CommsServices` (whom one reaches, which rooms are a household's, a task or an event from a
-  message), `HomeLabServices` (services, backups, storage), `MediaServices` (the pages of Media's libraries and of Media storage), `PhotoServices` (Media's Photos, on its Home and on a map), `AlbumServices` (albums, sharing, what was shared, and Media in the search), `MusicServices` (Media's Music and what the player is told), `VideoServices` (the same of Videos), `BookServices` (Media's Books, its shelves and the reader), `ProgressServices` (where a person is in what they watch, hear or read), and the profile of Maps
+  message), `HomeLabServices` (services, backups, storage), `MediaServices` (the pages of Media's libraries and of Media storage), `PhotoServices` (Media's Photos, on its Home and on a map), `AlbumServices` (albums, sharing, what was shared, and Media in the search), `MusicServices` (Media's Music and what the player is told), `VideoServices` (the same of Videos), `BookServices` (Media's Books, its shelves and the reader), `ProgressServices` (where a person is in what they watch, hear or read), `Chores.js` (a chore's card, words and form, for every page that shows one), and the profile of Maps
+- `docs/screen/`: the help topics of the screens
 - `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first
   (`Shared/MountPolicy.js` is what the screens it mounts from BOSS and Comms leave out, and HOME's words in them)
 - `screen-extend/`: the App List's groups Home and Business (`screen/Shared/Launcher.js`)

@@ -26,6 +26,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserGroup userGroupId="HOME_COMMONS" description="HOME Commons"/>
     <moqui.security.UserGroup userGroupId="HOME_COMMS" description="HOME Comms"/>
     <moqui.security.UserGroup userGroupId="HOME_MEDIA" description="HOME Media"/>
+    <moqui.security.UserGroup userGroupId="HOME_CHORES" description="HOME Chores"/>
     <moqui.security.UserGroup userGroupId="HOME_LAB" description="HOME Home Lab"/>
     <moqui.security.UserGroup userGroupId="HOME_HOUSEHOLD" description="HOME Household"/>
 
@@ -75,6 +76,12 @@ along with this software (see the LICENSE.md file). If not, see
             <filters entityFilterSetId="MANTLE_USER_ORG"/>
             <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
     </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_CHORES" authorizationArea="HOME_CHORES" description="IronStone HOME Chores (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/Chores.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_CHORES_ROOT" userGroupId="HOME_CHORES" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
     <artifactGroups artifactGroupId="HOME_LAB" authorizationArea="HOME_LAB" description="IronStone HOME HomeLab (via root screen)">
         <artifacts artifactName="component://mr-home/screen/HomeLab.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
         <authz artifactAuthzId="HOME_LAB_ROOT" userGroupId="HOME_LAB" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
@@ -104,4 +111,8 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- who has HOME alone is told of a change of their household's tasks wherever it was made, and a message names those they see -->
     <mantle.record.RecordLinkScreen recordEntityName="mantle.work.effort.WorkEffort" screenLocation="component://mr-home/screen/HomeCommons.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Commons"/>
+    <!-- a chore, in what is asked about it and beside its files. One time of a chore is a task, whose row above stays for Commons alone: with Chores' root there a
+         person with Chores and nothing else would be told of the household's other tasks -->
+    <mantle.record.RecordLinkScreen recordEntityName="mantle.work.chore.Chore" screenLocation="component://mr-home/screen/Chores.xml"
+            sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Chores"/>
 </entity-facade-xml>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- My chores (plan/design-home-auto.md §4.8): what others ask of the person, what they have to do, and what anyone can take, each a card with one main button. One
+    column on a phone and two from 1024 px. What waits says since which day, and nothing here counts, compares or tells of anybody. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="My chores" default-menu-index="1" menu-image="sym_o_checklist" menu-image-type="icon">
+    <transition-include name="start" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="complete" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="skip" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="ready" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="move" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="take" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="release" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="reopen" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="ask" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="answer" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="withdraw" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+
+    <actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').mine(householdPartyId)"/>
+        <set field="quickDays" from="page.quickDays"/>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label text="My chores" type="h5"/></container>
+            <container style="col-auto">
+                <dynamic-dialog id="AddChoreDialog" button-text="Add chore" icon="sym_o_add" button-style="m-touch" title="Add chore" width="560" transition="../ChoreForm" condition="page.mayAdd"/>
+            </container>
+        </container>
+        <section name="NothingToDo" condition="page.isEmpty"><widgets>
+            <label type="p" text="Nothing to do right now."/>
+            <label type="p" style="m-muted" text="Here is what anyone can take, if you like." condition="page.hasAnyone"/>
+        </widgets></section>
+        <section name="AskedOfMe" condition="page.asked.length"><widgets>
+            <label type="h6" text="Asked of me"/>
+            <container style="row q-col-gutter-sm q-mb-md">
+                <section-iterate name="AskedItems" list="page.asked" entry="item"><widgets><container style="col-12 col-md-6">
+                    <render-mode><text type="qvt"><![CDATA[<q-card flat bordered class="q-pa-sm">]]></text><text type="html"><![CDATA[<div class="card">]]></text><text type="tui" template="false">[]</text></render-mode>
+                    <label type="div" text="${item.words}"/>
+                    <link url="../ChoreDetail" text="${item.card.choreName}" link-type="anchor" style="text-subtitle1 text-weight-medium" parameter-map="{choreId:item.card.choreId}"/>
+                    <label type="div" style="m-muted" text="${item.card.dueText}" condition="item.card.dueText"/>
+                    <label type="div" style="m-muted" text="${item.card.whereText}" condition="item.card.whereText"/>
+                    <label type="div" style="m-muted" text="${item.doerText}" condition="item.doerText"/>
+                    <label type="div" text="${item.card.lookReason}" condition="item.isLook &amp;&amp; item.card.lookReason"/>
+                    <label type="div" text="${item.message}" condition="item.message"/>
+                    <container style="row items-center q-gutter-sm q-mt-xs">
+                        <link url="answer" text="${item.yesText}" icon="sym_o_check" link-type="hidden-form" btn-type="primary" style="m-touch"
+                                parameter-map="{workHelpRequestId:item.workHelpRequestId, isAgreed:'Y', pageOperationKey:item.card.pageOperationKey}"/>
+                        <section name="AskedMore" condition="item.isLook"><actions><set field="card" from="item.card"/></actions><widgets>
+                            <section-include name="OneMoreThing" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
+                        </widgets></section>
+                        <link url="answer" text="Not this time" link-type="hidden-form" style="m-touch" condition="!item.isLook &amp;&amp; !item.isForAnyone"
+                                parameter-map="{workHelpRequestId:item.workHelpRequestId, isAgreed:'N', pageOperationKey:item.card.pageOperationKey}"/>
+                    </container>
+                    <render-mode><text type="qvt"><![CDATA[</q-card>]]></text><text type="html"><![CDATA[</div>]]></text><text type="tui" template="false">[]</text></render-mode>
+                </container></widgets></section-iterate>
+            </container>
+        </widgets></section>
+        <section-iterate name="ChoreSections" list="page.sections" entry="part"><widgets>
+            <section name="ChoreSectionOpen" condition="!part.isFolded"><widgets>
+                <label type="h6" text="${part.title}"/>
+                <section-include name="ChoreCards" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCards.xml"/>
+            </widgets><fail-widgets>
+                <render-mode><text type="qvt"><![CDATA[<q-expansion-item class="q-mb-md" header-class="text-h6 q-px-none" label="${WebUtilities.encodeHtml(part.title)}">]]></text>
+                    <text type="html"><![CDATA[<details><summary>${WebUtilities.encodeHtml(part.title)}</summary>]]></text>
+                    <text type="tui">${JSON.stringify({t: 'text', text: part.title})}</text></render-mode>
+                <section-include name="ChoreCards" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCards.xml"/>
+                <render-mode><text type="qvt"><![CDATA[</q-expansion-item>]]></text><text type="html"><![CDATA[</details>]]></text><text type="tui" template="false">[]</text></render-mode>
+            </fail-widgets></section>
+        </widgets></section-iterate>
+    </widgets>
+</screen>

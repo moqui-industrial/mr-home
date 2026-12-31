@@ -69,10 +69,10 @@ feature("a child reads who invites them and what they can use, makes an account 
     then({shown, made, groups, after, token}) {
         shown.errors == "" && made.errors == ""
         shown.output.includes("BOB Jones invites Sam Jones to JONES HHJ, as a child.")
-        shown.output.includes("You can use: Today, Commons, Comms, Maps, Media, Home Lab, Household")
+        shown.output.includes("You can use: Today, Commons, Comms, Maps, Media, Chores, Home Lab, Household")
         shown.output.includes("Only you know this password")
         shown.output.includes("createAccount") && shown.output.includes("Assist and everything else with AI is off")
-        groups == "CHILDREN,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
+        groups == "CHILDREN,CHORES,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
         after.includes("This invitation is no longer valid") && !after.includes("JONES HHJ") && !after.includes("createAccount")
     }
 })
@@ -101,6 +101,6 @@ feature("somebody signed in reads what an organizer may do, and joins with their
         !shown.output.includes("createAccount")
         // Today of the household just joined
         after.includes("/qapps/Today?householdPartyId=" + id("JONES"))
-        groups == "COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
+        groups == "CHORES,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
     }
 })
