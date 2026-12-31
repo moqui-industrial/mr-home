@@ -366,7 +366,9 @@ occurrence.
   - The same to-do sent twice counts once, a Done for one that somebody else did changes nothing, and a Done from before
     the day passed takes its place.
   - Its copy may be old. Done and Skip count all the same. Of the name, note and date it changes only what the person may
-    change, and nothing that somebody else changed after the phone wrote it or that only says again what was there before.
+    change, and nothing that somebody else changed after the phone wrote it. What it says beside a Done, a Skip or an Undo
+    and was there before somebody else's change is an old copy's, and is left out. Sent alone it is an edit, and may put
+    back what was there; a snooze of an old copy does so too, which is accepted, since these phones read before they send.
   - An open to-do takes back a Done, so an old copy can undo one that was right. That needs all of these: no tag, a Done
     or Skip of the person's own, and a LAST-MODIFIED later than it. It is accepted, since these phones read the list
     before they send.
