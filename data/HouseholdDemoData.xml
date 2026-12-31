@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
+<entity-facade-xml type="demo">
+    <!-- The household of john.doe, so that HOME opens for him: the Doe Family with John as its organizer, Jane, and Sam, a child, both with no
+        account, its shared things, and a few tasks and events dated from the day of the load
+        (service/ironstone/home/DemoServices.xml load#HouseholdDemo says what is in it). -->
+    <ironstone.home.DemoServices.load-HouseholdDemo/>
+</entity-facade-xml>

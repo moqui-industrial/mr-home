@@ -72,16 +72,16 @@ or the household's), notes, the household's pages and contacts, and a vault for 
 things, and one's own that nobody else finds. Comms has chat, mail, calls and whiteboards with the people of one's households, of one that trusts it and is trusted, one's rooms and, for an adult, one's contacts, and no public rooms. Home Lab has one's own devices and storage,
 whether the server's services work, and for who looks after the server its backups, checks, disks and first steps. Maps is the framework's, with HOME's profile. Media has libraries of photos, music, videos, books and audiobooks with their players
 and reader, on [mr-mantle's catalog](https://github.com/moqui/mr-mantle/blob/master/docs/Media.md), albums, and what is shared with whom. A guest is invited to chosen things, until a last day if there is one, and Household's
-Shared outside lists what reaches people without a place there. What a child may do outside, and AI agents around the child, are switches on the child's page. Child Assist comes later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*.
+Shared outside lists what reaches people without a place there. What a child may do outside, and AI agents around the child, are switches on the child's page. Child Assist comes later. A development runtime's demo data loads the plan as the Knowledge space *Plans: mr-home*, and [a household for `john.doe`](#set-up-a-household).
 
 ## What is here
 
 - `MoquiConf.xml`: the mounted apps, and the settings HOME changes
-- `data/`: the user groups, the grants of the apps' roots, and what a new organizer, member, child or guest starts with
+- `data/`: the user groups, the grants of the apps' roots, and what a new organizer, member, child or guest starts with; and the demo data
 - `entity/HouseholdAccess.eecas.xml`: the rules that keep the user groups in step with the records
 - `service/ironstone/home/`: `ContextServices` (the household of a page, and of a provider of the shell), `TodayServices` (the day, what is done with
   an item of it, the counts, quick create), `HouseholdTodayServices` (what of Household waits for a person), `AccessServices` (who may use and do what), `PeopleServices`
-  (adding, inviting and leaving, and what trusting another household opens), `SetUpServices` (making a household), and `Apps.js`, the list of apps, with the services by which an app sets
+  (adding, inviting and leaving, and what trusting another household opens), `SetUpServices` (making a household), `DemoServices` (the demo data's household), and `Apps.js`, the list of apps, with the services by which an app sets
   itself up and says what somebody who leaves has in it (`LeavingFiles.js` for the files of Commons); `CommsServices` (whom one reaches, which rooms are a household's, a task or an event from a
   message), `HomeLabServices` (services, backups, storage), `MediaServices` (the pages of Media's libraries and of Media storage), `PhotoServices` (Media's Photos, on its Home and on a map), `AlbumServices` (albums, sharing, what was shared, and Media in the search), `MusicServices` (Media's Music and what the player is told), `VideoServices` (the same of Videos), `BookServices` (Media's Books, its shelves and the reader), `ProgressServices` (where a person is in what they watch, hear or read), and the profile of Maps
 - `screen/`: the app roots, and `JoinHousehold.xml` at `/h/<token>`; `screen/Shared/HouseholdRoot.js` is what each does first
@@ -97,6 +97,9 @@ Shared outside lists what reaches people without a place there. What a child may
 Sign in as who runs the server and open Set up a household among the applications (`/qapps/Household/SetUp`). Name the household and invite its first organizer, by mail or by a link to
 hand over, or be that person with the same account. The organizer finds the household's apps in the launcher, and goes on under
 Household: what the household shares, its address, its people, and who looks after the money.
+
+The demo data has one already: the Doe Family, which `john.doe` organizes, with Jane and with Sam, a child, who have no sign-in, and a few tasks and
+events dated from the day of the load. Loading it again (`./moq load demo components=mr-home`) puts those back as they were, on the new day.
 
 An organizer can also trust another household there, in Settings: a grandparent's, say, once somebody of it is a guest here or somebody of yours is a guest there. What its people
 share in Media then opens for the children, also for one who has no Media, and its people, as guests here, can see what is in a child's own library once it is shared with them. Without trust, a child who is a guest somewhere has of the people there
