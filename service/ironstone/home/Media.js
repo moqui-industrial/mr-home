@@ -21,6 +21,8 @@ const numberText = value => ec.l10n.format(Number(value) || 0, "#,##0")
 const countText = (value, one, many) => say(Number(value) === 1 ? one : many, {count: numberText(value)})
 const DAY = 86400000
 const dateText = value => (value ? ec.l10n.format(new Date(toMillis(value)), "MMM d, yyyy") : "")
+// The last day of what ends at a moment, for whoever reads it: a share that ends as July 5 begins has July 4
+const lastDayText = end => (end ? dateText(toMillis(end) - 1) : "")
 
 // ----- what a library is of -----
 const KINDS = {
@@ -211,7 +213,7 @@ function folder(row) {
         everyList: everyOptions(row.scanEveryMinutes),
         lastText: row.lastScanDate && !isGone ? say("Looked through ${when}", {when: momentText(row.lastScanDate)}) : "",
         writeText: isGone ? "" : L(row.canWrite ? "Files can be added here" : "Files are only read here"),
-        offerText: row.offerThruDate ? say("Offered until ${day}", {day: dateText(row.offerThruDate)}) : "",
+        offerText: row.offerThruDate ? say("Offered until ${day}", {day: lastDayText(row.offerThruDate)}) : "",
         excludeCount: String(row.excludePatterns || "")
             .split("\n")
             .filter(Boolean).length
@@ -380,7 +382,7 @@ function audienceOf(mediaLibraryId, {isHousehold, showLocation, mediaKindEnumId}
             withName: isMe ? say("${name} (you)", {name: share.withName}) : share.withName,
             plainName: share.withName,
             mayText: mayTextOf(share, sees(share), isMusic),
-            untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
+            untilText: share.thruDate ? say("Until ${day}", {day: lastDayText(share.thruDate)}) : "",
             endText: still.length ? say("${what}.", {what: still.join(". ")}) : L("They do not see it from their next click on."),
             // who made a library of the household has it by a share, and does not shut themself out here
             canEnd: !isMe
@@ -813,6 +815,7 @@ const operations = {libraries, library, problems, removed, endShare, createLibra
     countText,
     numberText,
     dateText,
+    lastDayText,
     L,
     say
 })

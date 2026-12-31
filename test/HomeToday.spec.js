@@ -371,6 +371,12 @@ feature("a person says who they are, and an account with no time zone takes the 
             .map(out => out.error)
             .filter(Boolean)
         const after = read()
+        // behind the server's zone, where a day begins later
+        const inZone = timeZone => system(() => change("moqui.security.UserAccount", {userId: id("CAROL"), timeZone}))
+        const {timeZone} = rows("moqui.security.UserAccount", {userId: id("CAROL")})[0]
+        inZone("Pacific/Honolulu")
+        const west = read().birthDate
+        inZone(timeZone)
         errors.push(
             ...[store({birthDate: ""}), contact({emailAddress: "", phoneNumber: "555-0100"})]
                 .map(out => out.error)
@@ -385,15 +391,17 @@ feature("a person says who they are, and an account with no time zone takes the 
         return {
             errors: errors.join(),
             after,
+            west,
             emptied,
             phones: phones.join(),
             refused: !!store({firstName: " ", lastName: ""}).error,
             zone: (page("SAM", "Today/Home/day"), rows("moqui.security.UserAccount", {userId: id("SAM")})[0].timeZone)
         }
     },
-    then({errors, after, emptied, phones, refused, zone}) {
+    then({errors, after, west, emptied, phones, refused, zone}) {
         errors == ""
         ;[after.firstName, after.birthDate, after.emailAddress, after.phoneNumber].join() == "Carol,1984-05-06,carol@example.com,+49 151-234567"
+        west == "1984-05-06"
         // the address of the account is another
         after.accountEmailAddress == null
         emptied.birthDate == null

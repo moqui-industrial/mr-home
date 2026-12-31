@@ -94,11 +94,27 @@ feature("the page that shares says with whom and what it does, before it is done
                     .lineList.join(" ")
             )
             out.error = go.post("Media/Share/Body/share", form).error
+            const {timeZone} = ec.user
+            const {lastDayText} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+            const wordsUntil = thruDate =>
+                ec.service
+                    .sync()
+                    .name("ironstone.home.AlbumServices.get#ShareWords")
+                    .parameters({...form, thruDate})
+                    .disableAuthz()
+                    .call()
+                    .lineList.join(" ")
+            out.lastDays = ["Pacific/Honolulu", "Asia/Tokyo"].map(zone => {
+                ec.user.setTimeZone(zone)
+                const end = ec.l10n.parseTimestamp("2049-07-05 00:00", "yyyy-MM-dd HH:mm")
+                return [has(wordsUntil("2049-07-04"), "It ends by itself after Jul 4, 2049."), lastDayText(end)].join(" ")
+            })
+            ec.user.setTimeZone(timeZone)
             out.after = go.json(ALBUM + "thing", target).thing.seenText
             return out
         })
     },
-    then({page, words, error, after}) {
+    then({page, words, error, lastDays, after}) {
         has(page, "HAX Summer", "Everyone in", "(guest)") == "HAX Summer,Everyone in,(guest)"
         has(
             words,
@@ -108,6 +124,8 @@ feature("the page that shares says with whom and what it does, before it is done
             "until you end it"
         ) == "gives them this, and nothing beside it,what is added to it later,do not say where they were taken,until you end it"
         error == undefined
+        // the last day as it was chosen, and not the one after it, whatever the zone
+        lastDays == Array(2).fill("It ends by itself after Jul 4, 2049. Jul 4, 2049")
         after == "What is in it, and what is added later, is seen by DAN Jones (guest)"
     }
 })

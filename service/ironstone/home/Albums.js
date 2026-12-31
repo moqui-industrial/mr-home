@@ -11,6 +11,7 @@ const {
     say,
     countText,
     dateText,
+    lastDayText,
     withoutMedia,
     withoutMediaText,
     childElsewhereText,
@@ -167,7 +168,7 @@ function shareWords(share) {
     if (!share) return {}
     return {
         fromText: say("Shared by ${name}", {name: share.byName || L("somebody")}),
-        untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
+        untilText: share.thruDate ? say("Until ${day}", {day: lastDayText(share.thruDate)}) : "",
         // a person ends what is shared with them by name; what is for the whole household is not theirs to end
         shareId: share.userId === ec.user.userId ? share.mediaShareId : null
     }
@@ -496,7 +497,7 @@ function shareDialog(asked) {
                           }[share.via]
                       ),
                 shutText: share.isShut ? L("Does not open for them now") : "",
-                untilText: share.thruDate ? say("Until ${day}", {day: dateText(share.thruDate)}) : "",
+                untilText: share.thruDate ? say("Until ${day}", {day: lastDayText(share.thruDate)}) : "",
                 endText: still.length
                     ? say("${what}.", {what: still.join(". ")})
                     : of("They do not see it from their next click on.", "They do not hear it from their next click on."),
@@ -925,7 +926,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         const inFiles = stillOpen({userId: isAll ? null : whom, withName}, {shareList: [], driveList, fileShareList})
         return [
             text(thruDate)
-                ? say("It ends by itself after ${day}.", {day: dateText(new Date(text(thruDate).slice(0, 10) + "T12:00:00"))})
+                ? say("It ends by itself after ${day}.", {day: inUtc(text(thruDate).slice(0, 10) + "T00:00:00Z", "MMM d, yyyy")})
                 : L(
                       person?.isByTrust
                           ? "It goes on until you end it, or your household trusts theirs no more."

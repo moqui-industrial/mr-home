@@ -2,9 +2,9 @@
 // conf has for them, what is offered to households, the store of small pictures, the media helper, and what a file may be at most. What is on a disk is named by
 // its offers and counted, and no title and no library is named. CC0 plus patent grant.
 const {call, denied} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
-const {yes, toMillis} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {sizeText} = ec.resource.script("component://mr-boss/service/ironstone/commons/TerminalFile.js")
-const {L, say, countText, dateText, helperState} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const {L, say, countText, lastDayText, helperState} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const MEDIA = "mantle.media.MediaLibraryServices."
 const conf = selector => ec.factory.getConfValue(selector)
 const MB = 1048576
@@ -53,7 +53,7 @@ function offerOf(row) {
                   ? "The household may add files and take them out"
                   : "Read only"
         ),
-        untilText: row.thruDate ? dateText(toMillis(row.thruDate)) : L("No end")
+        untilText: lastDayText(row.thruDate) || L("No end")
     }
 }
 // The store of small pictures: what it holds, as far as it is counted in a moment, and its limit

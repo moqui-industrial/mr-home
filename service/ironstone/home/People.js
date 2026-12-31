@@ -299,7 +299,7 @@ function ownPerson() {
     return {
         name: lib.partyName(partyId, {stored: true}),
         ...lib.pick(person, ["firstName", "lastName"]),
-        birthDate: person?.birthDate ? ec.l10n.format(person.birthDate, "yyyy-MM-dd") : null,
+        birthDate: lib.calendarDateText(person?.birthDate) || null,
         emailAddress: contact.emailAddress || null,
         phoneNumber: number
             ? [number.countryCode && "+" + number.countryCode, number.areaCode, number.contactNumber].filter(Boolean).join(" ")
