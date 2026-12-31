@@ -243,6 +243,8 @@ moved to; and the *day of closing* (6). The time of day is put back at the end.
 8. A date that has a closed occurrence is not used again: the next one of the RRULE is taken, or for an interval the day
    after. One that was withdrawn by Undo or a pause is used: that occurrence is opened again, so a phone keeps its to-do.
 9. While an occurrence of the chore is open, no other is made.
+10. The first date of a new chore, or of one whose schedule changed, is the first one from today on; for an interval the
+    first date given, or today when that is over. "Every Tuesday" said on a Thursday begins on the Tuesday after.
 
 | Case | Result |
 | --- | --- |
@@ -255,7 +257,7 @@ moved to; and the *day of closing* (6). The time of day is put back at the end.
 | Weekly on Saturday, done on the Saturday a week later | Next is the Saturday after that, not the same day again |
 | Daily, done at 23:50 without a network, sent at 00:10 | Next is the new day. Counted from the sending it would be skipped |
 | The 31st of each month | The form writes the last day of the month. A plain RRULE for the 31st leaves out five months |
-| At 02:30, on the night the clocks go forward | One occurrence, at the nearest time there is; the next is at 02:30 again |
+| At 02:30, on the night the clocks go forward | One occurrence, at 03:30, as RFC 5545 reads a time that is left out; the next is at 02:30 again |
 | Daily and moves on. Monday's is not done, and the job closes it on Tuesday at 00:10 | It closed on Monday. Next is Tuesday |
 | The same, and the job stood still until Thursday | Monday's closes once and has covered Tuesday and Wednesday. Next is Thursday |
 | The same as the first, and a Done pressed on Monday at 23:50 arrives on Tuesday at 00:20 | Monday's is done, by that person at that time. Tuesday's stays the one next |
@@ -263,12 +265,13 @@ moved to; and the *day of closing* (6). The time of day is put back at the end.
 | The same, skipped on January 3 | Next is February 12, not January 24 |
 | Skipped, or the day passed, with turns | The turn is used, as when it is done; a date that was only covered uses none |
 | Done, taken back, and done again | One next occurrence, the same one |
-| Paused, then resumed | The open occurrence is withdrawn. Resuming opens, on certain days, the first date from that day on; after it was last done, the later of that day and the last closing plus the interval; whenever it needs it, one with no date |
+| Paused, then resumed | The open occurrence is withdrawn. Resuming opens, on certain days, the first date from that day on; after it was last done, the later of that day and the date by 2; whenever it needs it, one with no date |
 | The last date of the RRULE is done, then taken back | The chore ended, and is active again |
 | The household or the home gets another time zone | An open occurrence keeps its local day and time, moved or not |
 
 **When a date passes** is a choice on the chore. *It stays* is the default. *It moves on* suits the bins that were not
-put out on Tuesday: at the end of the day the occurrence closes as Skipped, "the day passed", and the next one opens.
+put out on Tuesday: at the end of the day the occurrence closes as Skipped, "the day passed", and the next one opens, also
+when somebody had started it.
 Nobody is told. One that waits for a look does not pass (§4.6).
 
 ### 4.3 What a person can do with an occurrence
@@ -290,7 +293,8 @@ A swap, help and a skip need nobody's approval, for a child as for an adult.
 **Turns** follow whose turn it was, not who did it. When Noah does Maya's dishes, Maya's turn is used and the next turn
 is the one after hers. A person who is away is passed over for what is due up to the day they are back, also for an
 occurrence that is open when they say so, and keeps their place in the order; so is one who has left the household; if
-everyone is away, the occurrence is for anyone. Turns that change each week or month instead of each time are `next`.
+everyone is away, the occurrence is for anyone, as is that of a chore of one person who is away. An open one changes hands only
+while it is To do and whose turn it is still has it. Turns that change each week or month instead of each time are `next`.
 
 **Two people at once.** The occurrence is locked while it closes. The second person is told "Noah did this" and gets no
 error. Closing one that is already closed changes nothing, so a Done that is sent twice makes no second one. The one
@@ -320,7 +324,8 @@ that has a `ChoreOccurrence` row. It fills in the outcome and who did it when th
 occurrence.
 
 - A failure in the rule is logged and does not undo the person's Done. A job (`HA-CHORE`, every 15 minutes) makes the
-  missing next occurrence, closes those that move on, and sends nothing.
+  missing next occurrence, closes those that move on, and sends nothing. The rule runs in the transaction of the Done, so it
+  works all out before it writes; only a write that the database itself refuses fails both.
 - The household's own rule for tasks lets each member and child change any of them in its request, and nobody outside it
   (`HouseholdTasks.js`). CalDAV names no household and passes that rule as Mantle's own call, so for a chore it goes
   through the chore's services, which ask the table of §4.3.
@@ -330,7 +335,8 @@ occurrence.
   household and time zone, never in those of the caller, and reads the chore past the organization filter once the
   task's own check has passed.
 - `ChoreOccurrence` is unique by chore and occurrence key, so the rule and the job cannot make two.
-- A name, note or date changed on a phone changes that occurrence only.
+- A name, note or date changed on a phone changes that occurrence only. The rule of the task's row keeps a date that any
+  service writes as a move; the start of a day means that day at the chore's time, and a date taken off puts it back.
 - **Deleting** the to-do on a phone ends the person's assignment today and leaves the task, so a chore would silently
   belong to nobody. With `HA-CHORE-DAV` the server treats it as "I can't this time". Somebody who only helps takes just
   themself off, and a finished one, which the phone lists for 30 days, only leaves that person's list.
@@ -882,6 +888,7 @@ changes the last three.
 | `choreId`, `occurrenceKey` | Unique together. The key is the scheduled local date, or a number for a chore with no date |
 | `scheduledDate` | The local date where the schedule put it |
 | `movedDate`, `movedTime` | The local date and time it was moved to, on a page or a phone. The task's `estimatedCompletionDate` is worked out from these or the scheduled date, again when the time zone changes |
+| `timeZone` | The zone that date was worked out in, by which the job finds those whose chore has another now |
 | `turnPartyId` | Whose turn it is, whoever ends up doing it |
 | `outcomeEnumId` | Done, skipped, the day passed, withdrawn (by Undo) |
 | `doneByPartyId`, `doneDate`, `outcomeNote` | Who did it or skipped it, and when |
@@ -961,7 +968,7 @@ has approval, hold and closed, and leads from completed only to closed or in pro
 | `WorkItemHistory` and `WorkItemPersonAdded`, then `WorkItemChangedNotify` | Tells nobody of a change of status in household work, nor of the other changes unless the person chose them (`HP-NOTICE`, built) |
 | `WorkItemFlow` | Kept: holds every writer to the chore flow |
 | `WorkEffortUpdateProject`, `WorkItemClosing`, `WorkItemDuplicates` and the other work item rules | No effect without a project, sub-items or duplicates |
-| Proposed `ChoreOccurrenceNext`, on `update#mantle.work.effort.WorkEffort` | The rule of §4.2, with errors logged and left to the job |
+| `ChoreOccurrenceNext`, on `update#mantle.work.effort.WorkEffort` | The rule of §4.2, with errors logged and left to the job. `ChoreOccurrenceHeld` locks the chore before its task, as every writer of a chore does |
 
 The occurrence's `ownerPartyId` and `organizationPartyId` are the household, its visibility is `WevWorkGroup`, and it
 has no `rootWorkEffortId`. Members can see it. By the rule of household tasks every member and child could also change,
