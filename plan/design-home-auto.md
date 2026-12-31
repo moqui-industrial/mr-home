@@ -323,9 +323,11 @@ All of these end in `update#mantle.work.effort.WorkEffort`. The rule is a servic
 that has a `ChoreOccurrence` row. It fills in the outcome and who did it when the caller did not, then makes the next
 occurrence.
 
-- A failure in the rule is logged and does not undo the person's Done. A job (`HA-CHORE`, every 15 minutes) makes the
-  missing next occurrence, closes those that move on, and sends nothing. The rule runs in the transaction of the Done, so it
-  works all out before it writes; only a write that the database itself refuses fails both.
+- The rule runs in the transaction of the Done, so that the page can say when the next one is and nothing is half
+  written. It works the next occurrence out before it writes it. A failure there, as a schedule that cannot be read, is
+  logged and leaves the person's Done as it is. A write that fails, in a service or in the database, fails the Done too,
+  and the person is told so. A job (`HA-CHORE`, every 15 minutes) makes the missing next occurrence, closes those that
+  move on, and sends nothing.
 - The household's own rule for tasks lets each member and child change any of them in its request, and nobody outside it
   (`HouseholdTasks.js`). CalDAV names no household and passes that rule as Mantle's own call, so for a chore it goes
   through the chore's services, which ask the table of §4.3.
