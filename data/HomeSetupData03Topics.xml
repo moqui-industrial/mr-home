@@ -38,6 +38,11 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- the thing itself, for a guest too, who has no Media -->
     <moqui.security.user.NotificationTopicLink topic="MediaShared" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/qapps/Today/MediaOpen?householdPartyId=${organizationPartyId}${mediaCollectionId ? '&amp;mediaCollectionId=' + mediaCollectionId : mediaLibraryId ? '&amp;mediaLibraryId=' + mediaLibraryId : '&amp;mediaItemId=' + mediaItemId}"/>
+    <!-- the record that a question is about, in the household it was asked in, which the record itself may not name; under Today, as a guest asks too -->
+    <moqui.security.user.NotificationTopicLink topic="WorkHelpAsked" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/apps/Today/openRecord?householdPartyId=${organizationPartyId}&amp;recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
+    <moqui.security.user.NotificationTopicLink topic="WorkHelpAnswered" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/apps/Today/openRecord?householdPartyId=${organizationPartyId}&amp;recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSecurity" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountReminder" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
