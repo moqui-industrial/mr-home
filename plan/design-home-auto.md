@@ -318,7 +318,7 @@ and for a chore for anyone who did it, so that anyone can take it again. One who
 | CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, reopened is Undo. For a chore it calls the services of the first row, with the time in COMPLETED. What they refuse is answered 409 | `HA-CHORE-DAV` for delete and reopen |
 | Assist and MCP | The Chores services, as the person | — |
 
-All of these end in `update#mantle.work.effort.WorkEffort`. The rule is a service ECA there, beside the built
+All of these end in `update#mantle.work.effort.WorkEffort`, or in its `store#`. The rule is a service ECA there, beside the built
 `WorkEffortRecurringTaskNext` in [WorkEffort.secas.xml](../../mr-mantle/service/WorkEffort.secas.xml), for a work effort
 that has a `ChoreOccurrence` row. It fills in the outcome and who did it when the caller did not, then makes the next
 occurrence.
@@ -970,7 +970,7 @@ has approval, hold and closed, and leads from completed only to closed or in pro
 | `WorkItemHistory` and `WorkItemPersonAdded`, then `WorkItemChangedNotify` | Tells nobody of a change of status in household work, nor of the other changes unless the person chose them (`HP-NOTICE`, built) |
 | `WorkItemFlow` | Kept: holds every writer to the chore flow |
 | `WorkEffortUpdateProject`, `WorkItemClosing`, `WorkItemDuplicates` and the other work item rules | No effect without a project, sub-items or duplicates |
-| `ChoreOccurrenceNext`, on `update#mantle.work.effort.WorkEffort` | The rule of §4.2, with errors logged and left to the job. `ChoreOccurrenceHeld` locks the chore before its task, as every writer of a chore does |
+| `ChoreOccurrenceNext`, on `update#` and `store#mantle.work.effort.WorkEffort` | The rule of §4.2. What cannot be worked out is logged and left to the job; a write that fails fails the Done (§4.4). `ChoreOccurrenceHeld` locks the chore before its task, as every writer of a chore does |
 
 The occurrence's `ownerPartyId` and `organizationPartyId` are the household, its visibility is `WevWorkGroup`, and it
 has no `rootWorkEffortId`. Members can see it. By the rule of household tasks every member and child could also change,
