@@ -51,7 +51,7 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="get" noun="AccessGrid" allow-remote="false" read-only="true">
         <description>The household's people by app and capability, for an organizer. Each of memberList has apps and capabilities by
-            key, {on, fromBundle, differs, and of an app needed, where it stays on, and permissionIds, what comes and ends with it}, with only what their kind may have, and differCount.</description>
+            key, {on, fromBundle, differs, and of an app needed, where it stays on, permissionIds, what comes and ends with it, and byHandIds, what of it was given by hand and stays}, with only what their kind may have, and differCount.</description>
         <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
         <out-parameters>
             <parameter name="appList" type="List"><description>[{appKey, title, switched}]; switched is false for one that is on for

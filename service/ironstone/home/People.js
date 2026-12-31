@@ -220,7 +220,7 @@ function getPerson({householdPartyId, householdMemberId}) {
             title: titleOf(app.key),
             stateText: stateText(row),
             note: noteOf(app, row),
-            withText: withAppText(Array.from(row.permissionIds), isSelf),
+            withText: withAppText(row, isSelf),
             canSwitch: organizes && !(row.on && neededBy(member, app))
         }
     })

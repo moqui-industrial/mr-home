@@ -28,15 +28,24 @@ function permissionText(userPermissionId) {
     const row = ec.entity.find("moqui.security.UserPermission").condition({userPermissionId}).useCache(true).disableAuthz().one()
     return row?.description || userPermissionId
 }
-// What an app that is on lets somebody do, which comes and ends with it, or null where nothing does
-const withAppText = (userPermissionIds, isSelf) =>
-    userPermissionIds.length
-        ? ec.resource.expand(isSelf ? "With it you can: ${list}." : "With it they can: ${list}.", "", {
-              list: inOrder(userPermissionIds, id => id)
-                  .map(permissionText)
-                  .join("; ")
-          })
-        : null
+// What an app lets somebody do, which comes and ends with it, and what of it was given by hand and stays, or null where there is neither; of
+// an app of get#Member
+function withAppText({permissionIds, byHandIds}, isSelf) {
+    const say = (words, ids) => {
+        const list = inOrder(ids, id => id).map(permissionText)
+        return list.length ? ec.resource.expand(words, "", {list: list.join("; ")}) : null
+    }
+    const said = [
+        say(isSelf ? "With it you can: ${list}." : "With it they can: ${list}.", permissionIds),
+        say(
+            isSelf
+                ? "What was given to you by hand stays when it is turned off: ${list}."
+                : "What was given to them by hand stays when it is turned off: ${list}.",
+            byHandIds
+        )
+    ]
+    return said.filter(Boolean).join(" ") || null
+}
 // What somebody is in a household, of a row of find#Members
 const kinds = {HmkMember: "Member", HmkChild: "Child", HmkGuest: "Guest"}
 

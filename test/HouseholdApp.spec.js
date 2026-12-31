@@ -267,21 +267,27 @@ feature("what comes with an app is said where the app is turned on, where a pers
         return withPlaces(() => {
             const maps = found => list(found.appList).find(row => row.appKey === "maps")
             const option = list(as("BOB", P + "get#StartOptions", JONES).optionList).find(row => row.householdBundleId === "HOME_CHILD")
-            const pages = visit("BOB", go => ["qvt", "tui"].map(mode => String(go("/Access." + mode, {appKey: "maps"}).output)))
             const turn = on => as("BOB", "ironstone.home.AccessServices.store#MemberApp", {...JONES, householdMemberId: memberId("SAM", "JONES"), appKey: "maps", on}, 60).error || ""
             const can = () => list(as("SAM", P + "get#Person", JONES).permissionList).filter(row => row.on).map(row => row.userPermissionId).includes("PARTY_LOCATION_EDIT")
             const said = turn(true)
             const own = as("SAM", P + "get#Person", JONES)
             const has = can()
             const grown = list(personOf("BOB", "SAM").changeList)[0].lines.join(" ")
-            return {option, pages, said, own: [maps(own).withText, has], grown, off: turn(false), after: can()}
+            const off = turn(false)
+            const after = can()
+            const byHand = on =>
+                as("BOB", "ironstone.home.AccessServices.store#MemberCapability", {...JONES, householdMemberId: memberId("SAM", "JONES"), userPermissionId: PLACES.userPermissionId, on}).error || ""
+            const given = byHand(true)
+            const pages = visit("BOB", go => ["qvt", "tui"].map(mode => String(go("/Access." + mode, {appKey: "maps"}).output)))
+            return {option, pages, said, own: [maps(own).withText, has], grown, off, after, given: given + byHand(false)}
         })
     },
     then(it) {
         list(it.option.permissions).includes("PARTY_LOCATION_EDIT") == true
-        it.pages[0].includes("What somebody can do with Maps is on their own page. It comes and ends with the app.") == true
+        it.pages[0].includes("What somebody can do with Maps is on their own page. It comes and ends with the app, but what was given to them by hand stays.") == true
         it.pages.every(page => page.includes("With it they can: change addresses on the map.")) == true
-        it.said + it.off == ""
+        it.pages.every(page => page.includes("What was given to them by hand stays when it is turned off: change addresses on the map.")) == true
+        it.said + it.off + it.given == ""
         it.own.join() == "With it you can: change addresses on the map.,true"
         // a member has it by their own start, with or without the app
         it.grown.includes("change addresses on the map") == false

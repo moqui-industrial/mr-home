@@ -35,7 +35,7 @@ along with this software (see the LICENSE.md file). If not, see
             const cell = (member, each) => {
                 const state = member.apps[each.appKey]
                 return {householdMemberId: member.householdMemberId, personName: member.name, kindText: kindText(member), appKey: each.appKey, title: each.title, can: !!state, fixed: !!state?.on && !!state?.needed, on: !!state?.on,
-                    withText: state ? withAppText(Array.from(state.permissionIds), member.isSelf) : null,
+                    withText: state ? withAppText(state, member.isSelf) : null,
                     note: state?.differs ? ec.l10n.localize('Changed from how they started') : ''}
             }
             const members = Array.from(called.out?.memberList || [])
@@ -51,7 +51,7 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" style="text-caption m-muted" text="What somebody keeps private stays private, whatever is switched here. An app that is off keeps what is in it. What somebody may do in an app, as making libraries of the household in Media, is on their own page."/>
         <label type="p" style="text-negative" condition="failure" text="${failure}"/>
         <label type="p" style="text-caption m-muted gt-sm" condition="!failure &amp;&amp; !isTerminal &amp;&amp; appsWithRights"
-                text="What somebody can do with ${appsWithRights} is on their own page. It comes and ends with the app."/>
+                text="What somebody can do with ${appsWithRights} is on their own page. It comes and ends with the app, but what was given to them by hand stays."/>
         <section name="AccessGrid" condition="!failure &amp;&amp; !isTerminal"><widgets>
             <container style="gt-sm"><container-box><box-header title="People by app"/><box-body-nopad>
                 <container style="row items-center no-wrap q-pa-sm text-weight-medium">
