@@ -68,8 +68,9 @@ const thingsText = list =>
 // Of a link just made, what it does not give, as who made it may not
 const missedText = list => thingsText(Array.from(list || []).filter(thing => thing.isMissed))
 
-// A day of a service (yyyy-MM-dd) as the pages show it
-const lastDayText = day => (day ? ec.l10n.format(ec.l10n.parseDate(day, "yyyy-MM-dd"), "MMM d, yyyy") : "")
+// A day of a service (yyyy-MM-dd) as the pages show it, the same one in the zone of whoever reads it
+const noonOf = day => ec.l10n.parseTimestamp(day + " 12:00", "yyyy-MM-dd HH:mm", null, "UTC")
+const lastDayText = day => (day ? ec.l10n.format(noonOf(day), "MMM d, yyyy", null, "UTC") : "")
 function kindText(member) {
     if (member.untilDay) return ec.resource.expand("Guest until ${day}", "", {day: lastDayText(member.untilDay)})
     return ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])

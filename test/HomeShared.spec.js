@@ -133,5 +133,8 @@ feature("a guest's page has what they reach and their last day, and each thing i
         ended + saved == ""
         isOver == true
         has(after, texts.concat("Change their last day", "Guest until")) == "What they reach,Change their last day,Guest until"
+        // the same day for who is in a zone behind that of the server
+        const {lastDayText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
+        lastDayText("2049-08-31") == "Aug 31, 2049"
     }
 })
