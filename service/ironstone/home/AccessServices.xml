@@ -27,7 +27,8 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="store" noun="MemberApp" allow-remote="false">
         <description>Turn one app of HOME's on or off for a person of the household; what the app keeps stays. As the app is on for the
-            first person there its set-up service runs. Today is on for everyone, and Household for who organizes it.</description>
+            first person there its set-up service runs. Today is on for everyone, and Household for who organizes it.
+            What comes with the app is given and ends with it (Mantle's store#MemberApps).</description>
         <implements service="ironstone.home.AccessServices.define#MemberParameters"/>
         <in-parameters><parameter name="appKey" required="true"/></in-parameters>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HouseholdAccess.js').storeApp(context)</script></actions>
@@ -50,7 +51,7 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="get" noun="AccessGrid" allow-remote="false" read-only="true">
         <description>The household's people by app and capability, for an organizer. Each of memberList has apps and capabilities by
-            key, {on, fromBundle, differs, and of an app needed, where it stays on}, with only what their kind may have, and differCount.</description>
+            key, {on, fromBundle, differs, and of an app needed, where it stays on, and permissionIds, what comes and ends with it}, with only what their kind may have, and differCount.</description>
         <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
         <out-parameters>
             <parameter name="appList" type="List"><description>[{appKey, title, switched}]; switched is false for one that is on for

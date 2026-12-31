@@ -28,6 +28,15 @@ function permissionText(userPermissionId) {
     const row = ec.entity.find("moqui.security.UserPermission").condition({userPermissionId}).useCache(true).disableAuthz().one()
     return row?.description || userPermissionId
 }
+// What an app that is on lets somebody do, which comes and ends with it, or null where nothing does
+const withAppText = (userPermissionIds, isSelf) =>
+    userPermissionIds.length
+        ? ec.resource.expand(isSelf ? "With it you can: ${list}." : "With it they can: ${list}.", "", {
+              list: inOrder(userPermissionIds, id => id)
+                  .map(permissionText)
+                  .join("; ")
+          })
+        : null
 // What somebody is in a household, of a row of find#Members
 const kinds = {HmkMember: "Member", HmkChild: "Child", HmkGuest: "Guest"}
 
@@ -69,4 +78,15 @@ const withoutTrustText = names =>
         .map(words => ec.resource.expand(words, "", names))
         .join(" ")
 
-;({withoutTrustText, permissionText, inOrder, kindText, thingText, thingsText, missedText, someThingsText, lastDayText})
+;({
+    withoutTrustText,
+    permissionText,
+    withAppText,
+    inOrder,
+    kindText,
+    thingText,
+    thingsText,
+    missedText,
+    someThingsText,
+    lastDayText
+})
