@@ -52,7 +52,7 @@ What this release includes:
   change. A link to another site first shows where it goes.
 - Household: people and what each may use and do, adding a person in steps, invitations, apps by person, the household's
   settings and address, who runs the server, and leaving.
-- Setting up a household, with a drive, a calendar, contacts, a chat room and pages that its people share.
+- Setting up a household, with a drive, a calendar, contacts, a chat room and pages that its people share. The demo data has one for `john.doe`.
 - Help for a child who forgot the password, by a code from an organizer; another household of the child can take it over.
 - Invitations to a household, by mail or by a link and QR code that is handed over, also for a child without an email address, and
   the page where they are accepted.
