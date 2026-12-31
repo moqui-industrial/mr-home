@@ -415,7 +415,7 @@ others see the name on a chore that has one and can keep it.
 | **Sections and tabs** | ChoreDetail: the open occurrence with its actions; *Instructions*; *When and who*; *My reminder*; *History*; *Files* |
 | **Actions** | Edit, Pause and Resume, End, Copy for another person; Delete only when nothing was ever done |
 | **Navigation** | The linked place or thing is a link only for a person with Home & Auto; others see its name |
-| **States** | Someone without `CHORE_EDIT` can edit chores that only they are on, and set their reminder on any they are on |
+| **States** | Someone without `CHORE_EDIT` can edit chores that only they are on and those for anyone that they added, and set their reminder on any they are on. Only `CHORE_EDIT` sets a look or takes it off |
 | **Needs** | `HA-CHORE` |
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
@@ -863,7 +863,7 @@ are audit logged on update.
 | `facilityId`, `assetId` | The place or thing it is for, both optional |
 | `scheduleEnumId` | On certain days, after it was last done, whenever |
 | `rrule`, `intervalQuantity`, `intervalUomId` | One of the two forms; the unit is `TF_day`, `TF_wk`, `TF_mon` or `TF_yr`, as in care plans |
-| `firstDueDate`, `dueTime` | A local date and an optional local time, never an instant |
+| `firstDueDate`, `dueTime` | A local date and an optional local time, never an instant. A time of day is text, `HH:mm`, as in Mantle's schedules, here and in `movedTime` and `reminderTime` |
 | `timeZone` | Empty for the household's |
 | `assignmentEnumId` | One person, turns, anyone |
 | `passedEnumId` | It stays, or it moves on |
