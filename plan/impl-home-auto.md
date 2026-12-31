@@ -222,11 +222,11 @@ What AP8 builds, and what the bundles of every later app rely on:
   accepted invitation. For a person with no account, what waits for their next one goes by the apps that are on for them then. So Sam, who
   gets Home & Auto first and an account later, can look things up.
 - `keepApp(member, appKey, {isWanted, isGiven})` for a rule of an app that turns on with a thing given to somebody: only as one is given
-  (`isGiven`), so an app that an organizer turned off stays off until the next. For a guest it also turns the app off with the last, where a
-  rule turned it on: one that an organizer turned on stays. For a member or a child it only turns it on (School, SP5). It is called with
-  `isGiven` too as a member becomes a guest while things remain, since the change of kind ended the app. The household is held before the row
-  of the thing. Its caller has checked the right to give that thing, so the
-  rows of the bundle for the app come as by a rule, without `requireGive`: a child who asks an organizer to be their helper is not refused.
+  (`isGiven`), so an app that an organizer turned off stays off until the next. For a guest it also turns the app off with the last, where a rule
+  turned it on: one that an organizer turned on stays. For a member or a child it only turns it on (School, SP5). It is called with `isGiven` too as
+  a member becomes a guest while things remain, since the change of kind ended the app. The household is held before the row of the thing. Its
+  caller has checked the right to give that thing, so the rows of the bundle for the app come as by a rule, without `requireGive`: a child who asks
+  an organizer to be their helper is not refused.
 - An organizer gives what they hold or their own bundle lists as not optional. So each permission that a child's or a guest's bundle has, with an
   app or to be added, is in `HOME_ORGANIZER` too, or nobody can give it: `MAINTENANCE_ASSIGNED_VIEW` is such a one. A member who adds people
   and has not the app on themself is refused where the new person's start brings something of it; the page says what they lack.
@@ -237,10 +237,10 @@ Three workers at most. Phases in one batch touch different files, except those n
 
 | Batch | Worker 1 | Worker 2 | Worker 3 | State |
 | --- | --- | --- | --- | --- |
-| A | AP1 | AP2 | AP3 | |
-| B | AP4 | AP8 | AP13 | |
-| C | AP5 | AP14 | AP18 | |
-| D | AP6 | AP7 | AP21 | |
+| A | AP1 | AP2 | AP3 | on local master, not in a full run |
+| B | AP4 | AP8 | AP13 | AP4 and AP8 as A; AP13 open |
+| C | AP5 | AP14 | AP18 | AP5 as A; the others open |
+| D | AP6 | AP7 | AP21 | AP6 and AP7 as A; AP21 open |
 | E | AP9 | AP15 | | |
 | F | AP10 | AP11 | AP16 | |
 | G | AP12 | AP19 | | |
@@ -317,7 +317,8 @@ The plan's own:
 
 ## 5. Findings
 
-Of the review of the design against the code, December 31, 2026. The design is corrected in each. Nothing was run: these come from reading.
+Of the review of the design against the code, December 31, 2026, by reading alone. From FA41 on they come from the build of stage 1 and its reviews, and were
+seen in a run. The design is corrected in each.
 
 | # | The design said | The code | Now |
 | --- | --- | --- | --- |
@@ -361,6 +362,17 @@ Of the review of the design against the code, December 31, 2026. The design is c
 | FA38 | Nothing | `MANTLE_PRIVATE_CONTACT` finds nothing in a view that has no alias of the field it asks for, and it is the one set that holds an administrator with no organization selected. `ReturnableReceiptView`, `OrderHeaderPartFacilityStatus`, `ShipmentReceiveFindView` and `ShipmentShipFindView` have none of the owner. With an organization's set beside it `filter-through` passes over the member (`CORE/user/filter.rs`) | Aliases and a spec with the new rows (AP13) |
 | FA39 | Deleting on a phone is "I can't this time" | A helper has the to-do too, and the collection lists finished ones for 30 days | §4.4, AP6 |
 | FA40 | An open occurrence that nobody moved keeps its local day in another time zone | Nothing says whether one was moved, and a phone moves it as well | `movedDate` and `movedTime`; the job works the due date out again (AP4) |
+| FA41 | A change that waited is done when the server answers | A lasting 200 with other text, such as a page to sign in, was taken for a yes, or blocked the queue | Arrived is JSON or an empty 2xx (AP1) |
+| FA42 | One open question of a kind for a record | The second asker ended the first one's question | One for each asker; the owner of the record ends what somebody asked as they give the thing up (AP2) |
+| FA43 | Lock the chore first | `update#WorkEffort` locks the task before any entity rule runs | The service ECA `ChoreOccurrenceHeld` runs before it; `WorkHelp.js` and the locks of `WorkFieldRules.js` and `WorkPeriods.js` hold the chore first too |
+| FA44 | A failure in the rule never undoes a Done | A script has no savepoint: a service that reports an error rolls back the whole transaction | What cannot be worked out is left to the job, and a write that fails fails the Done (§4.4) |
+| FA45 | "Every Tuesday", said on a Thursday | An RRULE counts the day it starts on as well, whether it fits or not | Counted from the first day that fits (`ChoreRule.js`) |
+| FA46 | The next one is untouched when its revision is | The job, a change of the chore and an opening again raise it | Its own rows are asked (`ChoreTimes.js` `isUntouched`) |
+| FA47 | A Done goes through `set#TaskStatus` | It knows no time but now, has no way from a passed day to Done, and refuses managed work | `complete#ChoreOccurrence` writes the task itself (AP5) |
+| FA48 | A reminder is copied to each occurrence | Its notice named the task, which a lock screen shows, and one whose moment was over went out at once | It says "A chore"; one that a move, an Undo or another zone puts in the past counts as sent |
+| FA49 | What the services refuse is a 409 | Tasks.org sends no tag, and one error ends its sync of the whole account, again at each try | Without a tag nothing is refused: 204, and the to-do gets another tag, so that the phone reads it again (§4.4) |
+| FA50 | Nobody looks at their own work | Giving up, a swap, One more thing and a Ready taken back each forgot who had worked | A part in the work lasts until the occurrence is closed, by the log (`ChoreLooks.js`) |
+| FA51 | An app that is on gives its capabilities | The switch, an account that changes hands, a merge of two records and an invitation read them at once | Each holds the household first, before the account and before the two parties (AP8) |
 
 ## 6. Later
 
