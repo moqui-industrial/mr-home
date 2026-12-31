@@ -59,7 +59,7 @@ it; `no`: not given to that kind of person.
 | `HOUSEHOLD_VALUE_VIEW` | See purchase prices and values, and the insurance list | yes | yes | no | no |
 | `MAINTENANCE_SETTINGS_EDIT` | Home & Auto › Settings | yes | no | no | no |
 
-**A capability comes with its app.** A bundle's row for a capability can name an app (proposed, a field of Mantle's
+**A capability comes with its app.** A bundle's row for a capability can name an app (`appKey` of Mantle's
 `HouseholdBundlePermission`). It is given as that app turns on for the person, and ends as the app turns off. All rows of
 the table name Chores or Home & Auto. Mantle's services and map adapters ask for the capability and not for the app, so
 somebody with Chores alone must not hold `MAINTENANCE_RESOURCE_VIEW`. What an organizer added by hand stays when the app

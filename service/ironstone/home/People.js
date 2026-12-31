@@ -3,7 +3,7 @@
 // HOME's says what of the person's own it keeps there. The records and every rule are Mantle's (mantle.party.HouseholdServices), whose
 // services are called with the caller's authorization. CC0 plus patent grant.
 const {APPS, titleOf, neededBy} = ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
-const {permissionText, inOrder, kindText, missedText, withoutTrustText} = ec.resource.script(
+const {permissionText, withAppText, inOrder, kindText, missedText, withoutTrustText} = ec.resource.script(
     "component://mr-home/service/ironstone/home/Words.js"
 )
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
@@ -118,26 +118,21 @@ const roleWords = {
     HmkMember: "${name} will be a member of the household.",
     HmkGuest: "${name} will be a guest of the household."
 }
-// Each of them with what it changes, a line for each thing
+// Each of them with what it changes, a line for each thing. What an organizer added, as the care of the money or an app with what comes with
+// it, stays where the new start allows it; what came with the old one ends
 function changeOptions(member, held, signInHelp, hasInvitation) {
     const {householdBundleId, memberKindEnumId, hasAccount} = member
     const {name} = member
     const on = (list, field) => list.filter(row => row.on).map(row => row[field])
+    const nextWith = bundleId => household.changesTo(member.organizationPartyId, member.householdMemberId, bundleId)
     const has = {apps: on(held.apps, "appKey"), permissions: on(held.permissions, "userPermissionId")}
     return startingBundles()
         .filter(row => row.householdBundleId !== householdBundleId && becomes[memberKindEnumId].includes(row.memberKindEnumId))
         .map(optionOf)
-        .filter(option => household.mayPlace(member.organizationPartyId, option.memberKindEnumId, permissionsOf(option.start)))
-        .map(({start, ...option}) => {
-            const next = {apps: start.apps.map(app => app.appKey), permissions: permissionsOf(start)}
+        .map(option => ({...option, next: nextWith(option.householdBundleId)}))
+        .filter(option => household.mayPlace(member.organizationPartyId, option.memberKindEnumId, option.next.added))
+        .map(({start, next, ...option}) => {
             const without = (all, others) => all.filter(id => !others.includes(id))
-            // what an organizer added, as the care of the money, stays where the new start allows it; what came with the old one ends
-            const allows = household.allows(option.householdBundleId)
-            const ending = (list, field, allowed, starts) =>
-                without(
-                    list.filter(row => row.on && (row.fromBundle || !allowed(row[field]))).map(row => row[field]),
-                    starts
-                )
             const lines = [
                 says(option.isOrganizer ? "${name} will be an organizer of the household." : roleWords[option.memberKindEnumId], {
                     name
@@ -145,14 +140,9 @@ function changeOptions(member, held, signInHelp, hasInvitation) {
             ]
             const say = (words, list) => list.length && lines.push(says(words, {list: list.join("; ")}))
             say("They can also: ${list}.", inOrder(without(next.permissions, has.permissions), id => id).map(permissionText))
-            say(
-                "They can no longer: ${list}.",
-                inOrder(ending(held.permissions, "userPermissionId", allows.permission, next.permissions), id => id).map(
-                    permissionText
-                )
-            )
+            say("They can no longer: ${list}.", inOrder(without(has.permissions, next.permissions), id => id).map(permissionText))
             say("Turned on: ${list}.", appTitles(without(next.apps, has.apps)))
-            say("Turned off: ${list}.", appTitles(ending(held.apps, "appKey", allows.app, next.apps)))
+            say("Turned off: ${list}.", appTitles(without(has.apps, next.apps)))
             if (memberKindEnumId === "HmkChild") {
                 lines.push(ec.l10n.localize("What they keep to themselves stays theirs alone."))
                 if (signInHelp?.isKept) lines.push(ec.l10n.localize("This household helps them sign in no more."))
@@ -230,6 +220,7 @@ function getPerson({householdPartyId, householdMemberId}) {
             title: titleOf(app.key),
             stateText: stateText(row),
             note: noteOf(app, row),
+            withText: withAppText(row, isSelf),
             canSwitch: organizes && !(row.on && neededBy(member, app))
         }
     })

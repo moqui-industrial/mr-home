@@ -235,7 +235,7 @@ function accessGrid(p) {
     if (!access.hasIn("HOUSEHOLD_ACCESS_MANAGE", householdPartyId))
         denied("PERMISSION_DENIED", "An organizer of the household does that, or gives you leave to")
     const byKey = (list, field) =>
-        Object.fromEntries(Array.from(list, ({on, fromBundle, ...row}) => [row[field], {on, fromBundle, differs: on !== fromBundle}]))
+        Object.fromEntries(Array.from(list, ({[field]: key, ...row}) => [key, {...row, differs: row.on !== row.fromBundle}]))
     const people = Array.from(memberList, member => {
         const {appList, permissionList} = call(HOUSEHOLDS + "get#Member", {
             organizationPartyId: householdPartyId,

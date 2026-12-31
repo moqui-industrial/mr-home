@@ -219,7 +219,7 @@ The contract that Home & Auto, School, Kitchen and Money build their layers on:
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| PP11 | `HP-GUEST` (§4.3, §13) with `invite#ProjectGuest`, as [below](#guests-and-deletion): the kind *project*, `mayPutOn`, files, conversation, names, and the end. The app on from the first project to the last (`keepApp` of AP8). `ReunionWalk`, to which PP16 adds the days and PP18 a linked repair | |
+| PP11 | `HP-GUEST` (§4.3, §13) with `invite#ProjectGuest`, as [below](#guests-and-deletion): the kind *project*, `mayPutOn`, files, conversation, names, and the end. The app on from the first project to the last (`keepApp` of AP8, called also as a member becomes a guest). `ReunionWalk`, to which PP16 adds the days and PP18 a linked repair | |
 | PP12 | `HP-DELETE` (§13), as [below](#guests-and-deletion): the date on the project, every reader, Bring back, the job after 30 days. `ChildProjectWalk` | |
 | PP13 | Asking for help in a project, on `HS-HELP`, and `HP-OUTBOX` in an open page, on `HK-PAGEQUEUE` (§7.1, §7.2). Both are built with Chores (`impl-home-auto.md`). Mantle's owner service for `WorkEffort` (`define#WorkHelpOwner`) learns the things of a project: only who sees the project is asked or answers, anyone only where the whole household sees it, and a yes puts them on the thing | |
 | PP14 | `HP-CALENDAR` on PP5; Print the list, and Export a project (§15) | |

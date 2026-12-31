@@ -62,7 +62,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | AP5 | `HA-CHORE`, what a person does (§4.3, §4.5): `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#` and `reopen#ChoreOccurrence`, which write who, when and how before the status changes; a Done that arrives after its day passed; `ask#` and `answer#ChoreQuestion` for a swap and for help, over AP2; reminders copied to each occurrence | |
 | AP6 | `HA-CHORE-DAV` (§4.4) in `WORK/CalendarDavServices.xml`: Completed and Cancelled by AP5's services with the phone's COMPLETED, held within the bounds of §4.2; delete, for the one who has it, a helper and a finished one; reopen, and a taken-back Skipped. What the services refuse is a 409. A phone that finished a chore whose day passed meanwhile sends a tag that no longer matches: that stays a 412, and its next sync shows the day as passed | |
 | AP7 | `HA-CHORE-LOOK` (§4.6): the policy value `WppChoreLook` in the table of `WORK/WorkProcesses.js`, the chore services as the managed work's owner, the question of the kind review, no passing while a look is open, and the refusal of `get#TaskAccess` with the record's own link in place of Maintenance's address | |
-| AP8 | A capability that comes with its app (§1.1), in Mantle, by [its contract](#a-capability-that-comes-with-its-app): `HouseholdBundlePermission.appKey`, `PARTY/Household.js`, `HouseholdInvitations.js`, and the pages of Household that say what an app or an invitation gives. No row names an app yet but those of the spec | |
+| AP8 | A capability that comes with its app (§1.1), in Mantle, by [its contract](#a-capability-that-comes-with-its-app): `HouseholdBundlePermission.appKey`, `PARTY/Household.js`, `HouseholdInvitations.js`, and the pages of Household that say what an app or an invitation gives. No row names an app yet but those of the spec | built, reviewed twice. An invitation that a member who is no organizer sent is spent when an app with a right they cannot give was turned on since: an organizer sends another. Words for a new permission go into `Words.js` |
 
 ### Stage 2: the Chores app
 
@@ -71,7 +71,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | AP9 | The app (§1.1, §1.2): root `Chores.xml`, `HOME_CHORES` and its artifact group with an area of its own, `Apps.js`, bundles with the capabilities of Chores tied to it, `household-account-groups`, menu, help topics. MyChores with `AddChore`, `MoveChore`, `AskSomeone`; Done, Start and Skip through AP1. ChoreDetail with its files. `RecordRoutes.js` and `RecordLinkScreen` for a chore and for its occurrence. Demo chores | |
 | AP10 | Everyone as a list, ChoresFind, ChoreIdeas with `HA-IDEAS`; the chore list as CSV (§13) | |
 | AP11 | `HA-TODAY`, the part of Chores (§1.3): the source and its action service. An action of an item that asks for a person, in `Today.js`, `Day.qvue` and `DayTui.xml`, for Needs help. Quick create's Chore. Due chores on the badge, [as below](#chores-on-todays-badge). Walks: `ChoreOneRuleWalk`, `ChoreLookWalk` | |
-| AP12 | Around chores (§1.1, §11): a chore as a kind of invitation and among a guest's things, in place of its occurrences. A rule of HOME's on `ChoreParticipant` turns Chores on for a guest with their first chore and off with the last, by AP8's `keepApp`; the right to name them is `CHORE_EDIT`, or that to invite a guest, asked before. Turns and reminders that end when somebody leaves, and go along when a person without an account gets one; "Needs someone"; chores in search and the palette. Walk: `ChoresOwnWalk` | |
+| AP12 | Around chores (§1.1, §11): a chore as a kind of invitation and among a guest's things, in place of its occurrences. A rule of HOME's on `ChoreParticipant` turns Chores on for a guest with their first chore and off with the last, by AP8's `keepApp`, called also as a member becomes a guest; the right to name them is `CHORE_EDIT`, or that to invite a guest, asked before. Turns and reminders that end when somebody leaves, and go along when a person without an account gets one; "Needs someone"; chores in search and the palette. Walk: `ChoresOwnWalk` | |
 
 ### Stage 3: places and belongings
 
@@ -221,9 +221,15 @@ What AP8 builds, and what the bundles of every later app rely on:
 - One function in `PARTY/Household.js` does it for every way an app turns on: `startsWith`, `comesWith`, `changeKind`, `storeApps`, and an
   accepted invitation. For a person with no account, what waits for their next one goes by the apps that are on for them then. So Sam, who
   gets Home & Auto first and an account later, can look things up.
-- `keepApp(member, appKey, isWanted)` for a rule of an app that turns on with the first thing given to somebody. For a guest it also turns the
-  app off with the last. For a member or a child it only turns it on (School, SP5). Its caller has checked the right to give that thing, so the
+- `keepApp(member, appKey, {isWanted, isGiven})` for a rule of an app that turns on with a thing given to somebody: only as one is given
+  (`isGiven`), so an app that an organizer turned off stays off until the next. For a guest it also turns the app off with the last, where a
+  rule turned it on: one that an organizer turned on stays. For a member or a child it only turns it on (School, SP5). It is called with
+  `isGiven` too as a member becomes a guest while things remain, since the change of kind ended the app. The household is held before the row
+  of the thing. Its caller has checked the right to give that thing, so the
   rows of the bundle for the app come as by a rule, without `requireGive`: a child who asks an organizer to be their helper is not refused.
+- An organizer gives what they hold or their own bundle lists as not optional. So each permission that a child's or a guest's bundle has, with an
+  app or to be added, is in `HOME_ORGANIZER` too, or nobody can give it: `MAINTENANCE_ASSIGNED_VIEW` is such a one. A member who adds people
+  and has not the app on themself is refused where the new person's start brings something of it; the page says what they lack.
 
 ## 3. Order
 
