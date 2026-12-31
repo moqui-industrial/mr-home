@@ -25,6 +25,9 @@ spec({
 feature("two people read one shared book, each with a place that the other is not told of", {
     expect() {
         open(at.first, BOOK)
+        // from its start, wherever a walk before this one left her
+        given(at.first, "Home", true)
+        at.first.waitFor(() => /\b0%/.test(document.querySelector(".m-book-foot-line").innerText))
         press(at.first)
         at.carol = percentOf(press(at.first))
         at.carol > 0

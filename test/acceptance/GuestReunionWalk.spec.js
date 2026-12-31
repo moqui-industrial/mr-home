@@ -274,7 +274,8 @@ feature("Dan's phone, with a password he makes for it, has his own things and th
         }
     },
     then({files, calendars, books, tasks, typed}) {
-        files == "My files"
+        // an account from outside has no drive of its own (mr-moqui docs/security/Attack-Surface-Files.md)
+        files == ""
         calendars == "Dan Jones,Tasks"
         books == "My Contacts"
         tasks == "Reunion chairs"
@@ -315,7 +316,7 @@ feature("Dan's last day passes: he is a guest no more, and all he was invited to
         count == "0,1"
         dan == {day: "", found: "", room: false, folder: false, event: false, apps: "Today"}
         told.includes("Your time as a guest of Jones Household is over") == true
-        phone == ["My files", "Dan Jones,Tasks", ""]
+        phone == ["", "Dan Jones,Tasks", ""]
         ;[dot.room, dot.event, dot.folder].join() == "true,true,false"
         dot.day == "events: Reunion of the Joneses"
         // what he did there stays, with his name
@@ -356,6 +357,6 @@ feature("Bob invites Dan once more, to help with the cake: the pages are open to
     then({joined, dan, files}) {
         joined == ""
         dan == {day: "", found: "Reunion cake", room: false, folder: false, event: false, apps: "Today,HomeCommons,HomeComms"}
-        files == "My files"
+        files == ""
     }
 })

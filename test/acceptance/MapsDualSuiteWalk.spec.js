@@ -275,9 +275,9 @@ feature(
         },
         then({entries, start, searched, hidden, shown}) {
             entries == ["/apps/maps,/apps/maps/Browse?profileId=HOME", "/apps/maps", "/apps/maps/Browse?profileId=HOME"]
-            start == [id("MAP") + " | MANTLE_FACILITIES true | Bob's office", "HOME |  | "]
+            start == [id("MAP") + " | MANTLE_FACILITIES true | Bob's office", "HOME | HOME_PHOTOS false | "]
             searched == ["Bob's office", ""]
-            hidden == [id("MAP") + " | MANTLE_FACILITIES false | ", "HOME |  | "]
+            hidden == [id("MAP") + " | MANTLE_FACILITIES false | ", "HOME | HOME_PHOTOS false | "]
             shown == start
         }
     }
