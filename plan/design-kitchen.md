@@ -1,12 +1,13 @@
 # IronStone HOME — Kitchen design
 
-December 27, 2026 — draft
+December 27, 2026 — draft. December 31, 2026 — checked against the code and corrected. [Its implementation
+plan](impl-kitchen.md) has the phases, what is built, and the findings of that check (FK1 to FK42).
 
 Kitchen is for the people who decide what a household eats, buy it and cook it, children included. It keeps recipes, a
 meal plan and shared shopping lists, and works without counting anything in the cupboards. Leftovers are always there to
-record; a pantry can be turned on. Nothing described here is built: mr-home has a plan and demo wiki data, and every
-`mantle.kitchen`, `ironstone.home` and `HK-` name below is proposed. So are the names of the other HOME design files.
-Any other name exists in the source, unless it is marked proposed.
+record; a pantry can be turned on. Nothing of Kitchen is built: every `mantle.kitchen` and `HK-` name below, and every
+service of Kitchen in `ironstone.home`, is proposed. The core apps and Media are built, and so are the `HC-` needs named
+here. Any other name exists in the source, unless it is marked proposed.
 
 **Inputs:** [initial-design](initial-design.md) §1.1, §3.6, §4, §6, §7 (stage H3) and §8 (questions 4 and 6); BOSS's
 [design-doc-guide](../../mr-boss/plan/design-doc-guide.md), [style-guide](../../mr-boss/plan/style-guide.md) and
@@ -50,14 +51,17 @@ spending in [design-money](design-money.md).
 
 O, M, C and G are organizer, member, child and guest; `add` means an organizer can give it. The bundles are starting
 points. A guest does not get Kitchen at all, as design-core-apps.md §1.1 sets for the root. None of these reaches money:
-recording what a trip cost needs Money's own access.
+recording what a trip cost needs Money's own access. A capability comes and goes with the app: turning Kitchen on gives
+those of the bundle and turning it off ends them, as Home & Auto's plan builds it for every app ([a capability that
+comes with its app](impl-home-auto.md#a-capability-that-comes-with-its-app)). A new app is off for people who are in a
+household already, until an organizer turns it on.
 
 ### 1.2 What Kitchen gives the shared shell
 
 | Contribution | What it is |
 | --- | --- |
 | Today source | `ironstone.home.KitchenServices.get#TodayItems`: "What's for dinner?" with the day's remaining meals (Cook, or Choose when nothing is planned); "You are cooking" for the cook; "Use first" for leftovers and pantry items whose date is today or past. Items are read from Kitchen and changed only there |
-| Calendar layer | "Meals", a projected calendar (§5, `HK-CALENDAR`), read-only in the calendar and over CalDAV |
+| Calendar layer | "Meals", a projected calendar (§5, `HK-CALENDAR`), read-only in the calendar and over CalDAV. Its row is `KitchenMeals`, at the meal's time |
 | Go-to key | `g k`, the main shopping list |
 | Quick create | Add to shopping list (one text field, stays open for the next), Suggest a meal, New recipe |
 | Palette | A source over recipes, foods and open lists by name, limited to what the person may see; actions: Open the shopping list, Tonight's recipe |
@@ -141,11 +145,11 @@ The core flow with nothing recorded in the pantry. Counts start at Kitchen Home 
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `General` | single | How amounts are shown, usual servings | measures (US, metric, UK, Australian; the household's units to start), servings | radio | `KitchenServices.update#Settings` | Mealie household preferences |
+| `General` | single | How amounts are shown, usual servings | measures (US, metric, UK, Australian; to start US or metric, as the household's units are), servings, days leftovers keep (3) | radio | `KitchenServices.update#Settings` | Mealie household preferences |
 | `MealTimes` | list, editable rows | The household's own meals: Breakfast, Lunch, Dinner, Snack to start | name, usual time, order | time picker, reorder | `MealPlanServices.store#MealTime` | Tandoor meal types |
 | `Aisles` | list, editable rows | Sections of a store, in the order they are walked | name, order | reorder | `ShoppingServices.store#Aisle` | Tandoor categories; Mealie labels |
 | `Stores` | list, editable rows | Stores and their own order of aisles | name, contact, "Order of aisles" | contact lookup, reorder dialog | `ShoppingServices.store#Store` | Tandoor supermarkets; Homechart stores as contacts |
-| `PantryChoice` | single | Off; how much is left in words; amounts too | choice, days leftovers keep (3) | radio with one line on each | `KitchenServices.update#Settings` | Grocy, as the case to avoid making compulsory |
+| `PantryChoice` | single | Off; how much is left in words; amounts too | choice | radio with one line on each | `KitchenServices.update#Settings` | Grocy, as the case to avoid making compulsory |
 
 - **States:** turning the pantry off hides it and keeps its records.
 - **Devices:** desktop first, usable on a phone; `tui`: lists.
@@ -162,7 +166,8 @@ filled in.
   at home (yes or no), amounts ("1 cup = 120 g", "1 can = 400 g", one per line), barcodes (`next`), keep at least (with
   a pantry), use within days of opening (with a pantry), linked product (organizers who can see the catalog; `later`).
 - **Actions:** Save; Join with another food (`KITCHEN_SETUP`: names, amounts, recipe lines, list lines and notes move to
-  the food kept, the other is retired, with a preview of what moves); Retire.
+  the food kept, the other is retired, with a preview that counts what this person sees and says that there may be
+  more); Retire.
 - **States:** a name already in use offers that food instead of a second one.
 - **Devices:** phone; `tui`: list and form.
 - **Source:** Mealie foods with other names; Tandoor's warning case, where every text read makes a new food (§10).
@@ -175,11 +180,14 @@ filled in.
 - **Sections:** a line at the top that stays: "These notes help with planning. They are not a safety check. The app only
   compares the words of a recipe with the notes people typed. Read the label, and ask."
 - **Forms:** `new`: person (a member, or a typed name), kind, food or words ("nuts", "pork"), note, who can see it (the
-  household to start; only you; chosen people). The form names who will see it before saving.
+  household to start; only you; chosen people). The form names who will see it before saving. With "only you" it
+  adds: "Whoever cooks will not see this."
 - **Actions:** Add, change and remove one's own; an organizer with `KITCHEN_SETUP` adds one for a child or a guest.
 - **Where they show:** as a caption on a recipe, a suggested meal and a planned meal: "Peanuts: Ben has an allergy
   noted". A note only some people may see shows only to them. Nothing ever says a recipe is safe, suitable or free of
-  something; a recipe with no match shows nothing. Nothing scores a person, a meal or a week.
+  something. So that no caption is not read as an answer, the fixed sentence above stands on RecipeDetail, MealEntry and
+  Cook whenever the viewer can see an allergy note, match or no match; not on the rows of lists. Nothing scores a
+  person, a meal or a week.
 - **Devices:** phone; `tui`: list and form.
 - **Needs:** `HK-NOTES`; `HC-AUDIENCE`.
 
@@ -204,10 +212,11 @@ filled in.
 - **Scaling:** the servings control scales what is shown, and is passed to Plan, Add to list and Cook. It is not saved
   to the recipe. Lines without an amount and lines marked "same for any size" stay. A caption says: "Times, pan sizes
   and amounts written inside the steps are for 4 servings."
-- **Captions:** food notes that match (§3); steps that need an adult, counted beside Cook: "2 steps marked for adult
-  help".
+- **Captions:** food notes that match, with the fixed sentence of §3; steps that need an adult, counted beside Cook: "2
+  steps marked for adult help".
 - **States:** a private recipe shows "Only you". Planning it for the household asks first: "Everyone in the household
-  will see this recipe", with Share and plan, or Plan the title only.
+  will see this recipe", with Share and plan, or Plan the title only. On a list of the household its lines say
+  "a recipe" to everyone who may not see it.
 - **Devices:** phone; `tui`: text with the same scaling.
 - **Source:** Mealie RecipePage; Nextcloud Cookbook, whose scaling of plain text leaves lines behind.
 - **Needs:** `HK-RECIPES`, `HK-MEASURES`, `HK-NOTES`; `HK-EXPORT` next.
@@ -233,7 +242,8 @@ One screen for writing, pasting and reviewing an import. The person can save wit
   a short reason ("hot oil").
 - **Forms:** `new` fields: name (required), ingredients text, steps text, servings (from the settings), prepare minutes,
   cook minutes, tags, source kind (ours, a person, a book, a web page), source name, source link, notes, audience
-  (household), measures (from the settings), good for children to cook (blank), picture.
+  (household), measures (from the settings), good for children to cook (blank), picture. A new tag is seen by the
+  household also when the recipe is not, and the form says so.
 - **Actions:** Save (primary, fixed at the bottom on a phone); Discard. A draft is kept on the device while writing.
 - **Review mode** (from ImportRecipe): the same screen with a banner naming the site, the source link filled in, the
   rows to check first. Nothing is stored until Save.
@@ -255,23 +265,25 @@ One screen for writing, pasting and reviewing an import. The person can save wit
 
 | Rule | Value |
 | --- | --- |
-| Addresses | https only; standard port; no user name in the link; at most 2,048 characters; internal addresses refused for the link and each redirect; a deployer's `resource-facade@outbound-hosts` list applies when set |
-| Redirects | at most 3, never to http |
-| Size and time | 2 MiB of `text/html`, 10 seconds in all; the size is a setting of Mantle's conf element beside `calendar-feed-max-bytes` |
-| Sent | one GET with the framework's fixed headers: no cookies, no sign-in, no person, household or page the person came from |
+| Addresses | https only; port 443, also after a redirect; no user name in the link; at most 2,048 characters; internal addresses refused for the link and each redirect; a deployer's `resource-facade@outbound-hosts` list applies when set |
+| Redirects | at most 3, to any host, never to http |
+| Size and time | the first 2 MiB of `text/html` are read and the rest is left, 10 seconds in all; the size is a setting of Mantle's conf element beside `calendar-feed-max-bytes` |
+| Reading | in a process of its own, as other files of strangers are (`resource-facade/parsers@apart`), few at once on the server; at most 50 blocks of data, 5,000 values, 256 KiB of text, 20 levels deep, 200 ingredients of 500 characters, 200 steps of 4,000; what is named by `@id` is put in once. No script of the page runs |
+| Sent | one GET with fixed headers: no cookies, no sign-in, no trace id, no person, household or page the person came from |
 | Refusals | a sign-in page, a payment wall or a robot check is an answer, not something to get around. No browser imitation and no outside helper service |
-| How often | 20 links an hour for a person, one at a time, conf settings. No crawling, no scheduled refresh |
-| Picture | fetched only on Save when kept, same rules, 5 MiB, JPEG, PNG or WebP; decoded within the framework's image bounds and written again, which drops its metadata. Never shown from the other site, which would tell that site who opened it |
+| How often | 20 links or pictures an hour for a person, one at a time, conf settings. No crawling, no scheduled refresh. A page is read when a person presses Read: a link to ImportRecipe with an address in it only fills the field |
+| Picture | fetched only on Save when kept, its address then comes from the browser and goes through the same rules, switch and limit as a link; 5 MiB, JPEG, PNG or WebP by its bytes; decoded in that process within the framework's image bounds and written again, which drops its metadata. Never shown from the other site, which would tell that site who opened it |
 | Off | an administrator can turn link import off; pasting stays |
 
 - **States:** nothing found: "This page has no recipe the app can read. Copy the text and paste it", with the link kept
-  as the source. Refused by the site: the same offer. Address refused: "This address cannot be used." Detail goes to the
-  log only.
-- **The same recipe twice:** a link already saved is named, with Open it.
+  as the source. Refused by the site: the same offer. An address that is refused and one that cannot be found or reached
+  have one text: "This address cannot be used." Detail goes to the log only.
+- **The same recipe twice:** a link that is saved already is named, with Open it, among the recipes this person sees.
 - **Whose recipe it is:** an imported recipe keeps its source link and name and starts visible to the household. The
   screen says "Kept for your household's own use." Export and any later sharing outside the household give an imported
   recipe's name, source link and ingredient list, and add its steps and picture only when the person says they wrote it
-  or may share it. This is a careful default, not legal advice.
+  or may share it. This is a careful default, not legal advice. What a page or file says of diets (`suitableForDiet`,
+  `keywords`) is not read, offered as a tag or written: nobody here has checked it.
 - **Devices:** phone; `tui`: link, then the text form.
 - **Source:** recipe-scrapers' schema.org reader for the shapes that occur; Mealie and Nextcloud Cookbook (§10).
 - **Needs:** `HK-IMPORT`, `HK-READ`.
@@ -288,6 +300,7 @@ One screen for writing, pasting and reviewing an import. The person can save wit
   the screen says "Keep this page open to hear timers". Ringing with the phone locked is `later` (`HK-TIMER`).
 - **Adult help:** a marked step has a band: "Ask an adult to help: hot oil". Next works as on every step. Nothing is
   asked for, sent or recorded. The first page of a recipe with marked steps lists them, so help can be arranged first.
+  The first page also has the food notes that match and the fixed sentence of §3.
 - **Done:** marks the planned meal Cooked, and offers AfterCooking. Someone who cooked without a plan can skip both.
 - **States:** place, servings and ticked ingredients are kept on the device for a day. With the page open and no signal
   everything but Done works, and Done waits as shopping changes do.
@@ -331,7 +344,8 @@ use. Both need the recipe registered as a record type (`HK-RECORDLINK`) and HOME
 - **Forms:** `new`: date (may be blank for a suggestion), meal time, kind, recipe or words or place, servings (from the
   recipe, else the settings), who cooks (optional), get ready ("Take the chicken out", day and time; `next`), note.
 - **Actions:** Save; for a child without plan edit the button is Suggest.
-- **States:** food notes that match show as captions (§3).
+- **States:** food notes that match show as captions, and the fixed sentence of §3 stands under them, match or no match,
+  for who can see an allergy note.
 - **Devices:** phone sheet; `tui`: form.
 - **Needs:** `HK-MEALS`, `HK-NOTES`.
 
@@ -341,9 +355,11 @@ use. Both need the recipe registered as a record type (`HK-RECORDLINK`) and HOME
   naming its meals.
 - **What is ticked:** everything not yet on the list for that meal. Unticked, with the reason beside it: foods marked
   usually at home; "to taste" lines; with a pantry, foods with enough left ("Have: plenty, fridge").
-- **Forms:** list, amount (editable; the person's amount wins), tick. Header: which meals, which list.
+- **Forms:** list (of those the whole household sees), amount (editable: a change beside these meals' shares, added to
+  one the line has already, §8.3), tick. Header: which meals, which list.
 - **Actions:** **Add 14 things**. The same meal added again changes only what is missing or different, never adds twice.
-- **States:** a meal with no recipe is named as having no ingredients.
+- **States:** a meal with no recipe is named as having no ingredients. One planned by its title alone, from an "only
+  you" recipe, is named the same way to everyone but its owner, who alone can add its things.
 - **Devices:** phone; `tui`: list with marks.
 - **Source:** Grocy adds only missing amounts but forgets which recipe asked; Mealie remembers the recipe but not the
   meal.
@@ -364,14 +380,15 @@ Each line knows which meals asked for how much, so a change to one meal moves on
 
 | Change | Line not got yet | Line already got |
 | --- | --- | --- |
-| Meal removed or skipped | its share goes; a line nobody else asked for is taken off | stays got; the line says "Tuesday's meal was removed", and what was still missing is worked out again |
-| Servings changed | its share follows, unless someone typed the line's amount | what is now missing goes on an open line, "1 more" (§8.3); less needed: nothing is bought back, and a "1 more" that is no longer needed goes |
+| Meal removed or skipped | its share goes; a line nobody else asked for is taken off | stays got; the line says "Tuesday's meal was removed", and what is to get is counted again |
+| Servings changed | its share follows, also beside an amount that someone typed | "1 more" where more is asked than was got (§8.3); less needed: nothing is bought back |
 | Moved to another day | the day in the line's detail changes | the same |
 | Another recipe chosen | the old share goes; the planner is asked whether to add the new recipe's needs | stays got |
 | Recipe edited | nothing by itself; the meal shows "Changed since it was added", with Add to list | nothing |
 
 The planner sees what happened with Undo: "The list changed: 3 lines taken off". People shopping see it in Shop as a
-line that does not cover the list: "Taken off: onions (Tuesday's meal was removed)".
+line that does not cover the list: "Taken off: onions (Tuesday's meal was removed)". After the trip ended a meal still
+asks for more when its servings go up, until its day is over. What was bought for it stays bought.
 
 ## 6. Shopping
 
@@ -381,7 +398,8 @@ trip. Checking things off belongs to a trip, which starts by itself.
 ### ShoppingLists
 
 - **Layout:** list: name, "12 to get", who is shopping now. A household with one list goes straight to Shop.
-- **Forms:** `new`: name, who can see it (household to start; only you; chosen people, for a present).
+- **Forms:** `new`: name, who can see it (household to start; only you; chosen people, for a present). A list with
+  things for meals stays the household's: a meal's needs go only on lists that the whole household sees.
 - **Actions:** Open, New list, Rename, Close (refused with open lines unless they move to another list). Past trips
   (`next`).
 - **Devices:** phone; `tui`: list.
@@ -394,18 +412,20 @@ trip. Checking things off belongs to a trip, which starts by itself.
   Tapping the row marks it; the ⋮ opens ShoppingLine. The bottom bar has the store and **Finish**.
 - **Adding:** "2 lb apples" and Enter. The field keeps the focus, reads amount and food as recipes do, offers foods the
   household has used, and takes a pasted list, one line each. A second "apples" adds to the open line, with who asked
-  for how much kept.
-- **Row states:** To get, Got (who), Could not get (stays on the list after the trip), Waiting to send (a small clock).
+  for how much kept, also to an amount that somebody typed (§8.3).
+- **Row states:** To get, Got (who, and how much), "1 more" with what was got beside it ("6 got, Ben"), Could not get
+  (stays on the list after the trip), Waiting to send (a small clock).
 - **Who is shopping:** the first line a person marks starts a trip for them, or joins the open trip on that list. The
   header shows "Ana and Ben are shopping", with the store. Someone in another store picks that store and has a trip of
   their own. Leave trip takes a person off the header. A trip nobody touched for 12 hours ends by itself.
 - **Amounts:** shown to buy, rounded up: 2.5 onions as 3. What cannot be added up is shown side by side: "2 cans + 400
   g".
-- **Undo:** the last marks can be undone from a bar for a few seconds. Any got line goes back with a tap until the trip
-  ends, and from TripDetail after it (`next`).
-- **Actions:** Mark, Could not get, Undo, Finish, Tell the shoppers (sends the added line as a message, only when
-  chosen), Print (`next`), Order of aisles from this trip (`next`: the order lines were marked in, offered when
-  finishing).
+- **Undo:** the last marks can be undone from a bar for a few seconds. A tap on a got line puts one's own marks back
+  until the trip ends, and TripDetail after it (`next`); ShoppingLine has each mark with Put back. Somebody else's asks
+  first ("Ben got this. Put it back on the list?").
+- **Actions:** Mark, Got fewer or more ("They had 4": the rest stays to get), Could not get, Undo, Finish, Tell the
+  shoppers (sends the added line as a message, only when chosen), Print (`next`), Order of aisles from this trip
+  (`next`: the order lines were marked in, offered when finishing).
 - **Devices:** phone in one hand; desktop at home for writing the list; `tui`: list with marks by key.
 - **Source:** KitchenOwl's one-tap rows and learned order; Tandoor's grouping by food and undo; Homechart's one list
   with stores.
@@ -413,55 +433,75 @@ trip. Checking things off belongs to a trip, which starts by itself.
 
 **Live between phones.** Every change is sent at once and shown on the phone before the answer. Other phones showing the
 list draw the change in place, within two seconds as the goal, without a question and without moving the row under a
-finger: rows move to Got after a short pause, and new lines join their aisle. Two facts of [Entity
-Watch](../../../../../docs/logic/Entity-Watch.md) matter here. It tells an open page of a new line because the line
-belongs to the list (`filter-through`, §8.1). But its `moqui.watch.follow` runs the screen's callback only when the user
-presses Apply, and nothing is told when they turned the preference off. A person holding a basket should press nothing,
-so this screen needs a follow that applies by itself (`HK-LIVE`). Until it exists, and when the socket is down, the open
-page asks for the list again every 15 seconds while it is in view.
+finger: rows move to Got after a short pause, and new lines join their aisle. Four facts of [Entity
+Watch](../../../../../docs/logic/Entity-Watch.md) matter here:
+
+- It tells an open page of a new line because the line belongs to the list (`filter-through`, §8.1), when the page's
+  answer was read with the reader's own filters. Rows read with authorization off are told by the clock alone, so
+  `get#ShoppingList` reads its lines with them on.
+- Its `moqui.watch.follow` runs the screen's callback only when the user presses Apply.
+- While changes go on it looks ever later: at once, then after 5, 15 and 60 seconds. Two people shopping are such a case.
+- Nothing at all is watched for somebody who turned the preference off, or on a server that has it off.
+
+A person holding a basket should press nothing, so this screen needs a follow that applies by itself and keeps its pace
+(`HK-LIVE`). Where it cannot run, and when the socket is down, the open page asks for the list again every 15 seconds
+while it is in view.
 
 **No signal.** What works depends on where the list is open:
 
 | Situation | Browser, iPhone included | Android and desktop apps (`next`) |
 | --- | --- | --- |
-| Signal drops while Shop is open | everything here works on the phone's copy; "No signal. 5 changes waiting" | the same |
+| Signal drops while Shop is open | everything here works on the phone's copy, which counts by the same rule (§8.3); "No signal. 5 changes waiting" | the same |
 | Shop is opened or reloaded without signal | cannot: the web app does not open offline and keeps no private page. Waiting changes are kept and sent the next time the app opens | the kept copy of the list opens |
 | Sending | from the open page, when the signal is back | by the app's outbox, on Android also in the background |
-| Signed out meanwhile | changes wait until the same person signs in | the same |
-| Refused, for example access ended | "Not sent" with the line's words, Retry and Discard | the same |
+| The sign-in ended meanwhile | changes wait until the same person signs in. Sign out asks first, as it removes them; somebody else's sign-in on that browser removes them too | changes wait; a sign-out of a personal device keeps them for the same account, and one of a shared device asks, as it removes them |
+| Refused, for example access ended | "Not sent" with the line's words, Retry and Discard | the same; a refusal that comes with no page open is in the shell's list of what was not sent |
 
 So in a browser Shop says "Keep this page open while you shop" as soon as a request gets no answer. Waiting changes are
 never dropped because the list changed, and never silently.
 
-**What is sent.** Small operations, not copies of lines: add, mark got, mark not got, could not get, change amount, take
-off. Each has its own `clientRef`, the list, the line, the line's change number the person was looking at, and the time
-on the device, which is shown but never decides anything. A second change to the same waiting line replaces the first.
-Waiting changes of one list travel together as one request, so a shop of 80 lines is one waiting item, also of the
-apps' outbox, which holds 50. The answer comes line by line.
+**What is sent.** Small operations: add, got, could not get, put back, ask (another amount), take off; and for the trip
+shop here (the store), leave and finish. Each has a `clientRef` and names what its phone showed: the list, the shares of
+the line, and the trip, or the `clientRef` that began one without a signal. "Got" has the amount got, "ask" the number
+and how far it is above or below those shares, and "put back" names the marks. The device's time is shown and decides
+nothing. A Finish that did not know of a shopper only leaves, and says so. Everything else needs the server.
 
-| Both did something | Result |
+All waiting changes of a household's lists travel together in one order, up to 200 in a request. A second change to the
+same shares replaces the first only while that was never sent. One that is refused stops no other. An answer to
+something done before is old, so Shop then reads the list again.
+
+| Both did something | Result, in either order |
 | --- | --- |
-| Both marked the same line | stays got; the second is told "Ben also got milk", since there may be two in the carts |
-| One marked it, the other raised the amount | got for the amount seen; an open line for what is missing: "1 more" (§8.3) |
-| One marked it, the other took it off | got, on the trip; "Ana took it off the list at 10:12" |
-| One marked it, the other put it back | the later one the server received holds, and both rows say who |
-| Both changed the amount | the later one the server received holds; the other person is shown both numbers |
+| Both marked the same line | both count, as there may be two in the carts: "Ben also got milk". Each can put theirs back |
+| One marked it, the other added more or asked for another amount | "2 more": what is asked less what was got. A number typed for a line that had none is to get, with "Ben got some" |
+| One marked it, the other moved a share or kept it apart | the amount goes to the lines that have the shares now, to each what it needs, what is over to the first. One Put back takes it all back |
+| One marked it, the other took it off, or its meal was removed | got; "Ana took it off the list at 10:12". Put back, nothing asks for it |
+| One got it, the other could not | got |
+| One asked for another amount, the other took it off | off, and an amount that comes later is refused in words |
 | Both added the same thing | one line with both shares |
-| A line for a list that was closed, or a trip that ended | the mark is kept on that trip for a day; after that, and for an added line, it goes to the main list |
+| The trip ended before the mark came | got, on the trip that the mark names, for the shares it names |
+| The trip ended before a typed amount came | what it asks beyond what the trip brought is to get |
+| The list was closed | a mark follows its shares to their new list, and the answer names no list. An added line goes to the main list if everyone saw the closed one; else it is refused in words, as it may be a present |
+
+Only two things go by the order at the server: of two typed amounts for the same shares the last holds, and what is added
+or changed in the plan after a Finish finds the shares closed (§8.3).
 
 ### ShoppingLine
 
 - **Forms:** words, amount, measure, aisle, only at this store, note. Below: **Asked for by**, each share with its meal
-  or person, amount and date. A share from another app shows its words, and a link only for someone who may open that
-  record.
-- **Actions:** Save, Take off, Keep apart (gives a share a line of its own), Move to another list, Remember this food.
-- **States:** typing the amount fixes it: "You set 6; meals ask for 4", with Use 4.
+  or person, amount and date, and **Got by**, each mark. A share from another app shows its words, and a link only for
+  someone who may open that record.
+- **Actions:** Save, Take off, Keep apart (gives a share a line of its own), Move to another list (a meal's share only
+  to one that the whole household sees), Remember this food; Put back or another amount on a mark.
+- **States:** a typed amount is kept with what it is above or below the shares shown: "6: meals 4, Ana 2 more", with Use
+  4. Later shares and changes of the plan count beside it (§8.3).
 - **Devices:** phone sheet; `tui`: form.
 - **Needs:** `HK-LISTS`, `HK-FOODS`.
 
 ### FinishTrip
 
-- **Layout:** dialog: what was got (count), what was not (stay on the list, or take off), the store.
+- **Layout:** dialog: what was got (count), what was not (stay on the list, or take off, also what is missing of a line
+  got in part), the store.
 - **Actions:** **Done**. With a pantry (`next`): Put away, which offers a place and date for each food the household
   keeps track of, and can be skipped. With Money access: **Record spending**, which opens Money's `RecordSpending` with
   the store as payee, the date, the hint `Groceries` and the trip as its record. Amount, account and receipt are entered
@@ -477,9 +517,10 @@ apps' outbox, which holds 50. The answer comes line by line.
 A dialog HOME lends to its other apps. Parameters: `householdPartyId`, `recordEntity`, `recordId`, `text`, `quantity`,
 as Money's dialog names them. It shows the words, amount, list and note, and calls
 `mantle.kitchen.ShoppingServices.add#ShoppingNeed`. The caller shows its button only to someone with `KITCHEN_LIST_EDIT`
-in that household. The share keeps the link to the caller's record; when the line is got the caller may ask
-`get#NeedStatus` by its record, and Kitchen writes nothing into the other app. Phone sheet; `tui`: form. **Needs:**
-`HK-LISTS`.
+in that household. The service takes only a record of that household which this person sees (`get#RecordLinkInfo`), so
+its type must be registered. The share keeps the link to it; the caller may ask `get#NeedStatus` by its record, which
+answers whether it is to get, got or taken off, from the lists this person may see and only with `KITCHEN_VIEW`. Kitchen
+writes nothing into the other app. Phone sheet; `tui`: form. **Needs:** `HK-LISTS`.
 
 ## 7. Leftovers and pantry
 
@@ -541,9 +582,10 @@ part means `organizationPartyId`.
 | `ShoppingStore` | `shoppingStoreId` | household, name, contact party (optional), retired date |
 | `ShoppingStoreAisle` | store, aisle | order in that store |
 | `ShoppingList` | `shoppingListId` | household, name, closed date; owner and audience |
-| `ShoppingListLine` | list, sequence | words, food, aisle, only at store, amount set by a person, status, got by and when, amount got, amount covered and the open line for the rest (§8.3), trip, change number |
-| `ShoppingListNeed` | list, line, sequence | one share: words, amount, measure, who added it, and what for: meal, recipe and ingredient, or another app's record (`recordEntityName`, `recordId`); taken back date |
-| `ShoppingTrip` | `shoppingTripId` | household, list, store, started, last change, ended |
+| `ShoppingListLine` | list, sequence | words, food, aisle, only at store, kept apart, note. One line for a food, used again for the next trip |
+| `ShoppingListMark` | `shoppingListMarkId` | what one person got: line, trip, person, `clientRef`, the shares the phone showed, amount and measure (none where the line had none) or could not get, when the server received it and the time on the device, taken back date. One row for each line and measure under a `clientRef` |
+| `ShoppingListNeed` | `shoppingListNeedId` | one share, whose id stays when it moves: line, earlier lists, words, amount, measure, who and by which `clientRef`, and what for: a meal with recipe and ingredient, or another app's record (`recordEntityName`, `recordId`); how much ended trips brought; closed or taken off date and by whom. A typed amount is one too, with its number and the difference, which may be below nothing, and it names the shares it stands beside |
+| `ShoppingTrip` | `shoppingTripId` | household, list, store, started and by which `clientRef`, last change, ended |
 | `ShoppingTripShopper` | trip, person | joined, left |
 | `PantryPlace` | household, sequence | name, kind (cupboard, fridge, freezer), order, `facilityId` (optional, a room of Home & Auto's), retired date |
 | `PantryItem` | `pantryItemId` | household, food or words, place, how much in words, amount and measure, bought, best before, opened, leftover (yes or no), its meal, servings left, ended and why (used, thrown away, given away) |
@@ -551,19 +593,28 @@ part means `organizationPartyId`.
 | `FoodNote` | `foodNoteId` | household, person or typed name, kind, food or words, note; owner and audience |
 
 **Organization filter rules** ([the record](../../../../../plans/Security-Review2.md#organization-filter-rules)). Every
-entity with its own household field gets a row for it in both sets, `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG`, beside
-the others in [OrganizationFilters.xml](../../mr-mantle/data/15-seed-initial/OrganizationFilters.xml). Parts are held
-through their parent with `filter-through`: ingredients, steps, sections and favorites by the recipe; names, amounts and
-codes by the food; lines by the list, needs by the line; shoppers by the trip; changes by the item; store aisles by the
-store; words by the measure. `KitchenMeasure` rows with no household are readable by all and written only as seed data.
-For `Recipe`, `ShoppingList` and `FoodNote` the row also asks the audience rule of `HC-AUDIENCE`, so a find leaves out
-what the viewer may not see. These rules do not know the capabilities: the services check those, and no other app or
-REST path gets a grant on the entities themselves.
+entity with its own household field gets a row for it in three sets: `MANTLE_USER_ORG`, `MANTLE_ACTIVE_ORG` and
+`MANTLE_PRIVATE_CONTACT`, which keeps a household's rows from an administrator who is held to no organization. They are
+in one file of Kitchen's own, as [MediaFilters.xml](../../mr-mantle/data/10-seed/MediaFilters.xml) is. Parts are held
+through their parent with `filter-through`: ingredients, steps and sections by the recipe; names, amounts and codes by
+the food; lines and trips by the list, needs and marks by the line; shoppers by the trip, so that a trip for an "only
+you" list is as private as the list; changes by the item; store aisles by the store; words by the measure. A favorite is
+its person's own row. `KitchenMeasure` rows with no household are readable by all and written only as seed data. For
+`Recipe`, `ShoppingList` and `FoodNote` the row also asks the audience rule of `HC-AUDIENCE`, so a find leaves out what
+the viewer may not see. These rules do not know the capabilities: the services check those, and no other app or REST
+path gets a grant on the entities themselves, and those with an audience, their parts and favorites have
+`generic-access="none"`, so the data tools leave them out. The audience rule lets a guest be chosen, and lets an owner
+read their own record after they left; `KitchenAccess.js` refuses both. Tags, files, comments and the rows of chosen
+people (`RecordTag`, `RecordContent`, `CommunicationEvent`, `RecordAudienceParty`) are found by their organization
+alone. So those that name a recipe, list or food note are held by [the rule for rows of private
+records](impl-projects.md#rows-that-name-a-private-record) that Projects' plan builds, which asks for the record itself.
+Otherwise the household would learn of an "only you" recipe by its tags.
 
-**History.** Audit logs on recipe text, `Food` joins, `FoodNote` and `KitchenSetting`. A trip and its got lines are the
-record of what was bought. Got lines leave the list when the trip ends and are kept 13 months, then removed by a job
-with their trip, unless Money holds a link to it. Past meals are kept with the title they had. A recipe used by a meal
-is retired, not deleted.
+**History.** Audit logs on recipe text, `Food` joins and `KitchenSetting`. Of a `FoodNote` the log has who may see it
+and never its words, which would stay there after the note is gone. A trip and its marks are the record of what was
+bought. They are kept 13 months with the shares that are closed, then removed by a job. It asks no other app: an entry
+in Money keeps its words without the link, since a trip that stayed would show that somebody recorded spending. Past
+meals are kept with the title they had. A recipe used by a meal is retired, not deleted.
 
 ### 8.2 Existing records: what is used and what is not
 
@@ -571,8 +622,8 @@ is retired, not deleted.
 | --- | --- |
 | `moqui.basic.Uom`, `UomConversion` | `KitchenMeasure.uomId` points to a unit where one fits, such as `VLIQ_cup`, `WT_g`, `OTH_ea`. The arithmetic does not use `UomConversion` (§8.3) |
 | `mantle.record.RecordContent`, `RecordLinkType` | photos and files of a recipe; needs a registration with a `visibleService` that applies the household and audience |
-| `mantle.record.RecordTagDefinition`, `RecordTag` | recipe tags; the vocabulary already belongs to one organization |
-| `mantle.party.Party` | people; the optional contact of a store or a restaurant |
+| `mantle.record.RecordTagDefinition`, `RecordTag` | recipe tags; the vocabulary already belongs to one organization. `RecordTags.js` asks `SUPPORT_POLICY_EDIT` for a new tag and offers Billing, Shipping and three more of a business to every organization. A household gets a rule of its own there: its members with recipe edit make tags, and it starts with none |
+| `mantle.party.Party` | people; the optional contact of a store or a restaurant. A person's food notes, meals and favorites go along when two contacts are merged and when a place without an account gets one (`PartyMerge.js`, `takePlace` in `Household.js`) |
 | `mantle.work.calendar.CalendarProjection` | the Meals calendar layer |
 | `mantle.facility.Facility` | only as an optional link of a pantry place. A household has places without setting up its home in Home & Auto |
 | `mantle.product.Product`, `ProductIdentification` | optional link only. A food is not made a product: a product with no owner set, which is the default, is seen by every organization, and products carry stock, pricing and cost settings a household has no use for |
@@ -614,39 +665,81 @@ box, pinch, dash. A household can add its own ("scoop").
   densities, and nothing is taken from water.
 - **Preparation is not part of a food.** "Onion, finely chopped" and "large onions" are onions with a note, and the
   notes show under the line.
-- **Shown** in the household's system, in the largest measure that gives a quarter or more, with kitchen fractions (1/8,
-  1/4, 1/3, 1/2) for US measures and round numbers for metric. A figure that crossed systems or used a food's amount has
-  "about". Stored amounts are never rounded.
-- **To buy** is rounded up; to cook is rounded to the nearest.
+- **Shown** in one of the measures the shares were written in: the largest that is of the household's system and gives a
+  quarter or more. Where none is, in the usual ones of the household's system: g and kg, ml and l, or ounces, pounds and
+  cups. A count or package word wins over a weight where the food says what one is. US measures have kitchen fractions
+  (1/8, 1/4, 1/3, 3/8, 1/2, 5/8, 2/3, 3/4, 7/8). Metric goes by 1 up to 20, by 5 up to 1,000, and by 50 above, as kg
+  or l. A figure that crossed systems or used a food's amount has "about". Stored amounts are never rounded.
+- **To buy** is rounded up, count and package words to a whole one, after the marks are taken off. What is over by less
+  than a thousandth is not rounded up, so three times 1/3 is 1.
+- **To cook** is rounded to the nearest, by 0.1 below 10 g or ml, and never to nothing: less than the smallest fraction
+  reads "under 1/8 tsp". A recipe that is not scaled shows its text as typed.
+
+In a US household, where it does not say otherwise:
 
 | Asked for | Line shows |
 | --- | --- |
 | 1 cup milk; 2 Tbsp milk | 1 1/8 cups |
 | 8 oz cheddar; 1 lb cheddar | 1 1/2 lb |
 | 2 cups milk; 300 ml milk | about 775 ml, in a metric household |
-| 1 cup flour; 200 g flour | 1 cup + 200 g; with "1 cup = 120 g": about 320 g |
+| 1 cup flour; 200 g flour | 1 cup + 200 g; with "1 cup = 120 g": about 2 2/3 cups, and in a metric household about 320 g |
 | 2 cans tomatoes; 400 g tomatoes | 2 cans + 400 g; with "1 can = 400 g": 3 cans |
 | 2–3 carrots; 1 carrot | 4 carrots (the upper number, to buy) |
 | 1 tsp salt; salt to taste | 1 tsp, and to taste |
-| 1/2 bunch parsley; 1 Tbsp parsley | 1/2 bunch + 1 Tbsp |
+| 1/2 bunch parsley; 1 Tbsp parsley | 1 bunch + 1 Tbsp |
 
-**Lines join** when they are open, on the same list and for the same store choice, and have the same food, or, with no
-food on either, the same words without case, accents and plural. A line someone kept apart is left alone. A share
-without an amount is named beside the sum and counts as got with the line.
+**The count of a list.** A line is a food on a list for one store choice; without a food, the same words without case,
+accents and plural. A share kept apart has its own. A line keeps what was asked and what is in the carts, and subtracts:
 
-**After a line is got** it takes no new share, but the shares it has still follow the plan. When it is marked, the line
-keeps what it *covers*: the greater of the amount got and the sum of its shares at that moment, so an amount somebody
-typed lower on purpose asks for nothing more. What is missing is the sum of its shares now, less what it covers. That
-rest goes on an open line of the same food, beside any new shares there, and is worked out again at each change of the
-plan. For onions:
+- **Asked:** the sum of its shares, less what ended trips brought them.
+- **A typed amount** stands beside the shares that the phone showed, as the number and as what it is above or below
+  them: 8 where it showed 5.5 is "2.5 more". It and its shares count as one, for later changes of the plan too. Beside a
+  lower one they ask for their sum less the difference, but never less than the number, or than their sum where that is
+  smaller. The number includes what ended trips brought these shares. A later one replaces those that stand beside a
+  share it names; others stay, also where two lines become one. It goes with the last of its shares. When its shares are
+  on two lines by now, it goes to the first line that has one.
+- **Got:** the sum of the marks that stand, of trips that are open.
+- **To get:** asked less got, never below nothing, then rounded up. "1 more" is how that reads when something was got.
+  Taking off what is missing is a typed amount down to what was got.
+- **A share without an amount** is got only by a mark that got it and names it, and closes with that mark's trip. When
+  no such mark stands, it asks again. "Milk" added later, which the phone did not show, stays to get.
+- **Amounts that cannot be added** are counted apart, with typed amounts and marks each. No count is stored, so they
+  meet once "1 can = 400 g" is known.
+- **A trip that ends** writes what its marks brought to the shares of every line that has one, in another list too:
+  people's shares first, then meals by day, a typed amount with its shares as one. The last one keeps what is over. What
+  asks for nothing more is closed, and the rest stays asked. A mark that comes after its trip ended does this at once,
+  for the shares it names.
+- **A closed share** asks again only when its meal grows, when an amount comes from a phone that still showed it, or
+  when a mark is put back, the last closed first; each time for what is missing.
+- **One share's state,** which another app asks for (`get#NeedStatus`), goes by the same order: with 4 asked and 2 got,
+  the first shares that the 2 cover are got.
 
-| Step | Shares | Line |
-| --- | --- | --- |
-| Tuesday's meal needs 2, Thursday's 1.5, Ben adds 2 | 2 + 1.5 + 2 = 5.5 | 6 to get |
-| Thursday's servings are doubled before shopping | 2 + 3 + 2 = 7 | 7 to get |
-| Instead, 6 are marked got first, then Thursday is doubled | 7, of which 6 covered | 6 got; "1 more" for Thursday. The added 1.5 rounded up would wrongly give 2 |
-| Then Tuesday's meal is removed | 3 + 2 = 5, 6 covered | 6 got; "1 more" is taken off |
-| Cora adds 2 onions of her own afterwards | 5, and 2 new | 6 got; 2 to get |
+For onions, each "instead" from the row it names:
+
+| | Step | Asked, got | Line |
+| --- | --- | --- | --- |
+| 1 | Tuesday's meal needs 2, Thursday's 1.5, Ben adds 2 | 5.5 | 6 to get |
+| 2 | Thursday's servings are doubled | 7 | 7 to get |
+| 3 | Instead of 2: Ben gets 6, then Thursday is doubled | 7, 6 | "1 more", not the added 1.5 rounded up |
+| 4 | Then Tuesday's meal is removed | 5, 6 | got |
+| 5 | Cora adds 2 of her own | 7, 6 | "1 more": seven asked, six in the cart |
+| 6 | Instead of 4: Cora adds 2, Ben gets the "3 more", Thursday needs one more | 10, 9 | "1 more" |
+| 7 | Instead of 4: the 6 are put back | 7 | 7 to get |
+| 8 | Instead of 4: Ana gets the "1 more" and the 6 are put back, in either order | 7, 1 | "6 more" |
+| 9 | Instead of 4: Cora's phone still shows 7, and she gets them | 7, 13 | got, "Ben 6, Cora 7". Hers put back: "1 more" |
+| 10 | Instead of 2: they have only 4 | 5.5, 4 | "2 more". Those taken off, then the 4 put back: 4 to get |
+| 11 | Instead of 2: Ana types 8 while Ben gets the 6 he sees | 8, 6 | "2 more" |
+| 12 | Instead of 2: Cora adds 2 while Ana, who sees 6, types 8 | 10 | 10 to get |
+| 13 | Then Ben, whose phone shows Tuesday's 2, gets only 1, or 3 | 10, 1 or 3 | "9 more" or "7 more"; put back, 10 |
+| 14 | Instead of 2: Ben gets 4 while Ana keeps Ben's 2 apart | 3.5 and 2; 3.5 and 0.5 | got, and "2 more" |
+| 15 | Instead of 2: Ben gets 6, the trip ends, Thursday is doubled | 1 | 1 to get |
+| 16 | Instead of 2: Ben gets 8, the trip ends, Cora adds 2 | 2 | 2 to get |
+| 17 | Instead of 2: they have 4, the trip ends, Tuesday's meal is removed | 1.5 | 2 to get, for Thursday |
+| 18 | Instead of 2: Ana types 2, Thursday's meal and Ben's 2 go, then Cora adds 2 | 4 | 4 to get: the 2 that Ana typed and Tuesday still needs, and Cora's |
+| 19 | Instead of 2: Ben gets 8 without a signal, Ana's Finish ends the trip, his mark arrives, Cora adds 2 | 2 | 2 to get, as in 16 |
+| 20 | Instead of 2: Ben gets 6 and the trip ends, while Ana, who still sees 5.5, types 8 without a signal | 2 | 2 to get, in either order |
+| 21 | Instead of 2: Ana types 4, they have 3, the trip ends | 1 | 1 to get. The 3 put back: 4 to get |
+| 22 | A new list. The planner sets 8 for a meal that needs 5, then 3 for another that needs 2 | 11 | 11 to get |
 
 ### 8.4 Reading an ingredient
 
@@ -662,7 +755,7 @@ repeatable and work for a child's list without sending it anywhere.
 
 | Service (proposed, `mantle.kitchen.…`) | Does | Needs |
 | --- | --- | --- |
-| `KitchenServices.setup#Kitchen` | meal times, aisles, places, settings and the main list, when Kitchen is first turned on for a household ([core §3.5](design-core-apps.md#35-membership-bundles-and-roots)); safe to call again | called by `store#MemberApps` |
+| `KitchenServices.setup#Kitchen` | meal times, aisles, places, settings and the main list, when Kitchen is first turned on for a household ([core §3.5](design-core-apps.md#35-membership-bundles-and-roots)); safe to call again | called by HOME's rule on `HouseholdMemberApp`, through `setUp` of `Apps.js` |
 | `KitchenServices.get#Settings`, `update#Settings` | the household's choices | view; setup |
 | `RecipeServices.find#Recipes`, `get#Recipe`, `store#Recipe`, `retire#Recipe`, `copy#Recipe` | recipes, `get` with scaling; `store` writes the whole recipe with the version it was read at | view; recipe edit |
 | `RecipeServices.read#RecipePage` | the link import: answers a draft, stores nothing | recipe edit |
@@ -670,8 +763,8 @@ repeatable and work for a child's list without sending it anywhere.
 | `MealPlanServices.get#MealPlan`, `store#MealPlanEntry`, `suggest#Meal`, `update#MealPlanEntryStatus`, `store#MealTime` | the plan; a plan change adjusts the list shares in the same transaction (§5) and answers what it did | view; plan; suggest |
 | `MealPlanServices.get#MealProjection` | the calendar layer, implementing the existing `mantle.work.CalendarDavServices.define#ProjectionOwner` | view |
 | `ShoppingServices.preview#MealNeeds`, `add#MealNeeds` | the checklist of AddMealsToList and its result | plan and list edit |
-| `ShoppingServices.get#ShoppingList`, `add#ShoppingNeed`, `get#NeedStatus`, `store#ShoppingList`, `store#Aisle`, `store#Store` | lists | view; list edit; setup for aisles and stores in Settings |
-| `ShoppingServices.apply#ShoppingOperations` | the operations of §6, each once by its `clientRef`, each with its own answer | list edit |
+| `ShoppingServices.get#ShoppingList`, `add#ShoppingNeed`, `get#NeedStatus`, `store#ShoppingList`, `store#ShoppingLine`, `move#ShoppingNeed` (another list, or kept apart), `store#Aisle`, `store#Store` | lists | view; list edit; setup for aisles and stores in Settings |
+| `ShoppingServices.apply#ShoppingOperations` | the operations of §6, each in a transaction of its own, once by its `clientRef`, each with its own answer | list edit |
 | `ShoppingServices.finish#ShoppingTrip`, `finish#IdleTrips` (job) | ends trips | list edit |
 | `PantryServices.store#PantryItem`, `record#Leftovers`, `preview#MealUse`, `apply#PantryChanges`, `undo#PantryChange` | leftovers and pantry | pantry edit |
 | `FoodServices.find#FoodNotes`, `store#FoodNote`, `match#FoodNotes` | notes and where they match, for this viewer | view; own or setup |
@@ -679,14 +772,15 @@ repeatable and work for a child's list without sending it anywhere.
 `ironstone.home.KitchenServices` holds what belongs to HOME's shell: `get#KitchenHome`, `get#TodayItems`,
 `search#PaletteKitchen`, `send#ListMessage`. The shell calls the Today and palette services without the page's household
 set, so each enters the household itself, as `HC-PROVIDER` describes. Every Mantle service checks the capability for the
-record's household through `HC-SCOPE`'s check, not through a group name.
+record's household through `HC-SCOPE`'s check (`Access.js` `hasIn`), not through a group name. A job has no household:
+`finish#IdleTrips` and the reminder to get ready enter the household of each trip or meal.
 
 ### 8.6 States
 
 | Record | States | Notes |
 | --- | --- | --- |
 | Meal | Suggested → Planned → Cooked or Skipped | Cooked and Skipped can go back to Planned. A past meal nobody marked stays Planned: nobody is asked to tidy up |
-| List line | To get → Got or Could not get; Taken off | any can go back while the trip is open |
+| List line | To get → Got or Could not get; Taken off | counted, not stored (§8.3); any can go back |
 | Trip | open → ended | |
 | Pantry item | Plenty, Some, Low, Out, or an amount; ended | words, not a status flow |
 
@@ -710,13 +804,15 @@ holds that (§12).
 - **An organizer cannot see** another adult's "only you" recipes, lists and food notes. A child's "only you" list is
   private in the same way, as initial-design §1.1 asks for ordinary notes.
 - **Food notes** can be health information. The form says who will see one and offers "only you" beside the household.
-  They are not indexed for search, sent in notices, given to Assist or included in an export of recipes.
+  They are not indexed for search, sent in notices, given to Assist, kept on a device or included in an export of
+  recipes.
 - **A guest** has no Kitchen. Someone who shops for the household without being a member gets a printed list (`next`);
   sharing one list with a guest is `later`.
 - **When someone leaves** (design-core-apps.md §4.6): recipes, lists and past meals shared with the household stay with
   it. Kitchen's answer to that section's question about private records: they get their "only you" recipes as recipe
   files, and those recipes, lists and notes are then removed; that is also the default when an organizer ends the
-  membership. Food notes about them are removed.
+  membership. Records shared with chosen people go the same way, unless the owner leaves them to the household. Food
+  notes about them are removed, a meal they were to cook has no cook, and an open trip goes on without them.
 - **A business** never sees Kitchen: the records belong to the household organization, no `BOSS_*` group is involved,
   and a business grant of any Mantle permission does not count for it (`HC-SCOPE`).
 - **Assist:** the child profile may later explain a recipe that is open ("What does simmer mean?"). It is not available
@@ -730,8 +826,9 @@ holds that (§12).
 | A recipe, list, meal, food note or photo of another household, by id | not found |
 | An "only you" record by id, as an organizer | not found, the same text as above |
 | A form of household A submitted while B is active in another tab | applied to A if the person may write there, else refused; never to B |
-| `apply#ShoppingOperations` with a list and a line of different lists | that operation refused, the others applied |
-| The same `clientRef` again | the first answer, nothing done twice |
+| `apply#ShoppingOperations` with a share that is not on the list it names and never was | that operation refused, the others applied |
+| The same `clientRef` again | the first answer, marked as such, nothing done twice; one that was refused is tried anew |
+| A need for a record this person does not see, or of another household | refused, as not found |
 | A plan change by a child without plan edit | refused, naming Suggest |
 | `read#RecipePage` with an internal, http or redirecting-to-internal address | refused with one fixed text |
 | A business user's stock permission used on a pantry item | refused |
@@ -751,13 +848,22 @@ taken.
 | Nextcloud Cookbook (AGPL) | a recipe is one schema.org JSON file in Files | that format for export and import | scaling by pattern on text, so a line not starting with a number does not scale | `nextcloud/cookbook/src/js/yieldCalculator.js`, `lib/Service/HtmlDownloadService.php`, `lib/Helper/HTMLParser/` |
 | Homechart (license not stated; its guides only) | meals of words and restaurants; stores are contacts; one shopping list | meals without recipes; optional contact of a store; get-ready reminders | links from each list item to budgets | `homechart/docs/guides/cook.md`, `shop.md`, `inventory.md` |
 
+**Cases of theirs that §6 and §8.3 answer**, read again on December 31, 2026:
+
+- KitchenOwl sends an operation again with no reference of its own, so an add whose answer was lost is added twice. One
+  that fails stays behind while later ones pass it. A line added offline has no id, so later changes to it do not find it.
+- Tandoor's queue is in memory, and sends its entries at the same time. Changing the servings leaves entries that somebody
+  typed as they are, and removing the meal removes what was already bought for it.
+- Mealie adds a new amount to the number of an open line, whoever set that number, and joins only lines that are not
+  checked. A line that is unchecked joins an open one of the same food.
+
 ## 11. Documents, imports and exports
 
 | What | Format | Scope |
 | --- | --- | --- |
 | A recipe from a link | schema.org Recipe read from one page (§4) | next |
 | Pasted text | plain text, in RecipeEdit | first |
-| A recipe file | schema.org Recipe JSON, one or a zip of them, as Nextcloud Cookbook keeps them; the same review for one, a list of results for many; zip and JSON limits as other uploads | next |
+| A recipe file | schema.org Recipe JSON, one or a zip of them, as Nextcloud Cookbook keeps them; the same review for one, a list of results for many; zip and JSON limits as other uploads, and the bounds of §4 for what is read. A picture comes from the zip alone: no address in a file is asked for. A source link is kept only when it is http or https | next |
 | Export of one or all recipes | the same JSON with pictures; imported recipes as §4 says for text that belongs to someone else | next |
 | Print | a recipe at chosen servings on one page where it fits; a list by aisle with boxes | next |
 | Calendar | the Meals layer over the existing CalDAV collections | first |
@@ -770,13 +876,13 @@ shopping list.
 
 | Slice | Holds | Depends on |
 | --- | --- | --- |
-| K1 Shared list | ShoppingLists, Shop, ShoppingLine, FinishTrip without money, foods, aisles, stores, measures and the reader; AddToShoppingList | H0 with `HC-SCOPE`, `HC-HOUSEHOLD`, `HC-ADMINVIEW`, `HC-CARRY`, `HC-AUDIENCE` and `HC-CONTEXT`; `HK-PAGEQUEUE`; `HK-LIVE`, or the 15-second reading until then |
+| K1 Shared list | ShoppingLists, Shop, ShoppingLine, FinishTrip without money, foods, aisles, stores, measures and the reader; AddToShoppingList | H0 with `HC-SCOPE`, `HC-HOUSEHOLD`, `HC-ADMINVIEW`, `HC-CARRY`, `HC-AUDIENCE` and `HC-CONTEXT`; `HK-PAGEQUEUE`; `HK-LIVE` |
 | K2 Recipes | Recipes, RecipeDetail, RecipeEdit with pasted text, scaling, files, tags, FoodNotes | K1 |
 | K3 Meals | MealPlan, MealEntry, suggestions, AddMealsToList, plan changes, Home, Today, calendar layer | K1, K2; the Today and calendar of H1a; `HK-CALENDAR` |
 | K4 Cook | Cook with timers and awake screen, AfterCooking for leftovers, Leftovers | K2, K3; `HK-WAKE` |
 | K5 Bring in, take out | ImportRecipe, recipe files, print, copy to another household, past trips; Record spending once Money has it | K2; `HK-IMPORT`; Money's `RecordSpending` |
 | K6 Pantry | Pantry, PantryItem, CheckPlace, use and put-away suggestions, minimums | K4 |
-| K7 Apps offline | the list kept and opened offline in the Android and desktop apps | K1; `HK-APPOFFLINE` |
+| K7 Apps offline | what waits is kept by the Android and desktop apps, soon after K1; the list opened there without a network, by [a plan of its own](impl-app-offline.md). There is no iOS app: an iPhone has the browser | K1; `HK-APPOFFLINE` |
 
 Kitchen's own needs of §13 by slice: K1 `HK-ACCESS`, `HK-FOODS`, `HK-MEASURES`, `HK-READ`, `HK-LISTS`, `HK-SHOPOPS`;
 K2 `HK-RECIPES`, `HK-RECORDLINK`, `HK-NOTES`; K3 `HK-MEALS`, `HK-TODAY`; K4 `HK-LEFTOVERS`; K5 `HK-EXPORT`,
@@ -809,25 +915,25 @@ with a locked phone. They go on the list for a real device.
 | --- | --- | --- | --- | --- | --- |
 | `HK-ACCESS` | Kitchen capabilities | seed data | Mantle; bundles in HOME | all | the seven of §1.1, granted by household through `HC-SCOPE`; a `KitchenAccess.js` for household, capability and audience in one place |
 | `HK-FOODS` | Foods | data model, service type | Mantle | Foods, Shop, RecipeEdit | `Food`, `FoodName`, `FoodAmount`, `ShoppingAisle`; join with preview |
-| `HK-MEASURES` | Kitchen measures | data model, seed data, tool | Mantle | all amounts | `KitchenMeasure`, `KitchenMeasureWord` and the supplied rows with exact amounts; one script for scaling, adding and showing, on decimals |
-| `HK-UOMDATA` | Correct unit rows | seed data | framework | none here; found while checking | The UK gallon in cubic metres, the UK fluid ounce in litres, the troy ounce in pounds and Mach in metres per second were wrong and are corrected (December 27, 2026). Other rows are rounded to three or four digits |
+| `HK-MEASURES` | Kitchen measures | data model, seed data, tool | Mantle | all amounts | `KitchenMeasure`, `KitchenMeasureWord` and the supplied rows with exact amounts; two scripts of plain values, for scaling, adding and showing, and for the count of §8.3, so that each row of its tables is a line of a spec. The page runs the same two: `get#ShoppingList` gives it each line's shares, typed amounts and marks in one unit for what can be added, so it needs no foods or measures |
+| `HK-UOMDATA` | Correct unit rows | seed data | framework | none here; found while checking | built. The UK gallon in cubic metres, the UK fluid ounce in litres, the troy ounce in pounds and Mach in metres per second were wrong and are corrected (December 27, 2026). Other rows are rounded to three or four digits |
 | `HK-READ` | Read an ingredient line | service type | Mantle | RecipeEdit, Shop, ImportRecipe | §8.4; at most 500 characters a line and 200 lines a call |
 | `HK-RECIPES` | Recipes | data model | Mantle | Recipes, Cook | the recipe entities and `RecipeServices` |
-| `HK-RECORDLINK` | Recipe as a record type | seed data | Mantle | RecordFiles, Chatter, tags, RecordSpending | `RecordLinkType` rows for `mantle.kitchen.Recipe` and `mantle.kitchen.ShoppingTrip` with `visibleService`, `editService` and `organizationField`, and a content path for the recipe. Money takes only a registered record |
-| `HK-IMPORT` | Read structured data of one page | tool | framework; the recipe part in Mantle | ImportRecipe | the guarded page reader behind the chat link preview (`crates/moqui-core/src/service/chat_link.rs`) made usable for a second purpose with its own limits: answers JSON-LD objects and microdata items, never the page; a second call for one image, decoded and written again. New row in Attack-Surface-Outbound |
+| `HK-RECORDLINK` | Recipe as a record type | seed data | Mantle | RecordFiles, Chatter, tags, RecordSpending | `RecordLinkType` rows for `mantle.kitchen.Recipe` and `mantle.kitchen.ShoppingTrip` with `visibleService`, `editService` (without it no tag can be set) and `organizationField`, and a content path for the recipe; `RecordLinkScreen` rows with `forHouseholds`; the kinds in `RecordRoutes.js`; Kitchen's records in the rule for rows of tags, files, comments and followers, which Projects builds. Money takes only a registered record |
+| `HK-IMPORT` | Read structured data of one page | tool | framework; the recipe part in Mantle | ImportRecipe | a service of its own beside the chat link preview (`crates/moqui-core/src/service/chat_link.rs`), over the same guarded client. The preview cannot be used as it is: it takes http, reads 512 KiB and the head alone, passes over scripts, where JSON-LD is, and a redirect may go to any port. The new one answers JSON-LD objects and microdata items of the types asked for, never the page, read in the process of `resource-facade/parsers@apart`, within bounds of its own for nodes, text and how many run at once; a second call for one image, decoded and written again. New rows in Attack-Surface-Outbound and -Files |
 | `HK-MEALS` | Meal plan | data model | Mantle | MealPlan, Home, Today | `MealTime`, `MealPlanEntry`, `MealPlanServices` |
-| `HK-CALENDAR` | An app's calendar layer, and which layers show at first | data model, service rule, seed data | Mantle; BOSS's calendar | MealPlan; the layers of Chores and House & car, School (`HS-CALENDAR`), Projects (`HP-CALENDAR`), Money | `CalendarProjection` has only a title, an owner service, an order and *disabled*. It gains *shown at first*, now a fixed list of three ids in `ironstone.commons.CalendarServices.get#CalendarSetup`, and the app a layer belongs to, so that HOME's calendar lists HOME's layers and BOSS's its own; today every row whose owner admits the user is listed. `define#ProjectionOwner` gains the household: the page passes its own, and over CalDAV, where there is no page, the owner enters each household in which the person has the app, one after the other. An owner answers what its app shows this viewer, with a title and a day or time, never an amount of money. Kitchen's row is `KitchenMeals`, at the meal's time, marked as not busy |
+| `HK-CALENDAR` | An app's calendar layer, and which layers show at first | data model, service rule, seed data | Mantle; BOSS's calendar | MealPlan; the layers of Chores and House & car, School (`HS-CALENDAR`), Projects (`HP-CALENDAR`), Money | built with Projects (PP5), by [its contract](impl-projects.md#hk-calendar). Today `ironstone.commons.CalendarServices.get#CalendarSetup` lists no projected calendar in a household, has the three that show at first as a fixed list, and keeps what a person chose as one list of what is on. `CalendarProjection` gains the app a layer belongs to and *shown at first*; the page, the terminal, Assist and the settings of Sync go by one list; what a person turned on and off is kept apart for home and work, both what is on and what is off. `define#ProjectionOwner` gains `householdPartyId`: the page passes its own, and over CalDAV, where there is none, the owner enters each household in which the person has the app. An owner answers what its app shows this viewer: a title, a day or time, and the record's entity and id. Never an amount of money. Kitchen's row is `KitchenMeals`, at the meal's time. A phone may show a meal as busy, as `crates/moqui-dav` writes no `TRANSP`; it counts in no free or busy time of this server |
 | `HK-TODAY` | Meal items in Today | shell item | HOME | Home, Today | the item of design-core-apps.md §5.2 with `itemKey` `mantle.kitchen.MealPlanEntry:<id>` and `appKey` `Kitchen`, whose action marks a meal Cooked; tonight's dinner on Today with picture and Cook |
-| `HK-LISTS` | Shopping lists and trips | data model | Mantle | Shop and its dialogs | the list, need, store and trip entities; the join rule of §8.3 |
-| `HK-SHOPOPS` | Shopping operations | service type | Mantle | Shop | `apply#ShoppingOperations`: up to 200 operations, each with `clientRef` through the existing `org.moqui.edge.ClientSyncServices` receipts, line change number, own answer; a line added offline is named by its `clientRef` in later operations |
-| `HK-LIVE` | A followed list that updates by itself | Vue component | framework | Shop | an option of `moqui.watch.follow` that runs the callback at once, for a screen that says it can take changes in place; not switched off by the `ENTITY_WATCH` preference, which is about notices |
-| `HK-PAGEQUEUE` | Changes that wait in an open page | Vue component | framework | Shop, Cook; Chores (Done, Start, Skip); Projects (`HP-OUTBOX`) | the queue of `WebrootChat` as a part any screen can use, in an `xml` screen too: per user, sealed with `moqui.sealUnsent` (in the clear over plain http, as drafts are), with chat's retry and hold rules. An item has its transition, household, values and `clientRef`. A screen says whether a second change to the same record is a new item, replaces the waiting one or joins it. A refusal comes back in words to the row it is about, with Retry and Discard. It keeps no answers, so a reload without a network shows nothing |
-| `HK-APPOFFLINE` | App operations in the clients' outbox, and kept answers for a screen | protocol client/server | framework | Shop on Android and desktop first; Chores, Projects (`HP-OUTBOX`), Money (`HF-17`), Today (`HC-OFFLINE`), Media (`HM-PROGRESS-OUTBOX`) | today the outbox takes a fixed list of kinds (chat, mail, saved map places, a phone's text messages) and the apps bundle the framework's own screens. Needed: one kind that names a declared operation of an app, sent to a declared transition with its `clientRef` and household, in order for one target, with files where the operation declares them (Money's receipt); a kept answer for a declared screen, with its time, sealed, and removed at sign-out and when the server says access ended; a component's screens among the bundled ones at build. The framework names no app |
-| `HK-WAKE` | Keep the screen on | Vue component | framework | Cook | a helper over the browser's screen wake lock: asks again when the page is shown again, says when refused, releases on leaving; a native way in the Android app if its web view has none |
+| `HK-LISTS` | Shopping lists and trips | data model | Mantle | Shop and its dialogs | the list, share, mark, store and trip entities; the rules of §8.3 |
+| `HK-SHOPOPS` | Shopping operations | service type | Mantle | Shop | `apply#ShoppingOperations`: up to 200 operations, each with `clientRef` through the existing `org.moqui.edge.ClientSyncServices` receipts, the shares and trip its phone showed, own answer; the refused ones also as `refusedList`. The receipts are claimed in the caller's transaction and a refusal leaves none, so each operation has a transaction of its own, and the call as a whole none. A share added offline is named by its `clientRef` in later operations |
+| `HK-LIVE` | A followed list that updates by itself | Vue component | framework | Shop | an option of `moqui.watch.follow` (`WebrootWatch.js`) for a screen that says it can take changes in place. It runs the callback at once, with no notice; it keeps looking at its first pace while the screen is in view, where others wait 5, 15 and 60 seconds; it holds a change while the user presses or drags, as it does today; and it runs with the preference `ENTITY_WATCH` off, which is about notices and today stops all watching of the page. Where the server has `entity-watch@enabled` off, the screen is told and reads by the clock |
+| `HK-PAGEQUEUE` | Changes that wait in an open page | Vue component | framework | Shop, Cook; Chores (Done, Start, Skip); Projects (`HP-OUTBOX`) | built with Home & Auto and Chores (AP1), by [its contract](impl-home-auto.md#hk-pagequeue): a part of its own, `moqui.pageQueue`, with chat's rules for trying again and holding, since chat's queue understands chat's answers alone. A page registers its handlers (`join`, `answered`, `refused`) by a name, and what waits keeps the name, so it outlives the page and the shell sends it whatever app is open. A change has its record, a key, its transition, the page's household, its values, a `clientRef` and words. Order is by record. A second with the same key is added, replaces the first or joins it, and `join` may decline, so that it waits as its own; what was sent once is never changed. A transition that takes several changes answers those it refused as `refusedList` `[{clientRef, words}]`, which the queue reads itself, each a refusal of its own, also with no page of the app open. `answered` may say that it drew the answer, and then the page is not drawn again. One tab at a time sends. `waiting(record)` answers what waits or was refused, with values, words and state, and tells the page of changes; `take(clientRef)` takes back one that was never sent. A refusal comes in words to its row, with Retry and Discard. At most 200 changes of 64 KB each are kept, for the account in the browser, sealed by `moqui.sealUnsent` (in the clear over plain http, as drafts are); a sign-out asks first. In the desktop and phone apps it is in the page alone, until the operations of `HK-APPOFFLINE`. It keeps no answers, so a reload without a network shows nothing. The lists of a household are one record to it, joined up to 200 operations and 64 KB. |
+| `HK-APPOFFLINE` | App operations in the clients' outbox, and kept answers for a screen | protocol client/server | framework | Shop on Android and desktop first; Chores, Projects (`HP-OUTBOX`), Money (`HF-17`), Today (`HC-OFFLINE`), Media (`HM-PROGRESS-OUTBOX`) | in two parts, neither of which names an app. **Operations**, built with Kitchen ([contract](impl-kitchen.md#hk-appoffline-operations)): today the outbox takes a fixed list of kinds (chat, mail, saved map places, window layouts), sends no household with them and refuses others. One kind is added that names an operation an app declared on its root, with a key whose second change is added, replaces or joins, `pressedDate`, and the page's household; never changed once sent. An open page's queue hands over to it, so what waits outlives the app, and a page that is opened later finds it there. What was refused stays in the shell's list. **Kept answers and the way to open a screen without a network** have [a plan of their own](impl-app-offline.md): an answer is kept with its time for the page parameters it was made for. All of an app's go at every sign-out, and when anything of the person's households or apps is gone. No food note is in one. Files with an operation come with Money's `HF-17`. The store is plain SQLite that the device's own encryption protects, as for mail and chat; it is not sealed |
+| `HK-WAKE` | Keep the screen on | Vue component | framework | Cook | a helper over the browser's screen wake lock: asks again when the page is shown again, says when refused, releases on leaving. It needs https. By MDN Android's web view has it, and iPhones from iOS 16.4, on the home screen from 18.4. A native way in the Android app only if a phone shows that its web view refuses |
 | `HK-TIMER` | Timers that ring with the phone locked | protocol client/server | framework | Cook | later: a local notification in the apps, a timed push in the browser |
 | `HK-LEFTOVERS` | Leftovers | data model | Mantle | AfterCooking, Leftovers | `PantryItem`, `PantryPlace`, `PantryChange` as far as leftovers use them; works with the pantry off |
 | `HK-PANTRY` | Pantry | data model | Mantle | Pantry screens | the rest of the pantry fields and services, `FoodCode` |
-| `HK-NOTES` | Food notes | data model | Mantle | FoodNotes, captions | `FoodNote`, `match#FoodNotes` by food, other names and whole words; the fixed sentence of §3 wherever notes are listed |
+| `HK-NOTES` | Food notes | data model | Mantle | FoodNotes, captions | `FoodNote`, `match#FoodNotes` by food, other names and whole words; the fixed sentence of §3 where notes are listed and, for who can see an allergy note, on RecipeDetail, MealEntry and Cook. It answers what matched and whether that sentence is to be shown, never that nothing matched |
 | `HK-SPENDING` | Hand-over to Money | service type | Money (`design-money.md`) | FinishTrip | nothing new: `RecordSpending` with `householdPartyId`, `recordEntity` and `recordId` of the trip, `payeeName`, `entryDate` and `categoryHint=Groceries`, and `get#SpendingForRecord`, as design-money.md specifies them |
 | `HK-SHARE` | Share a link to Kitchen | protocol client/server | framework | ImportRecipe | later: a "Recipe" choice of the Android share screen |
 | `HK-SCAN` | Barcodes with the phone's camera | Vue component | framework | Pantry, Shop | later: `m-scan-input` reads scanners that type; camera reading exists only for QR codes and only where the browser has `BarcodeDetector`. Codes are looked up among the household's own |
@@ -855,9 +961,10 @@ This draft's, open to change:
 | Text first; a food is made by a person | the reader suggests, never creates |
 | The pantry has its own small records, not Asset | §8.2, with the evidence |
 | Kitchen has its own measures with exact amounts | §8.3; links to `Uom`, does not add up through `UomConversion` |
-| Shares are stored, totals are shown | a plan change can take back exactly what it added, and what is missing after shopping is counted from the amount got |
+| A list keeps what was asked and what is in the carts, and subtracts | a plan change takes back exactly what it added, and nothing that was counted is stored |
+| Two marks of one line both count | against taking the larger. The weak case: both marked what was one bag in one cart, and then the plan asks for more. It is not asked for, but the row says "12 got", so a person sees it |
 | One standing list; trips start by themselves | against a new list for each shop |
-| A plan change adjusts open lines by itself and says so | a got line is never changed |
+| A plan change adjusts open lines by itself and says so | what was got stays got |
 | Phones send operations; the server's order decides | device clocks are shown, not trusted |
 | Leftovers work with the pantry off | stage H3's acceptance asks for it |
 | Meals are a projected calendar, not events or tasks | no copies to keep in step |

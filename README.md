@@ -63,8 +63,12 @@ decisions and the questions still open:
 - [Core apps](plan/design-core-apps.md): the shell and Today, accounts and access, Commons, Comms, Maps, Home Lab,
   Household and Child Assist; the other files build on it. [Its implementation plan](plan/impl-core-apps.md) has the
   phases, and what is built
-- [Media](plan/design-media.md), with [its implementation plan](plan/impl-media.md), [Projects](plan/design-projects.md), [School](plan/design-school.md),
-  [Home & Auto and Chores](plan/design-home-auto.md), [Kitchen](plan/design-kitchen.md), [Money](plan/design-money.md)
+- [Media](plan/design-media.md), with [its implementation plan](plan/impl-media.md), which is built
+- The apps that are not built yet, each with its implementation plan, in the order they are to be built:
+  [Home & Auto and Chores](plan/design-home-auto.md) ([plan](plan/impl-home-auto.md)), [Projects](plan/design-projects.md) ([plan](plan/impl-projects.md)),
+  [School](plan/design-school.md) ([plan](plan/impl-school.md)), [Kitchen](plan/design-kitchen.md) ([plan](plan/impl-kitchen.md)) and
+  [Money](plan/design-money.md) ([plan](plan/impl-money.md)). [What several of them share](plan/design-core-apps.md#17-framework-and-data-needs)
+  is built once. [Apps without a network](plan/impl-app-offline.md) is a plan of its own, after them
 
 Of the apps, seven are there. Today has the day of a person and of the household, a line to add something, notices, quick create, and the settings of a
 person: photo, name, birthday, how to reach them and who sees it, time zone, sign-in, and the households they are in. Household has its people, what each may use and do, invitations, settings, the households it trusts and whom its children write to first, and help for a child to sign in. Commons has the calendar, files with what is shared, tasks (private

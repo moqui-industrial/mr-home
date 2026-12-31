@@ -9,10 +9,9 @@ file also specifies what the other HOME files rely on: the roots and groups, acc
 household context, audiences, Today, and the links between apps.
 
 Most of these screens exist in BOSS and the framework. This file designs the difference: what HOME mounts, what it hides
-or renames, the context it passes, the access it needs, and what is new. Nothing of HOME is built yet: the repository
-has this plan and no screen, service or conf file. New here, and in no source yet, are: a name marked **proposed** or in
-a table that says so, every HOME screen path, every `ironstone.home` service, every `HOME_`, `HOUSEHOLD_` and
-`Household…` name, and the tests of §16.3. Any other name was found in the source on the date above.
+or renames, the context it passes, the access it needs, and what is new. It was written before the build, so a name it
+calls **proposed** may exist by now, in another shape: what is built, and what differs from this text, is in
+[impl-core-apps.md](impl-core-apps.md).
 
 **Inputs:** [initial design](initial-design.md) · BOSS [guide for these files](../../mr-boss/plan/design-doc-guide.md),
 [style guide](../../mr-boss/plan/style-guide.md),
@@ -64,6 +63,8 @@ everyone.
 Rules for every root:
 
 - **A root grant opens navigation and nothing else.** Every read and write is checked by its owning service (§3).
+  Turning an app on for a person also gives them the ordinary capabilities that their bundle ties to that app, as scoped
+  permissions of their own (§3.5).
 - School turns on for a person with their first learner or helper row. A guest gets an app root only when what they were
   invited to needs one (a course, a chore, a project, a map overlay), and a shared album or file opens from Shared with
   me without Media's root.
@@ -443,7 +444,8 @@ it in one transaction:
    the table below would otherwise treat them as working for the household.
 2. The `HouseholdMember` row with the kind and dates.
 3. `HouseholdMemberApp` rows from the bundle, then the person's adjustments.
-4. `OrganizationPermission` rows from the bundle, then the adjustments.
+4. `OrganizationPermission` rows from the bundle, then the adjustments. A row that names an app is given only while that
+   app is on for the person.
 5. The household's audience group (§3.6), for members and children with an account.
 6. HOME's root groups: added when an app is first on in any household, ended when it is off in all of them. Only groups
    in a fixed list in HOME's code are written (`service/ironstone/home/Apps.js`), each a plain `UserGroupMember` row marked
@@ -479,9 +481,13 @@ current one. The rules below hold in the service, not only on the screen:
 - The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's
   `Lifecycle.js`). The business reads that the account is used beside the work, and not that it is a household.
 - Today is on for everyone and is not switched.
+- A capability can come with its app: a row of the bundle names the app, and is given as the app turns on, however it does,
+  and ended as it turns off. What an organizer added by hand stays, and what one took away does not come back with the app.
+  An organizer's or a money right is never tied to an app. Proposed, with phase AP8 of
+  [Home & Auto's plan](impl-home-auto.md#2-phases).
 - An organizer confirms who they are with a recent sign-in to invite someone, show a link, make a sign-in code, or give
-  organizer or money rights. An app switch or an ordinary capability does not ask: the root groups it writes only open
-  navigation, and count as given by a rule ([Recent sign-in](../../../../../docs/security/Recent-Auth.md)).
+  organizer or money rights. An app switch or an ordinary capability does not ask: a switch opens navigation and gives
+  ordinary capabilities alone, and the root groups it writes count as given by a rule ([Recent sign-in](../../../../../docs/security/Recent-Auth.md)).
 
 ### 3.6 Audiences (HC-AUDIENCE)
 
@@ -550,6 +556,9 @@ HOME says plainly who can see household data beside its members, on Household �
   too, so the row for parties admits one's own. They leave out rows whose organization is a household, for every entity
   a HOME app stores household rows in, and the services that read a null `scope(area).ids` as every organization add the
   same condition. Rows with no organization stay, so the condition is "not a household", never a list of the businesses.
+  There are two exceptions, which name no organization. A learning task is left out by its purpose
+  ([School's plan](impl-school.md#2-phases), SP2). A person's own project or task that was made in HOME is left out by a
+  mark ([Projects' plan](impl-projects.md#whose-a-project-is), PP1), but for its own people.
   Mantle's `MANTLE_NO_PAYROLL` is such a set.
 - **Not closed**, since it is what running a server means: `ADMIN` reads household rows in the framework's System and
   Tools apps, in the database and its backups, and by signing in as a person (`ADMIN_LOGIN_AS`).
@@ -819,7 +828,8 @@ not they are on it, and once to who is. BOSS's Today and its badge leave it out,
 or of the person's own. A private event of another member is Busy, with nothing to open, to who may only read the
 calendar. The badge counts with authorization off, so the scope is a condition of the service itself and
 not only of the filters (`onToday` and `eventsElsewhere` of `work/WorkScope.js`), and it counts what the page lists as from earlier
-and today; what anyone can do is nobody's count.
+and today; what anyone can do is nobody's count. In HOME an app can name a count of its own in `Apps.js`; Chores does, so chores that are
+due count (the user's, December 31, 2026).
 
 `ironstone.home.TodayServices.get#TodayView` (proposed) calls that service with the sources of HOME's roots.
 
@@ -875,6 +885,9 @@ source the `appKey` of the app whose root declares it, which the shell data has 
 
 Media gives nothing by default; a person can pin "Keep going". A source that fails is named in one line and the rest
 shows.
+
+A source is asked when its app is on in the household in use. School's is asked in each household where the person is a
+learner, since a learner sees their own work of all of them (proposed, with School).
 
 ### 5.4 Screens
 
@@ -1678,18 +1691,26 @@ changed. Mantle's `OrganizationRules` spec already refuses an entity without a f
 
 Media's needs (`HM-`) are in [Media §12](design-media.md#12-needs).
 
-**Needs that several apps share.** Each is specified once, in the file named, and is built with the first slice that
-uses it. The other files refer to it.
+**Needs that several apps share.** Each is specified once, in the file named, and built once, by the phase named. The
+other files refer to it. The order of the apps: Home & Auto with Chores, Projects, School, Kitchen, Money. A plan uses
+what an earlier app's plan builds, and where two apps join, the later one's plan builds the join on both sides.
 
-| ID | What | Specified in | First used by | Also used by |
+| ID | What | Specified in | Built by | Also used by |
 | --- | --- | --- | --- | --- |
-| `HS-HELP` | Ask one person or anyone in the household for help, a look or a swap | [School](design-school.md) | Chores | School, Projects, Today |
-| `HP-UNDO` | Take back a change of status | [Projects](design-projects.md) | Today, for Commons' tasks | Projects; Chores through its own `reopen#ChoreOccurrence` |
-| `HP-NOTICE` | No notice of a routine change of status | [Projects](design-projects.md) | Commons' tasks | Chores, Projects, School |
-| `HP-FIND` | Lists of one household, or of a person's own work | [Projects](design-projects.md) | Today | Projects, Commons' tasks, search |
-| `HK-CALENDAR` | An app's calendar layer, and which layers show at first | [Kitchen](design-kitchen.md) | the first app with a layer | Chores, School, Projects, Money |
-| `HK-PAGEQUEUE` | Changes that wait in an open page | [Kitchen](design-kitchen.md) | Chores | Shop, Projects |
-| `HK-APPOFFLINE` | App operations in the clients' outbox, and kept answers for a screen | [Kitchen](design-kitchen.md) | Shop on Android and desktop | Chores, Projects, Money (`HF-17`), Today (`HC-OFFLINE`), Media (`HM-PROGRESS-OUTBOX`) |
+| `HP-UNDO` | Take back a change of status | [Projects](design-projects.md) | built, for Commons' tasks | Projects; Chores through its own `reopen#ChoreOccurrence` |
+| `HP-NOTICE` | No notice of a routine change of status | [Projects](design-projects.md) | built, for Commons' tasks; for a person's own project PP1b | Chores, Projects, School |
+| `HP-FIND` | Lists of one household, or of a person's own work | [Projects](design-projects.md) | built, for Today; for projects PP1 | Projects, Commons' tasks, search |
+| `HK-PAGEQUEUE` | Changes that wait in an open page | [its contract](impl-home-auto.md#hk-pagequeue) | AP1 | Chores, Projects, School, Kitchen |
+| `HS-HELP` | Ask one person or anyone in the household for help, a look or a swap | [its contract](impl-home-auto.md#hs-help) | AP2, with Chores | School, Projects, Today |
+| | A capability that comes with its app (§3.5) | [its contract](impl-home-auto.md#a-capability-that-comes-with-its-app) | AP8 | every app after it |
+| `HK-CALENDAR` | An app's calendar layer, and which layers show at first | [its contract](impl-projects.md#hk-calendar) | PP5 | Chores, School, Projects, Kitchen, Money |
+| | Rows of comments, files, mail, tags and followers that name a private record | [its contract](impl-projects.md#rows-that-name-a-private-record) | PP2b, with Projects, also for Home & Auto's records | School (SP2b), Kitchen (KP13, with chosen people) and Money (BP4) add theirs |
+| | School years and other periods of a household, `TimePeriod` | [School's plan](impl-school.md#2-phases) | SP9 | Money (BP1b, BP2) |
+| `HK-LIVE`, `HK-WAKE` | A followed list that updates by itself; a screen that stays on | [Kitchen's plan](impl-kitchen.md#hk-live) | KP3 | Projects and School, later |
+| | A household's own tags | [Kitchen's plan](impl-kitchen.md#2-phases) | KP14 | Money (BP4) |
+| `HF-16` | Record what was spent, from another app's record | [Money's plan](impl-money.md#where-spending-is-recorded) | BP14 | Home & Auto, Projects, School, Kitchen |
+| `HK-APPOFFLINE` | App operations in the clients' outbox | [Kitchen's plan](impl-kitchen.md#hk-appoffline-operations) | KP10 | Chores, Projects, Media (`HM-PROGRESS-OUTBOX`) |
+| `HK-APPOFFLINE` | An app's screens and kept answers without a network | [a plan of its own](impl-app-offline.md) | after Kitchen and Money | Kitchen, Chores, Projects, Money (`HF-17`), Today (`HC-OFFLINE`) |
 
 ## 18. Decided
 
@@ -1732,6 +1753,7 @@ uses it. The other files refer to it.
 | The administrator view is closed for each kind of record before HOME stores the first | The user's, December 27, 2026 (§3.8) |
 | An organizer who is the household's only adult may take up the money when nobody holds it any more | The user's, December 28, 2026 (§1.2) |
 | An administrator's REST calls keep every private record out, not a household's alone | The user's, December 28, 2026 (§3.8) |
+| A person's own task made in HOME is kept from an administrator with no organization, as their own project is | The user's, December 31, 2026 (§3.8). Built with Projects (PP1, PP1b, PP2b) |
 | Examples, fixtures and demo data use made-up people | The user's, December 27, 2026: Bob, Carol and Sam Jones |
 
 ## 19. Open

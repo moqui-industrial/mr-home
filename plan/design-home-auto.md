@@ -1,6 +1,7 @@
 # IronStone HOME — Home & Auto design
 
-December 27, 2026 — draft
+December 31, 2026 — checked against the code and corrected. [Its implementation plan](impl-home-auto.md) has the phases
+and the findings of that check (FA1 to FA40). Nothing of this app is built yet.
 
 Home & Auto is for the people who look after a home: whoever does the chores, fixes the tap, keeps the car on the road
 and wants to know where the manual is. Children use it for their own chores and to report what is broken. Its areas are
@@ -13,8 +14,8 @@ Chores (which has its own launcher entry), Places, Belongings, Vehicles, Repairs
 Chores entry (§16); [design-core-apps.md](design-core-apps.md) for the shell, Today, `HC-SCOPE` and `HC-CONTEXT`; BOSS
 [Maintenance](../../mr-boss/plan/design-maintenance.md) and its [research](../../mr-boss/plan/research-maintenance.md);
 Mantle `entity/work`, `entity/product`, `entity/facility`, `service/mantle/work` and `service/mantle/product` as of
-commit `484a7952d`. In this file "proposed" means that nothing of the kind is in the source today. Every
-`mr-home/screen` path, every `ironstone.home` service and every `HA-` name is proposed.
+commit `484a7952d`, read again on December 31. In this file "proposed" means that nothing of the kind is in the source
+today. Every `mr-home/screen` path, every `ironstone.home` service and every `HA-` name is proposed.
 
 **Sections:** [1 shell](#1-shell) · [2 screens](#2-screens) · [3 which record](#3-which-record-a-job-becomes) ·
 [4 chores](#4-chores) · [5 home and places](#5-home-and-places) · [6 belongings](#6-belongings) ·
@@ -58,10 +59,17 @@ it; `no`: not given to that kind of person.
 | `HOUSEHOLD_VALUE_VIEW` | See purchase prices and values, and the insurance list | yes | yes | no | no |
 | `MAINTENANCE_SETTINGS_EDIT` | Home & Auto › Settings | yes | no | no | no |
 
+**A capability comes with its app.** A bundle's row for a capability can name an app (proposed, a field of Mantle's
+`HouseholdBundlePermission`). It is given as that app turns on for the person, and ends as the app turns off. All rows of
+the table name Chores or Home & Auto. Mantle's services and map adapters ask for the capability and not for the app, so
+somebody with Chores alone must not hold `MAINTENANCE_RESOURCE_VIEW`. What an organizer added by hand stays when the app
+goes off, and what an organizer took away does not come back with it.
+
 The child bundle has Chores; an organizer can add Home & Auto. Someone with Chores alone who finds a leaking tap adds a
 chore for anyone, "Look at the tap"; reports are part of Home & Auto. A guest, such as a sitter or a visiting relative,
-can be given Chores alone and sees only chores that name them. A person without an account can be named on a chore, and
-someone else marks it done for them.
+can be given Chores alone and sees only chores that name them. The app and `CHORE_DO` come with their first chore and
+end with the last, since a chore reaches Today through its source. A person without an account can be named on a chore,
+and someone else marks it done for them.
 
 ### 1.2 Menus and landing
 
@@ -89,11 +97,12 @@ plan, or from **Add** on Home.
 | Calendar | Two layers, off until chosen (`HK-CALENDAR`, `next`): **Chores** (due dates of the person's chores, or the household's) and **House & car** (repairs with a date, care due, papers ending). Read only |
 | Quick create (`+`) | Chore; Report a problem; Belonging. Each only for a person whose capabilities allow it |
 | Search and palette | Chores by name, by the rule of `find#Chores`; for a person with Home & Auto also belongings, vehicles, boxes and places by name, serial number, plate or label, and repairs by name |
-| Notification topics | `WorkHelpAsked` and `WorkHelpAnswered` (`HS-HELP`), for a swap, help or a look. Repairs use Mantle's `MaintenanceWork` (work given to you) and `RequestTriage` (a new report). BOSS sets the links of those two to its own pages, so they need `HC-CONTEXT` |
+| Notification topics | `WorkHelpAsked` and `WorkHelpAnswered` (`HS-HELP`), for a swap, help or a look. Repairs use Mantle's `MaintenanceWork` (work given to you) and `RequestTriage` (a new report). BOSS sets the links of those two to its own pages and their titles say "Work order", so for a household's repair Mantle sends HOME's words and a link through Today's `openRecord` |
 | Shell record panels | RecordFiles and Chatter on belongings, places, vehicles and repairs; on a chore, RecordFiles only |
 
 No topic says that a chore was done, was skipped or is late. Mantle's `WorkItemChanged` would tell everyone assigned to
-the task today, so Chores does not ship before `HP-NOTICE`. A reminder is set by the person it reminds.
+the task; for a household's work it leaves out the changes of status (`HP-NOTICE`, built). A reminder is set by the
+person it reminds.
 
 ## 2. Screens
 
@@ -163,12 +172,14 @@ A one-time job that belongs to nothing, such as hanging a picture, is a task in 
 So a chore gets a small record of its own for its schedule and its people, and each time it is due is an ordinary
 `WorkEffort` task. Repeating personal tasks in Commons stay as they are.
 
-**State words.** Every list shows HOME's five words, whatever the record's own status is.
+**State words.** Every list shows HOME's words (`StatusWords.js` in Mantle), whatever the record's own status is.
+"Needs help" is no status: it stands beside one.
 
 | Word | Chore occurrence | Repair or care |
 | --- | --- | --- |
 | To do | `WeInPlanning` | A `Request` nobody took, or a work order `WeInPlanning` or `WeApproved` |
-| Working on it | `WeInProgress`; "ready to look at" beside it when a look was asked for | `WeInProgress`; `WeOnHold` with its reason, "waiting for a part" |
+| Working on it | `WeInProgress`; "ready to look at" beside it when a look was asked for | `WeInProgress` |
+| Waiting | Never: a chore has no hold | `WeOnHold` with its reason, "for a part" |
 | Needs help | Open, with a help question not yet answered | Open, with a comment asking for help |
 | Done | `WeComplete` | `WeComplete` or `WeClosed`, with "not fixed" beside it when that was the outcome |
 | Skipped | `WeCancelled`, with "the day passed" when nobody chose it | `WeCancelled`, or a report that was turned down, with the reason |
@@ -211,15 +222,27 @@ zone sees a time instead.
 
 ### 4.2 The rule for the next date
 
-One rule in Mantle runs whenever an occurrence closes, whichever screen, client or service closed it (§4.4). The *due*
-date in it is the scheduled one, not the date the occurrence was moved to.
+One rule in Mantle runs whenever an occurrence closes, whichever screen, client or service closed it (§4.4). It works with
+two local days, in the chore's time zone: the *scheduled* day, where the schedule put the occurrence, whatever it was
+moved to; and the *day of closing* (6). The time of day is put back at the end.
 
-1. **On certain days:** the next date is the first one of the RRULE after the later of the due date and the moment of
-   closing. Days are compared, in the chore's time zone; the time of day is then put back.
-2. **After it was last done:** the day of closing in the chore's time zone, plus the interval.
+1. **On certain days:** the next date is the first one of the RRULE after the later of the scheduled day and the day of
+   closing. A date on the day of closing counts as done. A repeating task of Commons keeps that date instead
+   (`make#NextRecurringTask`), so the two rules share their helpers and not this line.
+2. **After it was last done:** after Done, the day of closing plus the interval; when it was done so early that this is not
+   after the scheduled day, the scheduled day plus the interval. After a skip or a day that passed, the later of the
+   scheduled day and the day of closing, plus the interval.
 3. **Whenever it needs it:** a new occurrence with no date.
-4. Scheduled dates that passed while the occurrence was open are counted on it (`coveredCount`), not made into work.
+4. Scheduled dates that passed up to the day of closing are counted on the occurrence (`coveredCount`), not made into work.
 5. When the RRULE has no more dates, the chore ends.
+6. The day of closing is that of the moment when the person pressed Done or Skip. A Done that waited without a network, or
+   comes from a phone, carries that moment; it is held between the making of the occurrence and now. An occurrence that
+   closed because its day passed closed on that day, the one it was due or moved to, however late the job came.
+7. For a chore that moves on, a next date whose day is over already is passed over and counted too; for an
+   interval, by the interval again.
+8. A date that has a closed occurrence is not used again: the next one of the RRULE is taken, or for an interval the day
+   after. One that was withdrawn by Undo or a pause is used: that occurrence is opened again, so a phone keeps its to-do.
+9. While an occurrence of the chore is open, no other is made.
 
 | Case | Result |
 | --- | --- |
@@ -229,10 +252,24 @@ date in it is the scheduled one, not the date the occurrence was moved to.
 | Daily at 08:00, done at 09:10, or early at 07:30 | Next is 08:00 tomorrow |
 | Every three weeks after done, done four days late in the evening | Next is three weeks after that evening's local date |
 | Moved from Saturday to Monday, done Monday | Next is this Saturday |
+| Weekly on Saturday, done on the Saturday a week later | Next is the Saturday after that, not the same day again |
+| Daily, done at 23:50 without a network, sent at 00:10 | Next is the new day. Counted from the sending it would be skipped |
+| The 31st of each month | The form writes the last day of the month. A plain RRULE for the 31st leaves out five months |
+| At 02:30, on the night the clocks go forward | One occurrence, at the nearest time there is; the next is at 02:30 again |
+| Daily and moves on. Monday's is not done, and the job closes it on Tuesday at 00:10 | It closed on Monday. Next is Tuesday |
+| The same, and the job stood still until Thursday | Monday's closes once and has covered Tuesday and Wednesday. Next is Thursday |
+| The same as the first, and a Done pressed on Monday at 23:50 arrives on Tuesday at 00:20 | Monday's is done, by that person at that time. Tuesday's stays the one next |
+| Every three weeks after done, due January 22, done on January 1 | Next is February 12. Counted from January 1 it would be January 22, the date just closed |
+| The same, skipped on January 3 | Next is February 12, not January 24 |
+| Skipped, or the day passed, with turns | The turn is used, as when it is done; a date that was only covered uses none |
+| Done, taken back, and done again | One next occurrence, the same one |
+| Paused, then resumed | The open occurrence is withdrawn. Resuming opens, on certain days, the first date from that day on; after it was last done, the later of that day and the last closing plus the interval; whenever it needs it, one with no date |
+| The last date of the RRULE is done, then taken back | The chore ended, and is active again |
+| The household or the home gets another time zone | An open occurrence keeps its local day and time, moved or not |
 
 **When a date passes** is a choice on the chore. *It stays* is the default. *It moves on* suits the bins that were not
 put out on Tuesday: at the end of the day the occurrence closes as Skipped, "the day passed", and the next one opens.
-Nobody is told.
+Nobody is told. One that waits for a look does not pass (§4.6).
 
 ### 4.3 What a person can do with an occurrence
 
@@ -251,24 +288,30 @@ Nobody is told.
 A swap, help and a skip need nobody's approval, for a child as for an adult.
 
 **Turns** follow whose turn it was, not who did it. When Noah does Maya's dishes, Maya's turn is used and the next turn
-is the one after hers. A person who is away until a date is passed over; if everyone is away, the occurrence is for
-anyone. Turns that change each week or month instead of each time are `next`.
+is the one after hers. A person who is away is passed over for what is due up to the day they are back, also for an
+occurrence that is open when they say so, and keeps their place in the order; so is one who has left the household; if
+everyone is away, the occurrence is for anyone. Turns that change each week or month instead of each time are `next`.
 
 **Two people at once.** The occurrence is locked while it closes. The second person is told "Noah did this" and gets no
-error. Closing one that is already closed changes nothing, so a Done that is sent twice or late makes no second one.
+error. Closing one that is already closed changes nothing, so a Done that is sent twice makes no second one. The one
+exception is an occurrence that closed because its day passed: a Done or Skip that was pressed before that takes its
+place, with who and when, and the next one stays as it is.
 
-**Undo** is `reopen#ChoreOccurrence`, since the next occurrence has to be withdrawn with it. The tasks' own Undo
-(`undo#TaskStatus`, `HP-UNDO`) hands a task that has a `ChoreOccurrence` to it, so both follow the rule in the table.
+**Undo** is `reopen#ChoreOccurrence`, since the next occurrence has to be withdrawn with it. A withdrawn occurrence is
+cancelled as a task and makes no next one: its outcome is written first, and the rule looks at it. The tasks' own Undo
+(`undo#TaskStatus`) refuses a purpose of the group `EngTaskOwnService`, which `WepChore` joins, so Today takes a chore
+back through its own source. What closing wrote goes too: the dates it covered, the end of a chore that had no more dates,
+and for a chore for anyone who did it, so that anyone can take it again. One whose day passed is not opened again.
 
 ### 4.4 One rule for Chores, Today, the phone and CalDAV
 
 | Where | How it closes | What is needed |
 | --- | --- | --- |
 | Chores, and HOME's Today | `mantle.work.ChoreServices.complete#ChoreOccurrence`, which changes the status through `TaskServices.set#TaskStatus`. Today's `act#TodayItem` calls it as the owning app's service | `HA-CHORE`, `HA-TODAY`, `HC-TODAY` |
-| Any other way to a task, such as REST | Mantle's `update#Task` or `set#TaskStatus` on the assigned `WetTask` | — |
+| Any other way to a task, such as REST | Mantle's `update#Task` or `set#TaskStatus` on the `WetTask`, by who may do so in the table of §4.3 (§10.4) | `HA-CHORE` |
 | An open page of Chores without a network | The page keeps Done, Start and Skip and sends them, each with its operation key, when the network is back | `HK-PAGEQUEUE` |
 | HOME's app, started without a network (`later`) | The same services, as operations of the clients' outbox. The outbox has no such operation today | `HK-APPOFFLINE` |
-| CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, reopened is Undo | `HA-CHORE-DAV` for delete and reopen |
+| CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, reopened is Undo. For a chore it calls the services of the first row, with the time in COMPLETED. What they refuse is answered 409 | `HA-CHORE-DAV` for delete and reopen |
 | Assist and MCP | The Chores services, as the person | — |
 
 All of these end in `update#mantle.work.effort.WorkEffort`. The rule is a service ECA there, beside the built
@@ -278,13 +321,19 @@ occurrence.
 
 - A failure in the rule is logged and does not undo the person's Done. A job (`HA-CHORE`, every 15 minutes) makes the
   missing next occurrence, closes those that move on, and sends nothing.
+- The household's own rule for tasks lets each member and child change any of them in its request, and nobody outside it
+  (`HouseholdTasks.js`). CalDAV names no household and passes that rule as Mantle's own call, so for a chore it goes
+  through the chore's services, which ask the table of §4.3.
+- The chore's services write who, when and how on the occurrence before the task's status changes, and the rule reads it
+  there. Where nothing is written, as from REST, it was the caller, now.
 - CalDAV and the job run outside HOME's household mode (`HC-HOUSEHOLD`). The rule therefore works in the chore's own
   household and time zone, never in those of the caller, and reads the chore past the organization filter once the
   task's own check has passed.
 - `ChoreOccurrence` is unique by chore and occurrence key, so the rule and the job cannot make two.
 - A name, note or date changed on a phone changes that occurrence only.
 - **Deleting** the to-do on a phone ends the person's assignment today and leaves the task, so a chore would silently
-  belong to nobody. With `HA-CHORE-DAV` the server treats it as "I can't this time".
+  belong to nobody. With `HA-CHORE-DAV` the server treats it as "I can't this time". Somebody who only helps takes just
+  themself off, and a finished one, which the phone lists for 30 days, only leaves that person's list.
 - A chore for anyone is not in anybody's phone list until it is taken, since the Tasks collection lists assigned work.
 - A chore that asks for a look is managed work: read only over CalDAV, refused by the generic task button (§4.6).
 
@@ -308,6 +357,7 @@ steady."
   and the person who did it is the one recorded as doing it.
 - The occurrence's `WorkEffortProcessPolicy` guards execution, with a proposed policy value `WppChoreLook`. That is
   Mantle's built mechanism: every generic path refuses the work, so Today's button and a phone cannot skip the look.
+- An occurrence that waits for a look does not pass with its day. A look is withdrawn when the occurrence is skipped.
 - Turning it on or off applies from the next occurrence, so nobody's started work changes under them.
 
 A note such as "an adult helps with the oven" is only text and stops nothing. The form offers it first.
@@ -338,7 +388,7 @@ does that in Money, where pocket money is an adult's own act ([Money
 | `AddChore` | dialog | A chore in two fields | name; who (Me, a person, take turns, anyone); under *More*: when, place or thing, instructions, when a date passes, asks for a look | schedule as three choices, then day buttons or "every N"; people as chips; the next three dates shown as text | `mantle.work.ChoreServices.store#Chore` (proposed) | new: §10.2 has the fields |
 | `ChoreCards` | list | The cards of a section | name, due, state, people | card list, not a table | `mantle.work.ChoreServices.find#MyChores` (proposed) | grocy chores overview |
 | `MoveChore` | dialog | Another day for this one | new date, time when the chore has one | date with Today, Tomorrow, Saturday buttons | `move#ChoreOccurrence` (proposed) | new |
-| `AskSomeone` | dialog | Swap or help | person or anyone, a short message | people as chips | `mantle.work.HelpServices.request#WorkHelp` (proposed, `HS-HELP`) | School `AskForHelp` |
+| `AskSomeone` | dialog | Swap or help | person or anyone, a short message | people as chips | `mantle.work.ChoreServices.ask#ChoreQuestion` (proposed) over `HelpServices.request#WorkHelp` (`HS-HELP`) | School `AskForHelp` |
 
 "Clean the bathroom" is: Add chore, type the name, Save. It is then a chore of the person who added it, whenever it
 needs it. *Place or thing* is there only for a person with `MAINTENANCE_RESOURCE_VIEW`, since choosing one lists them;
@@ -398,12 +448,15 @@ A home is a Mantle `Facility` owned by the household (`ownerPartyId`), with room
 under it (`parentFacilityId`). A household can have several homes, a storage unit, or a plot of land. Shelves and
 drawers are `FacilityLocation` rows of a room, for the few people who want them.
 
+- Each room, yard and shed names the household as its owner too. A place without an owner takes its building's in most
+  checks, but a filter on the row itself (`MANTLE_PRIVATE_CONTACT`, §10.2) cannot tell whose it is.
 - A home has a name, a time zone, and an address through `FacilityContactMech`. The time zone starts as the household's
   and is required, since a care plan needs it (`ZONE_REQUIRED`). Rooms inherit it.
 - The app's set-up service makes the first home when Home & Auto is first turned on for the household
   ([core §3.5](design-core-apps.md#35-membership-bundles-and-roots)), with the household's address and zone and no
   rooms. Rooms are offered as chips: Kitchen, Bathroom, Bedroom, Living room, Garage, Yard.
-- Renting or owning is not asked. A landlord or managing agent is a contact on the place.
+- Renting or owning is not asked. A landlord or managing agent is a contact on the place, from the household's shared
+  book: somebody's own contact would be shown to everyone.
 - A home the household leaves is closed (`closedDate`), not deleted. Its history stays.
 - Ownership, use and permission are separate: a room can be named for a child and still be the household's.
 
@@ -444,7 +497,7 @@ page.
 | --- | --- | --- | --- | --- | --- | --- |
 | `PlaceTree` | list | Homes and rooms | name, kind, number of things | tree | `mantle.product.MaintenanceResourceServices.find#MaintenanceFacilities` | BOSS Maintenance Facilities |
 | `EditPlace` | dialog | Add or change a place | name, kind, inside of, time zone, comments | room chips when adding several | `mantle.facility.FacilityServices.store#Facility` | BOSS FacilityDetail |
-| `PlaceContacts` | list, editable rows | Who to call about it | contact, what for | contact lookup of Commons | `create#mantle.facility.FacilityParty`, `update#` | BOSS FacilityDetail |
+| `PlaceContacts` | list, editable rows | Who to call about it | contact, what for | contact lookup of Commons | `ironstone.home.HomeAutoServices.store#PlaceContact` (proposed), which asks for `FACILITY_EDIT` | BOSS FacilityDetail |
 | `ThingsHere` | list | Belongings and boxes in it | photo, name, box | photo thumbnail | `find#Belongings` (§10.3) | homebox location page |
 
 **Context passed** to LocalMap: `adapterKey` `facility` (or `asset` from a belonging), the record's key, and the values
@@ -478,7 +531,9 @@ insuring, lending or fixing are recorded. Food and supplies are Kitchen's stock,
 ### 6.2 Keeping it out of the ledger
 
 A belonging is a list entry, not a financial record. Whether Money shows a car or a house as part of net worth is
-Money's own choice and its own account. The rules that could post were read, and this is what each one means here:
+Money's own choice and its own account. The rules that could post were read, again on December 31, and this is what each
+one means here. A report or a take with an operation key writes a `PostingOperation`, which is Mantle's record of a key
+and no entry in the books.
 
 | Rule | Where | On a belonging |
 | --- | --- | --- |
@@ -495,8 +550,9 @@ differ, and neither corrects the other.
 
 ### 6.3 Adding quickly, boxes and labels
 
-- **Photo first.** AddBelonging opens the camera on a phone. A photo and a name are enough. The place stays chosen from
-  one item to the next, so a room takes minutes. Everything else can wait.
+- **Photo first.** AddBelonging asks for a photo; the phone offers its camera (`file` with `accept="image/*"`). A photo
+  and a name are enough. The place stays chosen from one item to the next, so a room takes minutes. Everything else can
+  wait.
 - **Scan.** A label of the household's opens the thing or box. A shop's barcode is kept with the item (`HA-BELONGING`)
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box
@@ -662,15 +718,16 @@ and supervise, so HOME's service approves as they take the work, and nobody sees
 
 **People.** Mantle assigns maintenance work only to a person with a current `PrtEmployee` or `PrtAgent` relationship
 (`ASSIGNEE_UNAVAILABLE`), so no household member can take a repair today. `HA-MEMBER` admits `PrtMember` for a
-household. The policy row is written by the app's set-up service, as the first home is (§5.1).
+household, and tells the holders of the scoped permission. The policy row is written by the app's set-up service, as the
+first home is (§5.1).
 
 **Reports from a member.** The reporter sees their own report's state and who has it (`find#MaintenanceRequests`). They
 are told when it is done only if they ask to be.
 
 ### 8.2 Contractors, parts, money and big jobs
 
-- **Contractor:** a contact on the repair, with the role `Contractor`, and a dated appointment as an ordinary calendar
-  event linked to the repair. They need no account. A quote is a file and a note.
+- **Contractor:** a contact of the household's shared book on the repair, with the role `Contractor`, and a dated
+  appointment as an ordinary calendar event linked to the repair. They need no account. A quote is a file and a note.
 - **Parts:** **Something to buy** puts a line on a shopping list through Kitchen's `AddToShoppingList` dialog, linked to
   the repair. The repair shows those lines and whether they were bought. Without Kitchen, parts are written in the
   notes. There is no stock, requisition or purchase order.
@@ -693,10 +750,12 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
 `store#MaintenanceSchedule`, active at once, without a procedure.
 
 - The job `generate_MaintenanceWorkOrders` makes the work when it comes due within the lead days. Mantle seeds it
-  paused; Home Lab's readiness list shows it when a household has a plan. The job runs outside household mode, so it
-  must be checked to reach a household's plans once `HC-HOUSEHOLD` keeps households out of ordinary requests
-  (`HA-MEMBER`).
+  paused; Home Lab's readiness list shows it when a household has a plan. The job runs with no user and outside household
+  mode, where every household is left out (`MaintenanceAccess.js` `covers`), so today each plan of a household fails
+  there. It must enter the household of the plan (`HA-MEMBER`).
 - The work is a repair-like card: To do, take it, Done, with the reading. It keeps one open work order per plan.
+- Mantle reminds whoever has the work of a plan a day before. For a household it leaves this out: a reminder is set by the
+  person it reminds, as in §4.5.
 - A missed service stays due until it is done or skipped. That is right for a vehicle and wrong for a chore, which is
   one more reason for two records.
 - **Required steps** (`later`) use Mantle's procedures, for a job such as draining a boiler.
@@ -717,7 +776,8 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
 | `ReportProblem` | single | Say what is wrong | what is wrong, where or on what, photo, how urgent (Now: unsafe or damage; Soon; Some time), I already fixed it | camera; place or thing found by typing or `scan-input` | `report#MaintenanceProblem`, `find#MaintenanceReportTargets`, `resolve#MaintenanceReportScan` | BOSS `Commons/ReportProblem` |
 
 Mantle's notice of a new report (`notify#RequestTriage`) goes to the household's holders of `MAINTENANCE_PLAN`, who are
-the people the report is addressed to; each can turn it off. When "Now" is chosen, the dialog also shows the home's
+the people the report is addressed to; each can turn it off. Today it looks for that permission in user groups alone and
+would tell nobody of a household (`HA-MEMBER`). When "Now" is chosen, the dialog also shows the home's
 shut-off notes and emergency contacts.
 
 #### RepairsFind and RepairDetail
@@ -786,7 +846,10 @@ It shows none of Maintenance's other settings: approval, closing, teams, costs, 
 
 All are proposed, in Mantle, and usable without HOME. "Own rule" is the organization filter rule on the root record, in
 both `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG` of
-[OrganizationFilters.xml](../../mr-mantle/data/15-seed-initial/OrganizationFilters.xml).
+[OrganizationFilters.xml](../../mr-mantle/data/15-seed-initial/OrganizationFilters.xml), with a row in
+`MANTLE_PRIVATE_CONTACT`, which keeps households out of an administrator's view. `Asset`, `Facility`, `Container`,
+`Request`, `MaintenanceSchedule` and `MaintenancePolicy` have no such row yet and get one before HOME keeps any. A
+`Container` names no organization, so its row goes by its place, and a box at home always has one.
 
 **`mantle.work.chore.Chore`** — own rule `({organizationPartyId: filterOrgIds || []})`; the schedule and people fields
 are audit logged on update.
@@ -817,7 +880,8 @@ changes the last three.
 | Field | Meaning |
 | --- | --- |
 | `choreId`, `occurrenceKey` | Unique together. The key is the scheduled local date, or a number for a chore with no date |
-| `scheduledDate` | Where the schedule put it. The task's `estimatedCompletionDate` is where it is now |
+| `scheduledDate` | The local date where the schedule put it |
+| `movedDate`, `movedTime` | The local date and time it was moved to, on a page or a phone. The task's `estimatedCompletionDate` is worked out from these or the scheduled date, again when the time zone changes |
 | `turnPartyId` | Whose turn it is, whoever ends up doing it |
 | `outcomeEnumId` | Done, skipped, the day passed, withdrawn (by Undo) |
 | `doneByPartyId`, `doneDate`, `outcomeNote` | Who and when |
@@ -850,9 +914,10 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 
 | Service (proposed unless linked above) | Does | Checks |
 | --- | --- | --- |
-| `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
+| `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
-| `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `expectedRevision` and `operationKey` | The table of §4.3 |
+| `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take and reopen also with `expectedRevision`; start, complete and skip ask only whether the occurrence is open and theirs to close, since a page may have kept them. Complete and skip take `pressedDate` | The table of §4.3 |
+| `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, and that each question ends with the occurrence | The assignee |
 | `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; `CHORE_ACCEPT` and not the doer for a look |
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
 | `mantle.product.BelongingServices.store#Belonging`, `move#Belongings`, `retire#`, `restore#Belonging`, `find#Belongings`, `store#Box` | §6, over `create#Equipment` and the scope checks of [MaintenanceResources.js](../../mr-mantle/service/mantle/product/MaintenanceResources.js). They refuse stock types, `hasQuantity` Y, the depreciation fields and any ledger call | `MAINTENANCE_RESOURCE_EDIT`; `HOUSEHOLD_VALUE_VIEW` to read or write the price |
@@ -884,21 +949,24 @@ over the same Mantle services. Only the panels Chatter, RecordFiles and the map 
 **Chore occurrence flow** (a proposed status flow, named by each occurrence's `statusFlowId`, since a task of no project
 takes Mantle's default otherwise): `WeInPlanning` to `WeInProgress`, `WeComplete` or `WeCancelled`; `WeInProgress` to
 `WeInPlanning`, `WeComplete` or `WeCancelled`; `WeComplete` and `WeCancelled` back to `WeInPlanning`. The default flow
-has approval, hold and closed, and leads from completed only to closed or in progress.
+has approval, hold and closed, and leads from completed only to closed or in progress. The flow is written without
+`StatusFlow.managedBy`: the moves of a flow that has it are open to all other work.
 
 | Rule on `WorkEffort` | Effect on a chore |
 | --- | --- |
 | `WorkEffortRecurringTaskNext` | Does nothing: the occurrence has no recurrence row |
 | `WorkEffortStartCompleteDates` | Kept: fills the start and completion dates |
 | `WorkEffortPartyAssignedNotify`, by `notify#TaskAssigned` | Sends nothing for a task of no project, so naming someone on a chore is silent. The chore is in their Today |
-| `WorkItemHistory` and `WorkItemPersonAdded`, then `WorkItemChangedNotify` | Would tell the task's assignees of every change somebody else makes, Done included, also without a project. `HP-NOTICE` leaves out changes of status in household work, and the other changes unless the person chose them |
+| `WorkItemHistory` and `WorkItemPersonAdded`, then `WorkItemChangedNotify` | Tells nobody of a change of status in household work, nor of the other changes unless the person chose them (`HP-NOTICE`, built) |
 | `WorkItemFlow` | Kept: holds every writer to the chore flow |
 | `WorkEffortUpdateProject`, `WorkItemClosing`, `WorkItemDuplicates` and the other work item rules | No effect without a project, sub-items or duplicates |
 | Proposed `ChoreOccurrenceNext`, on `update#mantle.work.effort.WorkEffort` | The rule of §4.2, with errors logged and left to the job |
 
 The occurrence's `ownerPartyId` and `organizationPartyId` are the household, its visibility is `WevWorkGroup`, and it
-has no `rootWorkEffortId`. So `get#TaskAccess` lets only its assignees change it through the generic task services, and
-members can see it. Projects and Commons leave purpose `WepChore` out of their own lists.
+has no `rootWorkEffortId`. Members can see it. By the rule of household tasks every member and child could also change,
+reassign and delete it through the generic task services, so that rule gets a line for a chore: its status and date go by
+the table of §4.3, and its people, its deletion and its schedule are changed by the Chores services alone. The purposes
+of `EngTaskOwnService` are left out of Mantle's Today and of Commons' lists in both suites.
 
 ## 11. Children, privacy and access
 
@@ -915,20 +983,26 @@ by person. Pressing Done records a time, which only ChoreDetail's history shows,
 private chores: a job someone wants to keep to themselves is a repeating personal task there.
 
 **What a guest gets.** Chores alone, with only the chores that name them, and the place or thing's name without a link.
+An invitation offers the chore, not one occurrence of it, and a repair is not offered at all.
 No household names except those on the same chore.
 
 **What is protected beyond the app:** prices and values (`HOUSEHOLD_VALUE_VIEW`), in the service that answers them, and
 so in search, exports and Assist too; plate, VIN and policy numbers, with `MAINTENANCE_RESOURCE_VIEW`; Money entries, by
 Money's check on every read. A person with Chores alone who opens a belonging's address directly is refused by the root
 and by the service. The ChoreDetail service never returns more than the thing's name; a chore's *Files* are the chore's
-own, not the manual or receipt on the thing; and the map adapter refuses a place without `MAINTENANCE_RESOURCE_VIEW`.
+own, not the manual or receipt on the thing. The map adapters `facility` and `asset` and `get#RecordLinkInfo` go by the
+organization alone today; for a household they ask for `MAINTENANCE_RESOURCE_VIEW` too (`HA-PLACES`).
 
 **Someone who leaves the household** keeps their name in the history. Their turns and reminders end, and their open
 chores and repairs have nobody until someone takes them, which organizers see as "Needs someone" ([core
-§4.6](design-core-apps.md#46-leaving-a-household)).
+§4.6](design-core-apps.md#46-leaving-a-household)). When a person without an account gets one, their turns go with them.
 
 **Assist.** A child's Assist can add, list and finish the child's own chores through these services, if the household's
-child Assist allows household tools. It cannot edit another person's chore, since the services refuse it.
+child Assist, which is not built yet, allows household tools. It cannot edit another
+person's chore, since the services refuse it.
+
+**A repair is a task in Mantle** (`WetTask`, purpose `WepMaintenance`, owned by the household). Commons' household list,
+the tasks of a guest and of an invitation, and the search for tasks leave it out, as they do managed work in a business.
 
 **A person who also uses BOSS** finds no household chore, belonging or repair in BOSS's Maintenance, Projects or search,
 since a business request leaves households out (`HC-HOUSEHOLD`), and their business permissions do not count in the
@@ -974,7 +1048,7 @@ slices are in order, and each is usable alone.
 | --- | --- | --- |
 | **A. Chores** | Chore records and rule; My chores, Everyone as a list, All chores, ChoreDetail, Ideas; one person, turns each time, anyone; swap, help, skip, move, Undo; Today and CalDAV; Done that waits in an open page; own reminders | `HA-CHORE`, `HA-CHORE-DAV`, `HA-IDEAS`, `HA-TODAY`, `HS-HELP`, `HP-UNDO`, `HP-NOTICE`, `HK-PAGEQUEUE`; `HC-SCOPE`, `HC-HOUSEHOLD`, `HC-ADMINVIEW`, `HC-CARRY`, `HC-CONTEXT`, `HC-TODAY` |
 | **B. Places and belongings** | Places, adding, find, boxes, files, warranty, no longer ours, map | `HA-PLACES`, `HA-BELONGING`, `HA-MOVE`, `HA-RETIRE`, `HA-HISTORY`, `HA-MAPS`, and the permission of `HA-VALUE`, since a price can be typed from the start |
-| **C. Repairs** | Report, take, wait, done, contractors, spending link, project link, service done | B; `HA-MEMBER`. The spending link appears with Money's slice 4, the shopping link with Kitchen's slice K1 |
+| **C. Repairs** | Report, take, wait, done, contractors, spending link, project link, service done | B; `HA-MEMBER`. The later app builds each link: Projects "Make this a project", Kitchen the shopping lines, Money the spending buttons |
 | **D. Vehicles** | Vehicle page, readings, papers, fuel | B; `HA-METER`, `HA-PAPERS`, `HA-ENERGY` |
 | **E. Chores that ask for a look** | §4.6 | A; `HA-CHORE-LOOK` |
 | **F. Next** | Care plans by date or distance; loans; values and the insurance list; labels; import; the week grid; turns by week; the calendar layers | C and D; `HA-EITHER`, `HA-VALUE`, `HA-LOAN`, `HA-LABELS`, `HA-IMPORT`, `HK-CALENDAR` |
@@ -998,8 +1072,8 @@ design's stage asks that an explicitly chosen review works.
   Auto. They, and a guest on one chore, reach no vehicle, warranty, value, repair or belonging by link, choice list,
   search, file, map, address or service call.
 - **`RepairKeepsHistoryWalk`**: a child reports a leak with a photo; a member takes it, waits for a part, adds a
-  contractor, records spending in Money and finishes. The place shows the repair, the file and the date a year later. No
-  ledger entry came from anything but Money.
+  contractor and finishes. The place shows the repair, the file and the date a year later. No ledger entry was made.
+  Money's plan adds the spending to this walk.
 - **`TwoOrganizationsWalk`**: a person in both organizations, with the business active in another tab, saves a belonging
   and finishes a repair in HOME. Both land on the household. A business-only user finds none of it.
 
@@ -1010,17 +1084,18 @@ turns, the filter rules of §10.2, and that `store#Belonging` leaves no ledger t
 
 The `HC-` needs used above are specified in [design-core-apps.md](design-core-apps.md), `HS-HELP` in
 [design-school.md](design-school.md), `HP-UNDO` and `HP-NOTICE` in [design-projects.md](design-projects.md), and the
-`HK-` ones in [design-kitchen.md](design-kitchen.md). Chores is the first to use `HS-HELP` and is built with it.
+`HK-` ones in [design-kitchen.md](design-kitchen.md). The `HC-` needs, `HP-UNDO` and `HP-NOTICE` are built. `HS-HELP` and
+`HK-PAGEQUEUE` are built with Chores, `HK-CALENDAR` with Projects.
 
 | ID | Need | Kind | Where | Used by | Specification |
 | --- | --- | --- | --- | --- | --- |
-| `HA-CHORE` | Chore records, services, status flow, job | data model, service type, seed data | Mantle, new package `mantle.work.chore` | All chores screens | §4.1–§4.3, §10.2–§10.4. A service ECA on `update#mantle.work.effort.WorkEffort` and a job every 15 minutes, which leaves closed households alone. Purpose `WepChore`; the enumerations of §10.2; a `RecordLinkType` row for `Chore` whose visible and edit services are those of ChoreDetail, for its files |
+| `HA-CHORE` | Chore records, services, status flow, job | data model, service type, seed data | Mantle, new package `mantle.work.chore` | All chores screens | §4.1–§4.3, §10.2–§10.4. A service ECA on `update#mantle.work.effort.WorkEffort` and a job every 15 minutes, which leaves closed households alone. Purpose `WepChore`, in the group `EngTaskOwnService`; the enumerations of §10.2; a `RecordLinkType` row for `Chore` whose visible and edit services are those of ChoreDetail, for its files |
 | `HA-CHORE-LOOK` | A chore that asks for a look | seed data | Mantle | MyChores, ChoreDetail | Policy value `WppChoreLook`, whose rows guard execution; the Chore services act as the managed work's owner (`asManagedOwner`). `get#TaskAccess` names a BOSS Maintenance address in its refusal for every managed task; it should ask `HC-CONTEXT` for the record's link |
-| `HA-CHORE-DAV` | Deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, and a reopen calls `reopen#ChoreOccurrence`, refused with 409 when it is too late for Undo. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
+| `HA-CHORE-DAV` | Finishing, deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: Completed and Cancelled call `complete#` and `skip#ChoreOccurrence` with the time of COMPLETED, which `put#DavObject` reads today and passes to nobody; `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, but only ends it for a helper and for a finished one; and a reopen calls `reopen#ChoreOccurrence`, refused with 409 when it is too late for Undo. Moving the to-do to another day is Move. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
 | `HA-IDEAS` | Chore and seasonal care ideas | seed data | HOME | ChoreIdeas | HOME's own list in a data file: group, name, schedule, season, instructions, translatable |
-| `HA-TODAY` | Chores and repairs in Today | shell item | HOME, over `HC-TODAY` | MyChores, HomeAutoHome | Two sources and their action service, with the item fields of [core §5.2](design-core-apps.md#52-the-item). A chore offers Done, I'll do it and Needs help; Undo after Done; a chore that asks for a look offers Start and Ready to look at, never Done |
-| `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | Each of these files lists `PrtEmployee` and `PrtAgent` itself. One shared test, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The work generation job reaches a household's plans |
-| `HA-PLACES` | Kinds of places and boxes | seed data | Mantle | Places, BoxDetail | Facility types home, yard, garage, shed, storage unit; container type box |
+| `HA-TODAY` | Chores and repairs in Today | shell item | HOME, over `HC-TODAY` | MyChores, HomeAutoHome | Two sources and their action service, with the item fields of [core §5.2](design-core-apps.md#52-the-item). A chore offers Done, I'll do it and Needs help; Undo after Done; a chore that asks for a look offers Start and Ready to look at, never Done. Today sends *snooze* of any item to Mantle, so the source leaves out what was put off. An action can ask for a sentence today, and gains a choice of a person for Needs help. Chores given to the person that are due are on Today's badge, by a count of the app's own |
+| `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenanceProcedures.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | Each of these files lists `PrtEmployee` and `PrtAgent` itself. One shared test, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The two notices find the holders by `Access.js` `heldIn`, which knows scoped permissions. The work generation job enters the household of each plan |
+| `HA-PLACES` | Kinds of places and boxes, and who reads them | seed data, data model rule | Mantle | Places, BoxDetail | Facility types home, yard, garage, shed, storage unit; container type box, whose name is `description`, and a `RecordLinkType` row for `Container`, which has none, for a box's photo. The filter rows of §10.2, and the capability in the map adapters and `get#RecordLinkInfo` (§11) |
 | `HA-BELONGING` | Household fields and kinds of an asset | data model, seed data | Mantle | Belongings, Vehicles | `Asset`: `manufacturerName`, `modelName`, `modelYear`, `itemCount`, `acquiredFromName`; the classes of §6.1 and motorcycle, bicycle, camper; an `AssetIdentification` type for a shop barcode; `BelongingServices` |
 | `HA-MOVE` | Move things and boxes at home | service type | Mantle | BelongingsFind, BoxDetail | `move#Belongings` for assets and containers of the scope with `MAINTENANCE_RESOURCE_EDIT`, both places in the household. Refuses stock |
 | `HA-RETIRE` | No longer ours, and back again | service type | Mantle | BelongingDetail, VehicleDetail | §6.4: status, end date, reason enumeration, to whom. No disposal posting |
@@ -1054,6 +1129,7 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | A box is a `Container`; `parentAssetId` is for parts of a thing | This draft's: the rules that move the contents exist |
 | Values are a separate record with their own permission | This draft's |
 | Belongings never reach the ledger; Money holds every amount that was paid | The hand-off all HOME files share, checked against the rules in §6.2 |
+| Chores that are due count on Today's badge: those given to the person, not those for anyone | **The user's**, December 31, 2026, over leaving them out as no alarm |
 | Swap, help and look use the one help record School proposes | This draft's, so that Today shows one kind of question |
 
 ## 17. Open
@@ -1070,4 +1146,3 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | Should finished chores feed an allowance in Money? | No. A person enters it in Money | Money asks for finished chores by person and dates. That is a per-person count this app refuses today, so it would be a setting the child is told about |
 | Can the family car be reserved? | Later, through the resource booking Mantle already has (`bookable`), in the household calendar | `Asset.bookable` and a booking rule come into Vehicles, and the booking permissions into §1.1 |
 | Can a household add its own kinds of belongings? | Later. The seeded kinds and free text come first | Enumerations need an owner organization, which is wider than this app |
-| Should the two date faults of repeating tasks (§3) be fixed in Mantle? | Yes, as a separate change, since Commons uses them in both suites | Nothing here changes |

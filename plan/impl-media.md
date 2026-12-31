@@ -402,7 +402,7 @@ An account from outside, as a guest's is, has no drive of its own.
 
 ## 6. Later
 
-HLS (`HM-HLS`), progress in the apps' outbox (`HM-PROGRESS-OUTBOX`, with `HK-APPOFFLINE`), previews of raw files, comics, offline
+HLS (`HM-HLS`), progress in the apps' outbox (`HM-PROGRESS-OUTBOX`, once [Kitchen](impl-kitchen.md) has built the operations of `HK-APPOFFLINE`), previews of raw files, comics, offline
 books, uploads from a phone's camera by themselves, casting, one queue across devices, writing metadata back into files, and
 links for people without an account.
 

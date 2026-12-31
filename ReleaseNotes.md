@@ -68,6 +68,9 @@ It is recorded in these files:
   [Money](plan/design-money.md)
 - [plan/impl-core-apps.md](plan/impl-core-apps.md): the core apps' implementation plan and its state
 - [plan/impl-media.md](plan/impl-media.md): Media's implementation plan and its state
+- [plan/impl-home-auto.md](plan/impl-home-auto.md), [plan/impl-projects.md](plan/impl-projects.md), [plan/impl-school.md](plan/impl-school.md),
+  [plan/impl-kitchen.md](plan/impl-kitchen.md), [plan/impl-money.md](plan/impl-money.md) and [plan/impl-app-offline.md](plan/impl-app-offline.md): the
+  implementation plans of the other apps, and of apps without a network; nothing of them is built yet
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
 
