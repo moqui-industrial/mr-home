@@ -278,14 +278,16 @@ Nobody is told. One that waits for a look does not pass (§4.6).
 
 | Action | Who | What happens |
 | --- | --- | --- |
-| **Done** | The assignee; anyone with `CHORE_DO` for a chore for anyone or, as "I did it", for someone else's | Closes it with the person who did it and when. A note is optional. For a person without an account, whoever taps it chooses who did it; for anyone else, who has `CHORE_EDIT` |
+| **Done** | The assignee; anyone with `CHORE_DO` for a chore for anyone or, as "I did it", for someone else's; not for a chore that asks for a look, where they say **Ready to look at** in its place (§4.6) | Closes it with the person who did it and when. A note is optional. For a person without an account, whoever taps it chooses who did it; for anyone else, who has `CHORE_EDIT` |
 | **Start** | The same | Working on it. Optional, except for a chore that asks for a look (§4.6) |
 | **I'll do it** | Anyone with `CHORE_DO`, on a chore for anyone | Assigns it to them. It then appears in their Today and task list |
 | **Move to…** | The assignee, `CHORE_EDIT` | A new date for this occurrence only. The schedule does not change |
+| **Ready to look at** | Who may say Done, once it is started | Only for a chore that asks for a look (§4.6), which then waits for it. It ends what was asked about help and a swap, and neither is asked while it waits |
+| **Looks good**, **One more thing** | `CHORE_ACCEPT`, and no part in the work (§4.6) | Closes it as done by who did it; or leaves it with them, with a note |
 | **Skip this time** | The assignee, `CHORE_EDIT` | Closes it as Skipped, reason optional; the next date follows §4.2 |
 | **Ask someone to swap** | The assignee | A question (`HS-HELP`) to one person or to anyone. It stays theirs until someone says yes, then it is reassigned. The turn order does not change |
 | **Ask for help** | The assignee | State Needs help, a question to one person or anyone. Whoever says yes becomes a second assignee |
-| **I can't this time** | The assignee | Opens this occurrence to anyone, and ends what was asked about it. Who only helps takes just themself off. No reason is asked |
+| **I can't this time** | The assignee | Opens this occurrence to anyone, and ends what was asked about it. Who only helps takes just themself off. No reason is asked. One that was started, or waits for a look, is to do again |
 | **Undo** | Who closed it, `CHORE_EDIT`; until the next occurrence is started, done, moved or asked about, or the next day ends | Opens the old occurrence again and withdraws the next one |
 
 A swap, help and a skip need nobody's approval, for a child as for an adult.
@@ -365,13 +367,24 @@ Off by default. Turning it on needs a reason, in words the person will read: "Th
 steady."
 
 - The reason and who can look are at the top of the card before Start, on the chore's page and in Today.
-- The person starts it, then says **Ready to look at**, a question of the kind review (`HS-HELP`). Someone with
-  `CHORE_ACCEPT`, other than the person, answers **Looks good** or **One more thing** with a note. Looks good closes it,
-  and the person who did it is the one recorded as doing it.
-- The occurrence's `WorkEffortProcessPolicy` guards execution, with a proposed policy value `WppChoreLook`. That is
+- The person starts it, then says **Ready to look at**, a question of the kind review (`HS-HELP`), which stands in for
+  Done: whoever may say Done may say it, also as "I did it" for somebody else's, or for a person without an account.
+  Someone with `CHORE_ACCEPT` answers **Looks good** or **One more thing** with a note. Looks good closes it, and the
+  person who did it is the one recorded as doing it, at the moment they said it was ready. The next date and Undo count
+  from the look. After One more thing it is still being worked on, and is said to be ready again.
+- **Nobody looks at their own work.** That is whoever had the occurrence at any moment since it was started, a helper and
+  one who gave it up since included, who started it, who is said to have done it and who said that it was ready.
+- **No work waits for somebody who cannot come.** The one whom the chore names is asked by name. When they are away on this
+  chore, have left, may look no more or had a part in the work, anyone who may look does; the question of one who
+  leaves goes on to anyone. A chore is not given a look that nobody else could give. If later nobody is left who can,
+  Ready is refused in words; the occurrence can be skipped, and passes with its day.
+- The occurrence's `WorkEffortProcessPolicy` guards execution, with the policy value `WppChoreLook`. That is
   Mantle's built mechanism: every generic path refuses the work, so Today's button and a phone cannot skip the look.
-- An occurrence that waits for a look does not pass with its day. A look is withdrawn when the occurrence is skipped.
-- Turning it on or off applies from the next occurrence, so nobody's started work changes under them.
+  It has no checks, so its photos and notes are those of any other chore.
+- An occurrence that waits for a look does not pass with its day, nor on the day of a One more thing or of a Ready that
+  was taken back. The question ends when the occurrence is skipped, given up or withdrawn.
+- Turning it on or off applies from the next occurrence, so nobody's started work changes under them: the occurrence
+  keeps the reason it was made with. Who looks is as the chore says now.
 
 A note such as "an adult helps with the oven" is only text and stops nothing. The form offers it first.
 
@@ -898,7 +911,7 @@ changes the last three.
 | `timeZone` | The zone that date was worked out in, by which the job finds those whose chore has another now |
 | `turnPartyId` | Whose turn it is, whoever ends up doing it |
 | `outcomeEnumId` | Done, skipped, the day passed, withdrawn (by Undo) |
-| `doneByPartyId`, `doneDate`, `outcomeNote` | Who did it or skipped it, and when |
+| `doneByPartyId`, `doneDate`, `outcomeNote` | Who did it or skipped it, and when; with a look, when they said it was ready |
 | `closedByPartyId` | Who closed it: they pressed Done or Skip, for themself or for somebody else, or said that it looks good. Undo is theirs (§4.3) |
 | `coveredCount` | Scheduled dates that passed while it was open |
 | `lookedByPartyId`, `lookedDate` | Who said it looks good, when a look was asked for |
@@ -932,8 +945,8 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
 | `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take and reopen also with `expectedRevision`, checked when given; start, complete and skip ask only whether the occurrence is open and theirs to close, since a page may have kept them, and take `pressedDate`. Each answers the occurrence and the next one as `find#ChoreOccurrences` has them, with until when Undo is possible | The table of §4.3 |
-| `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, and that each question ends with the occurrence | The assignee |
-| `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; `CHORE_ACCEPT` and not the doer for a look |
+| `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, that each question ends with the occurrence, and that a look goes on to anyone when the one asked leaves | The assignee; for a look whoever may say Done |
+| `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; for a look `CHORE_ACCEPT` and no part in the work (§4.6) |
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
 | `mantle.product.BelongingServices.store#Belonging`, `move#Belongings`, `retire#`, `restore#Belonging`, `find#Belongings`, `store#Box` | §6, over `create#Equipment` and the scope checks of [MaintenanceResources.js](../../mr-mantle/service/mantle/product/MaintenanceResources.js). They refuse stock types, `hasQuantity` Y, the depreciation fields and any ledger call | `MAINTENANCE_RESOURCE_EDIT`; `HOUSEHOLD_VALUE_VIEW` to read or write the price |
 | `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan`, `store#AssetMeterSetting`, `store#AssetEnergyEntry`, `find#AssetEnergyEntries` | The new asset records | As above |
@@ -1110,7 +1123,7 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | ID | Need | Kind | Where | Used by | Specification |
 | --- | --- | --- | --- | --- | --- |
 | `HA-CHORE` | Chore records, services, status flow, job | data model, service type, seed data | Mantle, new package `mantle.work.chore` | All chores screens | §4.1–§4.3, §10.2–§10.4. A service ECA on `update#mantle.work.effort.WorkEffort` and a job every 15 minutes, which leaves closed households alone. Purpose `WepChore`, in the group `EngTaskOwnService`; the enumerations of §10.2; a `RecordLinkType` row for `Chore` whose visible and edit services are those of ChoreDetail, for its files |
-| `HA-CHORE-LOOK` | A chore that asks for a look | seed data | Mantle | MyChores, ChoreDetail | Policy value `WppChoreLook`, whose rows guard execution; the Chore services act as the managed work's owner (`asManagedOwner`). `get#TaskAccess` names a BOSS Maintenance address in its refusal for every managed task; it should ask `HC-CONTEXT` for the record's link |
+| `HA-CHORE-LOOK` | A chore that asks for a look | seed data | Mantle | MyChores, ChoreDetail | Policy value `WppChoreLook`, whose rows guard execution; the Chore services write the task themselves, past the generic services, by their own pass (`own()` in `ChoreAccess.js`; `asManagedOwner` is for an owner that calls those). `get#TaskAccess` refuses a household's managed task with the policy's own words and the record's link, where `RecordRoutes.js` has one, and a business's with Maintenance's address as before |
 | `HA-CHORE-DAV` | Finishing, deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: Completed and Cancelled call `complete#` and `skip#ChoreOccurrence` with the time of COMPLETED, which `put#DavObject` reads today and passes to nobody; `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, but only ends it for a helper and for a finished one; and a reopen calls `reopen#ChoreOccurrence`, refused with 409 when it is too late for Undo. Moving the to-do to another day is Move. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
 | `HA-IDEAS` | Chore and seasonal care ideas | seed data | HOME | ChoreIdeas | HOME's own list in a data file: group, name, schedule, season, instructions, translatable |
 | `HA-TODAY` | Chores and repairs in Today | shell item | HOME, over `HC-TODAY` | MyChores, HomeAutoHome | Two sources and their action service, with the item fields of [core §5.2](design-core-apps.md#52-the-item). A chore offers Done, I'll do it and Needs help; Undo after Done; a chore that asks for a look offers Start and Ready to look at, never Done. Today sends *snooze* of any item to Mantle, so the source leaves out what was put off. An action can ask for a sentence today, and gains a choice of a person for Needs help. Chores given to the person that are due are on Today's badge, by a count of the app's own |
