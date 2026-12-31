@@ -318,7 +318,7 @@ name on the next one since then is something done with it too. One whose day pas
 | Any other way to a task, such as REST | Mantle's `update#Task` or `set#TaskStatus` on the `WetTask`, by who may do so in the table of §4.3 (§10.4) | `HA-CHORE` |
 | An open page of Chores without a network | The page keeps Done, Start and Skip and sends them, each with its operation key, when the network is back | `HK-PAGEQUEUE` |
 | HOME's app, started without a network (`later`) | The same services, as operations of the clients' outbox. The outbox has no such operation today | `HK-APPOFFLINE` |
-| CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, reopened is Undo. For a chore it calls the services of the first row, with the time in COMPLETED. What they refuse is answered 409 | `HA-CHORE-DAV` for delete and reopen |
+| CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, In process is Start, reopened is Undo. For a chore it calls the services of the first row, with the time in COMPLETED ([`ChoreDav.js`](../../mr-mantle/service/mantle/work/ChoreDav.js)). What they refuse is answered 409 | `HA-CHORE-DAV` |
 | Assist and MCP | The Chores services, as the person | — |
 
 All of these end in `update#mantle.work.effort.WorkEffort`, or in its `store#`. The rule is a service ECA there, beside the built
@@ -342,11 +342,26 @@ occurrence.
 - `ChoreOccurrence` is unique by chore and occurrence key, so the rule and the job cannot make two.
 - A name, note or date changed on a phone changes that occurrence only. The rule of the task's row keeps a date that any
   service writes as a move; the start of a day means that day at the chore's time, and a date taken off puts it back.
-- **Deleting** the to-do on a phone ends the person's assignment today and leaves the task, so a chore would silently
-  belong to nobody. With `HA-CHORE-DAV` the server treats it as "I can't this time". Somebody who only helps takes just
-  themself off, and a finished one, which the phone lists for 30 days, only leaves that person's list.
+- **Deleting** the to-do on a phone is "I can't this time". Somebody who only helps takes just themself off, and a
+  finished one, which the phone lists for 30 days, only leaves that person's list. They have it no more then, so an Undo
+  after that leaves it to who else had it, or to anyone.
+- **What a phone sends** is its whole to-do, whatever was changed of it. What is so already is left alone, so a snooze
+  changes nothing, and the rest is done whole or not at all: a name, a date and Completed in one are three changes or
+  none. A finished one keeps its name, note and date (409). Alarms are not carried: a person's own reminder of a chore
+  (§4.5) comes from the server, and a phone keeps the alarm that was set there to itself. COMPLETED that is missing or a
+  day alone means when the phone last changed the to-do, else now; Skipped has no COMPLETED and goes by the same.
+- **Opened again** on a phone is To do, also when the phone says In process and 50 percent, as OpenTasks does. One that was
+  just skipped is not in the list, and can be taken back on the phone until it reads the list again.
+- **An entity tag** that no longer matches is a 412, and the phone then reads what is so. Some send none: Tasks.org never,
+  Thunderbird when the person writes over what changed. Then the same to-do sent twice counts once, a Done for one that
+  somebody else did changes nothing, a Done from before the day passed takes its place, and an open to-do takes back
+  only what the person closed themself, before the phone wrote it. The answer has a tag only where the to-do is as the phone sent
+  it, so a phone whose change came second reads it again and shows what is so.
+- A chore that the person does not see, as after leaving the household, has a name like any other: nothing of the answer
+  says that there is one.
 - A chore for anyone is not in anybody's phone list until it is taken, since the Tasks collection lists assigned work.
-- A chore that asks for a look is managed work: read only over CalDAV, refused by the generic task button (§4.6).
+- A chore that asks for a look is managed work: read only over CalDAV (403 for each change and for a delete), refused by
+  the generic task button (§4.6).
 
 The occurrence never gets a `WorkEffortRecurrence` row, so the two rules cannot both run.
 
