@@ -196,7 +196,7 @@ feature("a child and a guest watch what was shared with them, each at a place of
     }
 })
 
-// A sound of a second, 16 kHz mono, loud as speech is: a file is read by its first bytes, whatever its name
+// A sound of a second, 16 kHz mono, loud as speech is
 function tone() {
     const rate = 16000
     const bytes = new Uint8Array(44 + rate * 2)
@@ -246,9 +246,11 @@ feature("what is said in a video is written down for who may show it to a model,
         })
         try {
             system(() => {
-                const film = ec.resource.getLocationReference("dbresource://spec/HVX/HEAT.mp4")
+                // a sound of its own by its name too, which is read with no media helper
+                const film = ec.resource.getLocationReference("dbresource://spec/HVX/HEAT.wav")
                 film.putBytes(tone())
                 const row = ec.entity.find(M + "MediaFile").condition("mediaFileId", id("HEAT")).one()
+                row.setAll({path: "HEAT.wav", pathHash: ec.resource.digestText("HEAT.wav")})
                 row.versionName = film.getCurrentVersion().versionName
                 row.contentTag = ec.resource.getContentAddress(film.location + "#" + row.versionName).tag
                 row.update()

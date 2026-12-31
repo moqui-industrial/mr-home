@@ -58,12 +58,14 @@ const filesOf = libraryName => rows("mantle.media.MediaFile", {mediaSourceId: so
 const fileAt = (libraryName, path) =>
     filesOf(libraryName).find(file => file.path === path || file.path.endsWith("/" + path)) || {}
 // The address of a file as the browser of a person asks it: the status and the length of what is sent, and of a part of it the range
-function sent(name, {mediaFileId, contentTag}, range = null) {
+function sent(name, {mediaFileId, contentTag, quickTag}, range = null) {
+    const {revisionOf} = ec.resource.script("component://mr-mantle/service/mantle/media/MediaBytes.js")
+    const revision = revisionOf({contentTag, quickTag})
     login(id(name), kit.PASSWORD)
     try {
         const test = ec.screen.makeTest().rootScreen("component://webroot/screen/webroot.xml")
         if (range) test.header("Range", range)
-        const out = test.render("apps/mediaFile", {mediaFileId, revision: contentTag}, "get")
+        const out = test.render("apps/mediaFile", {mediaFileId, revision}, "get")
         if (![200, 206].includes(out.status)) return String(out.status)
         return [out.status, out.header(range ? "Content-Range" : "Content-Length")].join()
     } finally {

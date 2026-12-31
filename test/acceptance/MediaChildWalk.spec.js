@@ -89,17 +89,17 @@ feature("Sam makes an album and a playlist, and has the book that Bob shared", {
         const [edition] = rows(M + "MediaEdition", {mediaItemId: its.home.items.MitBook})
         const [{mediaFileId, contentTag, quickTag}] = rows(M + "MediaFile", {mediaEditionId: edition.mediaEditionId})
         const {revisionOf} = ec.resource.script("component://mr-mantle/service/mantle/media/MediaBytes.js")
-        const book = done("SAM", M + "MediaItemServices.open#MediaFile", {
-            mediaFileId,
-            revision: revisionOf({contentTag, quickTag})
-        })
-        return {...out, list, book}
+        // Sam may look and not save, so the reader has the book by its parts, and the file itself is not sent
+        const of = {mediaFileId, revision: revisionOf({contentTag, quickTag})}
+        const {bookPackage} = done("SAM", M + "MediaBookServices.read#BookPackage", of)
+        return {...out, list, bookPackage, file: done("SAM", M + "MediaItemServices.open#MediaFile", of)}
     },
-    then({albums, library: libraries, list, book}) {
+    then({albums, library: libraries, list, bookPackage, file}) {
         has(albums, "Sam's Quillwort days", "Nobody else sees it") == "Sam's Quillwort days,Nobody else sees it"
         has(libraries, "Sam's Quillwort", "Shelf") == "Sam's Quillwort,Shelf"
         list.itemCount == 1 && list.isMine
-        book.reasonCode == null && !!book.location
+        !!bookPackage?.structureTag
+        file.reasonCode == "notFound" && !file.location
     }
 })
 
