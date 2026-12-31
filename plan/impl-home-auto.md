@@ -55,8 +55,8 @@ No screen of HOME shows a chore before this stage is reviewed.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | AP0 | The design corrected, this file | done |
-| AP1 | `HK-PAGEQUEUE`, by [its contract](#hk-pagequeue): `JS/WebrootPageQueue.js`, its first lines in `WebrootVue.qvt.js`, a third kind of unsent record in `MoquiLib.js`, `docs/ui/Qvt-Client.md` and `docs/security/Crypto-Inventory.md`. Nothing uses it yet but its client spec, made as `WebrootMediaMarks.spec.js` is | |
-| AP2 | `HS-HELP`, by [its contract](#hs-help): `mantle.work.effort.WorkHelpRequest`, `WORK/HelpServices.xml` with `WORK/WorkHelp.js`, its filter rows, the topics WorkHelpAsked and WorkHelpAnswered with HOME's links | |
+| AP1 | `HK-PAGEQUEUE`, by [its contract](#hk-pagequeue): `JS/WebrootPageQueue.js`, its first lines in `WebrootVue.qvt.js`, a third kind of unsent record in `MoquiLib.js`, `docs/ui/Qvt-Client.md` and `docs/security/Crypto-Inventory.md`. Nothing uses it yet but its client spec, made as `WebrootMediaMarks.spec.js` is | built, reviewed twice. Used by nothing yet but its spec: no real server, phone or lost network has tried it |
+| AP2 | `HS-HELP`, by [its contract](#hs-help): `mantle.work.effort.WorkHelpRequest`, `WORK/HelpServices.xml` with `WORK/WorkHelp.js`, its filter rows, the topics WorkHelpAsked and WorkHelpAnswered with HOME's links | built, reviewed twice. `answer#WorkHelp` and `end#WorkHelp` ask for the caller's kind of record. Known: a question asked in the moment a member becomes a guest can stand, for that record |
 | AP3 | `HA-CHORE`, the records (§4.1, §10.2, §10.4): the package `mantle.work.chore`, its filter rows, the permissions `CHORE_*`, the purpose `WepChore` in the group `EngTaskOwnService`, the status flow, the `RecordLinkType` row for `Chore`. `WORK/ChoreServices.xml` with `store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder` and the `find#` services: the definition alone, no occurrence yet. The table of §4.3 as one function, and the line for a chore in `WORK/HouseholdTasks.js` that asks it, so that no task service gives a chore away, renames its schedule or deletes it. Chores left out of the lists of tasks in both suites | |
 | AP4 | `HA-CHORE`, the rule (§4.2): `WORK/ChoreRule.js` with the next date, turns, who is away and who has left, as functions of plain values; the first occurrence, `pause#`, `resume#` and `end#Chore`; the service ECA `ChoreOccurrenceNext`; the job, which also makes what is missing, closes what passed, and moves an open occurrence whose household or home has another time zone. Each row of the table of §4.2 is a case of its spec | |
 | AP5 | `HA-CHORE`, what a person does (§4.3, §4.5): `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#` and `reopen#ChoreOccurrence`, which write who, when and how before the status changes; a Done that arrives after its day passed; `ask#` and `answer#ChoreQuestion` for a swap and for help, over AP2; reminders copied to each occurrence | |
@@ -135,15 +135,17 @@ What AP1 builds, and what Projects, Kitchen and others rely on:
 - Every one carries its `clientRef`, the page parameters of the page it was made in (so the household it was made for), and `pressedDate`,
   when the person did it. A transition takes the `clientRef` as its operation key, so what arrives twice is done once, and the date only
   within bounds that its service checks. A change that is kept names no revision, unless the screen wants a refusal when the record changed.
-- With no connection, and on 408, 425, 429 and 5xx, it is tried again after 2, 5, 15 and then every 60 seconds. On 401, and on a 403 that
-  gives no reason, all are held until the person signed in again. It arrived when the answer is 2xx and carries no errors; `answered` then
-  runs, and the page draws itself again by `moqui.inPlace.reload`, unless `answered` says that it drew the answer itself (a list that somebody
-  has a finger on).
-- **An answer may refuse parts.** A transition that takes several changes at once answers `refusedList`, `[{clientRef, words}]`. The queue reads
-  it itself, so nothing is lost when no page of the app is open, and keeps each part as a refusal of its own, for that row, with the values of
-  the whole change. Retry sends the whole again, and the service answers each part by its own `clientRef`, those already done as before.
-- **Any other answer is a refusal.** It stays, with the server's words, until Retry or Discard, and holds up nothing behind it. Its row shows
-  it where the page is open.
+- With no connection, and on 408, 425, 429 and 5xx, it is tried again after 2, 5, 15 and then every 60 seconds. On 401, and on a 403 that gives no
+  reason, all are held until the person signed in again. It arrived when the answer is 2xx, is the server's own (JSON or empty, not the sign-in page
+  of a network) and carries no errors; `answered` then runs, and the page draws itself again by `moqui.inPlace.reload`, unless `answered` says that
+  it drew the answer itself (a list that somebody has a finger on).
+- **An answer may refuse parts.** A transition that takes several changes at once answers `refusedList`, `[{clientRef, words}]`. The queue reads it
+  itself, so nothing is lost when no page of the app is open, and keeps each part as a refusal of its own, for that row, with the values of the
+  whole change. Retry sends the whole again, with `discardedRefs`, the parts that the person gave up meanwhile. The service leaves those out first
+  and does not list them. It answers each other part by its own `clientRef`, those already done as before, so it keeps no receipt for the whole:
+  that would answer a Retry with the first answer.
+- **Any other answer is a refusal.** It stays, with the server's words, until Retry or Discard, and holds up nothing behind it. Its row shows it
+  where the page is open. A change that the server goes on failing with a 5xx can be discarded too, though it may have arrived.
 - **The shell sends, whatever app is open.** `WebrootVue.qvt.js` starts the queue beside `moqui.chat.start` when something is kept, and when
   the connection is back. With no page of the change open, a refusal is told by `moqui.notifyMessages`, with its words and Open, which goes to
   the page with the row. Chat has no such place: it shows a message that was not sent in its room alone, and the shell only counts them in
@@ -163,9 +165,10 @@ What AP2 builds, and what Projects and School rely on:
 - `mantle.work.HelpServices`: `request#`, `answer#`, `end#`, `withdraw#` and `find#WorkHelp`, with the kinds help, review and swap. Only
   `find#` and `withdraw#` (one's own question) are for a page to call. The others are called by the service of the app that owns the record,
   which has checked who asks and does what a yes means, in one transaction.
-- **The owner of a kind of record registers one service**, `RecordLinkType.helpService`, which implements `define#WorkHelpOwner`. For records and
-  a kind of question it answers whether every member may see the record, whether this person may answer, and whether the question ends as the
-  record closes. A plain task of the household has Mantle's own. `request#`, `find#` and `answer#` ask it.
+- **The owner of a kind of record registers one service**, `RecordLinkType.helpService`, which implements `define#WorkHelpOwner`. For records and a
+  kind of question it answers whether every member may see the record, whether this person may answer, whether the question ends as the record
+  closes, and whether the asker still sees the record (`seesRecord`), without which they are not told of an answer. A plain task of the household
+  has Mantle's own. `request#`, `find#` and `answer#` ask it.
 - A request names its record (School's the `LearningItem`, never its task), its household, also where the record names none, who asks, and
   one person or nobody. One that names nobody is refused unless every member may see the record.
 - **Who may answer:** the one asked, or for one that names nobody whom the owner admits. The owner may admit others beside the one asked, as
@@ -173,19 +176,20 @@ What AP2 builds, and what Projects and School rely on:
 - **An answer is yes or no**, with words, and keeps who answered and when, also when that is not the one asked.
 - **Who finds it:** the one who asked, the one asked, and for one that names nobody whom the owner lets answer. `find#WorkHelp` answers nobody
   else, an organizer neither, and says nothing of how many there are.
-- One open request of a kind for a record. Asking the same person again answers with the open one. Asking another person, or anyone, withdraws
-  it and makes a new one, and the one asked before no longer reads the record by it. The first answer closes it, under a lock on its row; the
-  second person is told who answered.
-- The one asked reads the record while the request stands and after they answered, until the owner ends the request or their place in the
-  household ends: `WorkHelp.js` `askedOf` gives the condition, which an owner puts in its own rule and may narrow. It gives no right to
+- One open request of a kind for a record and who asks. Asking the same person again answers with the open one. Asking another person, or anyone,
+  withdraws one's own and makes a new one, and the one asked before no longer reads the record by it. Nobody's question goes, or is told, because
+  somebody else asked. The first answer closes it, under a lock on its row; the second person is told who answered.
+- The one asked reads the record while the request stands and after they answered, until the owner ends the request or their place in the household
+  ends or becomes a guest's. `WorkHelp.js` `askedOf` gives the condition, which an owner puts in its own rule and may narrow. It gives no right to
   change anything.
-- **The owner may end a request whoever asked it, answered or not:** `end#WorkHelp`, by its id, or by record, kind and the one asked. It tells
-  nobody. An answered one keeps its answer and gets the date it ended, and `askedOf` leaves it out from then on. School calls it for open and
-  answered ones as a helper's row ends while their place in the household stays, and as the learner takes an answered one back.
-- **When it ends by itself:** help and swap as the record closes, a review not, unless the owner says otherwise for its kind. A chore's look
-  does, since a chore that was skipped needs none; School's optional look stays. For a task a service ECA on its status does it; the owner of
-  a record that is no task calls `end#WorkHelp`. Open requests by and to a person end with their place in the household
-  (`PARTY/HouseholdLeaving.js`).
+- **The owner may end a request whoever asked it, answered or not:** `end#WorkHelp`, by its kind of record with its id, or by record, with the kind,
+  who asked and the one asked where they are given. It ends what somebody asked as they give the thing up, and at a yes it looks whether the asker
+  still has it. It tells nobody. An answered one keeps its answer and gets the date it ended, and `askedOf` leaves it out from then on. School calls
+  it for open and answered ones as a helper's row ends while their place in the household stays, and as the learner takes an answered one back.
+- **When it ends by itself:** help and swap as the record closes, a review not, unless the owner says otherwise for its kind. Taking the closing
+  back does not open them again. A chore's look does, since a chore that was skipped needs none; School's optional look stays. For a task a service
+  ECA on its status does it; the owner of a record that is no task calls `end#WorkHelp`. Open requests by and to a person end with their place in
+  the household (`PARTY/HouseholdLeaving.js`).
 - WorkHelpAsked goes to the one person asked, WorkHelpAnswered to the one who asked. Nobody else is told, and a request to anyone sends
   nothing.
 

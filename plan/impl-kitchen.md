@@ -72,7 +72,7 @@ No screen before this stage is reviewed.
 | KP3 | `HK-LIVE` and `HK-WAKE`, by [their](#hk-live) [contracts](#hk-wake): `JS/WebrootWatch.js` and `JS/WebrootWake.js` with a client spec each, `docs/logic/Entity-Watch.md` and `docs/ui/Qvt-Client.md` | |
 | KP4 | The supplied rows of `HK-MEASURES` with their words; `HK-READ` with `FoodServices.read#IngredientText` (§8.4); `HK-FOODS`: `store#Food` and `join#Foods` with a preview that counts what this person sees, `store#Aisle`, `store#Store`, `KitchenServices.get#` and `update#Settings`; the contact of a store in `PARTY/PartyMerge.js` and `PartyRemoval.js` | |
 | KP5 | `HK-LISTS` (§6, §8.3): `ShoppingServices` with `get#ShoppingList`, which answers shares, typed amounts and marks as the page counts them; `store#ShoppingList`, `store#ShoppingLine`, `move#ShoppingNeed`, `add#ShoppingNeed`, `get#NeedStatus`. One function writes changed shares and what follows for the line, for KP6, KP18, the closing of a list and `join#Foods` of KP4, to which this phase adds that the lines of the two foods meet with their typed amounts; two lists are locked in the order of their ids. Trips, `finish#ShoppingTrip` with what it closes on every list that has a mark of the trip, each locked, the jobs `finish#IdleTrips` and of the 13 months, which asks no other app | |
-| KP6 | `HK-SHOPOPS`: `apply#ShoppingOperations` (§6), whose answer has the refused ones as `refusedList` `[{clientRef, words}]`, as the page queue reads them. The table of §6 through the service; an operation sent again; shares named by their `clientRef`; a mark for shares that are in two lines or lists by now, and what its answer says of a list this person does not see; a trip that began without a signal, and a Finish that did not know of a shopper | |
+| KP6 | `HK-SHOPOPS`: `apply#ShoppingOperations` (§6), whose answer has the refused ones as `refusedList` `[{clientRef, words}]`, as [the page queue](impl-home-auto.md#hk-pagequeue) reads them. It keeps a receipt for each operation and none for the whole, leaves out first what `discardedRefs` names, and refuses in words an operation that names a discarded one (a mark on a share whose add was given up). A receipt lapses after 30 days and a refusal stays until Retry, so what was done is known by the `clientRef` on its row too. A spec: two are refused, one is discarded, the rest is sent again; the discarded one is not done and none is done twice. The table of §6 through the service; an operation sent again; shares named by their `clientRef`; a mark for shares that are in two lines or lists by now, and what its answer says of a list this person does not see; a trip that began without a signal, and a Finish that did not know of a shopper | |
 
 ### Stage 2: the shared list (K1)
 
@@ -195,8 +195,9 @@ What KP10 builds. It names no app: an app declares, the framework carries. [App 
 - **Read back.** A page that is opened later, also after a restart, asks `waiting(record)` and `take(clientRef)`, and the host answers them from
   the outbox. `answered` runs where a page is open; with none, the next one reads its record again.
 - **Refused** operations, and refused parts of one, stay in the store with their words. Refused parts stay in the row of their operation, which
-  counts as one of the 50. The page shows them at their row. The shell lists them
-  all, with Retry and Discard, also those of a household the person left or of an app that is off, which have no page any more.
+  counts as one of the 50, as do the parts that were given up: `discard(clientRef, part)` takes them there, `flush.rs` sends them as
+  `discardedRefs`, and a later answer that lists one is read without it. The page shows them at their row. The shell lists them all, with Retry and
+  Discard, also those of a household the person left or of an app that is off, which have no page any more.
 - What waits stays on a personal device at a sign-out, as chat's does, and a shared one asks first. A server that lists nothing leaves the
   queue in the page.
 

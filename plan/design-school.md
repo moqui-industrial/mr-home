@@ -978,8 +978,8 @@ contract in its plan](impl-home-auto.md#hs-help), which holds where the two diff
 
 - `mantle.work.HelpServices`: `request#`, `answer#`, `end#`, `withdraw#` and `find#WorkHelp`, on a task or a registered
   record. A page calls `find#`, and `withdraw#` for one's own question; the owning app's service calls the others, after
-  it checked who asks or answers. One open request of a kind for each record. Asking another person withdraws the first
-  and makes a new one.
+  it checked who asks or answers. One open request of a kind for each record and asker. Asking another person withdraws
+  the first and makes a new one.
 - A request names its household, also where the record names none.
 - **Kinds:** help, review (a look) and swap. An answer is yes or no with words, and keeps who and when. What a yes does
   is the owning app's: Chores reassigns after a swap ([Home & Auto
