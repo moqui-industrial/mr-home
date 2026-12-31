@@ -65,6 +65,8 @@ along with this software (see the LICENSE.md file). If not, see
         <notification-topic topic="EventInvitationResponse"/>
         <notification-topic topic="FileShare"/>
         <notification-topic topic="MediaShared"/>
+        <notification-topic topic="WorkHelpAsked"/>
+        <notification-topic topic="WorkHelpAnswered"/>
         <notification-topic topic="AccountReminder"/>
         <notification-topic topic="VaultMember"/>
         <notification-topic topic="LocationShared"/>

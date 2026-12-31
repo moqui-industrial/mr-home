@@ -107,10 +107,11 @@ feature("a notification is listed, counted and marked read in the suite whose ap
 feature("a topic is set up where its notifications are listed", {
     when() {
         const media = ["MediaSourceProblem", "MediaFolderStopped", "MediaLibraryManager", "MediaOfferStopped"]
+        const help = ["WorkHelpAsked", "WorkHelpAnswered"]
         const topics = (name, app = "Commons") => {
             const out = JSON.parse(page(name, app + "/Settings/Notifications/actions/NotificationsTopics").output)
             const listed = out.notificationsRows.map(row => row.topic)
-            return ["ChatterMention", "DuplicateScan", "HouseholdJoined", ...media].filter(topic => listed.includes(topic)).join()
+            return ["ChatterMention", "DuplicateScan", "HouseholdJoined", ...media, ...help].filter(topic => listed.includes(topic)).join()
         }
         const store = app => page("BOB", app + "/Settings/Notifications/storeTopic", {topic: "HouseholdJoined", emailNotifications: "Y", householdPartyId: id("JONES")}, "post")
         const stored = () => rows("moqui.security.user.NotificationTopicUser", {userId: id("BOB"), topic: "HouseholdJoined"}).length
@@ -120,7 +121,7 @@ feature("a topic is set up where its notifications are listed", {
     then({work, home, noShell, stored}) {
         work == "ChatterMention,DuplicateScan"
         // of HOME's apps alone
-        home == "ChatterMention,HouseholdJoined,MediaSourceProblem,MediaFolderStopped,MediaLibraryManager,MediaOfferStopped"
+        home == "ChatterMention,HouseholdJoined,MediaSourceProblem,MediaFolderStopped,MediaLibraryManager,MediaOfferStopped,WorkHelpAsked,WorkHelpAnswered"
         // HOME has no shell for him, so BOSS's lists those of the app that he may open
         noShell == "ChatterMention,DuplicateScan,HouseholdJoined"
         stored == "0,1"
