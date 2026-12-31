@@ -28,18 +28,21 @@ along with this software (see the LICENSE.md file). If not, see
                 {householdPartyId:householdPartyId}, ec.l10n.localize('An organizer of the household decides that.'))"/>
         <set field="failure" from="called.failure"/>
         <script><![CDATA[
-            const {kindText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
+            const {kindText, withAppText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
             // one that is on for everyone has nothing to switch
             apps = Array.from(called.out?.appList || []).filter(app => app.switched)
             app = apps.find(each => each.appKey === appKey) || apps[0] || null
             const cell = (member, each) => {
                 const state = member.apps[each.appKey]
                 return {householdMemberId: member.householdMemberId, personName: member.name, kindText: kindText(member), appKey: each.appKey, title: each.title, can: !!state, fixed: !!state?.on && !!state?.needed, on: !!state?.on,
+                    withText: state ? withAppText(state, member.isSelf) : null,
                     note: state?.differs ? ec.l10n.localize('Changed from how they started') : ''}
             }
             const members = Array.from(called.out?.memberList || [])
             people = members.map(member => ({householdMemberId: member.householdMemberId, personName: member.name, kindText: kindText(member), cells: apps.map(each => cell(member, each))}))
             ofApp = app ? members.map(member => cell(member, app)) : []
+            // on a wide screen, where a switch has no room for it
+            appsWithRights = apps.filter(each => members.some(member => cell(member, each).withText)).map(each => each.title).join(', ')
             isTerminal = sri.getRenderMode() === 'tui'
         ]]></script>
     </actions>
@@ -47,6 +50,8 @@ along with this software (see the LICENSE.md file). If not, see
         <label text="Apps and access" type="h5"/>
         <label type="p" style="text-caption m-muted" text="What somebody keeps private stays private, whatever is switched here. An app that is off keeps what is in it. What somebody may do in an app, as making libraries of the household in Media, is on their own page."/>
         <label type="p" style="text-negative" condition="failure" text="${failure}"/>
+        <label type="p" style="text-caption m-muted gt-sm" condition="!failure &amp;&amp; !isTerminal &amp;&amp; appsWithRights"
+                text="What somebody can do with ${appsWithRights} is on their own page. It comes and ends with the app, but what was given to them by hand stays."/>
         <section name="AccessGrid" condition="!failure &amp;&amp; !isTerminal"><widgets>
             <container style="gt-sm"><container-box><box-header title="People by app"/><box-body-nopad>
                 <container style="row items-center no-wrap q-pa-sm text-weight-medium">
@@ -82,7 +87,10 @@ along with this software (see the LICENSE.md file). If not, see
                     <form-list name="AccessOfApp" list="ofApp" skip-form="true" paginate="false">
                         <field name="personName"><default-field title="Name"><display/></default-field></field>
                         <field name="kindText"><default-field title="In this household"><display/></default-field></field>
-                        <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                        <field name="note"><default-field title="">
+                            <label type="div" style="text-caption m-muted" text="${withText}" condition="withText"/>
+                            <label type="div" style="text-caption m-muted" text="${note}" condition="note"/>
+                        </default-field></field>
                         <field name="on"><default-field title="On##Switch">
                             <link url="switchApp" link-type="hidden-form-link" condition="can &amp;&amp; !fixed" text="${on ? 'On##Switch' : 'Off'}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch"
                                     parameter-map="{householdMemberId:householdMemberId, switchKey:appKey, appKey:appKey, on:(on ? 'N' : 'Y')}"/>

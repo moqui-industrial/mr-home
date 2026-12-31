@@ -352,7 +352,10 @@ along with this software (see the LICENSE.md file). If not, see
                             <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" condition="!person.isSelf" text="People may keep private things in any app. Nobody is shown them, whatever is on here."/>
                             <form-list name="MemberApps" list="appList" skip-form="true" paginate="false">
                                 <field name="title"><default-field title="App"><display/></default-field></field>
-                                <field name="note"><default-field title=""><display style="text-caption m-muted"/></default-field></field>
+                                <field name="note"><default-field title="">
+                                    <label type="div" style="text-caption m-muted" text="${withText}" condition="withText"/>
+                                    <label type="div" style="text-caption m-muted" text="${note}" condition="note"/>
+                                </default-field></field>
                                 <field name="on"><default-field title="On##Switch">
                                     <link url="switchApp" link-type="hidden-form-link" text="${stateText}" icon="${on ? 'sym_o_toggle_on' : 'sym_o_toggle_off'}" style="m-touch" condition="canSwitch"
                                             parameter-map="{householdMemberId:person.householdMemberId, appKey:appKey, on:(on ? 'N' : 'Y')}"/>
