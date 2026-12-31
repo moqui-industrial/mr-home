@@ -305,10 +305,10 @@ it is not lost unseen.
 **Undo** is `reopen#ChoreOccurrence`, since the next occurrence has to be withdrawn with it. A withdrawn occurrence is
 cancelled as a task and makes no next one: its outcome is written first, and the rule looks at it. The tasks' own Undo
 (`undo#TaskStatus`) refuses a purpose of the group `EngTaskOwnService`, which `WepChore` joins, so Today takes a chore
-back through its own source. What closing wrote goes too: the dates it covered, the end of a chore that had no more dates,
-and for a chore for anyone who did it, so that anyone can take it again; one who took it before stays on it. It is To do
-again, never Working on it. A note, a file, a reminder or another name on the next one since then is something done with
-it too. One whose day passed is not opened again.
+back through its own source. What closing wrote goes too: the dates it covered, the end of a chore that had no more
+dates, and for a chore for anyone who did it, so that anyone can take it again; one who took it before stays on it,
+unless they have left the household since. It is To do again, never Working on it. A note, a file, a reminder or another
+name on the next one since then is something done with it too. One whose day passed is not opened again.
 
 ### 4.4 One rule for Chores, Today, the phone and CalDAV
 
@@ -355,8 +355,9 @@ The occurrence never gets a `WorkEffortRecurrence` row, so the two rules cannot 
 A chore shows in Today on its day and needs no reminder. A person can add their own to a chore, on ChoreDetail: at a
 time of day, or some time before a timed chore. It is kept on their `ChoreParticipant` row and copied to each occurrence
 that they have, while they have it, as a `WorkEffortReminder`, which Mantle's job sends for tasks too, to that person
-only. It follows a move and a swap. The notice says "A chore", since a lock screen shows it; only a mail names the chore.
-An organizer cannot set one for someone else, and no one is told that a reminder was ignored.
+only. It follows a move and a swap; one whose moment is over by a move, an Undo or a new assignee is not sent late. The
+notice says "A chore", since a lock screen shows it; only a mail names the chore. An organizer cannot set one for
+someone else, and no one is told that a reminder was ignored.
 
 ### 4.6 A chore that asks for a look
 
@@ -976,6 +977,10 @@ without `StatusFlow.managedBy`: the moves of a flow that has it are open to all 
 | `WorkItemFlow` | Kept: holds every writer to the chore flow |
 | `WorkEffortUpdateProject`, `WorkItemClosing`, `WorkItemDuplicates` and the other work item rules | No effect without a project, sub-items or duplicates |
 | `ChoreOccurrenceNext`, on `update#` and `store#mantle.work.effort.WorkEffort` | The rule of §4.2. What cannot be worked out is logged and left to the job; a write that fails fails the Done (§4.4). `ChoreOccurrenceHeld` locks the chore before its task, as every writer of a chore does |
+
+**What the pages go by.** Each press has an `operationKey` of its own. An old key that is sent again after an Undo answers
+as it did then, `isChanged` true, while the occurrence is to do, so a page shows `occurrence.state`. The day for an Undo
+counts from when Done or Skip was pressed, not from when it arrived, so one that waited long for a network may have none.
 
 The occurrence's `ownerPartyId` and `organizationPartyId` are the household, its visibility is `WevWorkGroup`, and it
 has no `rootWorkEffortId`. Members can see it. By the rule of household tasks every member and child could also change,
