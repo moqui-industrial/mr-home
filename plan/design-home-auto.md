@@ -320,7 +320,7 @@ name on the next one since then is something done with it too. One whose day pas
 | Any other way to a task, such as REST | Mantle's `update#Task` or `set#TaskStatus` on the `WetTask`, by who may do so in the table of §4.3 (§10.4) | `HA-CHORE` |
 | An open page of Chores without a network | The page keeps Done, Start and Skip and sends them, each with its operation key, when the network is back | `HK-PAGEQUEUE` |
 | HOME's app, started without a network (`later`) | The same services, as operations of the clients' outbox. The outbox has no such operation today | `HK-APPOFFLINE` |
-| CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, In process is Start, reopened is Undo. For a chore it calls the services of the first row, with the time in COMPLETED ([`ChoreDav.js`](../../mr-mantle/service/mantle/work/ChoreDav.js)). What they refuse is answered 409 | `HA-CHORE-DAV` |
+| CalDAV Tasks | [`put#DavObject`](../../mr-mantle/service/mantle/work/CalendarDavServices.xml) sets the status along the task's status flow: Completed is Done, Cancelled is Skipped, In process is Start, reopened is Undo. For a chore it calls the services of the first row, with the time in COMPLETED ([`ChoreDav.js`](../../mr-mantle/service/mantle/work/ChoreDav.js)). What they refuse is answered 409 to a phone that sends an entity tag, and 204 without a tag to one that sends none | `HA-CHORE-DAV` |
 | Assist and MCP | The Chores services, as the person | — |
 
 All of these end in `update#mantle.work.effort.WorkEffort`, or in its `store#`. The rule is a service ECA there, beside the built
@@ -345,25 +345,36 @@ occurrence.
 - A name, note or date changed on a phone changes that occurrence only. The rule of the task's row keeps a date that any
   service writes as a move; the start of a day means that day at the chore's time, and a date taken off puts it back.
 - **Deleting** the to-do on a phone is "I can't this time". Somebody who only helps takes just themself off, and a
-  finished one, which the phone lists for 30 days, only leaves that person's list. They have it no more then, so an Undo
-  after that leaves it to who else had it, or to anyone.
+  finished one, which the phone lists for 30 days, only leaves that person's list. An Undo gives it back to them, as to
+  whoever else had it, unless they have left the household since.
 - **What a phone sends** is its whole to-do, whatever was changed of it. What is so already is left alone, so a snooze
-  changes nothing, and the rest is done whole or not at all: a name, a date and Completed in one are three changes or
-  none. A finished one keeps its name, note and date (409). Alarms are not carried: a person's own reminder of a chore
-  (§4.5) comes from the server, and a phone keeps the alarm that was set there to itself. COMPLETED that is missing or a
-  day alone means when the phone last changed the to-do, else now; Skipped has no COMPLETED and goes by the same.
+  changes nothing. From a phone that sends the entity tag the rest is done whole or not at all: a name, a date and
+  Completed in one are three changes or none, and what is refused is a 409. A finished one keeps its name, note and
+  date. Alarms are not carried: a person's own reminder of a chore (§4.5) comes from the server, and a phone keeps the
+  alarm that was set there to itself. COMPLETED that is missing or a day alone means when the phone last changed the
+  to-do (LAST-MODIFIED), else now; Skipped has no COMPLETED and goes by the same. So a Done or Skip pressed before the
+  day passed counts, however late the phone sends it.
 - **Opened again** on a phone is To do, also when the phone says In process and 50 percent, as OpenTasks does. One that was
   just skipped is not in the list, and can be taken back on the phone until it reads the list again.
-- **An entity tag** that no longer matches is a 412, and the phone then reads what is so. Some send none: Tasks.org never,
-  Thunderbird when the person writes over what changed. Then the same to-do sent twice counts once, a Done for one that
-  somebody else did changes nothing, a Done from before the day passed takes its place, and an open to-do takes back
-  only what the person closed themself, before the phone wrote it. The answer has a tag only where the to-do is as the phone sent
-  it, so a phone whose change came second reads it again and shows what is so.
+- **An entity tag** that no longer matches is a 412, and the phone then reads what is so. The answer has a tag only where
+  the to-do is as the phone sent it. Where it is not, the to-do gets another tag for that person, so that their phone
+  reads it again and shows what is so.
+- **A phone that sends no tag** is never refused: Tasks.org sends none ever, and one error ends its sync of the whole
+  account, again at each try; Thunderbird sends none when the person writes over what changed. What the person may do is
+  done, the rest is left as it is, and the answer is a 204 without a tag. A delete that is refused is a 204 too, and the
+  to-do is there again at the next sync.
+  - The same to-do sent twice counts once, a Done for one that somebody else did changes nothing, and a Done from before
+    the day passed takes its place.
+  - Its copy may be old. Done and Skip count all the same. Of the name, note and date it changes only what the person may
+    change, and nothing that somebody else changed after the phone wrote it or that only says again what was there before.
+  - An open to-do takes back a Done, so an old copy can undo one that was right. That needs all of these: no tag, a Done
+    or Skip of the person's own, and a LAST-MODIFIED later than it. It is accepted, since these phones read the list
+    before they send.
 - A chore that the person does not see, as after leaving the household, has a name like any other: nothing of the answer
   says that there is one.
 - A chore for anyone is not in anybody's phone list until it is taken, since the Tasks collection lists assigned work.
-- A chore that asks for a look is managed work: read only over CalDAV (403 for each change and for a delete), refused by
-  the generic task button (§4.6).
+- A chore that asks for a look is managed work. A phone can start it, skip it and give it up, as any other, through the
+  chore's services. Completed, and another name, note or date, are refused (§4.6), as they are by the generic task button.
 
 The occurrence never gets a `WorkEffortRecurrence` row, so the two rules cannot both run.
 
@@ -394,7 +405,8 @@ steady."
   leaves goes on to anyone. A chore is not given a look that nobody else could give. If later nobody is left who can,
   Ready is refused in words; the occurrence can be skipped, and passes with its day.
 - The occurrence's `WorkEffortProcessPolicy` guards execution, with the policy value `WppChoreLook`. That is
-  Mantle's built mechanism: every generic path refuses the work, so Today's button and a phone cannot skip the look.
+  Mantle's built mechanism: every generic path refuses the work, so Today's button and Completed on a phone cannot get
+  round the look. In process, Cancelled and a delete on a phone are Start, Skip and "I can't this time" (§4.4).
   It has no checks, so its photos and notes are those of any other chore.
 - An occurrence that waits for a look does not pass with its day, nor on the day of a One more thing or of a Ready that
   was taken back. The question ends when the occurrence is skipped, given up or withdrawn.
@@ -1114,8 +1126,8 @@ design's stage asks that an explicitly chosen review works.
   in a page without a network and is sent twice. Each time there is one next occurrence, on the same date. A daily chore
   left for five days makes one item. One done in the evening west of UTC, and one across a daylight saving change, keep
   their local day and time.
-- **`ChoreLookWalk`**: a chore that asks for a look shows its reason before Start; Today's Mark done, a CalDAV update
-  and a direct service call are refused; the doer cannot accept their own work; the look closes it.
+- **`ChoreLookWalk`**: a chore that asks for a look shows its reason before Start; Today's Mark done, Completed by
+  CalDAV and a direct service call are refused; the doer cannot accept their own work; the look closes it.
 - **`ChoresOnlyWalk`**: a person with Chores alone adds, does, moves, swaps and edits chores without a page of Home &
   Auto. They, and a guest on one chore, reach no vehicle, warranty, value, repair or belonging by link, choice list,
   search, file, map, address or service call.
@@ -1139,7 +1151,7 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | --- | --- | --- | --- | --- | --- |
 | `HA-CHORE` | Chore records, services, status flow, job | data model, service type, seed data | Mantle, new package `mantle.work.chore` | All chores screens | §4.1–§4.3, §10.2–§10.4. A service ECA on `update#mantle.work.effort.WorkEffort` and a job every 15 minutes, which leaves closed households alone. Purpose `WepChore`, in the group `EngTaskOwnService`; the enumerations of §10.2; a `RecordLinkType` row for `Chore` whose visible and edit services are those of ChoreDetail, for its files |
 | `HA-CHORE-LOOK` | A chore that asks for a look | seed data | Mantle | MyChores, ChoreDetail | Policy value `WppChoreLook`, whose rows guard execution; the Chore services write the task themselves, past the generic services, by their own pass (`own()` in `ChoreAccess.js`; `asManagedOwner` is for an owner that calls those). `get#TaskAccess` refuses a household's managed task with the policy's own words and the record's link, where `RecordRoutes.js` has one, and a business's with Maintenance's address as before |
-| `HA-CHORE-DAV` | Finishing, deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: Completed and Cancelled call `complete#` and `skip#ChoreOccurrence` with the time of COMPLETED, which `put#DavObject` reads today and passes to nobody; `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, but only ends it for a helper and for a finished one; and a reopen calls `reopen#ChoreOccurrence`, refused with 409 when it is too late for Undo. Moving the to-do to another day is Move. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
+| `HA-CHORE-DAV` | Finishing, deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: Completed and Cancelled call `complete#` and `skip#ChoreOccurrence` with the time of COMPLETED, which `put#DavObject` reads today and passes to nobody; `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, but only ends it for a helper and for a finished one; and a reopen calls `reopen#ChoreOccurrence`, refused when it is too late for Undo (§4.4 says with what answer). Moving the to-do to another day is Move. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
 | `HA-IDEAS` | Chore and seasonal care ideas | seed data | HOME | ChoreIdeas | HOME's own list in a data file: group, name, schedule, season, instructions, translatable |
 | `HA-TODAY` | Chores and repairs in Today | shell item | HOME, over `HC-TODAY` | MyChores, HomeAutoHome | Two sources and their action service, with the item fields of [core §5.2](design-core-apps.md#52-the-item). A chore offers Done, I'll do it and Needs help; Undo after Done; a chore that asks for a look offers Start and Ready to look at, never Done. Today sends *snooze* of any item to Mantle, so the source leaves out what was put off. An action can ask for a sentence today, and gains a choice of a person for Needs help. Chores given to the person that are due are on Today's badge, by a count of the app's own |
 | `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenanceProcedures.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | Each of these files lists `PrtEmployee` and `PrtAgent` itself. One shared test, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The two notices find the holders by `Access.js` `heldIn`, which knows scoped permissions. The work generation job enters the household of each plan |
