@@ -272,3 +272,67 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
         at.admin == ""
     }
 })
+
+feature(
+    "the page of a chore changes who is on it and when they are away, one's own reminder, who did it, and ends, copies or deletes it",
+    {
+        when() {
+            const {choreId} = choreOf("Water the plants")
+            const revisionOf = id => String(rows(CHORE, {choreId: id})[0].revision)
+            const people = () =>
+                rows(CHORE + "Participant", {choreId})
+                    .sort((a, b) => a.sequenceNum - b.sequenceNum)
+                    .map(row => row.partyId.slice(4))
+                    .join()
+            at.page = visit("CAROL", go => {
+                const post = (verb, values, of = choreId) =>
+                    go.post(DETAIL + "/" + verb, {choreId: of, expectedRevision: revisionOf(of), ...values}).error || ""
+                const before = people()
+                const done = timesOf("Clean the gutters").find(row => row.outcomeEnumId)
+                const correct = {doneWorkEffortId: done.workEffortId, doneByPartyId: id("CAROL"), pageOperationKey: "HCHCORRECT"}
+                const said = [
+                    post("person", {partyId: id("SAM"), move: "1"}),
+                    post("person", {partyId: id("CAROL"), isAway: "Y", awayThruDate: "2049-03-01"}),
+                    post("remind", {how: "time", reminderTime: "07:30", reminderMethodEnumId: "WermNotification"}),
+                    go.post(DETAIL + "/correct", {choreId: done.choreId, ...correct}).error || "",
+                    post("copy", {toPartyId: id("BOB"), choreName: "Water the garden", pageOperationKey: "HCHCOPY"})
+                ]
+                const copied = choreOf("Water the garden")
+                const own = rows(CHORE + "Participant", {choreId, partyId: id("CAROL")})[0]
+                const page = go.page(DETAIL, {choreId})
+                const history = go.page(DETAIL, {choreId: done.choreId})
+                const ends = [
+                    post("remove", {}, copied.choreId),
+                    post("pause", {}),
+                    post("resume", {}),
+                    code(post("remove", {})),
+                    post("end", {})
+                ]
+                const edited = go.page(FORM, {choreId: choreOf("Clean the bathroom").choreId})
+                return {before, after: people(), said, copied, own, page, history, ends, edited}
+            })
+        },
+        then() {
+            at.page.before == "SAM,CAROL"
+            at.page.after == "CAROL,SAM"
+            at.page.said.join("") == ""
+            at.page.own.reminderTime != null
+            at.page.copied.rrule == "FREQ=WEEKLY;BYDAY=MO,TH"
+            has(
+                at.page.page,
+                "Every week on Monday and Thursday",
+                "take turns",
+                "Away until Mar 1, 2049",
+                "At 7:30 AM on the day",
+                "It rained",
+                "Correct"
+            ) == "Every week on Monday and Thursday,take turns,Away until Mar 1, 2049,At 7:30 AM on the day,It rained"
+            has(at.page.history, "CAROL Jones", "BOB Jones looked at it", "Correct") ==
+                "CAROL Jones,BOB Jones looked at it,Correct"
+            String(at.page.ends) == ",,,CHORE_DONE,"
+            rows(CHORE, {choreId: at.page.copied.choreId}).length == 0
+            choreOf("Water the plants").statusId == "ChoreEnded"
+            has(at.page.edited, "Clean the bathroom", "Everyone does their own") == "Clean the bathroom"
+        }
+    }
+)
