@@ -186,6 +186,7 @@ module.exports = {
             if (!its.isFinished) acts.push({ key: 'finish', icon: 'sym_o_check_circle', label: t('I watched it'), run: () => this.settle('finish', ids) });
             if (its.isFinished || its.placeText) acts.push({ key: 'forget', icon: 'sym_o_restart_alt', label: t('Forget where I am'), run: () => this.settle('forget', ids) });
             if (its.mayChange) acts.push({ key: 'correct', icon: 'sym_o_edit', label: t('Correct what is said of it'), run: () => this.edit(ids) });
+            if (its.mayAssist && this.inMedia && moqui.assist?.addDocument && moqui.assist.featureOn('documents')) acts.push({ key: 'assist', icon: 'sym_o_auto_awesome', label: t('Ask Assist'), run: () => moqui.assist.addDocument({ kind: 'media', mediaItemId: its.id }, its.title) });
             if (its.manages) acts.push({ key: 'keep', icon: 'sym_o_save', label: t('Keep the converted version'), run: () => this.keep(its) });
             return acts;
         }

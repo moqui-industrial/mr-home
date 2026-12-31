@@ -210,6 +210,7 @@ function video({mediaItemId}) {
             libraryName: video.libraryName,
             mayShare: video.mayShare,
             manages: video.manages,
+            mayAssist: video.mayAssist,
             // who comes back to a longer one is asked whether to go on
             start: start && {text: lengthText(start), isAsked: video.durationMs >= ASKS_FROM_MS},
             placeText: video.isFinished
