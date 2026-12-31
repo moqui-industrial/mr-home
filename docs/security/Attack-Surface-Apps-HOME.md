@@ -239,8 +239,9 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
 - **A guest** holds `CHORE_DO` alone: they see the chores that name them, with the name of a place or thing and no link, and of the people the ones on those chores. Any other chore is answered
   like one that is not there.
 - **A child** adds a chore for themself or for anyone, changes one that only they are on, and names nobody else. Nothing tells an adult what a child did, skipped or left.
-- **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). A request for another
-  record, or for one's drives (`pickerData`, `pickerFolder`, `pickerSearch`), is refused before the panel runs, so Chores alone is no way to a file of anything else.
+- **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). The root has a list of the
+  requests that it lets through, each for a chore, and refuses any other by its name, whatever is sent with it, before the panel runs: so also those for one's drives (`pickerData`, `pickerFolder`,
+  `pickerSearch`, `addFromFiles`), whose files are Commons'. Chores alone is no way to a file of anything else.
 - **The map.** `Chores/LocalMap` answers for a place or a thing, and only for who holds `MAINTENANCE_RESOURCE_VIEW` here.
 - **Links.** A chore, and one time of it, open at `ChoreDetail` for who sees the chore; for anybody else the link is plain text.
 - **A press** carries a key of its own (`operationKey`), so one that comes twice is done once. One that waited in the page for a network says when it was pressed, which the service takes only between

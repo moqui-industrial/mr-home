@@ -743,23 +743,31 @@ function storePerson({choreId, expectedRevision, partyId, move, awayThruDate, is
 }
 
 // ===== the root's panels =====
-// The panels of a record that Chores has are for a chore's own files, and for the map of a place or a thing for who may see those: whoever has Chores and nothing
-// else reaches nothing more by them. RecordFiles asks for its component with no record; what it reads and writes names one, but for the drives' own files,
-// which are Commons'
+// What Chores answers of the panels that each root of HOME has: the requests for a chore's own files, and the map of a place or a thing for who may see those.
+// Whoever has Chores and nothing else reaches nothing more by them. What is not named here is refused, by its name and whatever is sent with it, as the
+// requests of RecordFiles for the drives, whose files are Commons'
+const FILES = [
+    ...["RecordFilesTui", "filesData", "upload", "remove", "download", "downloadZip", "preview", "thumb"],
+    ...["versions", "driveDownload", "uploadVersion", "restoreVersion"]
+]
+const MAPPED = ["facility", "asset"]
+const PANELS = {
+    // the panel itself is asked for with no record, and shows nothing then
+    RecordFiles: (request, {recordEntity}) =>
+        request ? FILES.includes(request) && recordEntity === CHORE : ["", CHORE].includes(recordEntity),
+    LocalMap: (request, {adapterKey}) => {
+        const isRead = !request || request === "getConfig"
+        const isAsked = MAPPED.includes(adapterKey) || (isRead && !adapterKey)
+        return isAsked && (isRead || request === "storeLocation") && capabilitiesHere().includes("MAINTENANCE_RESOURCE_VIEW")
+    }
+}
 function holdPanels(root) {
-    const {fullPathNameList, preTransitionPathNameList} = sri.getScreenUrlInfo()
-    const [names, screens] = [fullPathNameList, preTransitionPathNameList].map(list => Array.from(list || [], String))
-    const panel = names[names.indexOf(root) + 1]
-    const [recordEntity, adapterKey] = ["recordEntity", "adapterKey"].map(name => text(ec.context.get(name)))
-    const isRequest = names.length > screens.length
-    const isRefused =
-        panel === "RecordFiles"
-            ? recordEntity
-                ? recordEntity !== CHORE
-                : isRequest
-            : panel === "LocalMap" &&
-              !(["", "facility", "asset"].includes(adapterKey) && capabilitiesHere().includes("MAINTENANCE_RESOURCE_VIEW"))
-    if (isRefused) throw new Error("RECORD_PANEL_UNAVAILABLE: " + L("That is not shown in Chores"))
+    const names = Array.from(sri.getScreenUrlInfo().fullPathNameList || [], String)
+    const [panel, request, ...more] = names.includes(root) ? names.slice(names.indexOf(root) + 1) : []
+    if (!Object.hasOwn(PANELS, panel)) return
+    const given = Object.fromEntries(["recordEntity", "adapterKey"].map(name => [name, text(ec.context.get(name))]))
+    if (more.length || !PANELS[panel](request, given))
+        throw new Error("RECORD_PANEL_UNAVAILABLE: " + L("That is not shown in Chores"))
 }
 
 ;({
