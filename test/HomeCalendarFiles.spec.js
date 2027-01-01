@@ -448,6 +448,64 @@ feature("the files of a home are one's own, the household's and what somebody th
     }
 })
 
+feature("a directory of the server is a drive at home, which who administers the server adds for people of the household", {
+    when() {
+        const PLACE = "spec-home-drive-place"
+        const directory = ec.factory.getRuntimePath() + "/" + PLACE
+        const SECURITY = "moqui.security."
+        const userGroupId = id("DBA")
+        const add = more =>
+            posted("BOB", "Files/Drives/createDirectoryDrive", {
+                driveName: "HCF directory",
+                directory,
+                memberUserIds: id("SAM"),
+                ...more
+            })
+        const made = () => rows("moqui.resource.ResourceDrive", {driveName: "HCF directory"})
+        const shown = () => page("BOB", "Files/Drives", {}, {mode: "html"}).includes("createDirectoryDrive")
+        system(() => ec.resource.getLocationReference(`runtime://${PLACE}/hcf-there.txt`).putText("There before"))
+        try {
+            const before = [shown(), add().includes("DATABASE_ADMIN"), made().length]
+            system(() => {
+                make(SECURITY + "UserGroup", {userGroupId, description: "HCF database"})
+                make(SECURITY + "UserGroupPermission", {userGroupId, userPermissionId: "DATABASE_ADMIN", fromDate: 0})
+                make(SECURITY + "UserGroupMember", {userGroupId, userId: id("BOB"), fromDate: 0})
+            })
+            const elsewhere = [add({memberUserIds: id("LEE")}).startsWith("error:"), made().length]
+            const answers = [shown(), add()]
+            const {driveId} = made()[0]
+            const sees = name => json(name, "Files/filesData", {}).driveList.some(drive => drive.driveId === driveId)
+            return {
+                before,
+                elsewhere,
+                answers,
+                sees: ["BOB", "SAM", "GUS"].map(sees),
+                read: page("SAM", "Files/download", {driveId, path: "hcf-there.txt"}),
+                write: Number(run("SAM", FILES + "get#DriveAccess", {driveId}).level)
+            }
+        } finally {
+            system(() => {
+                for (const {driveId} of made()) {
+                    for (const name of ["ResourceRecent", "ResourceDriveMember", "ResourceDrive"])
+                        ec.entity.find("moqui.resource." + name).condition({driveId}).deleteAll()
+                    ec.entity.find("moqui.resource.ResourceDiskRoot").condition({diskRootName: "dir_" + driveId}).deleteAll()
+                }
+                for (const name of ["UserGroupMember", "UserGroupPermission", "UserGroup"])
+                    ec.entity.find(SECURITY + name).condition({userGroupId}).deleteAll()
+                ec.resource.makeChangeSet("runtime://").delete(PLACE).commit(null)
+            })
+        }
+    },
+    then({before, elsewhere, answers, sees, read, write}) {
+        before == [false, true, 0]
+        elsewhere == [true, 0]
+        answers == [true, ""]
+        sees == [true, true, false]
+        read == "There before"
+        write == 1
+    }
+})
+
 // ----- what a child shares by name with a guest, and with somebody of a household that theirs trusts (design-core-apps.md §4.8, T2, T10) -----
 const trusts = (from, to) =>
     system(() =>

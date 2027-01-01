@@ -128,7 +128,8 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
 - **Files.** A request knows the household's drive, the person's own files, a shared drive that only people of the household are on, and what they shared with the person. One's own shared drive stays
   when somebody on it has left, so that they can be taken off it. The drive of the records, mirrors, drives
   kept in git, a business's and another household's are not there, for an administrator either (mr-mantle's `HouseholdFiles.js`, by which `get#DriveAccess` answers every service of the files). A guest has no drive of their
-  own there, and finds what was shared with them. Previews, downloads and uploads name the household of their page. A new drive is a plain folder. The files of a
+  own there, and finds what was shared with them. Previews, downloads and uploads name the household of their page. A new drive is a plain folder; a holder of
+  `DATABASE_ADMIN` alone is also shown **Add a directory**, a drive on a directory of the server, which the framework's `create#Drive` asks for itself. The files of a
   household's record are read by the record, a picture and a PDF in the page; their versions, which are read from the drive of the records, are not there.
 - **Sharing.** With somebody of the household or with all of it, and nobody else (`HouseholdShares.js`). The people search of these pages finds the people of the household and its guests, and nobody to a guest.
 - **Search.** `Today/Search` and the palette of the header find by the rules of mr-mantle's `search/HomeSearch.js`: people and contacts, tasks, events and pages, with no other kind of record. For who lives in the household: its people, the contacts it shares, its tasks,

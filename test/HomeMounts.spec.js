@@ -222,7 +222,8 @@ feature("Files, Pages and the calendar tell their pages what to leave out, and B
         drives == ["false false", "true true"]
         pages == [true, false]
         rooms == [true, false]
-        has(newDrive, "New drive") == "New drive"
+        // john.doe administers the server
+        has(newDrive, "New drive", "Add a directory") == "New drive,Add a directory"
         has(newDrive, "Add mirror", "Records", "Storage", "More options") == ""
     }
 })
