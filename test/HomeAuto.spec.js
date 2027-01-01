@@ -4,7 +4,7 @@
 // household, and Ada runs the server and is of no organization.
 // Run: ./moq test mr-home --spec HomeAuto
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
-const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HHO", call, login, signedInAgo})
+const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HQA", call, login, signedInAgo})
 const {id, make, change, rows, system, organization, person, joins, groups, doing, as, open} = kit
 const {enterHousehold} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const [FACILITY, MEMBER_APP, PERMISSION] = [
@@ -221,7 +221,7 @@ feature("nobody calls the set-up, and where it fails the person has no half of t
                     const {householdMemberAppId} = make(MEMBER_APP, {householdMemberId, appKey: "Chores", fromDate: 0})
                     const [row] = rows(MEMBER_APP, {householdMemberAppId})
                     access.setUpOnce(
-                        {...row.getMap(), appKey: "HHO_NONE"},
+                        {...row.getMap(), appKey: "HQA_NONE"},
                         {...app, setUp: "ironstone.home.HomeAutoServices.setUp#Nothing"}
                     )
                 })
