@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What happened to a thing, the latest first (plan/design-home-auto.md §10.3 get#AssetHistory): a day, and no time. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="History" default-menu-index="6">
+    <parameter name="cursor"/>
+    <actions><if condition="thing"><set field="past" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').historyOf(assetId, cursor)"/></if></actions>
+    <widgets><section name="History" condition="thing"><widgets>
+        <label type="p" condition="past.failure" text="${past.failure}"/>
+        <section name="PastList" condition="past.historyList.length"><widgets>
+            <form-list name="ThingHistory" list="past.historyList" skip-form="true" paginate="false">
+                <field name="dayText"><default-field title="Day##Date"><display/></default-field></field>
+                <field name="whatText"><default-field title="What happened"><display style="m-wrap-anywhere"/></default-field></field>
+                <columns type="mobile"><column><field-ref name="whatText"/><field-ref name="dayText"/></column></columns>
+            </form-list>
+        </widgets></section>
+        <container style="row q-gutter-sm q-mt-sm">
+            <link url="." text="The latest" icon="sym_o_first_page" link-type="anchor-button" style="m-touch" condition="cursor" parameter-map="{assetId:assetId, cursor:null}"/>
+            <link url="." text="Earlier" icon="sym_o_chevron_right" link-type="anchor-button" style="m-touch" condition="past.nextCursor" parameter-map="{assetId:assetId, cursor:past.nextCursor}"/>
+        </container>
+    </widgets></section></widgets>
+</screen>

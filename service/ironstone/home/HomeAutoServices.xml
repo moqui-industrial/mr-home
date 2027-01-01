@@ -60,4 +60,20 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters><parameter name="facilityPartyId"/></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').storeContact(context))</script></actions>
     </service>
+    <service verb="resolve" noun="BelongingScan" allow-remote="false" read-only="true">
+        <description>What a scanned or typed code names among the household's things and boxes: a serial number, a shop's barcode, the number of a box or an id, whole. For who sees the belongings
+            (MAINTENANCE_RESOURCE_VIEW), asked again here as a request names this on its own; nothing of elsewhere is told, and nothing is looked up outside. The resolver of a scan-input.</description>
+        <in-parameters>
+            <parameter name="scanText" allow-html="any"/><parameter name="allowedTypes" type="List"/><parameter name="scanId"/>
+            <parameter name="kind"><description>thing or box: one of them alone</description></parameter>
+        </in-parameters>
+        <out-parameters><parameter name="matches" type="List"><description>{identityType, id (thing: or box: and the id), label, detail}</description></parameter></out-parameters>
+        <actions><set field="matches" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').scanned(scanText, kind)"/></actions>
+    </service>
+    <service verb="resolve" noun="NewBarcode" allow-remote="false" read-only="true">
+        <description>A barcode for a new thing, taken as it is, with the names of the household's things that have it already. For who sees the belongings. The resolver of a scan-input.</description>
+        <in-parameters><parameter name="scanText" allow-html="any"/><parameter name="allowedTypes" type="List"/><parameter name="scanId"/></in-parameters>
+        <out-parameters><parameter name="matches" type="List"/></out-parameters>
+        <actions><set field="matches" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').newCode(scanText)"/></actions>
+    </service>
 </services>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The belongings of the household and the boxes some of them are in (plan/design-home-auto.md §6.5): the list is the default, with the page of one thing, of one box and the forms in its place. What the
+    pages below share is here: the choices of a form, which are searched for and never all listed, and the photos. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Belongings" default-menu-index="4" menu-image="sym_o_package_2" menu-image-type="icon">
+    <!-- the address of a transition takes what the page or the row has by the names of its parameters, so that the place and the box have names of their own in these two -->
+    <transition name="choices" method="get" read-only="true">
+        <parameter name="choice"/><parameter name="term"/><parameter name="selected"/><parameter name="atFacilityId"/><parameter name="exceptId"/><parameter name="isOutOf"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').choices({choice, term, selected, atFacilityId, exceptId, isOutOf}))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- v: the photo, as its address is another when the photo is -->
+    <transition name="photo" method="get" read-only="true">
+        <parameter name="assetId"/><parameter name="boxId"/><parameter name="v"/><parameter name="size"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').sendPhoto({assetId, containerId:boxId, v, size})</script></actions>
+        <default-response type="none"/>
+    </transition>
+
+    <subscreens default-item="Find" always-use-full-path="true">
+        <subscreens-item name="Find" location="component://mr-home/screen/HomeAndAuto/Belongings/Find.xml" menu-include="false"/>
+        <subscreens-item name="Add" location="component://mr-home/screen/HomeAndAuto/Belongings/Add.xml" menu-include="false"/>
+        <subscreens-item name="BelongingDetail" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail.xml" menu-include="false"/>
+        <subscreens-item name="BelongingForm" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingForm.xml" menu-include="false"/>
+        <subscreens-item name="Boxes" location="component://mr-home/screen/HomeAndAuto/Belongings/Boxes.xml" menu-include="false"/>
+        <subscreens-item name="BoxDetail" location="component://mr-home/screen/HomeAndAuto/Belongings/BoxDetail.xml" menu-include="false"/>
+        <subscreens-item name="BoxForm" location="component://mr-home/screen/HomeAndAuto/Belongings/BoxForm.xml" menu-include="false"/>
+    </subscreens>
+    <widgets><subscreens-active/></widgets>
+</screen>

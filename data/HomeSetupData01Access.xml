@@ -122,7 +122,11 @@ along with this software (see the LICENSE.md file). If not, see
          person with Chores and nothing else would be told of the household's other tasks -->
     <mantle.record.RecordLinkScreen recordEntityName="mantle.work.chore.Chore" screenLocation="component://mr-home/screen/Chores.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Chores"/>
-    <!-- a place, for its files. A thing and a box come with their pages -->
+    <!-- a place, a thing and a box, for their files -->
     <mantle.record.RecordLinkScreen recordEntityName="mantle.facility.Facility" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
+            sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
+    <mantle.record.RecordLinkScreen recordEntityName="mantle.product.asset.Asset" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
+            sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
+    <mantle.record.RecordLinkScreen recordEntityName="mantle.product.asset.Container" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
 </entity-facade-xml>

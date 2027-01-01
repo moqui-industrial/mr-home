@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A part of Home: the warranties that end in the next sixty days, the first to end first -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="HomeWarranties">
+            <actions><set field="ending" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').warranties()"/></actions>
+            <widgets><section name="WarrantiesFound" condition="ending.thingList.length || ending.failure"><widgets>
+                <container-box><box-header title="Warranties that end soon"/><box-body-nopad>
+                    <label type="p" style="q-pa-md" condition="ending.failure" text="${ending.failure}"/>
+                    <form-list name="EndingWarranties" list="ending.thingList" skip-form="true" paginate="false">
+                        <field name="assetName"><default-field title="Thing"><link url="../Belongings/BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                        <field name="dayText"><default-field title="Last day"><display/></default-field></field>
+                        <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="whereText"/></column><column><field-ref name="dayText"/></column></columns>
+                    </form-list>
+                    <label type="p" style="q-pa-md m-muted" condition="ending.moreCount" text="And ${ending.moreCount} more."/>
+                </box-body-nopad></container-box>
+            </widgets></section></widgets>
+        </section>
+    </widgets>
+</screen>

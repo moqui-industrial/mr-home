@@ -93,13 +93,15 @@ function homes() {
         isEmpty: !failure && !top.length
     }
 }
-// The last few belongings, each with its place. None have a page of their own yet, so they are words (AP16 makes them links)
+// The last few belongings, each with its place
 function recent() {
     const {out, failure} = part(BELONGINGS + "find#Belongings", ofPage({orderByField: "-receivedDate", pageSize: 5}))
     const today = todayHere()
     return {failure, thingList: list(out?.belongingList).map(row => ({...whereOf(row), addedText: dayText(row.addedDay, today)}))}
 }
-const whereOf = ({assetId, assetName, facilityId, placeName, boxName}) => ({assetId, assetName, facilityId, placeName, boxName})
+const whereOf = ({assetId, assetName, facilityId, placeName, containerId, boxName}) => ({
+    ...{assetId, assetName, facilityId, placeName, containerId, boxName}
+})
 
 // ===== one place =====
 // {place, aboveList, roomList, ...} with words, for the page and each of its tabs; or {failure}
@@ -159,6 +161,7 @@ function thingsAt(facilityId, {pageIndex} = {}) {
     )
     return {
         failure: things.failure || boxes.failure,
+        mayAddThings: things.out?.mayEdit === true,
         ...Object.fromEntries(Object.entries(pages).map(([name, value]) => [name.replace("belongingList", "thingList"), value])),
         thingList: list(belongingList).map(row => ({...whereOf(row), kindText: row.kindText})),
         boxList: list(boxes.out?.boxList).map(row => ({
@@ -170,9 +173,11 @@ function thingsAt(facilityId, {pageIndex} = {}) {
     }
 }
 // The chores for the place and for those in it, as All chores lists them
-function choresAt(facilityId) {
+const choresAt = facilityId => choresOf({facilityId})
+// Those of a place (facilityId) or of a thing (assetId)
+function choresOf({facilityId, assetId}) {
     const today = todayHere()
-    const {out, failure} = part("mantle.work.ChoreServices.find#Chores", ofPage({facilityId, pageNoLimit: "true"}))
+    const {out, failure} = part("mantle.work.ChoreServices.find#Chores", ofPage({facilityId, assetId, pageNoLimit: "true"}))
     const chores = Chores()
     return {
         failure,
@@ -181,7 +186,9 @@ function choresAt(facilityId) {
             .map(row => ({
                 choreId: row.choreId,
                 choreName: row.choreName,
-                placeName: row.facilityId === facilityId ? null : row.placeName,
+                placeName: facilityId && row.facilityId === facilityId ? null : row.placeName,
+                revision: row.revision,
+                mayEdit: row.mayEdit === true,
                 whenText: chores.scheduleText(row),
                 nextText: row.next ? chores.dueText(row.next, today) || L("Any time") : null
             }))
@@ -232,19 +239,24 @@ const HAPPENED = {
     chore: row =>
         row.doneByName
             ? says("${chore} was done by ${name}", {chore: row.choreName, name: row.doneByName})
-            : says("${chore} was done", {chore: row.choreName})
+            : says("${chore} was done", {chore: row.choreName}),
+    // told to who may see what things cost, and to nobody else
+    price: row => {
+        const price = (amount, uomId) => (amount == null ? null : ec.l10n.formatCurrency(amount, uomId))
+        const [from, to] = [price(row.fromAmount, row.fromUomId), price(row.toAmount, row.toUomId)]
+        if (from && to) return says("What it cost was changed from ${from} to ${to}", {from, to})
+        return to ? says("It is noted that it cost ${price}", {price: to}) : L("What it cost was taken out")
+    }
 }
 function historyOf(facilityId, cursor) {
     const today = todayHere()
     const {out, failure} = part(BELONGINGS + "get#FacilityHistory", ofPage({facilityId, cursor: textOrNull(cursor)}))
-    return {
-        failure,
-        nextCursor: out?.nextCursor || null,
-        historyList: list(out?.historyList)
-            .filter(row => HAPPENED[row.kind])
-            .map(row => ({entryId: row.entryId, dayText: dayText(row.day, today), whatText: HAPPENED[row.kind](row)}))
-    }
+    return {failure, nextCursor: out?.nextCursor || null, historyList: happened(out?.historyList, today)}
 }
+const happened = (rows, today) =>
+    list(rows)
+        .filter(row => HAPPENED[row.kind])
+        .map(row => ({entryId: row.entryId, dayText: dayText(row.day, today), whatText: HAPPENED[row.kind](row)}))
 
 // ===== the forms =====
 // EditPlace. facilityId: one that is there; parentFacilityId: where a new one starts
@@ -361,4 +373,23 @@ function act(verb, {facilityId, expectedRevision}) {
     else if (isChanged) ec.message.addMessage(L(verb === "close" ? "It is closed" : "It is open again"), "success")
 }
 
-;({tree, treeLevel, homes, recent, placeOf, thingsAt, choresAt, detailsOf, historyOf, formOf, save, roomsForm, addRooms, act})
+;({
+    ...{
+        tree,
+        treeLevel,
+        homes,
+        recent,
+        placeOf,
+        thingsAt,
+        choresAt,
+        detailsOf,
+        historyOf,
+        formOf,
+        save,
+        roomsForm,
+        addRooms,
+        act
+    },
+    // for the pages of the belongings (BelongingPages.js)
+    ...{says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf, choresOf, happened}
+})

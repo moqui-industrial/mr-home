@@ -1017,6 +1017,7 @@ function search({text: words, limit}) {
 
 ;({
     dayText,
+    dateText,
     pastText,
     dueText,
     timeText,

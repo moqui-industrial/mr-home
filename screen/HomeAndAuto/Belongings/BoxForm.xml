@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add or change a box (plan/design-home-auto.md §6.3): the number that is written on it, a name, where it stands and a photo. Another place takes along what is in it. The pages open it as a dialog, and it is a
+    page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Box" default-menu-include="false">
+    <parameter name="containerId"/><parameter name="facilityId"/>
+    <transition name="save" method="post">
+        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="boxNumber" allow-html="any"/><parameter name="boxName" allow-html="any"/><parameter name="photoFile"/>
+        <actions><script>savedContainerId = ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').saveBox({containerId, expectedRevision, pageOperationKey, boxNumber, boxName, facilityId, photoFile})</script></actions>
+        <default-response url="../BoxDetail"><parameter name="containerId" from="savedContainerId"/></default-response>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxForm({containerId, facilityId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="BoxFields" condition="!form.failure"><widgets>
+            <form-single name="EditBox" transition="save" map="form.values" focus-field="boxName">
+                <field name="containerId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="boxNumber"><default-field title="Number on the box" required="true"><text-line size="8" maxlength="20"/></default-field></field>
+                <field name="boxName"><default-field title="Name" tooltip="Such as Winter clothes"><text-line maxlength="255"/></default-field></field>
+                <field name="facilityId"><default-field title="Where it stands" required="true"><drop-down><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:form.values.facilityId}"/></drop-down></default-field></field>
+                <field name="photoFile"><default-field title="Photo"><file accept="image/*"/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

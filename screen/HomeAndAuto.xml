@@ -30,7 +30,8 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Home" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Home.xml"/>
         <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/ChoresLink.xml" menu-include="Array.from(householdContext?.apps || []).includes('Chores')"/>
         <subscreens-item name="Places" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Places.xml"/>
-        <!-- a place's files (record-files), hidden from the menu -->
+        <subscreens-item name="Belongings" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Belongings.xml"/>
+        <!-- the files of a place, a thing or a box (record-files), hidden from the menu -->
         <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
     </subscreens>

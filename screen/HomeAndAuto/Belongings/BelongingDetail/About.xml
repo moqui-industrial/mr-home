@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What a thing is and where: what is known of it, and nothing of what is not. What it cost is there for who may see it, and for nobody else a word of it. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="About" default-menu-index="1">
+    <actions><if condition="thing"><set field="aboutList" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').aboutOf(page)"/>
+        <set field="notes" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').notesOf(page)"/></if></actions>
+    <widgets><section name="About" condition="thing"><widgets>
+        <container style="q-gutter-y-sm">
+            <section name="WhereItIs" condition="!thing.isGone"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
+                <label type="span" style="m-muted" text="Where"/>
+                <link url="../../../Places/PlaceDetail/Here" text="${thing.placeName}" link-type="anchor" style="m-touch" condition="thing.facilityId" parameter-map="{facilityId:thing.facilityId}"/>
+                <link url="../../BoxDetail" text="${thing.boxName}" icon="sym_o_inventory_2" link-type="anchor" style="m-touch" condition="thing.containerId" parameter-map="{containerId:thing.containerId}"/>
+                <label type="span" text="Nobody has said where" condition="!thing.facilityId"/>
+            </container></widgets></section>
+            <section-iterate name="AboutLines" list="aboutList" entry="line"><widgets>
+                <container style="row q-gutter-x-sm m-wrap-anywhere"><label type="span" style="m-muted" text="${line.nameText}"/><label type="span" text="${line.valueText}" encode="true"/></container>
+            </widgets></section-iterate>
+            <section name="PartOf" condition="page.parent"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
+                <label type="span" style="m-muted" text="Part of"/>
+                <link url="../../BelongingDetail/About" text="${page.parent.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:page.parent.assetId}"/>
+            </container></widgets></section>
+            <section name="Parts" condition="page.partList.length"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
+                <label type="span" style="m-muted" text="Its parts"/>
+                <section-iterate name="PartList" list="page.partList" entry="part"><widgets>
+                    <link url="../../BelongingDetail/About" text="${part.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:part.assetId}"/>
+                </widgets></section-iterate>
+            </container></widgets></section>
+        </container>
+        <label type="p" style="text-pre-wrap m-wrap-anywhere q-mt-md" text="${notes}" condition="notes"/>
+    </widgets></section></widgets>
+</screen>

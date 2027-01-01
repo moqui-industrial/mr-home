@@ -3,7 +3,7 @@
 // mr-mantle's Places, and what the app gives to whom is HomeAuto. Bob organizes the Jones household, Carol is a member of it and organizes the Smiths', Sam is a child
 // with the app, Gus a guest with Chores alone, Pat works for Bob Jones Consulting and is of no household, and Ada runs the server and is of no organization.
 // Run: ./moq test mr-home --spec HomePlaces
-const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HHP", call, login, signedInAgo})
+const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HPP", call, login, signedInAgo})
 const {id, make, rows, system, organization, person, joins, doing, as} = kit
 const {walk, has, hidden} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
 const {visit} = walk({...kit, login, logout, call, home: id("JONES")})
@@ -100,7 +100,7 @@ feature("a household with an empty home is told what to begin with, and its room
             const added = [go.post(ROOMS + "/add", ticked), go.post(ROOMS + "/add", ticked)].map(out => out.error || "").join()
             // by somebody whose page is older
             const late =
-                go.post(ROOMS + "/add", {facilityId: at.home, pageOperationKey: "HHPLATE", roomKeys: "Kitchen"}).error || ""
+                go.post(ROOMS + "/add", {facilityId: at.home, pageOperationKey: "HPPLATE", roomKeys: "Kitchen"}).error || ""
             return {start, form, added, late}
         })
         at.sam = inAuto("SAM", () => words.homes())
@@ -214,10 +214,6 @@ feature("who may change a place adds and removes its files, who sees it reads th
             {
                 recordEntity: "mantle.work.chore.Chore",
                 recordId: rows("mantle.work.chore.Chore", {organizationPartyId: id("JONES")})[0].choreId
-            },
-            {
-                recordEntity: "mantle.product.asset.Asset",
-                recordId: rows("mantle.product.asset.Asset", {ownerPartyId: id("JONES")})[0].assetId
             }
         ]
         const beyond = visit("BOB", go =>
@@ -236,7 +232,7 @@ feature("who may change a place adds and removes its files, who sees it reads th
         added == ""
         bob == "true,1,true"
         others == Array(2).fill("true,false,1,false,2")
-        beyond == Array(7).fill("RECORD_PANEL_UNAVAILABLE")
+        beyond == Array(5).fill("RECORD_PANEL_UNAVAILABLE")
         left == 1
         removed == ",0"
     }
@@ -264,7 +260,7 @@ feature("of two people who edit one place the second is told, and closing says w
                 kindEnumId: "FcTpHome",
                 parentFacilityId: "",
                 timeZone: "America/Denver",
-                pageOperationKey: "HHPLODGE"
+                pageOperationKey: "HPPLODGE"
             }
             const added = [go.post(FORM + "/save", lodge), go.post(FORM + "/save", lodge)].map(out => out.error || "").join()
             const closed = code(go.post(PLACE + "/close", {facilityId: at.home, expectedRevision: place.revision}).error)
@@ -354,8 +350,8 @@ feature("a child reads and changes nothing, and nobody else opens the app or a p
         at.carol.page.failure == "That is not available"
         at.carol.posts.includes("done") == false
         at.same == true
-        at.menu == "Home,Chores,Places"
-        at.noChoresMenu == "Home,Places"
+        at.menu == "Home,Chores,Places,Belongings"
+        at.noChoresMenu == "Home,Places,Belongings"
         at.noChores.showsChores == false
         at.noChores.closing.length == 2
     }

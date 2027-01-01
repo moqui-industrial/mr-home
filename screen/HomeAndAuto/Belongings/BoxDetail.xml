@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One box (plan/design-home-auto.md §6.5): where it stands and what is in it, to take out or put in, by a scan too. Moved, it takes along what is in it. An empty one can be ended and used again. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Box" default-menu-include="false">
+    <parameter name="containerId"/><parameter name="pageIndex"/>
+    <transition name="takeOut" method="post">
+        <parameter name="assetId"/><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').takeOut({containerId, assetId, revision:expectedRevision})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="putIn" method="post">
+        <parameter name="assetIds"/><parameter name="scanned"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').putIn({containerId, assetIds, scanned})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="end" method="post">
+        <parameter name="expectedRevision"/><parameter name="isEnded"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').endBox({containerId, expectedRevision, isEnded})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions><set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxOf(containerId, {pageIndex})"/><set field="box" from="page.box || null"/>
+        <script>ec.context.putAll(Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('thingList'))))</script></actions>
+    <widgets>
+        <section name="NoBox" condition="!box"><widgets>
+            <label type="p" text="${page.failure}"/>
+            <link url="../Boxes" text="Boxes" link-type="anchor-button" style="m-touch"/>
+        </widgets></section>
+        <section name="Box" condition="box"><widgets>
+            <container style="row items-center q-col-gutter-sm q-mb-sm">
+                <container style="col-12 col-sm m-wrap-anywhere">
+                    <label type="h5" text="${box.boxLabel}"/>
+                    <label type="div" style="m-muted" text="Box ${box.boxNumber}" condition="box.boxName"/>
+                    <status-chip text="No longer in use" color="grey-7" condition="box.isEnded"/>
+                </container>
+                <container style="col-12 col-sm-auto row q-gutter-sm">
+                    <link url="../../Places/PlaceDetail/Here" text="${box.placeName}" icon="sym_o_home" tooltip="Go to ${box.placeName}, where this box stands" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:box.facilityId}"/>
+                    <dynamic-dialog id="EditBoxDialog" button-text="Edit or move" icon="sym_o_edit" type="default" button-style="m-touch" title="${box.boxLabel}" width="480" transition="../BoxForm" condition="page.mayEdit" parameter-map="{containerId:containerId}"/>
+                    <link url="end" text="No longer in use" icon="sym_o_block" link-type="hidden-form-link" style="m-touch" condition="page.mayEdit &amp;&amp; !box.thingCount" parameter-map="{containerId:containerId, expectedRevision:box.revision, isEnded:'Y'}"/>
+                    <link url="end" text="Use it again" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" condition="page.mayUse" parameter-map="{containerId:containerId, expectedRevision:box.revision, isEnded:'N'}"/>
+                </container>
+            </container>
+            <section name="BoxPhoto" condition="box.photoContentId"><widgets><container style="q-mb-md">
+                <image url="../photo" url-type="transition" height="160" style="m-photo" alt="${box.photoText}" parameter-map="{boxId:containerId, v:box.photoContentId, size:400}"/>
+            </container></widgets></section>
+            <label type="p" condition="page.failure" text="${page.failure}"/>
+            <container-box><box-header title="What is in it"/>
+                <box-toolbar>
+                    <link url="../Add" text="Add##Belonging" icon="sym_o_add_a_photo" tooltip="Add new belongings in this box" link-type="anchor-button" style="m-touch" condition="page.mayEdit" parameter-map="{facilityId:box.facilityId, containerId:containerId}"/>
+                </box-toolbar>
+                <box-body>
+                    <label type="p" style="m-muted" condition="!thingList.length" text="It is empty."/>
+                    <section name="ThingsInBox" condition="thingList.length"><widgets>
+                        <form-list name="BoxThingList" list="thingList" skip-form="true" header-dialog="false">
+                            <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
+                            <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                            <field name="kindText"><default-field title="Kind"><display/></default-field></field>
+                            <field name="takeOut" hide="!page.mayEdit"><default-field title=""><link url="takeOut" text="Take out" icon="sym_o_output" tooltip="Take out ${assetName}" link-type="hidden-form-link" style="m-touch" parameter-map="{containerId:box.containerId, assetId:assetId, expectedRevision:revision}"/></default-field></field>
+                            <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="assetName"/><field-ref name="kindText"/></column><column><field-ref name="takeOut"/></column></columns>
+                        </form-list>
+                    </widgets></section>
+                </box-body>
+            </container-box>
+            <section name="PutThingsIn" condition="page.mayEdit"><widgets><container-box><box-header title="Put something in"/><box-body>
+                <container style="row q-col-gutter-md items-start">
+                    <container style="col-12 col-md-6">
+                        <form-single name="ScanIntoBox" transition="putIn" map="{containerId:containerId}">
+                            <field name="containerId"><default-field><hidden/></default-field></field>
+                            <field name="scanned"><default-field title="Scan it"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#BelongingScan" placeholder="Scan or type"><parameter name="kind" value="thing"/></scan-input></default-field></field>
+                        </form-single>
+                    </container>
+                    <container style="col-12 col-md-6">
+                        <form-single name="ChooseForBox" transition="putIn" map="{containerId:containerId, assetIds:null}">
+                            <field name="containerId"><default-field><hidden/></default-field></field>
+                            <field name="assetIds"><default-field title="Or choose what you have"><drop-down allow-multiple="true" allow-empty="true"><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'thing', isOutOf:containerId}"/></drop-down></default-field></field>
+                            <field name="submitButton"><default-field title="Put in" container-style="m-touch"><submit/></default-field></field>
+                        </form-single>
+                    </container>
+                </container>
+            </box-body></container-box></widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

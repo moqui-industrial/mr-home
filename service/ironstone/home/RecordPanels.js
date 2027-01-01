@@ -28,7 +28,9 @@ const ROOTS = {
     },
     HomeAndAuto: {
         refusal: "That is not shown in Home & Auto",
-        panels: {RecordFiles: filesOf("mantle.facility.Facility")}
+        panels: {
+            RecordFiles: filesOf("mantle.facility.Facility", "mantle.product.asset.Asset", "mantle.product.asset.Container")
+        }
     }
 }
 function hold(root) {

@@ -24,6 +24,7 @@ along with this software (see the LICENSE.md file). If not, see
                     transition="../Places/PlaceForm" condition="homes.mayEdit"/></container>
         </container>
         <section-include name="HomeStart" location="component://mr-home/screen/HomeAndAuto/Home/Start.xml"/>
+        <section-include name="HomeWarranties" location="component://mr-home/screen/HomeAndAuto/Home/Warranties.xml"/>
         <section-include name="HomeRecent" location="component://mr-home/screen/HomeAndAuto/Home/Recent.xml"/>
         <section-include name="HomePlaces" location="component://mr-home/screen/HomeAndAuto/Home/Places.xml"/>
     </widgets>

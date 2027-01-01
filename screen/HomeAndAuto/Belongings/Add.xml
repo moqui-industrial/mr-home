@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One thing after another (plan/design-home-auto.md §6.5 AddBelonging): a photo and a name are enough, and the place and the box stay chosen for the next. The last few are below, each to open or to take
+    back. A photo that is refused or does not arrive takes nothing with it that was typed (service/ironstone/home/BelongingPages.js add). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Add belongings" default-menu-include="false">
+    <parameter name="facilityId"/><parameter name="containerId"/>
+    <!-- each service in a transaction of its own: the thing stays when its photo is refused -->
+    <transition name="add" method="post" begin-transaction="false">
+        <parameter name="pageOperationKey"/><parameter name="assetName" allow-html="any"/><parameter name="classEnumId"/><parameter name="whosePartyId"/><parameter name="itemCount"/><parameter name="manufacturerName" allow-html="any"/><parameter name="modelName" allow-html="any"/><parameter name="modelYear"/>
+        <parameter name="serialNumber" allow-html="any"/><parameter name="shopBarcode" allow-html="any"/><parameter name="shopBarcode_scanText" allow-html="any"/><parameter name="parentAssetId"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/>
+        <parameter name="warrantyThruDate"/><parameter name="forLife"/><parameter name="comments" allow-html="any"/><parameter name="photoFile"/>
+        <actions><script><![CDATA[
+            keep = ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').add({pageOperationKey, facilityId, containerId, photoFile, assetName, classEnumId, whosePartyId, itemCount, manufacturerName, modelName, modelYear,
+                serialNumber, shopBarcode: shopBarcode_scanText || shopBarcode, parentAssetId, acquiredDate, acquiredFromName, acquireCost, acquireCostUomId, warrantyThruDate, forLife, comments: comments || ''})
+        ]]></script></actions>
+        <default-response url="." parameter-map="{facilityId:keep.facilityId || null, containerId:keep.containerId || null}"/>
+        <error-response url="."/>
+    </transition>
+    <transition name="takeBack" method="post">
+        <parameter name="assetId"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').takeBack(assetId)</script></actions>
+        <default-response url="." parameter-map="{facilityId:facilityId || null, containerId:containerId || null}"/><error-response url="."/>
+    </transition>
+
+    <actions><set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').addForm({facilityId, containerId})"/></actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label type="h5" text="Add belongings"/></container>
+            <container style="col-auto"><link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch"/></container>
+        </container>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="AddFields" condition="!form.failure"><widgets>
+            <form-single name="QuickAdd" transition="add" map="form.values" focus-field="assetName">
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="photoFile"><default-field title="Photo"><file accept="image/*"/></default-field></field>
+                <field name="assetName"><default-field title="Name" required="true"><text-line maxlength="255"/></default-field></field>
+                <field name="facilityId"><default-field title="Place"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:facilityId}"/></drop-down></default-field></field>
+                <field name="containerId"><default-field title="Box"><drop-down allow-empty="true"><list-options list="form.boxOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="../choices" server-search="true" min-length="0" depends-optional="true" parameter-map="{choice:'box', selected:containerId}"><depends-on field="facilityId" parameter="atFacilityId"/></dynamic-options></drop-down></default-field></field>
+                <field name="classEnumId"><default-field title="Kind"><drop-down allow-empty="true"><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="whosePartyId"><default-field title="Whose" tooltip="A note for the household. It gives nobody a right"><drop-down allow-empty="true"><list-options list="form.peopleOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="itemCount"><default-field title="How many##Belonging"><text-line size="6" input-type="number"/></default-field></field>
+                <field name="manufacturerName"><default-field title="Maker"><text-line maxlength="255"/></default-field></field>
+                <field name="modelName"><default-field title="Model"><text-line maxlength="255"/></default-field></field>
+                <field name="modelYear"><default-field title="Year##Model"><text-line size="6" input-type="number"/></default-field></field>
+                <field name="serialNumber"><default-field title="Serial number"><text-line maxlength="255"/></default-field></field>
+                <field name="shopBarcode"><default-field title="Barcode of the shop"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#NewBarcode" auto-submit="false" placeholder="Scan or type"/></default-field></field>
+                <field name="parentAssetId"><default-field title="Part of"><drop-down allow-empty="true"><list-options list="form.parentOptions || []" key="${key}" text="${text}"/>
+                    <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'thing', exceptId:form.values.assetId, selected:form.values.parentAssetId}"/></drop-down></default-field></field>
+                <field name="acquiredDate"><default-field title="Bought on"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="acquiredFromName"><default-field title="Bought from"><text-line maxlength="255"/></default-field></field>
+                <field name="acquireCost"><conditional-field condition="form.seesValue" title="What it cost"><text-line size="10"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="acquireCostUomId"><conditional-field condition="form.seesValue" title="Currency"><drop-down allow-empty="true"><list-options list="form.currencyOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="warrantyThruDate"><default-field title="Warranty until"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="forLife"><default-field title="" container-style="m-touch"><check><option key="Y" text="The warranty is for life"/></check></default-field></field>
+                <field name="comments"><default-field title="Notes"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
+                <field name="submitButton"><default-field title="Save and next" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+                <field-layout>
+                    <field-ref name="photoFile"/><field-ref name="assetName"/><field-row><field-ref name="facilityId"/><field-ref name="containerId"/></field-row>
+                    <field-accordion active="false"><field-group title="More">
+                        <field-row><field-ref name="classEnumId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="itemCount"/></field-row>
+                        <field-row><field-ref name="serialNumber"/><field-ref name="shopBarcode"/></field-row><field-ref name="parentAssetId"/><field-row><field-ref name="acquiredDate"/><field-ref name="acquiredFromName"/></field-row>
+                        <field-row><field-ref name="acquireCost"/><field-ref name="acquireCostUomId"/></field-row><field-row><field-ref name="warrantyThruDate"/><field-ref name="forLife"/></field-row><field-ref name="comments"/>
+                    </field-group></field-accordion>
+                    <field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+            <section name="AddedBefore" condition="form.addedList.length"><widgets>
+                <container-box><box-header title="Added by you"/><box-body-nopad>
+                    <form-list name="AddedList" list="form.addedList" skip-form="true" paginate="false">
+                        <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
+                        <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                        <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
+                        <field name="takeBack"><default-field title=""><link url="takeBack" text="Take back" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" tooltip="Take back ${assetName}" confirmation="Take back ${assetName}? It is deleted, with its photo." parameter-map="{assetId:assetId, facilityId:form.values.facilityId, containerId:form.values.containerId}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="assetName"/><field-ref name="whereText"/></column><column><field-ref name="takeBack"/></column></columns>
+                    </form-list>
+                </box-body-nopad></container-box>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

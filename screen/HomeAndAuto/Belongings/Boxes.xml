@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The boxes of the household (plan/design-home-auto.md §6.3): each with its number, its name, where it stands and how much is in it. Those no longer in use are there when they are asked for. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Boxes" default-menu-include="false">
+    <parameter name="words"/><parameter name="isEnded"/>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxes({words, isEnded, pageIndex})"/>
+        <script>ec.context.putAll(Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('boxList'))))</script>
+        <set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/></actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col-12 col-sm"><label type="h5" text="Boxes"/></container>
+            <container style="col-12 col-sm-auto row q-gutter-sm">
+                <dynamic-dialog id="AddBoxDialog" button-text="Add a box" icon="sym_o_add" type="primary" button-style="m-touch" title="Add a box" width="480" transition="../BoxForm" condition="page.mayEdit"/>
+                <link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch"/>
+            </container>
+        </container>
+        <form-single name="BoxFind" transition="." map="{words:words, isEnded:isEnded || 'N'}">
+            <field name="words"><default-field title="Find"><text-line/></default-field></field>
+            <field name="isEnded"><default-field title="Which ones"><drop-down submit-on-select="true"><option key="N" text="In use##Box"/><option key="Y" text="No longer in use"/></drop-down></default-field></field>
+            <field name="showButton"><default-field title="Show" container-style="m-touch"><submit/></default-field></field>
+            <field-layout><field-row><field-ref name="words"/><field-ref name="isEnded"/></field-row><field-ref name="showButton"/></field-layout>
+        </form-single>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <label type="p" condition="!page.failure &amp;&amp; !boxList.length &amp;&amp; (words || isEnded === 'Y')" text="No boxes like that."/>
+        <label type="p" condition="!page.failure &amp;&amp; !boxList.length &amp;&amp; !words &amp;&amp; isEnded !== 'Y'" text="There are no boxes yet. Write a number on a box, and this says what is in it and where it stands."/>
+        <section name="BoxesFound" condition="boxList.length"><widgets>
+            <form-list name="BoxList" list="boxList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="boxLabel">
+                <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{boxId:containerId, v:photoContentId, size:160}"/></default-field></field>
+                <field name="boxNumber"><default-field title="Number"><display/></default-field></field>
+                <field name="boxLabel"><default-field title="Box"><link url="../BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>
+                <field name="placeName"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="thingsText"><default-field title="What is in it"><display/></default-field></field>
+                <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="boxLabel"/><field-ref name="boxNumber"/></column><column><field-ref name="placeName"/><field-ref name="thingsText"/></column></columns>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

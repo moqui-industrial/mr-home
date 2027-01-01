@@ -2,6 +2,6 @@
 suite([], {
     server: {
         components: ["mr-home"],
-        specs: ["HouseholdContext", "JoinHousehold", "HomeToday", "HomeShared", "HomeChores", "HomeChoreToday"]
+        specs: ["HouseholdContext", "JoinHousehold", "HomeToday", "HomeShared", "HomeChores", "HomeChoreToday", "HomeAddBelongings"]
     }
 })

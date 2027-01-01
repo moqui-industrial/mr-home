@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The chores for a thing, for who has Chores (plan/design-home-auto.md §6.5, Care). A chore has its page in Chores, where it is done and changed. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Chores" default-menu-index="2">
+    <actions><if condition="thing &amp;&amp; page.showsChores"><set field="found" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').choresOf({assetId})"/></if></actions>
+    <widgets><section name="ThingChores" condition="thing"><widgets>
+        <label type="p" condition="found?.failure" text="${found.failure}"/>
+        <label type="p" style="m-muted" condition="!found?.failure &amp;&amp; !found?.choreList?.length" text="No chores are linked to this."/>
+        <section name="ChoresOfThing" condition="found?.choreList?.length"><widgets>
+            <form-list name="ThingChoreList" list="found.choreList" skip-form="true" paginate="false">
+                <field name="choreName"><default-field title="Chore"><link url="//Chores/ChoreDetail" text="${choreName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{choreId:choreId}"/></default-field></field>
+                <field name="whenText"><default-field title="When"><display/></default-field></field>
+                <field name="nextText"><default-field title="Next##Chore"><display/></default-field></field>
+                <columns type="mobile"><column><field-ref name="choreName"/></column><column><field-ref name="whenText"/><field-ref name="nextText"/></column></columns>
+            </form-list>
+        </widgets></section>
+    </widgets></section></widgets>
+</screen>

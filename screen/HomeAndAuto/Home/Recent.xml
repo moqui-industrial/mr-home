@@ -19,12 +19,14 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="HomeRecent">
             <actions><set field="recent" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').recent()"/></actions>
             <widgets><section name="RecentThingsFound" condition="recent.thingList.length || recent.failure"><widgets>
-            <container-box><box-header title="Recently added"/><box-body-nopad>
+            <container-box><box-header title="Recently added"/>
+                <box-toolbar><link url="../Belongings/Find" text="All belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch"/></box-toolbar>
+                <box-body-nopad>
                 <label type="p" style="q-pa-md" condition="recent.failure" text="${recent.failure}"/>
                 <form-list name="RecentThings" list="recent.thingList" skip-form="true" paginate="false">
-                    <field name="assetName"><default-field title="Thing"><display style="m-wrap-anywhere"/></default-field></field>
+                    <field name="assetName"><default-field title="Thing"><link url="../Belongings/BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                     <field name="placeName"><default-field title="Where"><link url="../Places/PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="facilityId" parameter-map="{facilityId:facilityId}"/></default-field></field>
-                    <field name="boxName"><default-field title="Box"><display/></default-field></field>
+                    <field name="boxName"><default-field title="Box"><link url="../Belongings/BoxDetail" text="${boxName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="containerId" parameter-map="{containerId:containerId}"/></default-field></field>
                     <field name="addedText"><default-field title="Added"><display/></default-field></field>
                     <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="addedText"/></column><column><field-ref name="placeName"/><field-ref name="boxName"/></column></columns>
                 </form-list>

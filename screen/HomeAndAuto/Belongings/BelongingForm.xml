@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Change what a thing is (plan/design-home-auto.md §6.5 EditBelonging): the fields of AddBelonging, and a further photo. Where it is is changed by Move. The pages open it as a dialog, and it is a page of its
+    own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Belonging" default-menu-include="false">
+    <parameter name="assetId"/>
+    <!-- as add of Add.xml: what was typed stays when the photo is refused -->
+    <transition name="save" method="post" begin-transaction="false">
+        <parameter name="expectedRevision"/><parameter name="assetName" allow-html="any"/><parameter name="classEnumId"/><parameter name="whosePartyId"/><parameter name="itemCount"/><parameter name="manufacturerName" allow-html="any"/><parameter name="modelName" allow-html="any"/><parameter name="modelYear"/>
+        <parameter name="serialNumber" allow-html="any"/><parameter name="shopBarcode" allow-html="any"/><parameter name="parentAssetId"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/>
+        <parameter name="warrantyThruDate"/><parameter name="forLife"/><parameter name="comments" allow-html="any"/><parameter name="photoFile"/>
+        <actions><script><![CDATA[
+            const sent = {classEnumId, whosePartyId, itemCount, manufacturerName, modelName, modelYear, serialNumber, shopBarcode, parentAssetId, acquiredDate, acquiredFromName, warrantyThruDate, forLife, comments}
+            // a field that is empty comes as none, and is emptied; a price is not there for who may not see it
+            const fields = Object.fromEntries(Object.entries(sent).map(([name, value]) => [name, value == null ? '' : value]))
+            const price = acquireCostUomId == null ? {} : {acquireCost: acquireCost == null ? '' : acquireCost, acquireCostUomId}
+            ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').save({...fields, ...price, assetId, expectedRevision, assetName, photoFile})
+        ]]></script></actions>
+        <default-response url="../BelongingDetail/About"><parameter name="assetId"/></default-response>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').editForm(assetId)"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="BelongingFields" condition="!form.failure"><widgets>
+            <form-single name="EditBelonging" transition="save" map="form.values" focus-field="assetName" extends="component://mr-home/screen/HomeAndAuto/Belongings/Add.xml#QuickAdd">
+                <field name="assetId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="photoFile"><default-field title="Another photo"><file accept="image/*"/></default-field></field>
+                <field name="shopBarcode"><default-field title="Barcode of the shop"><text-line maxlength="100"/></default-field></field>
+                <field name="facilityId"><default-field><ignored/></default-field></field>
+                <field name="containerId"><default-field><ignored/></default-field></field>
+                <field name="pageOperationKey"><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+                <field-layout>
+                    <field-ref name="assetName"/>
+                    <field-row><field-ref name="classEnumId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="itemCount"/></field-row>
+                    <field-row><field-ref name="serialNumber"/><field-ref name="shopBarcode"/></field-row><field-ref name="parentAssetId"/><field-row><field-ref name="acquiredDate"/><field-ref name="acquiredFromName"/></field-row>
+                    <field-row><field-ref name="acquireCost"/><field-ref name="acquireCostUomId"/></field-row><field-row><field-ref name="warrantyThruDate"/><field-ref name="forLife"/></field-row><field-ref name="comments"/><field-ref name="photoFile"/>
+                    <field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>
