@@ -42,8 +42,8 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="move" method="post">
-        <parameter name="workEffortId"/><parameter name="dueDate"/><parameter name="dueTime"/><parameter name="pageOperationKey"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('move', {workEffortId, dueDate, dueTime, pageOperationKey})</script></actions>
+        <parameter name="workEffortId"/><parameter name="dueDate"/><parameter name="dueTime"/><parameter name="expectedRevision"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('move', {workEffortId, dueDate, dueTime, expectedRevision, pageOperationKey})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="take" method="post">
@@ -58,13 +58,13 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <!-- to somebody else, this time; Everyone alone offers it (card.mayGive) -->
     <transition name="give" method="post">
-        <parameter name="workEffortId"/><parameter name="toPartyId"/><parameter name="pageOperationKey"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('give', {workEffortId, toPartyId, pageOperationKey})</script></actions>
+        <parameter name="workEffortId"/><parameter name="toPartyId"/><parameter name="expectedRevision"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('give', {workEffortId, toPartyId, expectedRevision, pageOperationKey})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="reopen" method="post">
-        <parameter name="workEffortId"/><parameter name="pageOperationKey"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('reopen', {workEffortId, pageOperationKey})</script></actions>
+        <parameter name="workEffortId"/><parameter name="expectedRevision"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('reopen', {workEffortId, expectedRevision, pageOperationKey})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="ask" method="post">
@@ -128,7 +128,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <section-include name="OneMoreThing" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
                 </widgets></section>
                 <link url="take" text="I'll do it" link-type="hidden-form" style="m-touch" condition="card.mayTake" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
-                <link url="reopen" text="Undo" icon="sym_o_undo" link-type="hidden-form" style="m-touch" condition="card.mayUndo" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                <link url="reopen" text="Undo" icon="sym_o_undo" link-type="hidden-form" style="m-touch" condition="card.mayUndo" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, expectedRevision:card.revision, pageOperationKey:card.pageOperationKey}"/>
                 <section name="ChoreMenu" condition="card.hasMenu"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
                     <section name="ChoreQueuedItems"><widgets>
                         <render-mode><text type="qvt"><![CDATA[<m-queued quiet by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
@@ -138,7 +138,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="workEffortId"><default-field><hidden/></default-field></field>
                                 <field name="choreId"><default-field><hidden/></default-field></field>
                                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
-                                <field name="doneByPartyId"><conditional-field condition="card.mayNameDoer" title="Who did it?"><radio><list-options list="card.doerList" key="${partyId}" text="${name}"/></radio></conditional-field>
+                                <field name="doneByPartyId"><conditional-field condition="card.mayNameDoer" title="Who did it?" container-style="m-touch"><radio><list-options list="card.doerList" key="${partyId}" text="${name}"/></radio></conditional-field>
                                     <default-field><hidden/></default-field></field>
                                 <field name="outcomeNote"><default-field title="Note"><text-line maxlength="255"/></default-field></field>
                                 <field name="submitButton"><default-field container-style="m-touch" title="${ec.l10n.localize(card.isLook ? 'Ready to look at' : 'Done')}"><submit icon="sym_o_check"/></default-field></field>

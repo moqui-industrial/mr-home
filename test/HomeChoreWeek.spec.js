@@ -72,10 +72,13 @@ spec({
     setupSpec() {
         system(() => {
             organization("JONES", true)
+            make("mantle.party.PartySetting", {
+                ...{partyId: id("JONES"), partySettingTypeId: "OrganizationTimeZone", settingValue: "America/Chicago"}
+            })
             organization("CONSULTING", false)
             for (const name of ["BOB", "CAROL", "SAM", "GUS", "PAT", "ADA"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
-            joins("CAROL", "JONES", "Member", "MEMBER")
+            at.carol = joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
             at.gus = joins("GUS", "JONES", "Guest", "GUEST")
             make("moqui.security.UserGroupMember", {userGroupId: "BOSS_USERS", userId: id("PAT"), fromDate: 0})
@@ -120,7 +123,13 @@ feature("the week is by day, the same for whoever sees it, with who did what is 
             )
         act("CAROL", "complete", "Wash the car", {}, NOON - DAY)
         at.before = weekOf("BOB")
-        at.given = act("BOB", "give", "Put the bins out", {toPartyId: id("CAROL")})
+        // a card that Bob has on two pages, and gives on by the one and then the other
+        const {giveList, revision: expectedRevision} = at.before.cards["Put the bins out"]
+        at.offered = Array.from(giveList, row => row.name).join()
+        at.given = act("BOB", "give", "Put the bins out", {toPartyId: id("CAROL"), expectedRevision})
+        at.older = act("BOB", "give", "Put the bins out", {toPartyId: id("BOB"), expectedRevision, clientRef: "HCWolder"})
+        at.toMe = act("BOB", "give", "Next week's", {toPartyId: id("BOB")})
+        at.moved = act("BOB", "move", "Next week's", {dueDate: "2049-01-13", expectedRevision})
         at.refused = code(act("SAM", "give", "Sort the photos", {toPartyId: id("SAM")}).error)
         act("SAM", "complete", "Mop the hall")
         at.week = Object.fromEntries(["BOB", "SAM", "GUS"].map(name => [name, weekOf(name)]))
@@ -141,7 +150,12 @@ feature("the week is by day, the same for whoever sees it, with who did what is 
                 "Any time: Sort the photos",
                 "Yesterday: Wash the car"
             ]
+        // oneself is "Me"; who has it is not there, and a guest who is not on the chore neither
+        at.offered == "Me,CAROL Jones"
         at.given == "true,CAROL Jones has it now, this time"
+        at.older == "false,This changed meanwhile: CAROL Jones has it now"
+        at.toMe == "true,You have it now, this time"
+        at.moved == "false,This changed meanwhile. Look at it again"
         at.refused == "PERMISSION_DENIED"
         at.week.BOB.days[0] == "Today: Put the bins out, Mop the hall"
         String(at.week.SAM.days) == String(at.week.BOB.days)
@@ -182,7 +196,7 @@ feature("all chores are a list and a file, which no spreadsheet runs, for who se
                     .all({householdPartyId})
                     .choreList.map(row => [row.choreName, row.whenText, row.whoText, row.lastDoneText, row.nextText].join("; "))
             )
-        at.list = {bob: list("BOB"), gus: list("GUS")}
+        at.list = {bob: list("BOB"), sam: list("SAM"), gus: list("GUS")}
         const pages = go => ({
             menu: Array.from(go.json("/menuData/apps/Chores", {}))
                 .flatMap(entry => Array.from(entry.subscreens || [], each => each.name))
@@ -193,16 +207,37 @@ feature("all chores are a list and a file, which no spreadsheet runs, for who se
         })
         at.bob = visitThen("BOB", go => ({...pages(go), week: go.page(WEEK)}))
         at.gus2 = visitThen("GUS", go => ({...pages(go), ideas: go.page(IDEAS)}))
-        at.outside = ["PAT", "ADA"].map(name =>
-            visitThen(
-                name,
-                go => [WEEK, FIND, IDEAS].map(path => has(go.page(path), "Sweep", "Rake", "Water", "Wash the dishes")).join(""),
-                null
-            )
-        )
+        // the page is refused to who is not here, whoever they are on this server, and to who has Chores no more. With less of it a member sees and does less
+        const refusal = go =>
+            [WEEK, FIND, IDEAS].map(path => has(go.page(path), "is not authorized for", "Mop the hall", "Dust")).join()
+        at.outside = ["PAT", "ADA"].map(name => visitThen(name, refusal, null))
+        const turn = (isOn, apps, capabilities = []) => {
+            const on = isOn ? "Y" : "N"
+            visit("BOB", go => {
+                for (const householdMemberId of apps)
+                    go.post("Household/Access/switchApp", {householdMemberId, switchKey: "Chores", on})
+                for (const userPermissionId of capabilities)
+                    go.post("Household/People/MemberDetail/switchCapability", {
+                        ...{householdMemberId: at.carol, userPermissionId, on}
+                    })
+            })
+        }
+        turn(false, [at.gus, at.carol])
+        at.without = ["GUS", "CAROL"].map(name => visitThen(name, refusal))
+        turn(true, [at.gus, at.carol])
+        const shown = () => {
+            const {days, cards} = weekOf("CAROL")
+            const {main, mayGive} = cards["Put the bins out"]
+            return [days.length, main, mayGive, inChores("CAROL", () => String(ideas.mayAdd()))].join()
+        }
+        const capabilities = ["CHORE_EDIT", "CHORE_DO", "CHORE_VIEW"]
+        at.less = [shown(), ...capabilities.map(permission => (turn(false, [], [permission]), shown()))]
+        turn(true, [], capabilities)
     },
     then() {
         at.list.bob.includes("=1+1 Sweep; 2 weeks after it was last done; You and SAM Jones take turns; ; Tomorrow")
+        // whoever reads it is the first of them
+        at.list.sam.includes("=1+1 Sweep; 2 weeks after it was last done; You and BOB Jones take turns; ; Tomorrow")
         at.list.bob.includes("Wash the car; Every week on Monday; CAROL Jones; Yesterday; Monday")
         at.list.bob.some(row => row.startsWith("Sort the photos")) == false
         at.list.gus == ["Water the plants; Every week on Friday; You; ; Friday"]
@@ -215,11 +250,15 @@ feature("all chores are a list and a file, which no spreadsheet runs, for who se
         lines.includes("Wash the car,Every week on Monday,CAROL Jones,2049-01-05,2049-01-11,Active")
         has(at.gus2.file, "Water the plants", "Rake", "SAM", "Sort") == "Water the plants"
         has(at.bob.find, "Sort the photos", "Paused", "Rake the leaves") == "Sort the photos,Paused"
-        const parts = ["Everyone", "The chores of this week"]
+        const parts = ["Everyone", "What is to do is here once for each chore, with its next day", "expectedRevision"]
         has(at.bob.week, ...parts) == parts.join()
         has(at.gus2.ideas, "Somebody of the household adds the chores.", "Wash the dishes") ==
             "Somebody of the household adds the chores."
-        String(at.outside) == ","
+        const refused = Array(3).fill("is not authorized for").join()
+        at.outside == [refused, refused]
+        at.without == [refused, refused]
+        // without CHORE_EDIT nothing is given on, without CHORE_DO too no idea is added but what one has is done, and without CHORE_VIEW there is one's own alone
+        at.less == ["5,done,true,true", "5,done,false,true", "5,done,false,false", "2,done,false,false"]
     }
 })
 
@@ -260,6 +299,15 @@ feature(
                 [ideas.springOf(householdPartyId).month, ideas.springOf(householdPartyId).isAsked].join()
             const gutters = ideas.IDEAS.find(({key}) => key === "gutters")
             const inYear = month => ideas.scheduleOf(gutters, {today: "2049-05-20", spring: {month}}).firstDueDate
+            const lawn = ideas.IDEAS.find(({key}) => key === "lawn")
+            at.lawn = [
+                ["2049-01-06", "3"],
+                ["2049-10-30", "3"],
+                ["2049-06-01", "3"],
+                ["2049-01-06", "9"],
+                ["2049-06-01", "9"],
+                ["2049-01-06", "0"]
+            ].map(([today, month]) => ideas.scheduleOf(lawn, {today, spring: {month}}).firstDueDate)
             at.spring = {bob: inChores("BOB", spring), carol: inChores("CAROL", spring), days: ["3", "9"].map(inYear).join()}
             at.page = inChores("CAROL", householdPartyId => ideas.page({householdPartyId, chosen: ""}))
             // every idea is one that store#Chore takes
@@ -290,10 +338,29 @@ feature(
                 })
             })
             at.known = inChores("CAROL", spring)
+            // near the equator the country says nothing, and the person may say that there are none, and say it again
+            system(() =>
+                kit
+                    .rows("mantle.party.contact.PostalAddress", {contactMechId: id("ADDRESS")})[0]
+                    .set("countryGeoId", "SGP")
+                    .update()
+            )
+            const answered = (go, month) => {
+                go.post(IDEAS + "/season", {month})
+                return has(go.page(IDEAS), ...ASKED)
+            }
+            const ASKED = ["When does spring begin", "There are no seasons where you live.", '"Change"', "Mow the lawn", "Autumn"]
+            at.near = visitThen("CAROL", go => [
+                has(go.page(IDEAS), ...ASKED),
+                answered(go, "0"),
+                answered(go, ""),
+                answered(go, "3")
+            ])
         },
         then() {
-            const parts = ["Kitchen", "Wash the dishes", "When does spring begin", "Go on"]
-            has(at.child.page, ...parts, "Autumn") == parts.join()
+            const parts = ["Kitchen", "Wash the dishes", "When does spring begin", "We have no seasons", "Go on"]
+            // what belongs to a season is there once it is known which one it is
+            has(at.child.page, ...parts, "Autumn", "Mow the lawn") == parts.join()
             // a child may say themself and anyone
             has(at.child.who, "Dust the shelves", "First: ", "From the top down", "Me", "Anyone", "BOB Jones", "CAROL Jones") ==
                 "Dust the shelves,First: ,From the top down,Me,Anyone"
@@ -317,6 +384,73 @@ feature(
             String([said("dust"), said("bins"), said("oven"), said("gutters")]) == "It is there already,It is there already,,"
             at.refusedIdeas == []
             at.known == "9,false"
+            at.lawn == ["2049-04-01", "2050-04-01", "2049-06-05", "2049-01-10", "2049-10-01", "2049-01-10"]
+            at.near ==
+                [
+                    "When does spring begin",
+                    'There are no seasons where you live.,"Change",Mow the lawn',
+                    "When does spring begin",
+                    '"Change",Mow the lawn,Autumn'
+                ]
         }
     }
 )
+
+feature("a chore in another zone than the household's is in the week too, on the nearest day", {
+    when() {
+        const add = (choreName, timeZone, firstDueDate) =>
+            service(C + "store#Chore", {
+                ...{choreName, timeZone, firstDueDate, scheduleEnumId: "ChsDays", rrule: "FREQ=WEEKLY"},
+                ...{assignmentEnumId: "ChaOne", partyIdList: [id("SAM")]}
+            })
+        const done = choreName => words.act("complete", {workEffortId: openOf(choreName), clientRef: "HCW" + choreName})
+        // half past twelve on Monday in Chicago, and still Sunday evening in Honolulu
+        const monday = Date.UTC(2049, 0, 11, 6, 30)
+        // noon on the Sunday after it, and Monday morning in Auckland
+        const sunday = Date.UTC(2049, 0, 17, 18)
+        inChores(
+            "BOB",
+            () => {
+                add("Honolulu done", "Pacific/Honolulu", "2049-01-10")
+                add("Honolulu open", "Pacific/Honolulu", "2049-01-10")
+                add("Auckland done", "Pacific/Auckland", "2049-01-18")
+                add("Auckland open", "Pacific/Auckland", "2049-01-18")
+                add("Chicago open", "America/Chicago", "2049-01-18")
+                done("Honolulu done")
+            },
+            monday
+        )
+        const of = (millis, filter) =>
+            inChores(
+                "BOB",
+                householdPartyId => {
+                    const {parts, isEmpty} = words.everyone({householdPartyId, ...filter})
+                    const cards = parts.flatMap(({title, cards: list}) =>
+                        list
+                            .filter(card => /^(Honolulu|Auckland|Chicago) /.test(card.choreName))
+                            .map(card => [title, card.choreName, card.dueText].join("; "))
+                    )
+                    return {cards, isEmpty, isShown: parts.length > 0}
+                },
+                millis
+            )
+        at.onMonday = of(monday)
+        inChores("BOB", () => done("Auckland done"), sunday)
+        at.onSunday = of(sunday)
+        at.filtered = [of(sunday, {who: id("SAM"), state: "done"}), of(sunday, {state: "ready"})]
+    },
+    then() {
+        at.onMonday.cards == ["Today; Honolulu open; Today", "Today; Honolulu done; Today", "Sunday; Honolulu done; Sunday"]
+        // what is due there on the next Monday is not here, where it is not that day there yet
+        at.onSunday.cards ==
+            [
+                "Still to do; Honolulu open; Since Jan 10",
+                "Today; Honolulu done; Today",
+                "Today; Auckland open; Today",
+                "Today; Auckland done; Today",
+                "Monday; Honolulu done; Monday"
+            ]
+        at.filtered.map(({isEmpty, isShown}) => isEmpty !== isShown) == [true, true]
+        at.filtered[1].isEmpty == true
+    }
+})

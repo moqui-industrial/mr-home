@@ -60,7 +60,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <default-field><hidden/></default-field></field>
                 <field name="turnPartyIds"><conditional-field condition="form.hasWho" title="Which of you?"><check><list-options list="form.peopleOptions" key="${key}" text="${text}"/></check>
                     <visible-when field="who" value="turns,each"/></conditional-field><default-field><ignored/></default-field></field>
-                <field name="scheduleEnumId"><default-field title="When?"><radio><list-options list="form.scheduleOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="scheduleEnumId"><default-field title="When?" container-style="m-touch"><radio><list-options list="form.scheduleOptions" key="${key}" text="${text}"/></radio></default-field></field>
                 <field name="repeat"><default-field title="How often?"><drop-down><list-options list="form.repeatOptions" key="${key}" text="${text}"/></drop-down>
                     <visible-when field="scheduleEnumId" value="ChsDays"/></default-field></field>
                 <field name="weekdays"><default-field title="On these days"><check><list-options list="form.weekdayOptions" key="${key}" text="${text}"/></check>
@@ -81,14 +81,14 @@ along with this software (see the LICENSE.md file). If not, see
                     <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
                 <field name="dueTime"><default-field title="Time, if any"><date-time type="time" format="HH:mm"/>
                     <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
-                <field name="passedEnumId"><default-field title="When its day passes"><radio><list-options list="form.passedOptions" key="${key}" text="${text}"/></radio>
+                <field name="passedEnumId"><default-field title="When its day passes" container-style="m-touch"><radio><list-options list="form.passedOptions" key="${key}" text="${text}"/></radio>
                     <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
                 <field name="dates"><default-field title="What this does"><display dynamic-transition="dates" also-hidden="false" depends-optional="true" parameter-map="{choreId:choreId}">
                     <depends-on field="scheduleEnumId"/><depends-on field="repeat"/><depends-on field="weekdays"/><depends-on field="monthDay"/><depends-on field="everyDays"/><depends-on field="everyWeeks"/><depends-on field="everyMonths"/>
                     <depends-on field="intervalQuantity"/><depends-on field="intervalUomId"/><depends-on field="firstDueDate"/><depends-on field="dueTime"/><depends-on field="passedEnumId"/></display></default-field></field>
                 <field name="instructions"><default-field title="How it is done"><text-area rows="3" autogrow="true"/></default-field></field>
                 <field name="helpNote"><default-field title="A note, such as: an adult helps with the oven"><text-line maxlength="255"/></default-field></field>
-                <field name="lookRequired"><conditional-field condition="form.mayLook" title="Somebody looks at it before it is done"><radio><option key="N" text="No"/><option key="Y" text="Yes"/></radio></conditional-field>
+                <field name="lookRequired"><conditional-field condition="form.mayLook" title="Somebody looks at it before it is done" container-style="m-touch"><radio><option key="N" text="No"/><option key="Y" text="Yes"/></radio></conditional-field>
                     <default-field><ignored/></default-field></field>
                 <field name="lookReason"><conditional-field condition="form.mayLook" title="Why? They read this before they start"><text-line maxlength="255"/>
                     <visible-when field="lookRequired" value="Y"/></conditional-field><default-field><ignored/></default-field></field>

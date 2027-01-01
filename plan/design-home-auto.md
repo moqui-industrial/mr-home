@@ -290,6 +290,7 @@ Nobody is told. One that waits for a look does not pass (§4.6).
 | **Ask someone to swap** | The assignee | A question (`HS-HELP`) to one person or to anyone. It stays theirs until someone says yes, then it is reassigned. The turn order does not change |
 | **Ask for help** | The assignee | State Needs help, a question to one person or anyone. Whoever says yes becomes a second assignee |
 | **I can't this time** | The assignee | Opens this occurrence to anyone, and ends what was asked about it. Who only helps takes just themself off. No reason is asked. One that was started, or waits for a look, is to do again |
+| **Give it to someone else** | `CHORE_EDIT` | Somebody else has this occurrence alone, in place of who had it and who helped: a member whose Chores is on, somebody without an account, or a guest whom the chore names already. The turns and the schedule stay as they are, what was asked about it ends, and nobody is told. Not while it waits for a look. From a page that is older than what somebody did it changes nothing, and says who has it now |
 | **Undo** | Who closed it, `CHORE_EDIT`; until the next occurrence is started, done, moved or asked about, or the next day ends | Opens the old occurrence again and withdraws the next one |
 
 A swap, help and a skip need nobody's approval, for a child as for an adult.
@@ -463,8 +464,8 @@ others see the name on a chore that has one and can keep it.
 
 | Line | Contents |
 | --- | --- |
-| **Layout** | Board. First as a list grouped by day, this week; `next` as a grid of people by days, scrolling sideways on a phone |
-| **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. By person it shows what is to do, and not what was done. *Anyone* is its own group; what waits from before the week comes first, and what was done stands on the day it was done |
+| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before Sunday; `next` as a grid of people by days, scrolling sideways on a phone |
+| **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. By person it shows what is to do, and not what was done. *Anyone* is its own group; what waits from before the week comes first, and what was done stands on the day it was done. A chore in another time zone than the household's has the days of its own, and is on the nearest day of this week. Where there are more than the page takes at once (500), it says so |
 | **Forms** | `WeekChores`, list: name, due, whose turn, state, who did it; service `find#ChoreOccurrences` (proposed) |
 | **Actions** | Row: Done or I did it, I'll do it. With `CHORE_EDIT`: give it to someone else (`give#ChoreOccurrence`, this time alone), move, skip |
 | **States** | A finished chore shows who did it, without a time of day. There is no count, share or comparison between people |
@@ -497,9 +498,11 @@ the next one, and the form says which.
 #### ChoreIdeas
 
 Common chores and seasonal care in groups: Kitchen, Bathroom, Laundry, Living room and bedrooms, Outside, Pets, Car,
-Spring, Autumn. Each has a name, a schedule and short instructions of HOME's own (`HA-IDEAS`). The person ticks some,
-picks who, and adds them as ordinary chores that they can change. Seasonal ones go by the hemisphere of the home's
-country; where that is not known, each person is asked once, and it is kept as their own preference. A person with Home
+Spring, Autumn. Each group folds, and how many are ticked stays in sight with the button to go on. Each idea has a name, a
+schedule and short instructions of HOME's own (`HA-IDEAS`). The person ticks some, picks who, and adds them as ordinary
+chores that they can change. Seasonal ones go by the hemisphere of the home's country, and what is done in one part of
+the year, as the lawn, begins in it. Where the country does not say, as it is not known or is near the equator, each
+person is asked, may say that there are no seasons, and can change it; it is kept as their own preference. A person with Home
 & Auto can link one to a place or thing on the way in. Nothing is added by default.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
@@ -984,8 +987,8 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | --- | --- | --- |
 | `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
-| `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take and reopen also with `expectedRevision`, checked when given; start, complete and skip ask only whether the occurrence is open and theirs to close, since a page may have kept them, and take `pressedDate`. Each answers the occurrence and the next one as `find#ChoreOccurrences` has them, with until when Undo is possible | The table of §4.3 |
-| `find#ChorePeople`, `find#ChoreDates` | Whom the user may put on a chore, ask, name to look, or say to have done it, by the rules that the acts refuse by; the next days of a schedule, by the rule of §4.2, for the form | As the act or the change it is for; a guest is told only of those on the chore |
+| `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `give#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take, give and reopen also with `expectedRevision`: when it is given and the occurrence has changed since, nothing changes and the person is told, with no error (`isStale`). The pages send it for move, give and Undo, which would set aside what somebody else did; start, complete and skip ask only whether the occurrence is open and theirs to close, since a page may have kept them, and take `pressedDate`. Each answers the occurrence and the next one as `find#ChoreOccurrences` has them, with until when Undo is possible | The table of §4.3 |
+| `find#ChorePeople`, `find#ChoreDates` | Whom the user may put on a chore, ask, name to look, give one to, or say to have done it, by the rules that the acts refuse by; the next days of a schedule, by the rule of §4.2, for the form | As the act or the change it is for; a guest is told only of those on the chore |
 | `correct#ChoreOccurrence`, `delete#Chore`, `create#ChoreContent` | Who did one that is done; a chore of which nothing was ever done, with its files; a file of a chore | `CHORE_EDIT`; who may change the chore |
 | `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, that each question ends with the occurrence, and that a look goes on to anyone when the one asked leaves. For a look it takes `doneByPartyId`, `pressedDate` and `isForAnyone` too (§4.6) | The assignee; for a look whoever may say Done |
 | `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; for a look `CHORE_ACCEPT` and no part in the work (§4.6) |

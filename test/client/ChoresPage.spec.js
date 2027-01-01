@@ -81,20 +81,29 @@ feature("Done waits at its card without a network, and goes with it", {
 
 feature("the menu's Skip asks why, closes, and the card is another", {
     when() {
+        // whom to ask, as every choice in a dialog of a chore, has the height that a thumb finds
         page.evaluate(() => pressIn(cardOf("Make the bed"), "More"))
+        page.waitFor(() => document.querySelector(".m-button-menu")?.innerText.includes("Ask for help"))
+        page.evaluate(() => pressIn(document.querySelector(".m-button-menu"), "Ask for help"))
+        const radio = page.waitFor(() => document.querySelector(".q-dialog .q-radio")?.offsetHeight >= 48)
+        page.evaluate(() => document.querySelector(".q-dialog [aria-label='Close dialog']").click())
+        // the menu is open still
+        page.waitFor(() => !document.querySelector(".q-dialog"))
         page.waitFor(() => document.querySelector(".m-button-menu")?.innerText.includes("Skip this time"))
         page.evaluate(() => pressIn(document.querySelector(".m-button-menu"), "Skip this time"))
         page.waitFor(() => !!document.querySelector(".q-dialog form"))
         const title = page.evaluate(() => document.querySelector(".q-dialog").innerText.includes("Why, if you like"))
         page.evaluate(() => pressIn(document.querySelector(".q-dialog form"), "Skip"))
         return {
+            radio,
             title,
             closed: page.waitFor(
                 () => !document.querySelector(".q-dialog") && /Done today[^]*Skipped/.test(document.body.innerText)
             )
         }
     },
-    then({title, closed}) {
+    then({radio, title, closed}) {
+        radio == true
         title == true
         closed == true
     }
@@ -115,21 +124,35 @@ feature("Everyone stays filtered after a press, and ideas that are ticked go on 
             () => location.search.includes("who=HCH_SAM") && !document.body.innerText.includes("SAM Jones did it")
         )
         open("/apps/Chores/Ideas")
-        page.waitFor(() => document.querySelectorAll(".q-checkbox").length > 40)
-        const height = page.evaluate(() => {
-            for (const name of ["Dust the shelves", "Clean the toilet"])
-                Array.from(document.querySelectorAll(".q-checkbox"))
-                    .find(each => each.innerText.trim() === name)
-                    .click()
-            return pressIn(document, "Go on")
+        page.waitFor(() => document.querySelectorAll("#IdeaPick .q-checkbox").length > 40)
+        // the first group alone is open on a phone, and Go on is in the window wherever the page is, with how many are ticked
+        const folded = page.evaluate(() => {
+            const isSeen = name =>
+                Array.from(document.querySelectorAll("#IdeaPick .q-checkbox")).some(
+                    each => each.ariaLabel === name && each.offsetHeight > 0
+                )
+            return [isSeen("Wash the dishes"), isSeen("Dust the shelves")]
         })
+        for (const name of ["Dust the shelves", "Clean the toilet"])
+            page.evaluate(each => {
+                document.querySelector(`#IdeaPick .q-checkbox[aria-label="${each}"]`).click()
+                return true
+            }, name)
+        const bar = page.waitFor(() => {
+            const button = document.querySelector("#IdeaPick button[type=submit]")
+            const {top, bottom} = button.getBoundingClientRect()
+            return button.parentElement.innerText.includes("2 chosen") && top > 0 && bottom <= window.innerHeight
+        })
+        const goOn = page.evaluate(() => pressIn(document, "Go on"))
         const asks = page.waitFor(() => /Who does them\?[^]*Clean the toilet[^]*Dust the shelves/.test(document.body.innerText))
-        return {again, filtered, height, asks}
+        return {again, filtered, folded, bar, goOn, asks}
     },
-    then({again, filtered, height, asks}) {
+    then({again, filtered, folded, bar, goOn, asks}) {
         again == true
         filtered == true
-        height >= 48
+        folded == [true, false]
+        bar == true
+        goOn >= 48
         asks == true
     }
 })

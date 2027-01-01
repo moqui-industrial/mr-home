@@ -38,7 +38,7 @@ along with this software (see the LICENSE.md file). If not, see
         <container style="row items-center q-col-gutter-sm q-mb-sm">
             <container style="col">
                 <label text="Everyone" type="h5"/>
-                <label type="div" style="m-muted" text="The chores of this week, from Monday to Sunday."/>
+                <label type="div" style="m-muted" text="This week, from Monday to Sunday. What is to do is here once for each chore, with its next day, even if it comes again before Sunday."/>
             </container>
             <container style="col-auto">
                 <container-dialog id="WeekFilterDialog" button-text="Filter" icon="sym_o_filter_list" button-style="m-touch" title="Filter" width="440" condition="page.hasFilters">
@@ -65,6 +65,12 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" condition="page.isEmpty" text="Nothing like that this week."/>
         </widgets></section>
         <label type="p" condition="page.isEmpty &amp;&amp; !page.isFiltered" text="Nothing this week."/>
+        <section name="WeekCut" condition="page.isCut"><widgets>
+            <container style="row items-center q-gutter-sm q-mb-sm">
+                <label type="span" text="There are more chores than fit on this page."/>
+                <link url="../Find" text="All chores" link-type="anchor-button" style="m-touch" parameter-map="{who:null, place:null, state:null}"/>
+            </container>
+        </widgets></section>
         <section-iterate name="WeekDays" list="page.parts" entry="part"><widgets>
             <label type="h6" text="${part.title}"/>
             <section-include name="ChoreCards" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCards.xml"/>

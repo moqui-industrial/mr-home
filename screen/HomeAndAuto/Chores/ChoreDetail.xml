@@ -96,7 +96,7 @@ along with this software (see the LICENSE.md file). If not, see
                             <form-single name="CopyChore" transition="copy" map="{choreId:choreId, choreName:chore.choreName, pageOperationKey:page.pageOperationKey}">
                                 <field name="choreId"><default-field><hidden/></default-field></field>
                                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
-                                <field name="toPartyId"><default-field title="Who does it?" required="true"><radio><list-options list="page.nameList" key="${partyId}" text="${name}"/></radio></default-field></field>
+                                <field name="toPartyId"><default-field title="Who does it?" required="true" container-style="m-touch"><radio><list-options list="page.nameList" key="${partyId}" text="${name}"/></radio></default-field></field>
                                 <field name="choreName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
                                 <field name="submitButton"><default-field container-style="m-touch" title="Copy"><submit/></default-field></field>
                             </form-single>
@@ -148,10 +148,10 @@ along with this software (see the LICENSE.md file). If not, see
                     <container-dialog id="ReminderDialog" button-text="Change" button-style="m-touch" type="default" icon="sym_o_notifications" title="My reminder" width="440">
                         <form-single name="ReminderForm" transition="remind" map="page.reminderValues">
                             <field name="choreId"><default-field><hidden/></default-field></field>
-                            <field name="how"><default-field title="When?"><radio><list-options list="page.reminderOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                            <field name="how"><default-field title="When?" container-style="m-touch"><radio><list-options list="page.reminderOptions" key="${key}" text="${text}"/></radio></default-field></field>
                             <field name="reminderTime"><default-field title="At"><date-time type="time" format="HH:mm"/><visible-when field="how" value="time"/></default-field></field>
                             <field name="reminderMinutes"><default-field title="How long before?"><drop-down><list-options list="page.beforeOptions" key="${key}" text="${text}"/></drop-down><visible-when field="how" value="before"/></default-field></field>
-                            <field name="reminderMethodEnumId"><default-field title="By"><radio><option key="WermNotification" text="Notification"/><option key="WermEmail" text="Email"/></radio><visible-when field="how" value="time,before"/></default-field></field>
+                            <field name="reminderMethodEnumId"><default-field title="By" container-style="m-touch"><radio><option key="WermNotification" text="Notification"/><option key="WermEmail" text="Email"/></radio><visible-when field="how" value="time,before"/></default-field></field>
                             <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
                         </form-single>
                     </container-dialog>
@@ -175,14 +175,14 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="whoText"><default-field title="Who"><display/></default-field></field>
                         <field name="noteText"><default-field title="Note"><display/></default-field></field>
                         <field name="correct" align="right"><default-field title="">
-                            <link url="reopen" text="Undo" link-type="hidden-form-link" condition="mayUndo" parameter-map="{choreId:choreId, workEffortId:workEffortId, pageOperationKey:pageOperationKey}"/>
+                            <link url="reopen" text="Undo" link-type="hidden-form-link" condition="mayUndo" parameter-map="{choreId:choreId, workEffortId:workEffortId, expectedRevision:revision, pageOperationKey:pageOperationKey}"/>
                             <container-dialog id="Correct_${workEffortId}" button-text="Correct" title="Who did it?" width="440" condition="mayCorrect">
                                 <form-single name="CorrectForm_${workEffortId}" transition="correct" map="{choreId:choreId, doneWorkEffortId:workEffortId, doneByPartyId:doneByPartyId, expectedRevision:revision, pageOperationKey:pageOperationKey}">
                                     <field name="choreId"><default-field><hidden/></default-field></field>
                                     <field name="doneWorkEffortId"><default-field><hidden/></default-field></field>
                                     <field name="expectedRevision"><default-field><hidden/></default-field></field>
                                     <field name="pageOperationKey"><default-field><hidden/></default-field></field>
-                                    <field name="doneByPartyId"><default-field title="Who did it?" required="true"><radio><list-options list="doerList" key="${partyId}" text="${name}"/></radio></default-field></field>
+                                    <field name="doneByPartyId"><default-field title="Who did it?" required="true" container-style="m-touch"><radio><list-options list="doerList" key="${partyId}" text="${name}"/></radio></default-field></field>
                                     <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
                                 </form-single>
                             </container-dialog>

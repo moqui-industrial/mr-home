@@ -38,14 +38,17 @@ not sent, and you can send it again or discard it.
 ### Everyone, All chores and Ideas
 
 - **Everyone** is this week of the household, by day: what still waits, each day to come, what anyone can do, and what was
-  done. Who did it is said, and no time of day. Nothing is counted, and everybody sees the same. **Filter** shows one
+  done. What is to do is there once for each chore, with its next day. One that comes again before Sunday, as the dishes
+  do every day, is there for its next day alone. Who did it is said, and no time of day. Nothing is counted, and everybody sees the same. **Filter** shows one
   person, one place or one state; by person it shows what is to do, and not what was done. Who arranges the chores can
-  give one to somebody else there, this time only.
+  give one to somebody else there, this time only: to who uses Chores, to who has no account, or to a guest who is on that
+  chore. If somebody did something with it meanwhile, you are told who has it now, and nothing changes.
 - **All chores** is the list of them, with when each was last done and comes next. Those that are paused or have ended
-  are there by the state. **Export** makes a CSV file of what the list shows.
+  are there by the state. **Export** makes a CSV file of all that the list has, on every page of it.
 - **Ideas** are common chores and care for spring and autumn. Tick some, press **Go on**, say who does them, for all or for
   each, and add them. They are chores like any other then. One that the household has by that name says so. Spring comes in
-  March or in September by the country of the home's address; without one you are asked, once.
+  March or in September by the country of the home's address. Where that does not say it, you are asked, and can answer
+  that you have no seasons. **Change** asks again. The lawn and the garden begin in their season.
 
 ### Who sees and changes what
 
