@@ -1,8 +1,12 @@
 ## Chores
 
 A chore is something that is to do in the house, once in a while or again and again. **My chores** has what you have to
-do, and below it what anyone can take. A chore that waits says since when. Nobody counts them, and nobody is told that
-you did one, skipped one or are late.
+do, and below it what anyone can take. A chore that waits says since when. Nobody is told that you did
+one, skipped one or are late.
+
+**Today** has your chores that are due, those that anyone can do and what others ask you, with the same buttons. The number at
+Today counts yours that are due, for you alone. **Not today** there puts one off until tomorrow for yourself: its day stays as
+it is, and the others see no change. **Chore** in the **+** menu adds one from any page.
 
 ### Adding one
 
@@ -31,9 +35,9 @@ Press **Add chore**, type what is to do, and save. It is then yours, whenever it
 | Undo | Takes back what you just did, also what you said for somebody else. You can until the end of the next day, or until somebody does something about the next one |
 | Ready to look at | You did the work, and somebody else looks at it |
 
-Done, Start, Skip and Ready to look at also work without a network: they wait in the open page and go out when there is
-one again. Leave the page open until then. If somebody else did it meanwhile, **My chores** says at the top that yours was
-not sent, and you can send it again or discard it.
+Done, Start, Skip and Ready to look at also work without a network: they wait in the open page, also in
+**Today**, and go out when there is one again. Leave the page open until then. If somebody else did it meanwhile, the page
+says at the top that yours was not sent, and you can send it again or discard it.
 
 ### Who sees and changes what
 

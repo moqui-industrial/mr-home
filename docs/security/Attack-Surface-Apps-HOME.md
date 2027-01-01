@@ -91,8 +91,12 @@ The App List offers Set up a household by the person's own grant of that page.
   what is anybody's own, and a guest has none. There is no parameter for another person. The sources are those of HOME's apps that are on for the person there
   (`Today.js` `sources`), read from the page's shell and never from the request; one that fails is named and the rest is shown.
 - **What is done there** is a call of the owner's service in the person's own name, with authorization on: Mantle's for a task or an event, and `act#TodayItem` beside its today-source
-  for another app's. The request gives a name of an action from a fixed list and the item, not a service.
-- **The counts.** `TodayServices.get#ShellCounts` counts for somebody else only when authorization is off, as the push does. The push names no household, so for a person in several
+  for another app's. The request gives a name of an action and the item, not a service, and where the action asks for them a person and a sentence. The list of people in the
+  page is only for choosing: the owner's service asks again whether that person may be asked. A press has a key, so one that is sent again is done once.
+- **Chores on it** are what `find#MyChores` gives the person, and each press is the service that the chore's card calls. Nobody is told there of a chore that somebody else has, and no adult of
+  what a child did, left or put off.
+- **The counts.** `TodayServices.get#ShellCounts` counts for somebody else only when authorization is off, as the push does. An app that is on for the person adds its own number
+  (`count#TodayItems`), by the person's row and not by the page. The push names no household, so for a person in several
   it gives no number for the day, and the page asks. A child is given no number of what is late.
 - **What is made.** `create#HomeTask` and `create#HomeEvent` make things in the household of the page or for oneself alone; a calendar that is asked for has to be among
   those the person may write to there, and a file goes where the drive's own service lets them. The line on Today makes a task that only its owner sees.

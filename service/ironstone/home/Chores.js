@@ -359,6 +359,7 @@ function askedOfMe(today) {
                 words,
                 doerText: doer,
                 yesText: L(yesText),
+                time,
                 card: cardOf(time, {today})
             }
         ]
@@ -739,11 +740,15 @@ const ACTS = {
     correct: ["doneByPartyId", "expectedRevision"]
 }
 function act(verb, p) {
-    const given = Object.fromEntries(ACTS[verb].map(field => [field, textOrNull(p[field])]))
-    const values = {workEffortId: p.workEffortId, ...given}
-    const out = call(CHORES + verb + "#ChoreOccurrence", {...values, operationKey: pressOf(p, {verb, ...values})})
+    const out = press(verb, p)
     if (!ec.message.hasError()) tell(verb, out)
     return out
+}
+// The act alone, for a page that says it in words of its own (ChoreToday.js)
+function press(verb, p) {
+    const given = Object.fromEntries(ACTS[verb].map(field => [field, textOrNull(p[field])]))
+    const values = {workEffortId: p.workEffortId, ...given}
+    return call(CHORES + verb + "#ChoreOccurrence", {...values, operationKey: pressOf(p, {verb, ...values})})
 }
 function tell(verb, {message, occurrence, next}) {
     if (message) return ec.message.addMessage(message, "info")
@@ -757,6 +762,11 @@ function tell(verb, {message, occurrence, next}) {
 }
 // Asks somebody or anyone for help or a swap, or says that the work is ready to look at
 function ask(p) {
+    const out = put(p)
+    if (!ec.message.hasError() && out.message) ec.message.addMessage(out.message, "info")
+    return out
+}
+function put(p) {
     const values = {
         workEffortId: p.workEffortId,
         helpKindEnumId: p.helpKindEnumId,
@@ -766,9 +776,7 @@ function ask(p) {
         message: textOrNull(p.message),
         pressedDate: textOrNull(p.pressedDate)
     }
-    const out = call(CHORES + "ask#ChoreQuestion", {...values, operationKey: pressOf(p, values)})
-    if (!ec.message.hasError() && out.message) ec.message.addMessage(out.message, "info")
-    return out
+    return call(CHORES + "ask#ChoreQuestion", {...values, operationKey: pressOf(p, values)})
 }
 function answer(p) {
     const values = {workHelpRequestId: p.workHelpRequestId, isAgreed: yes(p.isAgreed), answerText: textOrNull(p.answerText)}
@@ -840,7 +848,9 @@ function holdPanels(root) {
     save,
     copy,
     act,
+    press,
     ask,
+    put,
     answer,
     storePerson
 })
