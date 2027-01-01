@@ -14,8 +14,9 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The map dialog of an address under a root of HOME (plan/design-core-apps.md §8.2), by mr-moqui's thin-wrapper rule (docs/tools/Maps.md):
     a page opens //<root>/LocalMap with an adapter's key and the record's. The adapter checks each read and save: a household's
-    own place is chosen with HOUSEHOLD_SETTINGS_MANAGE there, that of a contact and of an event with PARTY_LOCATION_EDIT. It narrows and
-    grants nothing. The framework lists the links to the record, those of HOME's MapRoute rows and of no app. It is drawn by HOME's map
+    own place is chosen with HOUSEHOLD_SETTINGS_MANAGE there, that of a contact and of an event with PARTY_LOCATION_EDIT, that of a home or a room with
+    FACILITY_EDIT and that of a thing with MAINTENANCE_RESOURCE_EDIT. It narrows and grants nothing. The area of a postal code is shown as that, and is not
+    where a choice starts. The framework lists the links to the record, those of HOME's MapRoute rows and of no app. It is drawn by HOME's map
     profile (data/HomeSetupData07MapProfile.xml). Open in Maps passes the place and not the record: Maps is under no root of HOME, so a
     household's record is none of its to read (§8.1). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
@@ -27,6 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
         <set field="routeApp" value="home"/>
         <set field="routeLinks" from="true"/>
         <set field="passRecord" value="false"/>
+        <set field="passApproximate" value="false"/>
     </actions>
     <widgets><include-screen location="component://tools/screen/Maps/LocalMap.xml" share-scope="true"/></widgets>
 </screen>

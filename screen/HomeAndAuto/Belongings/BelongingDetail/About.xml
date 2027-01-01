@@ -16,7 +16,9 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="About" default-menu-index="1">
     <actions><if condition="thing"><set field="aboutList" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').aboutOf(page)"/>
-        <set field="notes" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').notesOf(page)"/></if></actions>
+        <set field="notes" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').notesOf(page)"/>
+        <!-- what has left is nowhere on the map -->
+        <set field="onMap" from="thing.isGone ? {} : ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').mapOf('asset', {assetId:thing.assetId})"/></if></actions>
     <widgets><section name="About" condition="thing"><widgets>
         <container style="q-gutter-y-sm">
             <section name="WhereItIs" condition="!thing.isGone"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
@@ -24,7 +26,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <link url="../../../Places/PlaceDetail/Here" text="${thing.placeName}" link-type="anchor" style="m-touch" condition="thing.facilityId" parameter-map="{facilityId:thing.facilityId}"/>
                 <link url="../../BoxDetail" text="${thing.boxName}" icon="sym_o_inventory_2" link-type="anchor" style="m-touch" condition="thing.containerId" parameter-map="{containerId:thing.containerId}"/>
                 <label type="span" text="Nobody has said where" condition="!thing.facilityId"/>
-            </container></widgets></section>
+                <dynamic-dialog id="LocalMapDialog" button-text="View map" icon="sym_o_map" type="default" button-style="m-touch" title="${thing.assetName}" width="760" condition="onMap.isShown"
+                        transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'asset', recordKey:JSON.stringify({assetId:assetId})}"/>
+                <dynamic-dialog id="ChooseLocationDialog" button-text="Choose location" icon="sym_o_add_location_alt" type="default" button-style="m-touch" title="${thing.assetName}" width="760" condition="onMap.mayChoose &amp;&amp; !onMap.hasPoint"
+                        transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'asset', recordKey:JSON.stringify({assetId:assetId}), dialogId:'ChooseLocationDialog'}"/>
+            </container>
+            <label type="p" style="text-caption m-muted q-mb-none" text="${onMap.words}" condition="thing.facilityId &amp;&amp; onMap.words"/></widgets></section>
             <section-iterate name="AboutLines" list="aboutList" entry="line"><widgets>
                 <container style="row q-gutter-x-sm m-wrap-anywhere"><label type="span" style="m-muted" text="${line.nameText}"/><label type="span" text="${line.valueText}" encode="true"/></container>
             </widgets></section-iterate>

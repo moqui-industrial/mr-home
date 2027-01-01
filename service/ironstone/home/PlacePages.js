@@ -214,6 +214,7 @@ function detailsOf({place, aboveList, isTop, mayEdit}) {
             isHere: !row.placeName
         })),
         addressText: addressText(place.address),
+        map: ec.resource.script("component://mr-home/service/ironstone/home/HomeAuto.js").mapOf("facility", {facilityId}),
         // a place in another goes by the address and the time zone of that one
         mayAddress: mayEdit && isTop,
         mayTakeHouseholds: mayEdit && isTop && !place.address && hasHouseholdAddress()

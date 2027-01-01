@@ -159,8 +159,8 @@ feature("the App List opens Maps with HOME's profile for who has HOME alone, and
         return {home: maps(["maps", "home"]), both: maps(["maps", "boss", "home"]), work: maps(["maps", "boss"]), none: maps(["home"])}
     },
     then({home, both, work, none}) {
-        home == "mr-home Maps /apps/maps/Browse?profileId=HOME"
-        both == "tools Maps /apps/maps,mr-home Maps (Home) /apps/maps/Browse?profileId=HOME"
+        home == "mr-home Maps /apps/maps/Browse?profileId=HOME&routeApp=home"
+        both == "tools Maps /apps/maps,mr-home Maps (Home) /apps/maps/Browse?profileId=HOME&routeApp=home"
         work == "tools Maps /apps/maps"
         none == ""
     }
@@ -224,17 +224,11 @@ feature("an event is on the map where its location says, for who sees it, and it
 
 feature("the page of an event offers its map in HOME, and the dialog's way to Maps has the place and not the record", {
     when() {
-        // a route of HOME's for the place that the boat is at, which it has none of yet
-        system(() => make("moqui.maps.MapRoute", {mapRouteId: id("ROUTE"), routeKey: "facilityDetail", routeApp: "home", componentName: "mr-home",
-            screenLocation: "component://mr-home/screen/HomeCommons.xml", urlTemplate: "/apps/HomeCommons/Place?id={facilityId}"}))
         return {
             event: page("CAROL", "Calendar/EventDetail", {workEffortId: ids.event}, null, "qvt"),
             dialog: page("CAROL", "LocalMap", {adapterKey: "asset", recordKey: JSON.stringify({assetId: id("BOAT")})}, null, "tui"),
             without: seen("SAM", "asset", {assetId: id("BOAT")})
         }
-    },
-    cleanup() {
-        system(() => ec.entity.find("moqui.maps.MapRoute").condition("mapRouteId", id("ROUTE")).disableAuthz().deleteAll())
     },
     then({event, dialog, without}) {
         event.includes("/HomeCommons/LocalMap") == true
@@ -242,25 +236,26 @@ feature("the page of an event offers its map in HOME, and the dialog's way to Ma
         const [open] = dialog.match(/[^"]*maps\/Browse[^"]*/) || []
         open.includes("profileId=HOME") == true
         open.includes("longitude=7.5") == true
-        // and its links to the record are HOME's
-        dialog.includes("/apps/HomeCommons/Place?id=" + id("CABIN")) == true
+        // and its link to the place is HOME's own, of Home & Auto
+        dialog.includes("/apps/Today/openRecord?recordEntityName=mantle.facility.Facility&id=" + id("CABIN")) == true
         open.includes(id("BOAT")) == false
         // a thing is for who sees the household's places and things
         without.error == "RECORD_UNAVAILABLE"
     }
 })
 
-feature("a link on a map opens HOME's page of a contact and of an event, in the household of the record", {
+feature("a link on a map opens HOME's page of a contact, an event, a place and a thing, in the household of the record", {
     when() {
         const {fillTemplate} = ec.resource.script("component://framework/service/org/moqui/maps/MapRoutes.js")
         const urlOf = (routeKey, parameters) =>
             rows("moqui.maps.MapRoute", {routeKey, routeApp: "home"}).map(row => fillTemplate(row.urlTemplate, parameters)).join()
-        return {party: urlOf("partyDetail", {partyId: "A 1"}), event: urlOf("eventDetail", {workEffortId: "E1"}), later: urlOf("facilityDetail", {facilityId: "F1"})}
+        return {party: urlOf("partyDetail", {partyId: "A 1"}), event: urlOf("eventDetail", {workEffortId: "E1"}), place: urlOf("facilityDetail", {facilityId: "F1"}), thing: urlOf("assetDetail", {assetId: "T1"})}
     },
-    then({party, event, later}) {
+    then({party, event, place, thing}) {
         party == "/apps/Today/openRecord?recordEntityName=mantle.party.Party&id=A%201"
         event == "/apps/Today/openRecord?recordEntityName=mantle.work.effort.WorkEffort&id=E1"
-        later == ""
+        place == "/apps/Today/openRecord?recordEntityName=mantle.facility.Facility&id=F1"
+        thing == "/apps/Today/openRecord?recordEntityName=mantle.product.asset.Asset&id=T1"
     }
 })
 

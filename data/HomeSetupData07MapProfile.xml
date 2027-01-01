@@ -2,12 +2,20 @@
 <!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
 <!-- The map profile of HOME (plan/design-core-apps.md §8.1), which the App List opens Maps with for a household (screen/Shared/Launcher.js) and
     the map dialog of HOME's pages is drawn with (screen/Shared/LocalMap.xml). It has no basemap of its own, so it is drawn over the server's
-    default profile, and none of the layers of a business. Its own layer has where photos were taken, for who may see that (Mantle's media/MediaMap.js), and is off
-    until somebody turns it on. seed-initial, as an administrator may change it. -->
+    default profile, and none of the layers of a business. Its own layers are where photos were taken, for who may see that (Mantle's media/MediaMap.js), which is off
+    until somebody turns it on, and the household's places and its things with a point of their own, for who may see those (other/MapPlaces.js). seed-initial, as an administrator may change it. -->
 <entity-facade-xml type="seed-initial">
     <moqui.maps.MapProfile mapProfileId="HOME" profileName="Household" externalAccess="N" allowedOverrides="layers,extent,units"
             description="For a household: the server's default basemap, with no layer of a business"/>
     <moqui.maps.MapLayer layerId="HOME_PHOTOS" layerName="Photos" formatEnumId="MLF_ADAPTER" mapAdapterKey="homePhotos"
             description="Where the photos and videos were taken that you see in Media"/>
     <moqui.maps.MapProfileLayer mapProfileId="HOME" layerId="HOME_PHOTOS" sequenceNum="10" defaultVisible="N"/>
+    <!-- listed for everybody, as the photos are: each answers by the household, and nothing to who does not see its places and things there. A viewPermission
+        would tell anybody else that a layer is missing -->
+    <moqui.maps.MapLayer layerId="HOME_PLACES" layerName="Places" formatEnumId="MLF_ADAPTER" mapAdapterKey="homePlaces"
+            description="The homes and other places of your household that have a point on the map"/>
+    <moqui.maps.MapLayer layerId="HOME_BELONGINGS" layerName="Belongings" formatEnumId="MLF_ADAPTER" mapAdapterKey="homeBelongings"
+            description="What your household has and somebody put on the map. Anything else is where its place is"/>
+    <moqui.maps.MapProfileLayer mapProfileId="HOME" layerId="HOME_PLACES" sequenceNum="20" defaultVisible="Y"/>
+    <moqui.maps.MapProfileLayer mapProfileId="HOME" layerId="HOME_BELONGINGS" sequenceNum="30" defaultVisible="N"/>
 </entity-facade-xml>

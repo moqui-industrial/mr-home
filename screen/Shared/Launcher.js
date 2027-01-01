@@ -13,7 +13,7 @@ const isOfHousehold = items => items.some(item => item.component === HOME && ite
 function addMaps(items, mapsUrl) {
     const at = items.findIndex(item => item.name === "maps" && item.component === TOOLS)
     if (at < 0 || !isOfHousehold(items)) return
-    const ours = {...items[at], name: "HomeMaps", component: HOME, url: mapsUrl + "?profileId=HOME"}
+    const ours = {...items[at], name: "HomeMaps", component: HOME, url: mapsUrl + "?profileId=HOME&routeApp=home"}
     if (items.some(item => item.component === BOSS)) items.push(ours)
     else items[at] = ours
 }

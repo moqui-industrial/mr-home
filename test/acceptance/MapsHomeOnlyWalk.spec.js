@@ -274,7 +274,7 @@ feature("each opens Maps from the App List with the household's profile, and wha
         }
     },
     then({links, profiles, kept, found, places, opens, search}) {
-        links.map(list => list.join()).join(" ") == Array(3).fill("/apps/maps/Browse?profileId=HOME").join(" ")
+        links.map(list => list.join()).join(" ") == Array(3).fill("/apps/maps/Browse?profileId=HOME&routeApp=home").join(" ")
         profiles.join() == "HOME,HOME,HOME"
         kept == true
         found == ["", "", "Tree house,Tree house walk"]

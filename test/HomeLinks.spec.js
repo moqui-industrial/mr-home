@@ -356,6 +356,6 @@ feature("each route of HOME says the household, but for those that ask the recor
     },
     then({routes}) {
         routes.length > 20
-        routes.filter(row => !row.urlTemplate.includes("householdPartyId={householdPartyId}")).map(row => row.routeKey).sort().join() == "eventDetail,page.open,partyDetail"
+        routes.filter(row => !row.urlTemplate.includes("householdPartyId={householdPartyId}")).map(row => row.routeKey).sort().join() == "assetDetail,eventDetail,facilityDetail,page.open,partyDetail"
     }
 })

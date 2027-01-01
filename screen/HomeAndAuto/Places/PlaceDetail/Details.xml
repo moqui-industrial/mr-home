@@ -110,6 +110,10 @@ along with this software (see the LICENSE.md file). If not, see
         </container-box>
         <container-box><box-header title="Address"/>
             <box-toolbar>
+                <dynamic-dialog id="LocalMapDialog" button-text="View map" icon="sym_o_map" type="default" button-style="m-touch" title="${place.placeName}" width="760" condition="details.map.isShown"
+                        transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'facility', recordKey:JSON.stringify({facilityId:facilityId})}"/>
+                <dynamic-dialog id="ChooseLocationDialog" button-text="Choose location" icon="sym_o_add_location_alt" type="default" button-style="m-touch" title="${place.placeName}" width="760" condition="details.map.mayChoose &amp;&amp; !details.map.hasPoint"
+                        transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'facility', recordKey:JSON.stringify({facilityId:facilityId}), dialogId:'ChooseLocationDialog'}"/>
                 <link url="saveAddress" text="Use the household's address" icon="sym_o_home" link-type="hidden-form-link" style="m-touch" condition="details.mayTakeHouseholds" parameter-map="{facilityId:facilityId, expectedRevision:place.revision, ofHousehold:'Y'}"/>
                 <container-dialog id="PlaceAddressDialog" button-text="Edit the address" icon="sym_o_edit" type="default" button-style="m-touch" title="Address of ${place.placeName}" width="560" condition="details.mayAddress">
                     <form-single name="PlaceAddress" transition="saveAddress" map="Object.assign({facilityId:facilityId, expectedRevision:place.revision}, place.address || {})">
@@ -134,6 +138,7 @@ along with this software (see the LICENSE.md file). If not, see
             <box-body>
                 <label type="p" style="q-mb-none m-wrap-anywhere" text="${details.addressText || ec.l10n.localize('No address yet')}"/>
                 <label type="div" style="m-muted" condition="place.addressOfName" text="The address of ${place.addressOfName}"/>
+                <label type="p" style="text-caption m-muted q-mb-none" condition="details.map.words" text="${details.map.words}"/>
             </box-body>
         </container-box>
         <container-box><box-header title="About it"/><box-body>
