@@ -357,8 +357,8 @@ feature("a child reads and changes nothing, and nobody else opens the app or a p
         at.carol.page.failure == "That is not available"
         at.carol.posts.includes("done") == false
         at.same == true
-        at.menu == "Home,Chores,Places,Belongings"
-        at.noChoresMenu == "Home,Places,Belongings"
+        at.menu == "Home,Chores,Places,Belongings,Repairs"
+        at.noChoresMenu == "Home,Places,Belongings,Repairs"
         at.noChores.showsChores == false
         at.noChores.closing.length == 2
     }

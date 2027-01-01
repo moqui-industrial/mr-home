@@ -313,8 +313,8 @@ feature("one is dropped with a reason, before and after somebody took it, and pl
         waiting == "To do"
         approved.error == undefined
         status == "WeApproved"
-        open.includes("Planned") ==
-            true[("Dropped early", "Dropped late")].every(name => done.includes(name) && !open.includes(name))
+        open.filter(name => /^(Planned|Dropped early|Dropped late)$/.test(name)) == ["Planned"]
+        done.filter(name => name.startsWith("Dropped")).sort() == ["Dropped early", "Dropped late"]
     }
 })
 

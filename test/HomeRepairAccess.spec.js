@@ -321,11 +321,8 @@ feature("nobody does anything about a repair that is not theirs to do, and an id
         }
     },
     then({nobody, made, strange, carol, targets, panels, beyond, unchanged}) {
-        ;(nobody.SAM ==
-            "PERMISSION_DENIED"[("DAN", "EVE", "LEO", "GUS", "PAT", "ADA")].every(
-                name => nobody[name] && /^(RECORD_UNAVAILABLE|PERMISSION_DENIED|NOT_AUTHORIZED)$/.test(nobody[name])
-            )) ==
-            true
+        nobody.SAM == "PERMISSION_DENIED"
+        Object.keys(nobody).filter(name => !/^(RECORD_UNAVAILABLE|PERMISSION_DENIED|NOT_AUTHORIZED)$/.test(nobody[name])) == []
         made == Array(6).fill("no,no")
         strange == Array(6).fill(",RECORD_UNAVAILABLE")
         carol == ["undefined", "The Smiths' gate", "undefined"]
@@ -384,7 +381,8 @@ feature(
             before.page == undefined
             free.page == undefined
             free.take == "RECORD_UNAVAILABLE"
-            ;(given.primary == "start"[(given.can.give, given.can.drop, given.can.wait)]) == [false, false, false]
+            given.primary == "start"
+            Object.values({give: given.can.give, drop: given.can.drop, wait: given.can.wait}) == [false, false, false]
             started == undefined
             waits == undefined
             goes == undefined
