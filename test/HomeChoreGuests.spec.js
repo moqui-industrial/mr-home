@@ -5,7 +5,7 @@
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HCG", call, login, signedInAgo})
 const {id, rows, system, organization, person, joins, memberId, open} = kit
 const {walk, has} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
-const {visit, adds, newAccount} = walk({...kit, login, logout, call, home: id("JONES")})
+const {visit, adds, invitation, newAccount} = walk({...kit, login, logout, call, home: id("JONES")})
 const choreId = choreName => rows("mantle.work.chore.Chore", {choreName, organizationPartyId: id("JONES")})[0]?.choreId
 const add = (go, choreName, who, more = {}) =>
     go.post("Chores/ChoreForm/save", {
@@ -50,6 +50,7 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
             term: "juniper",
             things: ["Chore: Juniper hedge (in turn with who does it)"]
         })
+        const join = invitation(token)
         const made = newAccount(token, "DAN")
         const guest = visit("DAN", go => ({
             mine: go.page("Chores/MyChores"),
@@ -61,6 +62,8 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
         const opens = () => open(rows("moqui.security.UserGroupMember", {userId, userGroupId: "HOME_CHORES"})).length
         const opened = opens()
         const {householdMemberId} = open(rows("mantle.party.HouseholdMember", {partyId}))[0]
+        const page = visit("BOB", go => go.page("Household/People/MemberDetail", {householdMemberId}))
+        const says = /With it they can: do [^".]*\./.exec(page)?.[0]
         const place = visit("CAROL", go => [
             go.page("Household/People/MemberDetail", {householdMemberId}),
             go.post("Household/People/MemberDetail/endGuestThing", {
@@ -68,11 +71,13 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
                 thingKey: "chore:" + choreId("Juniper hedge")
             }).error || ""
         ])
-        return {errors, review, made, guest, opened, place, closed: opens()}
+        return {errors, review, join: /You can use: [^"]*/.exec(join)?.[0], made, guest, opened, says, place, closed: opens()}
     },
-    then({errors, review, made, guest, opened, place, closed}) {
+    then({errors, review, join, made, guest, opened, says, place, closed}) {
         errors.join("") == ""
         review.includes("Chore: Juniper hedge") == true
+        // it comes with the chore, and is none of what a guest starts with
+        join == "You can use: Today, Commons, Comms, Chores"
         made == ""
         opened == 1
         has(guest.mine, "Juniper hedge", "Juniper compost", "Juniper lamps") == "Juniper hedge"
@@ -80,6 +85,7 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
         guest.other.includes("That chore is not available") == true
         has(guest.search, "Juniper hedge", "Juniper compost") == "Juniper hedge"
         has(place[0], "Chore", "Juniper hedge", "Juniper compost") == "Chore,Juniper hedge"
+        says == "With it they can: do the chores that name them."
         place[1] == ""
         closed == 0
     }
@@ -93,13 +99,22 @@ feature("what somebody did who left needs someone, and a chore that is paused or
                 choreId: choreId(choreName),
                 expectedRevision: rows("mantle.work.chore.Chore", {choreId: choreId(choreName)})[0].revision
             }).error || ""
+        const whose = (go, choreName) => {
+            const pages = [
+                go.page("Chores/Find", {words: choreName, state: "all"}),
+                go.page("Chores/ChoreDetail", {choreId: choreId(choreName)})
+            ]
+            return pages.map(page => [page.includes(choreName), page.includes("Needs someone")].join(" ")).join()
+        }
         const bob = visit("BOB", go => ({
             left: go.post("Household/People/MemberDetail/endPlace", end).error || "",
             people: go.page("Household/People/List"),
             changes: [change(go, "pause", "Juniper lamps"), change(go, "end", "Juniper compost")].join(""),
             found: found(go, "juniper"),
             search: go.page("Today/Search", {q: "juniper"}),
-            nothing: found(go, "%")
+            nothing: found(go, "%"),
+            open: whose(go, "Juniper windows"),
+            ended: [change(go, "end", "Juniper windows"), whose(go, "Juniper windows")].join()
         }))
         return {...bob, carol: visit("CAROL", go => go.page("Household/People/List"))}
     },
@@ -113,5 +128,8 @@ feature("what somebody did who left needs someone, and a chore that is paused or
             "Juniper hedge,Chore,true | Juniper lamps,Chore · Paused,true | Juniper windows,Chore,true | Juniper compost,Chore · Ended,true"
         has(it.search, "Juniper hedge", "Chore · Paused", "Chore · Ended") == "Juniper hedge,Chore · Paused,Chore · Ended"
         it.nothing == ""
+        it.open == "true true,true true"
+        // what has ended needs nobody
+        it.ended == ",true false,true false"
     }
 })

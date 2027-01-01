@@ -35,7 +35,7 @@ along with this software (see the LICENSE.md file). If not, see
             const cell = (member, each) => {
                 const state = member.apps[each.appKey]
                 return {householdMemberId: member.householdMemberId, personName: member.name, kindText: kindText(member), appKey: each.appKey, title: each.title, can: !!state, fixed: !!state?.on && !!state?.needed, on: !!state?.on,
-                    withText: state ? withAppText(state, member.isSelf) : null,
+                    withText: state ? withAppText(state, member) : null,
                     note: state?.differs ? ec.l10n.localize('Changed from how they started') : ''}
             }
             const members = Array.from(called.out?.memberList || [])

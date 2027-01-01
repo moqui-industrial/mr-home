@@ -71,7 +71,7 @@ along with this software (see the LICENSE.md file). If not, see
             }
             if (chosen.memberKindEnumId === 'HmkGuest' && draft.untilDay)
                 untilText = ec.resource.expand('They are a guest until ${day}.', '', {day: lastDayText(draft.untilDay)})
-            mayList = Array.from(chosen.permissions).map(id => ({mayText: permissionText(id)}))
+            mayList = Array.from(chosen.permissions).map(id => ({mayText: permissionText(id, chosen.memberKindEnumId)}))
         }
     ]]></script></actions>
     <widgets>

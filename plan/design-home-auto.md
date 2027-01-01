@@ -47,7 +47,7 @@ it; `no`: not given to that kind of person.
 | Capability | Allows | Organizer | Member | Child | Guest |
 | --- | --- | --- | --- | --- | --- |
 | `CHORE_VIEW` | See the household's chores and who has them | yes | yes | yes | no |
-| `CHORE_DO` | Take, do, skip, move, ask for help or a swap; add a chore for oneself or for anyone. With the right to invite guests, put a guest on one | yes | yes | yes | yes, on chores that name them |
+| `CHORE_DO` | Take, do, skip, move, ask for help or a swap; add a chore for oneself or for anyone. With the right to invite guests, put a guest on a chore of their own | yes | yes | yes | yes, on chores that name them |
 | `CHORE_EDIT` | Change any chore; name another person on it | yes | yes | no | no |
 | `CHORE_ACCEPT` | Look over the work of a chore that asks for it (§4.6) | yes | yes | no | no |
 | `MAINTENANCE_REQUEST`, `MAINTENANCE_REQUEST_VIEW_OWN` | Report a problem and follow one's own reports | yes | yes | with Home & Auto | no |
@@ -71,9 +71,13 @@ can be given Chores alone and sees only chores that name them. The app and `CHOR
 end with the last, since a chore reaches Today through its source. A chore that is paused is still theirs, and after a
 Done that ended the last one Chores stays until it cannot be taken back any more. What an organizer switched by hand
 stays: Chores that they turned on does not end with a chore, and Chores that they turned off comes back only with
-another one. Who may name a guest on a chore is who has `CHORE_EDIT`, or `CHORE_DO` and the right to invite guests, so that
-nobody gives by it what they do not have. A person without an account can be named on a chore,
-and someone else marks it done for them.
+another one, or as an Undo brings one back. Who may put a guest on a chore or take one off is who has `CHORE_EDIT`; or who may
+invite guests, for a chore that they may change themselves, and for no other, also as an invitation is accepted: one that only they
+are on, or that they added for anyone, for guests, or for themselves and guests. With a guest on it, one that somebody else added for
+them is changed by who arranges the chores. Who puts
+one on has `CHORE_DO`, so that nobody gives by it what they do not have. A child puts no other child on a chore, nor a guest who is a
+child: by a place in another household, or by an account that is guarded as a child's. A person without an account can be named on a
+chore, and someone else marks it done for them.
 
 ### 1.2 Menus and landing
 
@@ -990,7 +994,7 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | Service (proposed unless linked above) | Does | Checks |
 | --- | --- | --- |
 | `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
-| `add#ChoreGuest`, `remove#ChoreGuest` | A guest on a chore, for an invitation and for the guest's page: after those who are on it, in turn with them; on one for anyone they are named and find it | `CHORE_EDIT`, or `CHORE_DO` and the right to invite guests (§1.1) |
+| `add#ChoreGuest`, `remove#ChoreGuest` | A guest on a chore, for an invitation and for the guest's page: after those who are on it, in turn with them; on one for anyone they are named and find it | `CHORE_EDIT`, or the right to invite guests for a chore that one may change; to put one on also `CHORE_DO` (§1.1) |
 | `search#Chores`, `find#UnassignedChores` | Chores by name for the search and the palette; those that need someone (§11) | As `find#Chores`; `HOUSEHOLD_MEMBER_MANAGE` |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
 | `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `give#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take, give, skip and reopen also with `expectedRevision`: when it is given and the occurrence has changed since, nothing changes and the person is told, with no error (`isStale`). The pages send it for move, give, skip and Undo, which would set aside what somebody else did, as a start or a Ready that Undo does not bring back; start and complete ask only whether the occurrence is open and theirs to close, since a page may have kept them. Start, complete and skip take `pressedDate`, and a Skip that waited while the day passed counts as in §4.3. Each answers the occurrence and the next one as `find#ChoreOccurrences` has them, with until when Undo is possible | The table of §4.3 |
@@ -1083,9 +1087,12 @@ own, not the manual or receipt on the thing. The map adapters `facility` and `as
 organization alone today; for a household they ask for `MAINTENANCE_RESOURCE_VIEW` too (`HA-PLACES`).
 
 **Someone who leaves the household** keeps their name in the history. Their turns and reminders end, and the round goes on
-with the next one. Chores that they did alone, chores for anyone that they had taken, and repairs have nobody until someone
-takes them, which organizers see as "Needs someone" ([core §4.6](design-core-apps.md#46-leaving-a-household)). A look that they
-would give goes on to anyone who may. Coming back brings none of it back. When a person without an account gets one, their
+with the next one. What they had by a swap goes back to whose turn it is, and nobody is told. Chores that they did alone, chores that
+they had taken or been given, and repairs have nobody until someone
+takes them, which organizers see as "Needs someone" ([core §4.6](design-core-apps.md#46-leaving-a-household)); a chore that they gave
+back before they left is not among them. A look that they
+would give goes on to anyone who may. Coming back brings none of it back. Somebody whose account is disabled has not left: they keep
+their chores and turns, and who arranges the chores gives those to others. When a person without an account gets one, their
 turns, what they look at and what they did go with them, in that household; who was said to have done a chore does not look at it
 under the new account either.
 

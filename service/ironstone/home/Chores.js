@@ -144,15 +144,15 @@ function scheduleText({scheduleEnumId, rrule, intervalQuantity, intervalUomId, f
     }
     return dueTime ? says("${day} at ${time}", {day: how(), time: timeText(dueTime)}) : how()
 }
-// Who does a chore, of a row of find#Chores. One that is for anyone says which guests find it
-function whoText({assignmentEnumId, personList}) {
+// Who does a chore, of a row of find#Chores. One that is for anyone says which guests find it, and one that has ended needs nobody
+function whoText({assignmentEnumId, statusId, personList}) {
     if (assignmentEnumId === "ChaAnyone") {
         const guests = othersOf(personList)
         return guests.length ? says("Anyone, ${names} too", {names: joined(guests)}) : L("Anyone")
     }
     const names = joined(namesOf(personList))
     // whoever did it is not here any more
-    if (!names) return L("Needs someone")
+    if (!names) return statusId === "ChoreEnded" ? "" : L("Needs someone")
     return assignmentEnumId === "ChaTurns" ? says("${names} take turns", {names}) : names
 }
 
@@ -982,7 +982,7 @@ function all({householdPartyId, words, state, isFile, ...paging}) {
                 choreId: row.choreId,
                 choreName: row.choreName,
                 whenText: scheduleText(row),
-                whoText: whoText({assignmentEnumId: row.assignmentEnumId, personList: personsOf(row)}),
+                whoText: whoText({assignmentEnumId: row.assignmentEnumId, statusId: row.statusId, personList: personsOf(row)}),
                 lastDoneText: isFile ? lastDoneDay : pastText(lastDoneDay, today) || null,
                 nextText: !next ? null : isFile ? next.dueDate : dueText(next, today) || L("Any time"),
                 ...listState(row.statusId)

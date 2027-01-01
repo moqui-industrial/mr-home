@@ -139,8 +139,9 @@ function changeOptions(member, held, signInHelp, hasInvitation) {
                 })
             ]
             const say = (words, list) => list.length && lines.push(says(words, {list: list.join("; ")}))
-            say("They can also: ${list}.", inOrder(without(next.permissions, has.permissions), id => id).map(permissionText))
-            say("They can no longer: ${list}.", inOrder(without(has.permissions, next.permissions), id => id).map(permissionText))
+            const inWords = (ids, kind) => inOrder(ids, id => id).map(id => permissionText(id, kind))
+            say("They can also: ${list}.", inWords(without(next.permissions, has.permissions), option.memberKindEnumId))
+            say("They can no longer: ${list}.", inWords(without(has.permissions, next.permissions), memberKindEnumId))
             say("Turned on: ${list}.", appTitles(without(next.apps, has.apps)))
             say("Turned off: ${list}.", appTitles(without(has.apps, next.apps)))
             if (memberKindEnumId === "HmkChild") {
@@ -220,7 +221,7 @@ function getPerson({householdPartyId, householdMemberId}) {
             title: titleOf(app.key),
             stateText: stateText(row),
             note: noteOf(app, row),
-            withText: withAppText(row, isSelf),
+            withText: withAppText(row, member),
             canSwitch: organizes && !(row.on && neededBy(member, app))
         }
     })
@@ -231,7 +232,7 @@ function getPerson({householdPartyId, householdMemberId}) {
     )
     const permissions = inOrder(permissionList, row => row.userPermissionId).map(row => ({
         ...row,
-        title: permissionText(row.userPermissionId),
+        title: permissionText(row.userPermissionId, member.memberKindEnumId),
         stateText: stateText(row),
         note: extras.includes(row.userPermissionId) ? "" : startNote(row),
         // one's own is given up, or put back to how one started; the rest is another organizer's to give

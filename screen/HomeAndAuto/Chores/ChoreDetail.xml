@@ -114,7 +114,7 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section>
             <container-box><box-header title="When and who"/><box-body>
                 <label type="div" text="${page.scheduleText}"/>
-                <label type="div" text="${page.whoText}"/>
+                <label type="div" text="${page.whoText}" condition="page.whoText"/>
                 <label type="div" style="m-muted" text="${page.passedText}" condition="page.passedText"/>
                 <label type="div" style="m-muted" text="Last done: ${page.lastDoneText}" condition="page.lastDoneText"/>
                 <label type="div" text="${page.lookText}" condition="page.lookText"/>

@@ -636,8 +636,8 @@ Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depe
 | Someone who already has an account here | Anyone | The same link; they sign in and accept. The organizer is never told whether an email address has an account |
 
 **What a guest is invited to** is a choice among what the inviter owns or manages: chat rooms they moderate that only people of the household
-are in, drives they manage with the folders and files in them, calendars they manage, events they may change, and the household's open
-tasks. The household's own drive is never given as a whole, and a private task not at all. "Invite somebody from outside" beside the
+are in, drives they manage with the folders and files in them, calendars they manage, events they may change, the household's open
+tasks, and chores that they may change, for who does chores ([Home & Auto §1.1](design-home-auto.md#11-roots-groups-and-capabilities)). The household's own drive is never given as a whole, and a private task not at all. "Invite somebody from outside" beside the
 people of an event, and in the sharing of a file or folder, comes here with it chosen. As the guest is in, each thing is given by its own service as
 the inviter, whose right to it is asked again. One that fails keeps neither the others nor the guest out; both of them are shown it. An organizer who
 shows or sends the link again invites from then on: what they may not give is marked as not given, in the list and beside the link. A

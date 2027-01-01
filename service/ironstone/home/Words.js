@@ -26,17 +26,19 @@ const inOrder = (rows, idOf) => {
     const place = row => (ids.indexOf(idOf(row)) + ids.length + 1) % (ids.length + 1)
     return Array.from(rows).sort((a, b) => place(a) - place(b))
 }
-function permissionText(userPermissionId) {
-    const words = permissionWords[userPermissionId]
+// Of a guest, who has less by the same one, and whose page is read by others alone
+const guestWords = {CHORE_DO: "do the chores that name them"}
+function permissionText(userPermissionId, memberKindEnumId = null) {
+    const words = (memberKindEnumId === "HmkGuest" && guestWords[userPermissionId]) || permissionWords[userPermissionId]
     if (words) return ec.l10n.localize(words)
     const row = ec.entity.find("moqui.security.UserPermission").condition({userPermissionId}).useCache(true).disableAuthz().one()
     return row?.description || userPermissionId
 }
 // What an app lets somebody do, which comes and ends with it, and what of it was given by hand and stays, or null where there is neither; of
 // an app of get#Member
-function withAppText({permissionIds, byHandIds}, isSelf) {
+function withAppText({permissionIds, byHandIds}, {memberKindEnumId, isSelf}) {
     const say = (words, ids) => {
-        const list = inOrder(ids, id => id).map(permissionText)
+        const list = inOrder(ids, id => id).map(id => permissionText(id, memberKindEnumId))
         return list.length ? ec.resource.expand(words, "", {list: list.join("; ")}) : null
     }
     const said = [
