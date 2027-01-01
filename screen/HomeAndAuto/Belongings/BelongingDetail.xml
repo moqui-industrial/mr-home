@@ -65,7 +65,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <form-single name="MoveBelonging" transition="move" map="{assetId:assetId, revisions:JSON.stringify({[assetId]:thing.revision}), toFacilityId:null, toContainerId:null}">
                             <field name="assetId"><default-field><hidden/></default-field></field>
                             <field name="revisions"><default-field><hidden/></default-field></field>
-                            <field name="toFacilityId"><default-field title="Place"><drop-down allow-empty="true"><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place'}"/></drop-down></default-field></field>
+                            <field name="toFacilityId"><default-field title="Place##Home"><drop-down allow-empty="true"><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place'}"/></drop-down></default-field></field>
                             <field name="toContainerId"><default-field title="Or in a box" tooltip="A box says the place, so none is needed beside it"><drop-down allow-empty="true"><dynamic-options transition="../choices" server-search="true" min-length="0" depends-optional="true" parameter-map="{choice:'box'}"><depends-on field="toFacilityId" parameter="atFacilityId"/></dynamic-options></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Move" container-style="m-touch"><submit/></default-field></field>
                         </form-single>

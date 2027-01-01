@@ -12,7 +12,7 @@
     <moqui.maps.MapProfileLayer mapProfileId="HOME" layerId="HOME_PHOTOS" sequenceNum="10" defaultVisible="N"/>
     <!-- listed for everybody, as the photos are: each answers by the household, and nothing to who does not see its places and things there. A viewPermission
         would tell anybody else that a layer is missing -->
-    <moqui.maps.MapLayer layerId="HOME_PLACES" layerName="Places" formatEnumId="MLF_ADAPTER" mapAdapterKey="homePlaces"
+    <moqui.maps.MapLayer layerId="HOME_PLACES" layerName="Places##Home" formatEnumId="MLF_ADAPTER" mapAdapterKey="homePlaces"
             description="The homes and other places of your household that have a point on the map"/>
     <moqui.maps.MapLayer layerId="HOME_BELONGINGS" layerName="Belongings" formatEnumId="MLF_ADAPTER" mapAdapterKey="homeBelongings"
             description="What your household has and somebody put on the map. Anything else is where its place is"/>

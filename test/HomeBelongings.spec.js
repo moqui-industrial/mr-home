@@ -112,6 +112,8 @@ feature("the list, a thing and a box say what is known, and a price is in the pa
         has(at.bob.boxes, "Winter <clothes>", "1 thing", "Garage") == "Winter <clothes>,1 thing,Garage"
         has(at.bob.box, "Hats", "Take out", "Put something in", "No longer in use") == "Hats,Take out,Put something in"
         has(at.bob.boxForm, "Number on the box") == "Number on the box"
+        // the key of a word with two senses is on no page and in no file
+        Object.values(at.bob).filter(text => /\w##\w/.test(text)).length == 0
         // a row for each thing, and a day as a date
         at.bob.file.trim().split("\n").length == 5
         has(at.bob.file, "What it cost", "349.5", "2099-03-05", "2024-03-05", "Photo") ==

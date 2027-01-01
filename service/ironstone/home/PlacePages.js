@@ -118,7 +118,7 @@ function placeOf(facilityId) {
         aboveList,
         whereText: [
             kindBeside(place),
-            aboveList.length ? says("in ${place}", {place: aboveList.map(row => row.placeName).join(", ")}) : null
+            aboveList.length ? says("in ${place}##Place", {place: aboveList.map(row => row.placeName).join(", ")}) : null
         ]
             .filter(Boolean)
             .join(" · "),
@@ -351,7 +351,7 @@ function addRooms({facilityId, pageOperationKey, roomKeys, otherNames}) {
         .filter(key => offered.has(key))
         .map(key => offered.get(key))
     const others = text(otherNames)
-        .split(/[\n,;]/)
+        .split(/[\n,;，、；]/)
         .map(text)
         .filter(Boolean)
         .map(placeName => ({placeName}))

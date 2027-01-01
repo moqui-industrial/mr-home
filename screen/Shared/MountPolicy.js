@@ -100,7 +100,7 @@ const APPS = {
             ...SYNC_WORDS,
             ownNotes: "My notes (only you, and who runs this server)",
             taskUndo: "Undo", // takes a change of status back; a screen with no word for it does not offer it
-            eventMap: "View map", // where an event is, on the map; as taskUndo
+            eventMap: "View map##Place", // where an event is, on the map; as taskUndo
             inviteOutside: "Invite somebody from outside", // a guest, to an event or a file; as taskUndo, and only for who may invite one
             // Vault: whose it is, for a child and who organizes alike, and what is said of a password that nobody can find again
             vaultNote:

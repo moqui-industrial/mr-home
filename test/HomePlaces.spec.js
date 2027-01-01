@@ -95,7 +95,7 @@ feature("a household with an empty home is told what to begin with, and its room
                 facilityId: at.home,
                 pageOperationKey: hidden(form, "pageOperationKey"),
                 roomKeys: "Kitchen,Garage",
-                otherNames: "Room of Sam\nkitchen\n\nAttic"
+                otherNames: "Room of Sam、kitchen\n\nAttic，；"
             }
             const added = [go.post(ROOMS + "/add", ticked), go.post(ROOMS + "/add", ticked)].map(out => out.error || "").join()
             // by somebody whose page is older
@@ -161,7 +161,9 @@ feature("the tree, a place and its tabs say what is there, whom to call, what is
                 details: go.page(details, {facilityId: kitchen}),
                 files: go.page(PLACE + "/Files", {facilityId: kitchen}),
                 history: go.page(PLACE + "/History", {facilityId: at.home}),
-                form: go.page(FORM, {facilityId: kitchen})
+                form: go.page(FORM, {facilityId: kitchen}),
+                home: go.page(HOME),
+                file: go.file(FIND)
             }
         })
     },
@@ -169,6 +171,9 @@ feature("the tree, a place and its tabs say what is there, whom to call, what is
         !at.made?.error == true
         at.bob.noted == ""
         has(at.bob.find, "Attic", "Kitchen", "Room of Sam", "2 things") == "Attic,Kitchen,Room of Sam,2 things"
+        // the key of a word with two senses is on no page, in no menu and in no file
+        Object.values(at.bob).filter(text => /\w##\w/.test(text)).length == 0
+        has(at.bob.home, '"Places"', '"Rooms"') == '"Places","Rooms"'
         at.bob.level == "Attic,Garage,Kitchen,Room of Sam"
         has(at.bob.here, "Kitchen", "Fridge", "Ladder", "Edit place", "More", "Close this place") ==
             "Kitchen,Fridge,Ladder,Edit place,More,Close this place"

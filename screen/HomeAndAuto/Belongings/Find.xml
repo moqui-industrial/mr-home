@@ -60,7 +60,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="classEnumId"><default-field title="Kind"><drop-down allow-empty="true"><list-options list="page.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                     <field name="facilityId"><default-field title="Place, with what is in it"><drop-down allow-empty="true"><list-options list="page.placeOptions" key="${key}" text="${text}"/>
                         <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:facilityId}"/></drop-down></default-field></field>
-                    <field name="containerId"><default-field title="Box"><drop-down allow-empty="true"><list-options list="page.boxOptions" key="${key}" text="${text}"/>
+                    <field name="containerId"><default-field title="Box##Home"><drop-down allow-empty="true"><list-options list="page.boxOptions" key="${key}" text="${text}"/>
                         <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'box', selected:containerId}"/></drop-down></default-field></field>
                     <field name="whosePartyId"><default-field title="Whose"><drop-down allow-empty="true"><list-options list="page.peopleOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                     <field name="isGone"><default-field title="Which ones"><drop-down><option key="N" text="What you have"/><option key="Y" text="No longer ours"/></drop-down></default-field></field>
@@ -119,7 +119,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="goneText" hide="isGone !== 'Y'"><default-field title="What became of it"><display/></default-field></field>
                 <field name="itemCount" hide="!isFile"><default-field title="How many##Belonging"><display/></default-field></field>
                 <field name="manufacturerName" hide="!isFile"><default-field title="Maker"><display/></default-field></field>
-                <field name="modelName" hide="!isFile"><default-field title="Model"><display/></default-field></field>
+                <field name="modelName" hide="!isFile"><default-field title="Model##Belonging"><display/></default-field></field>
                 <field name="serialNumber" hide="!isFile"><default-field title="Serial number"><display/></default-field></field>
                 <field name="acquiredDay" hide="!isFile"><default-field title="Bought on"><display/></default-field></field>
                 <field name="acquiredFromName" hide="!isFile"><default-field title="Bought from"><display/></default-field></field>

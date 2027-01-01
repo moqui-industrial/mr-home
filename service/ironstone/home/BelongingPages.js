@@ -224,7 +224,7 @@ function aboutOf({thing, seesValue, today}) {
         ["How many##Belonging", thing.itemCount > 1 ? numberText(thing.itemCount) : null],
         ["Whose", thing.whoseName],
         ["Maker", thing.manufacturerName],
-        ["Model", thing.modelName],
+        ["Model##Belonging", thing.modelName],
         ["Year##Model", numberText(thing.modelYear)],
         ["Serial number", thing.serialNumber],
         ["Barcode of the shop", thing.shopBarcode],
@@ -621,7 +621,7 @@ function scanned(code, kind) {
     const found = kind === "thing" ? [] : call(BELONGINGS + "find#Boxes", ofPage({code: words, pageSize: 10})).boxList
     return [
         ...list(found).map(row => ({
-            identityType: L("Box"),
+            identityType: L("Box##Home"),
             id: "box:" + row.containerId,
             label: boxText(row),
             detail: row.placeName || ""

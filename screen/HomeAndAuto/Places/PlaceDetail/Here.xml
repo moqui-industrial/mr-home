@@ -27,7 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" style="m-muted q-pa-md q-mb-none" condition="!page.roomList.length" text="None yet."/>
                 <section name="RoomsHere" condition="page.roomList.length"><widgets>
                     <form-list name="RoomList" list="page.roomList" skip-form="true" paginate="false">
-                        <field name="placeName"><default-field title="Place"><link url="../../PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
+                        <field name="placeName"><default-field title="Place##Home"><link url="../../PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
                         <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                         <field name="thingsText"><default-field title="What is there"><display/></default-field></field>
                         <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="grey-7" condition="stateText"/></default-field></field>
@@ -39,7 +39,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="BoxesHere" condition="boxList.length"><widgets>
             <container-box><box-header title="Boxes"/><box-body-nopad>
                 <form-list name="BoxList" list="boxList" skip-form="true" paginate="false">
-                    <field name="boxLabel"><default-field title="Box"><link url="../../../Belongings/BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>
+                    <field name="boxLabel"><default-field title="Box##Home"><link url="../../../Belongings/BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>
                     <field name="placeName"><default-field title="Where"><display/></default-field></field>
                     <field name="thingsText"><default-field title="What is in it"><display/></default-field></field>
                     <columns type="mobile"><column><field-ref name="boxLabel"/></column><column><field-ref name="placeName"/><field-ref name="thingsText"/></column></columns>
@@ -57,7 +57,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="assetName"><default-field title="Thing"><link url="../../../Belongings/BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                     <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                     <field name="placeName"><default-field title="Where"><display/></default-field></field>
-                    <field name="boxName"><default-field title="Box"><link url="../../../Belongings/BoxDetail" text="${boxName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="containerId" parameter-map="{containerId:containerId}"/></default-field></field>
+                    <field name="boxName"><default-field title="Box##Home"><link url="../../../Belongings/BoxDetail" text="${boxName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="containerId" parameter-map="{containerId:containerId}"/></default-field></field>
                     <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="kindText"/></column><column><field-ref name="placeName"/><field-ref name="boxName"/></column></columns>
                 </form-list>
             </widgets></section>

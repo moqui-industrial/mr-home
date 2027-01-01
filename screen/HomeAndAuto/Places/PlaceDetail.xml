@@ -15,7 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- One place (plan/design-home-auto.md §5.3): what it is in, its tabs, and for who may change places its forms and the end of its use. What closing it means is said before it is done. A tab is a
     file of PlaceDetail/: a later area adds its own, which has the place as page. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Place" default-menu-include="false">
+        default-menu-title="Place##Home" default-menu-include="false">
     <parameter name="facilityId"/>
     <!-- for the tabs, which the page loads on their own -->
     <always-actions>
@@ -37,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <section name="NoPlace" condition="!place"><widgets>
             <label type="p" text="${page.failure}"/>
-            <link url="../Find" text="Places" link-type="anchor-button" style="m-touch"/>
+            <link url="../Find" text="Places##Home" link-type="anchor-button" style="m-touch"/>
         </widgets></section>
         <section name="Place" condition="place"><widgets>
             <container style="row items-center q-col-gutter-sm q-mb-sm">

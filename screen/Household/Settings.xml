@@ -147,7 +147,7 @@ along with this software (see the LICENSE.md file). If not, see
             <row-col lg="6">
                 <container-box><box-header title="Address"/>
                     <box-toolbar>
-                        <dynamic-dialog id="LocalMapDialog" button-text="View map" icon="sym_o_map" title="${householdName}" width="760" condition="addressText"
+                        <dynamic-dialog id="LocalMapDialog" button-text="View map##Place" icon="sym_o_map" title="${householdName}" width="760" condition="addressText"
                                 transition="//Household/LocalMap" parameter-map="{adapterKey:'party', recordKey:JSON.stringify({partyId:householdPartyId}), addressPurpose:'PostalPrimary'}"/>
                         <container-dialog id="AddressDialog" button-text="Change" icon="sym_o_edit" title="Address of ${householdName}" width="560" condition="canChange">
                             <form-single name="HouseholdAddress" transition="saveAddress" map="home.address || {}">

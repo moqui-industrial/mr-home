@@ -39,7 +39,7 @@ along with this software (see the LICENSE.md file). If not, see
             <form-list name="BoxList" list="boxList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="boxLabel">
                 <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{boxId:containerId, v:photoContentId, size:160}"/></default-field></field>
                 <field name="boxNumber"><default-field title="Number"><display/></default-field></field>
-                <field name="boxLabel"><default-field title="Box"><link url="../BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>
+                <field name="boxLabel"><default-field title="Box##Home"><link url="../BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>
                 <field name="placeName"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
                 <field name="thingsText"><default-field title="What is in it"><display/></default-field></field>
                 <columns type="mobile"><column><field-ref name="boxLabel"/><field-ref name="placeName"/><field-ref name="thingsText"/></column><column><field-ref name="photo"/><field-ref name="boxNumber"/></column></columns>

@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- One box (plan/design-home-auto.md §6.5): where it stands and what is in it, to take out or put in, by a scan too. Moved, it takes along what is in it. An empty one can be ended and used again. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Box" default-menu-include="false">
+        default-menu-title="Box##Home" default-menu-include="false">
     <parameter name="containerId"/><parameter name="pageIndex"/>
     <transition name="takeOut" method="post">
         <parameter name="assetId"/><parameter name="expectedRevision"/>

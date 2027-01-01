@@ -64,13 +64,13 @@ along with this software (see the LICENSE.md file). If not, see
 
     <!-- Home & Auto: a place, a thing and a box -->
     <moqui.maps.MapRoute mapRouteId="HOME_PLACE" routeKey="page.place" routeApp="home" componentName="mr-home" priority="10"
-            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Place"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Place##Home"
             urlTemplate="/qapps/HomeAndAuto/Places/PlaceDetail?householdPartyId={householdPartyId}&amp;facilityId={facilityId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_BELONGING" routeKey="page.belonging" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Belonging"
             urlTemplate="/qapps/HomeAndAuto/Belongings/BelongingDetail?householdPartyId={householdPartyId}&amp;assetId={assetId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_BOX" routeKey="page.box" routeApp="home" componentName="mr-home" priority="10"
-            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Box"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Box##Home"
             urlTemplate="/qapps/HomeAndAuto/Belongings/BoxDetail?householdPartyId={householdPartyId}&amp;containerId={containerId}"/>
 
     <!-- Media -->

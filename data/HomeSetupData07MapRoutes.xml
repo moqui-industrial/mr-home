@@ -11,7 +11,7 @@
             screenLocation="component://mr-home/screen/HomeCommons.xml" description="Event"
             urlTemplate="/apps/Today/openRecord?recordEntityName=mantle.work.effort.WorkEffort&amp;id={workEffortId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_MAP_PLACE" routeKey="facilityDetail" routeApp="home" componentName="mr-home" priority="10"
-            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Place"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Place##Home"
             urlTemplate="/apps/Today/openRecord?recordEntityName=mantle.facility.Facility&amp;id={facilityId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_MAP_BELONGING" routeKey="assetDetail" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Belonging"

@@ -202,8 +202,8 @@ const mayAdd = () =>
     isInside() && [belongings.VIEW, belongings.EDIT].every(permission => access.hasIn(permission, access.household()))
 // search#Found: as Chores has it, one whose page does not open for the user is not found
 const FOUND = {
-    place: {words: "Place", icon: "sym_o_door_front", route: "page.place", key: "facilityId"},
-    box: {words: "Box", icon: "sym_o_inventory_2", route: "page.box", key: "containerId"},
+    place: {words: "Place##Home", icon: "sym_o_door_front", route: "page.place", key: "facilityId"},
+    box: {words: "Box##Home", icon: "sym_o_inventory_2", route: "page.box", key: "containerId"},
     thing: {words: "Belonging", icon: "sym_o_package_2", route: "page.belonging", key: "assetId"}
 }
 function search({text: words, limit}) {

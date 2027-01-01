@@ -30,10 +30,10 @@ along with this software (see the LICENSE.md file). If not, see
             <form-single name="AddRooms" transition="add" map="form.values">
                 <field name="facilityId"><default-field><hidden/></default-field></field>
                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
-                <field name="roomKeys"><conditional-field condition="form.offered.length" title="Rooms" container-style="m-touch"><check><list-options list="form.offered" key="${key}" text="${text}"/></check></conditional-field>
+                <field name="roomKeys"><conditional-field condition="form.offered.length" title="Rooms##Home" container-style="m-touch"><check><list-options list="form.offered" key="${key}" text="${text}"/></check></conditional-field>
                     <default-field><ignored/></default-field></field>
                 <field name="otherNames"><default-field title="Others, one a line" tooltip="Such as: Bedroom of Maya, Attic, Cellar"><text-area rows="3" autogrow="true"/></default-field></field>
-                <field name="submitButton"><default-field container-style="m-touch" title="Add"><submit icon="sym_o_check"/></default-field></field>
+                <field name="submitButton"><default-field container-style="m-touch" title="Add##Belonging"><submit icon="sym_o_check"/></default-field></field>
             </form-single>
         </widgets></section>
     </widgets>

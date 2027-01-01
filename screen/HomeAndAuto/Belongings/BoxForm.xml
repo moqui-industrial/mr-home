@@ -15,7 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- Add or change a box (plan/design-home-auto.md §6.3): the number that is written on it, a name, where it stands and a photo. Another place takes along what is in it. The pages open it as a dialog, and it is a
     page of its own in the terminal. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Box" default-menu-include="false">
+        default-menu-title="Box##Home" default-menu-include="false">
     <parameter name="containerId"/><parameter name="facilityId"/>
     <transition name="save" method="post">
         <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="boxNumber" allow-html="any"/><parameter name="boxName" allow-html="any"/><parameter name="photoFile"/>

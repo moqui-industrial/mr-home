@@ -17,14 +17,14 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-include="false">
     <widgets>
         <section name="HomePlaces" condition="homes.placeList.length || homes.failure"><widgets>
-            <container-box><box-header title="Places"/>
+            <container-box><box-header title="Places##Home"/>
                 <box-toolbar><link url="../Places/Find" text="All places" icon="sym_o_account_tree" link-type="anchor-button" style="m-touch"/></box-toolbar>
                 <box-body-nopad>
                     <label type="p" style="q-pa-md" condition="homes.failure" text="${homes.failure}"/>
                     <form-list name="HomePlaceList" list="homes.placeList" skip-form="true" paginate="false">
-                        <field name="placeName"><default-field title="Place"><link url="../Places/PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
+                        <field name="placeName"><default-field title="Place##Home"><link url="../Places/PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
                         <field name="kindText"><default-field title="Kind"><display/></default-field></field>
-                        <field name="roomsText"><default-field title="Rooms"><display/></default-field></field>
+                        <field name="roomsText"><default-field title="Rooms##Home"><display/></default-field></field>
                         <field name="thingsText"><default-field title="What is there"><display/></default-field></field>
                         <columns type="mobile"><column><field-ref name="placeName"/></column><column><field-ref name="kindText"/><field-ref name="roomsText"/><field-ref name="thingsText"/></column></columns>
                     </form-list>

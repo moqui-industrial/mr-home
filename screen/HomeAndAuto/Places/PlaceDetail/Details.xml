@@ -75,7 +75,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="facilityId"><default-field><hidden/></default-field></field>
                         <field name="contactPartyId"><default-field title="Contact" tooltip="One that the household shares in Contacts. Everybody who sees this place reads it" required="true"><drop-down><dynamic-options transition="findContacts" server-search="true" min-length="0"/></drop-down></default-field></field>
                         <field name="forWhat"><default-field title="What for, such as: the landlord, the plumber, the power company"><text-line maxlength="255"/></default-field></field>
-                        <field name="submitButton"><default-field container-style="m-touch" title="Add"><submit/></default-field></field>
+                        <field name="submitButton"><default-field container-style="m-touch" title="Add##Belonging"><submit/></default-field></field>
                     </form-single>
                 </container-dialog>
             </box-toolbar>
@@ -110,7 +110,7 @@ along with this software (see the LICENSE.md file). If not, see
         </container-box>
         <container-box><box-header title="Address"/>
             <box-toolbar>
-                <dynamic-dialog id="LocalMapDialog" button-text="View map" icon="sym_o_map" type="default" button-style="m-touch" title="${place.placeName}" width="760" condition="details.map.isShown"
+                <dynamic-dialog id="LocalMapDialog" button-text="View map##Place" icon="sym_o_map" type="default" button-style="m-touch" title="${place.placeName}" width="760" condition="details.map.isShown"
                         transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'facility', recordKey:JSON.stringify({facilityId:facilityId})}"/>
                 <dynamic-dialog id="ChooseLocationDialog" button-text="Choose location" icon="sym_o_add_location_alt" type="default" button-style="m-touch" title="${place.placeName}" width="760" condition="details.map.mayChoose &amp;&amp; !details.map.hasPoint"
                         transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'facility', recordKey:JSON.stringify({facilityId:facilityId}), dialogId:'ChooseLocationDialog'}"/>

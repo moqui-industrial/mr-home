@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- Homes, rooms, yard and storage as a tree, with what is in each and in the places in it (plan/design-home-auto.md §5.3 PlacesFind). Places that the household left are there when they are asked for. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Places" default-menu-include="false">
+        default-menu-title="Places##Home" default-menu-include="false">
     <parameter name="withClosed"/>
     <!-- a branch that is opened again -->
     <transition name="placeChildren" method="get" read-only="true">
@@ -25,7 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
     <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').tree({withClosed: withClosed === 'Y'})"/><set field="placeList" from="page.placeList"/></actions>
     <widgets>
         <container style="row items-center q-col-gutter-sm q-mb-sm">
-            <container style="col"><label type="h5" text="Places"/></container>
+            <container style="col"><label type="h5" text="Places##Home"/></container>
             <container style="col-auto row q-gutter-sm">
                 <link url="." text="Show closed places" icon="sym_o_visibility" link-type="anchor-button" style="m-touch" condition="withClosed !== 'Y' &amp;&amp; page.closedCount" parameter-map="{withClosed:'Y'}"/>
                 <link url="." text="Hide closed places" icon="sym_o_visibility_off" link-type="anchor-button" style="m-touch" condition="withClosed === 'Y'" parameter-map="{withClosed:null}"/>
@@ -38,7 +38,7 @@ along with this software (see the LICENSE.md file). If not, see
             <form-list name="PlaceTree" list="placeList" skip-form="true" paginate="false" views="tree" key-fields="facilityId">
                 <field name="facilityId"><default-field><hidden/></default-field></field>
                 <field name="parentFacilityId"><default-field><hidden/></default-field></field>
-                <field name="placeName"><default-field title="Place"><link url="../PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
+                <field name="placeName"><default-field title="Place##Home"><link url="../PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
                 <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                 <field name="thingsText"><default-field title="What is there"><display/></default-field></field>
                 <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="grey-7" condition="stateText"/></default-field></field>

@@ -47,19 +47,19 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                 <field name="photoFile"><default-field title="Photo"><file accept="image/*"/></default-field></field>
                 <field name="assetName"><default-field title="Name" required="true"><text-line maxlength="255"/></default-field></field>
-                <field name="facilityId"><default-field title="Place"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                <field name="facilityId"><default-field title="Place##Home"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
                     <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:facilityId}"/></drop-down></default-field></field>
-                <field name="containerId"><default-field title="Box"><drop-down allow-empty="true"><list-options list="form.boxOptions" key="${key}" text="${text}"/>
+                <field name="containerId"><default-field title="Box##Home"><drop-down allow-empty="true"><list-options list="form.boxOptions" key="${key}" text="${text}"/>
                     <dynamic-options transition="../choices" server-search="true" min-length="0" depends-optional="true" parameter-map="{choice:'box', selected:containerId}"><depends-on field="facilityId" parameter="atFacilityId"/></dynamic-options></drop-down></default-field></field>
                 <field name="classEnumId"><default-field title="Kind"><drop-down allow-empty="true"><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="whosePartyId"><default-field title="Whose" tooltip="A note for the household. It gives nobody a right"><drop-down allow-empty="true"><list-options list="form.peopleOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                 <field name="itemCount"><default-field title="How many##Belonging"><text-line size="6" input-type="number"/></default-field></field>
                 <field name="manufacturerName"><default-field title="Maker"><text-line maxlength="255"/></default-field></field>
-                <field name="modelName"><default-field title="Model"><text-line maxlength="255"/></default-field></field>
+                <field name="modelName"><default-field title="Model##Belonging"><text-line maxlength="255"/></default-field></field>
                 <field name="modelYear"><default-field title="Year##Model"><text-line size="6" input-type="number"/></default-field></field>
                 <field name="serialNumber"><default-field title="Serial number"><text-line maxlength="255"/></default-field></field>
                 <field name="shopBarcode"><default-field title="Barcode of the shop"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#NewBarcode" auto-submit="false" placeholder="Scan or type"/></default-field></field>
-                <field name="parentAssetId"><default-field title="Part of"><drop-down allow-empty="true"><list-options list="form.parentOptions || []" key="${key}" text="${text}"/>
+                <field name="parentAssetId"><default-field title="Part of##Belonging"><drop-down allow-empty="true"><list-options list="form.parentOptions || []" key="${key}" text="${text}"/>
                     <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'thing', exceptId:form.values.assetId, selected:form.values.parentAssetId}"/></drop-down></default-field></field>
                 <field name="acquiredDate"><default-field title="Bought on"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
                 <field name="acquiredFromName"><default-field title="Bought from"><text-line maxlength="255"/></default-field></field>
@@ -85,7 +85,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
                         <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                         <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
-                        <field name="takeBack"><default-field title=""><link url="takeBack" text="Take back" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" tooltip="Take back ${assetName}" confirmation="Take back ${assetName}? It is deleted, with its photo." parameter-map="{assetId:assetId, facilityId:form.values.facilityId, containerId:form.values.containerId}"/></default-field></field>
+                        <field name="takeBack"><default-field title=""><link url="takeBack" text="Take back##Belonging" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" tooltip="Take back ${assetName}" confirmation="Take back ${assetName}? It is deleted, with its photo." parameter-map="{assetId:assetId, facilityId:form.values.facilityId, containerId:form.values.containerId}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="whereText"/><field-ref name="takeBack"/></column><column><field-ref name="photo"/></column></columns>
                     </form-list>
                 </box-body-nopad></container-box>
