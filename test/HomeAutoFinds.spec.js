@@ -147,14 +147,30 @@ feature(
             none:
                 ["LEO", "GUS"].map(name => palette(name, "heron")).join("") + ["PAT", "ADA"].map(name => asNobody(name)).join(""),
             by: ["qx-77", "Box " + at.number, "garage"].map(words => found("SAM", words)),
+            // one of the household with another app is inside it, and its things are not theirs to find
+            leo: inAuto(
+                "LEO",
+                () =>
+                    JSON.stringify(
+                        ec.service
+                            .sync()
+                            .name("ironstone.home.HomeAutoServices.search#Found")
+                            .parameters({text: "heron", limit: 20})
+                            .disableAuthz()
+                            .call()
+                    ),
+                "JONES",
+                "Chores"
+            ),
             not: ["349", "Mabel", "%", "_"].map(words => found("BOB", words)).join("")
         }),
-        then({bob, sam, carol, none, by, not}) {
+        then({bob, sam, carol, none, by, leo, not}) {
             const all = `Heron room, Place · Home | Heron box, Box · Garage | Heron print, Belonging · Attic | Clock of the heron, Belonging · Box ${at.number} · Garage`
             bob == all
             sam == all
             carol == [all, "Heron of the Smiths, Belonging"]
             none == ""
+            leo == '{"hasMore":false,"rows":[]}'
             by[0] == `Clock of the heron, Belonging · Box ${at.number} · Garage`
             by[1] == `Box ${at.number}, Box · Garage`
             by[2] == "Garage, Place · Home"
@@ -192,6 +208,48 @@ feature(
             refused.includes("RECORD_UNAVAILABLE") == true
             // and nothing of a price, to who may see one too
             row == "boxName,kind,name,placeName,recordId"
+        }
+    }
+)
+
+feature(
+    "what is called just that comes before what begins with it, in any case of letters; a box is found by its number and the word for it",
+    {
+        when() {
+            for (const assetName of ["Lamps", "Lamp 2", "A lamp", "lamp"]) store("BOB", "store#Belonging", {assetName})
+            // in a language that no catalog has
+            const key = {original: "Box##Home", locale: "eu"}
+            const WORDS = "moqui.basic.LocalizedMessage"
+            system(() => call("create#" + WORDS, {...key, localized: "Kutxa"}))
+            try {
+                const inBasque = words =>
+                    inAuto("BOB", () => {
+                        ec.user.setLocale("eu")
+                        try {
+                            return ec.service
+                                .sync()
+                                .name("mantle.product.BelongingServices.search#Belongings")
+                                .parameters({text: words})
+                                .call()
+                        } finally {
+                            ec.user.setLocale(null)
+                        }
+                    })
+                return {
+                    lamps: names(search("BOB", "lamp")),
+                    boxes: ["kutxa ", "Box "].map(words =>
+                        inBasque(words + at.number)
+                            .foundList.map(row => row.recordId)
+                            .join()
+                    )
+                }
+            } finally {
+                system(() => call("delete#" + WORDS, key))
+            }
+        },
+        then({lamps, boxes}) {
+            lamps == "lamp,Lamp 2,Lamps,A lamp"
+            boxes == [at.plain, at.plain]
         }
     }
 )
