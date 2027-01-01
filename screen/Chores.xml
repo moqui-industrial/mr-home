@@ -40,7 +40,12 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
     </subscreens>
 
-    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider"/>
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <today-source service="ironstone.home.ChoreTodayServices.get#TodayItems" label="Chores"/>
+        <!-- the dialog of My chores; from the menu the page under it stays -->
+        <quick-create kind="HomeChore" label="Chore" icon="sym_o_cleaning_services" screen="Chores/ChoreForm" sequence="15" condition-service="ironstone.home.ChoreTodayServices.get#ChoreOffer">
+            <parameter name="fromMenu" value="Y"/></quick-create>
+    </shell-providers>
 
     <widgets><subscreens-panel id="home-chores-panel" type="popup"/></widgets>
 </screen>

@@ -849,7 +849,8 @@ An item has the fields that service returns in BOSS, and these:
 | `group` | `earlier`, `today`, `later`, `anyone`: From earlier, Today, Later today, Anyone can do these. `groupList` has the items by it |
 | `isLate` | Whether its due date has passed |
 | `forPartyIds` | Whose it is. Empty is anyone's |
-| `actions` | Up to three `{key, label, needsText}` the viewer may do now |
+| `actions` | Up to three that the viewer may do now: `key` and `label`, and what it asks for or how it is shown, `needsText`, `textLabel`, `isTextOptional`, `needsPerson` with `personList` and `anyoneText`, `isButton`, `mayWait`. Whom one may choose is said by the source alone, and the service refuses anybody else |
+| `whenText`, `detailList` | When it is due in the app's own words, and lines that are read before one does it, such as why somebody looks at the work |
 | `note` | One short caption, such as "in Garden shed" or "for dinner" |
 | `othersSee` | Whether anybody else sees it: the mark of §5.4 |
 | `record` | As in BOSS, but only a record that the person sees in this request, and by its name alone. A business's order that their own task is linked to is not named |
@@ -864,8 +865,9 @@ of a project that nobody has is for the source of Projects.
 **The actions of Mantle's part** are Done and Working on it (`set#TaskStatus`), and "I'll do it" for a task that nobody has
 (`add#WorkEffortParty` of oneself), each only while its service would do it: a task held by an open one under it has no Done.
 
-`ironstone.home.TodayServices.act#TodayItem` (proposed; `itemKey`, `appKey`, `actionKey`, `text`, `householdPartyId`)
-finds the owner's registered service and calls it. It holds no rule of its own. Work whose owner requires evidence or a
+`ironstone.home.TodayServices.act#TodayItem` (`itemKey`, `appKey`, `actionKey`, `text`, `personPartyId`, a key of the press and when it was)
+finds the owner's registered service and calls it. It holds no rule of its own. What an app brings is described once, by `define#TodayItems`,
+`define#TodayAct` and `define#TodayCount` of `TodayServices.xml`, for the page, the terminal and Assist. Work whose owner requires evidence or a
 look by someone else has no Done in `actions`, so Today cannot go around it; Mantle refuses the generic completion of
 managed work already.
 
@@ -878,7 +880,7 @@ source the `appKey` of the app whose root declares it, which the shell data has 
 | App | Gives | Service |
 | --- | --- | --- |
 | Commons | Tasks and events | built in |
-| Chores | The person's chores, chores for anyone, questions waiting for their answer | in `ChoreServices` |
+| Chores | The person's chores and chores for anyone that are due, questions waiting for their answer | `ChoreTodayServices.get#TodayItems` |
 | Home & Auto | Repairs and care given to the person, papers about to run out, things to return | in `RepairServices` and `HomeAutoServices` |
 | School | A learner's own work from all their households; requests to a helper | `SchoolServices.get#TodayItems` |
 | Kitchen | Dinner, who cooks, use first | `KitchenServices.get#TodayItems` |

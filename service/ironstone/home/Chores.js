@@ -300,15 +300,15 @@ const quickDays = today => {
     ]
     return days.filter(([day], at) => days.findIndex(each => each[0] === day) === at).map(([key, words]) => ({key, text: words}))
 }
-// The cards of some times, with what was asked about each and whom each may ask, read once for all
-function cardsOf(times, today) {
+// The cards of some times, with what was asked about each and whom each may ask, read once for all. isToAsk: for who shows no more of the people than whom one may
+// ask for help, as Today does (ChoreToday.js)
+function cardsOf(times, today, {isToAsk = false} = {}) {
     const list = Array.from(times || [])
-    const workEffortIdList = list
-        .filter(({may, mayNameDoer}) => may.swap || may.help || may.give || mayNameDoer)
-        .map(row => row.workEffortId)
+    const namesPeople = ({may, mayNameDoer}) => may.help || (!isToAsk && (may.swap || may.give || mayNameDoer))
+    const workEffortIdList = list.filter(namesPeople).map(row => row.workEffortId)
     const people = new Map()
     if (workEffortIdList.length)
-        for (const row of Array.from(call(CHORES + "find#ChorePeople", {workEffortIdList}).timeList || []))
+        for (const row of Array.from(call(CHORES + "find#ChorePeople", {workEffortIdList, isToAsk}).timeList || []))
             people.set(row.workEffortId, row)
     const asked = list.length ? questionsHere() : []
     return list.map(time =>
@@ -384,6 +384,7 @@ function askedOfMe(today) {
                 words,
                 doerText: doer,
                 yesText: L(yesText),
+                time,
                 card: cardOf(time, {today})
             }
         ]
@@ -770,11 +771,15 @@ const ACTS = {
     correct: ["doneByPartyId", "expectedRevision"]
 }
 function act(verb, p) {
-    const given = Object.fromEntries(ACTS[verb].map(field => [field, textOrNull(p[field])]))
-    const values = {workEffortId: p.workEffortId, ...given}
-    const out = call(CHORES + verb + "#ChoreOccurrence", {...values, operationKey: pressOf(p, {verb, ...values})})
+    const out = press(verb, p)
     if (!ec.message.hasError()) tell(verb, out)
     return out
+}
+// The act alone, for a page that says it in words of its own (ChoreToday.js)
+function press(verb, p) {
+    const given = Object.fromEntries(ACTS[verb].map(field => [field, textOrNull(p[field])]))
+    const values = {workEffortId: p.workEffortId, ...given}
+    return call(CHORES + verb + "#ChoreOccurrence", {...values, operationKey: pressOf(p, {verb, ...values})})
 }
 function tell(verb, {message, occurrence, next}) {
     if (message) return ec.message.addMessage(message, "info")
@@ -795,6 +800,11 @@ function tell(verb, {message, occurrence, next}) {
 }
 // Asks somebody or anyone for help or a swap, or says that the work is ready to look at
 function ask(p) {
+    const out = put(p)
+    if (!ec.message.hasError() && out.message) ec.message.addMessage(out.message, "info")
+    return out
+}
+function put(p) {
     const values = {
         workEffortId: p.workEffortId,
         helpKindEnumId: p.helpKindEnumId,
@@ -804,9 +814,7 @@ function ask(p) {
         message: textOrNull(p.message),
         pressedDate: textOrNull(p.pressedDate)
     }
-    const out = call(CHORES + "ask#ChoreQuestion", {...values, operationKey: pressOf(p, values)})
-    if (!ec.message.hasError() && out.message) ec.message.addMessage(out.message, "info")
-    return out
+    return call(CHORES + "ask#ChoreQuestion", {...values, operationKey: pressOf(p, values)})
 }
 function answer(p) {
     const values = {workHelpRequestId: p.workHelpRequestId, isAgreed: yes(p.isAgreed), answerText: textOrNull(p.answerText)}
@@ -1018,7 +1026,9 @@ function holdPanels(root) {
     save,
     copy,
     act,
+    press,
     ask,
+    put,
     answer,
     storePerson
 })

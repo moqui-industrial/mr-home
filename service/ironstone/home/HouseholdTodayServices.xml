@@ -19,11 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
         <description>The today-source of the Household app: for each child whose sign-in the household keeps the invitation of another household
             that waits for a yes or no, and each offer of another household to hand on the help for a child to sign in. Of the household in
             use, for its organizers. Each is answered on its own page.</description>
-        <in-parameters>
-            <parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/>
-            <parameter name="householdPartyId"/>
-        </in-parameters>
-        <out-parameters><parameter name="items" type="List"/></out-parameters>
+        <implements service="ironstone.home.TodayServices.define#TodayItems"/>
         <actions><script>items = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdToday.js').items()</script></actions>
     </service>
 </services>

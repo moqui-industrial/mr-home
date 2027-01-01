@@ -91,4 +91,4 @@ function setHousehold({householdPartyId}) {
     ec.user.setPreference(LAST, id)
 }
 
-;({getContext, placeFor, enterForProvider, takeTimeZone, setHousehold})
+;({getContext, appsOf, placeFor, enterForProvider, takeTimeZone, setHousehold})

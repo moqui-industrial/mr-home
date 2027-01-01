@@ -11,6 +11,8 @@
 // leaving: {find, settle}, the app's services for who leaves a household and has something of their own there: the files they
 //     share with it, or a private account in its books. find (ironstone.home.PeopleServices.define#LeavingItems) says what there is and what may become of it, and
 //     settle (define#LeavingAnswers) does as they chose, or as the app does by itself.
+// count: the service that says how many of the app's things count on Today's badge (ironstone.home.TodayServices.define#TodayCount), beside its
+//     today-source. It is named here, as a push of the counts has no page and so no shell to find the source in
 const APPS = [
     {key: "Today", title: "Today", group: "HOME_USERS", everyone: true},
     {
@@ -33,7 +35,7 @@ const APPS = [
             settle: "ironstone.home.PeopleServices.settle#LeavingMedia"
         }
     },
-    {key: "Chores", title: "Chores", group: "HOME_CHORES"},
+    {key: "Chores", title: "Chores", group: "HOME_CHORES", count: "ironstone.home.ChoreTodayServices.count#TodayItems"},
     {key: "HomeLab", title: "Home Lab", group: "HOME_LAB"},
     {key: "Household", title: "Household", group: "HOME_HOUSEHOLD", organizing: true}
 ]

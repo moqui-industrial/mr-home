@@ -18,13 +18,12 @@
     </service>
     <!-- the today-source of an app and what does its items' actions, as an app of HOME has them side by side -->
     <service verb="get" noun="TodayItems" allow-remote="false" read-only="true">
-        <in-parameters><parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/><parameter name="householdPartyId"/></in-parameters>
-        <out-parameters><parameter name="items" type="List"/></out-parameters>
-        <actions><script>items = [{itemKey: 'moqui.test.Chore:1', title: 'Feed the fish', kind: 'chore', actions: [{key: 'skip', label: 'Skip', needsText: true}]}]</script></actions>
+        <implements service="ironstone.home.TodayServices.define#TodayItems"/>
+        <actions><script>items = [{itemKey: 'moqui.test.Chore:1', title: 'Feed the fish', kind: 'chore', whenText: 'At noon', detailList: ['Two flakes'], actions: [{key: 'skip', label: 'Skip', needsText: true},
+            {key: 'ask', label: 'Ask', needsPerson: true, personList: [{partyId: 'ONE', name: 'One', secret: 'a'}], anyoneText: 'Anyone'}]}]</script></actions>
     </service>
     <service verb="act" noun="TodayItem" allow-remote="false">
-        <in-parameters><parameter name="itemKey"/><parameter name="actionKey"/><parameter name="text"/><parameter name="undo" type="Boolean"/><parameter name="householdPartyId"/></in-parameters>
-        <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/></out-parameters>
-        <actions><script>message = [itemKey, actionKey, text, undo, householdPartyId, ec.user.userId].join(' '); canUndo = true</script></actions>
+        <implements service="ironstone.home.TodayServices.define#TodayAct"/>
+        <actions><script>message = [itemKey, actionKey, text, undo, householdPartyId, ec.user.userId, personPartyId, operationKey, pressedDate].filter((part) => part != null &amp;&amp; part !== '').join(' '); canUndo = true</script></actions>
     </service>
 </services>

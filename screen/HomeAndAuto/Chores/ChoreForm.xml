@@ -18,6 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Chore" default-menu-include="false">
     <parameter name="choreId"/>
+    <parameter name="fromMenu"><description>Y from the + menu of the shell: the page that the person is on stays, and is told what was added</description></parameter>
 
     <!-- the next three days of the form as it stands, in words -->
     <transition name="dates" method="post" read-only="true">
@@ -36,7 +37,10 @@ along with this software (see the LICENSE.md file). If not, see
             savedChoreId = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').save({choreId, expectedRevision, pageOperationKey, choreName, who, turnPartyIds,
                 scheduleEnumId, repeat, everyDays, everyWeeks, everyMonths, weekdays, monthDay, intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId, instructions, helpNote,
                 lookRequired, lookReason, lookPartyId})
+            if (fromMenu === 'Y' && !ec.message.hasError()) ec.web.sendJsonResponse({choreId: savedChoreId, shownOn: ['/apps/Chores/MyChores', '/apps/Today/Home'], messageInfos: [{type: 'success', message: ec.resource.expand('Chore added: ${choreName}', '', {choreName}),
+                link: sri.buildUrl('../ChoreDetail').addParameter('choreId', savedChoreId).getUrlWithParams()}]})
         ]]></script></actions>
+        <conditional-response type="none"><condition><expression>fromMenu === 'Y'</expression></condition></conditional-response>
         <conditional-response url="../ChoreDetail"><condition><expression>choreId</expression></condition><parameter name="choreId"/></conditional-response>
         <default-response url="../MyChores"/>
         <error-response url="."/>
@@ -53,6 +57,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="ChoreFields" condition="form"><widgets>
             <form-single name="ChoreForm" transition="save" map="form.values" focus-field="choreName">
                 <field name="choreId"><default-field><hidden/></default-field></field>
+                <field name="fromMenu"><default-field><hidden/></default-field></field>
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                 <field name="choreName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
