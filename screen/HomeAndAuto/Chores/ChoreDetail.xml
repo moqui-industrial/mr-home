@@ -101,7 +101,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="submitButton"><default-field container-style="m-touch" title="Copy"><submit/></default-field></field>
                             </form-single>
                         </container-dialog>
-                        <link url="end" text="End" link-type="hidden-form-link" condition="page.mayEnd" confirmation="End ${chore.choreName}? It does not come round any more. What was done stays in its history." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
+                        <link url="end" text="End##Chore" link-type="hidden-form-link" condition="page.mayEnd" confirmation="End ${chore.choreName}? It does not come round any more. What was done stays in its history." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
                         <link url="remove" text="Delete" link-type="hidden-form-link" btn-type="danger" condition="page.mayDelete" confirmation="Delete ${chore.choreName}? It cannot be brought back." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
                     </button-menu></container></widgets></section>
                 </container>
@@ -127,7 +127,7 @@ along with this software (see the LICENSE.md file). If not, see
                             </container>
                             <link url="person" text="" icon="sym_o_arrow_upward" tooltip="Move ${person.name} up" link-type="hidden-form" style="m-touch" condition="page.hasTurns &amp;&amp; person.mayUp" parameter-map="{choreId:choreId, partyId:person.partyId, move:-1, expectedRevision:revision}"/>
                             <link url="person" text="" icon="sym_o_arrow_downward" tooltip="Move ${person.name} down" link-type="hidden-form" style="m-touch" condition="page.hasTurns &amp;&amp; person.mayDown" parameter-map="{choreId:choreId, partyId:person.partyId, move:1, expectedRevision:revision}"/>
-                            <container-dialog id="Away_${person.partyId}" button-text="Away" button-style="m-touch" type="default" icon="sym_o_luggage" title="Away" width="440" condition="person.mayAway">
+                            <container-dialog id="Away_${person.partyId}" button-text="Away##Chore" button-style="m-touch" type="default" icon="sym_o_luggage" title="Away##Chore" width="440" condition="person.mayAway">
                                 <label type="p" style="m-muted" text="Until that day it goes to somebody else, and then it is as before."/>
                                 <form-single name="AwayForm_${person.partyId}" transition="person" map="{choreId:choreId, partyId:person.partyId, isAway:'Y', awayThruDate:person.awayThruDate, expectedRevision:revision}">
                                     <field name="choreId"><default-field><hidden/></default-field></field>
@@ -145,13 +145,13 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="MyReminder" condition="page.isMine &amp;&amp; page.mayRemind"><widgets>
                 <container-box><box-header title="My reminder"/><box-body>
                     <label type="p" text="${page.reminderText || ec.l10n.localize('You have none for this.')}"/>
-                    <container-dialog id="ReminderDialog" button-text="Change" button-style="m-touch" type="default" icon="sym_o_notifications" title="My reminder" width="440">
+                    <container-dialog id="ReminderDialog" button-text="Change##edit" button-style="m-touch" type="default" icon="sym_o_notifications" title="My reminder" width="440">
                         <form-single name="ReminderForm" transition="remind" map="page.reminderValues">
                             <field name="choreId"><default-field><hidden/></default-field></field>
                             <field name="how"><default-field title="When?" container-style="m-touch"><radio><list-options list="page.reminderOptions" key="${key}" text="${text}"/></radio></default-field></field>
-                            <field name="reminderTime"><default-field title="At"><date-time type="time" format="HH:mm"/><visible-when field="how" value="time"/></default-field></field>
+                            <field name="reminderTime"><default-field title="At##Chore"><date-time type="time" format="HH:mm"/><visible-when field="how" value="time"/></default-field></field>
                             <field name="reminderMinutes"><default-field title="How long before?"><drop-down><list-options list="page.beforeOptions" key="${key}" text="${text}"/></drop-down><visible-when field="how" value="before"/></default-field></field>
-                            <field name="reminderMethodEnumId"><default-field title="By" container-style="m-touch"><radio><option key="WermNotification" text="Notification"/><option key="WermEmail" text="Email"/></radio><visible-when field="how" value="time,before"/></default-field></field>
+                            <field name="reminderMethodEnumId"><default-field title="By##Chore" container-style="m-touch"><radio><option key="WermNotification" text="Notification"/><option key="WermEmail" text="Email"/></radio><visible-when field="how" value="time,before"/></default-field></field>
                             <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
                         </form-single>
                     </container-dialog>
@@ -171,7 +171,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <form-list name="ChoreHistoryList" list="page.history" skip-form="true" paginate="false">
                         <field name="dueText"><default-field title="Due"><display/></default-field></field>
                         <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
-                        <field name="doneText"><default-field title="Day"><display/></default-field></field>
+                        <field name="doneText"><default-field title="Day##Date"><display/></default-field></field>
                         <field name="whoText"><default-field title="Who"><display/></default-field></field>
                         <field name="noteText"><default-field title="Note"><display/></default-field></field>
                         <field name="correct" align="right"><default-field title="">

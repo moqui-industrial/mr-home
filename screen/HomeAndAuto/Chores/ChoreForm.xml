@@ -82,7 +82,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <visible-when field="scheduleEnumId" value="ChsAfterDone"/></default-field></field>
                 <field name="intervalUomId"><default-field title="Days, weeks or months"><drop-down><list-options list="form.unitOptions" key="${key}" text="${text}"/></drop-down>
                     <visible-when field="scheduleEnumId" value="ChsAfterDone"/></default-field></field>
-                <field name="firstDueDate"><default-field title="Starting"><date-time type="date" format="yyyy-MM-dd"/>
+                <field name="firstDueDate"><default-field title="Starting##Chore"><date-time type="date" format="yyyy-MM-dd"/>
                     <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
                 <field name="dueTime"><default-field title="Time, if any"><date-time type="time" format="HH:mm"/>
                     <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>

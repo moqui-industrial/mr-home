@@ -29,7 +29,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                 <field name="dueDate"><default-field title="Another day" required="true"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
-                <field name="dueTime"><conditional-field condition="card.dueTime" title="Time"><date-time type="time" format="HH:mm"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="dueTime"><conditional-field condition="card.dueTime" title="Time##Chore"><date-time type="time" format="HH:mm"/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="submitButton"><default-field container-style="m-touch" title="Move"><submit/></default-field></field>
             </form-single>
             <label type="p" style="text-caption m-muted q-mb-none" text="This time only. The schedule stays as it is."/>

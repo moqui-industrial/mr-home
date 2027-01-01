@@ -59,7 +59,7 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="SeasonSaid" condition="page.spring.text"><widgets>
                 <container style="row items-center q-gutter-sm q-mb-sm">
                     <label type="span" style="m-muted" text="${page.spring.text}"/>
-                    <link url="season" text="Change" link-type="hidden-form-link" style="m-touch" parameter-map="{month:''}"/>
+                    <link url="season" text="Change##edit" link-type="hidden-form-link" style="m-touch" parameter-map="{month:''}"/>
                 </container>
             </widgets></section>
             <!-- in the browser by group, each of which folds, with what was ticked and Go on at the bottom of the window; any other page has the list.

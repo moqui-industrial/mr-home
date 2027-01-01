@@ -45,7 +45,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <form-single name="WeekFilter" transition="." map="{who:who, place:place, state:state}">
                         <field name="who"><conditional-field condition="who || page.filters.who.length &gt; 1" title="Who##Chore"><drop-down><option key="" text="Everyone"/><list-options list="page.filters.who" key="${key}" text="${text}"/></drop-down></conditional-field>
                             <default-field><ignored/></default-field></field>
-                        <field name="place"><conditional-field condition="place || page.filters.place.length" title="Where"><drop-down><option key="" text="Everywhere"/><list-options list="page.filters.place" key="${key}" text="${text}"/></drop-down></conditional-field>
+                        <field name="place"><conditional-field condition="place || page.filters.place.length" title="Where"><drop-down><option key="" text="Everywhere##Chore"/><list-options list="page.filters.place" key="${key}" text="${text}"/></drop-down></conditional-field>
                             <default-field><ignored/></default-field></field>
                         <field name="state"><conditional-field condition="state || page.filters.state.length &gt; 1" title="State"><drop-down><option key="" text="Any##State"/><list-options list="page.filters.state" key="${key}" text="${text}"/></drop-down></conditional-field>
                             <default-field><ignored/></default-field></field>

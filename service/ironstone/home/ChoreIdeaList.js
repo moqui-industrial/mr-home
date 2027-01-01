@@ -221,7 +221,7 @@ const GROUPS = [
         ]
     },
     {
-        title: "Outside",
+        title: "Outside##Chore",
         ideas: [
             [
                 "bins",

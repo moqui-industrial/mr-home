@@ -42,7 +42,8 @@ const todayIn = householdPartyId => zones.dayIn(ec.user.nowTimestamp, zones.orga
 // a day is the same one in the zone of whoever reads it
 const written = (day, pattern) =>
     ec.l10n.format(ec.l10n.parseTimestamp(day + " 12:00", "yyyy-MM-dd HH:mm", null, "UTC"), pattern, null, "UTC")
-const dateText = (day, today) => written(day, day.slice(0, 4) === today.slice(0, 4) ? "MMM d" : "MMM d, yyyy")
+// the pattern is the language's own: 31 dic, 12月31日
+const dateText = (day, today) => written(day, L(day.slice(0, 4) === today.slice(0, 4) ? "MMM d" : "MMM d, yyyy"))
 // The day itself from one day through another, else the one of these two that is nearest to it
 const nearest = (day, from, thru) => (day < from ? from : day > thru ? thru : day)
 const near = (day, today) => day > lib.addDays(today, -7) && day < lib.addDays(today, 7)
@@ -70,14 +71,18 @@ function dueText({dueDate, dueTime, isLate, isDue}, today) {
 }
 
 // ===== names =====
-// A list as a language writes one: all but the last by the first pattern, and the last by its own ("You, Carol and Sam"; 你、Carol 和 Sam)
-const listed = (names, lastWords) => {
+// A list as a language writes one: all but the last by the first pattern, and the last by its own ("You, Carol and Sam"; 你、Carol 和 Sam). Spanish has
+// another "and" before the sound of i, and another "or" before that of o (Ana e Irene, Ana u Óscar): a key of its own, which any other language reads as
+// the one without the suffix
+const AND = ["${names} and ${name}", "${names} and ${name}##BeforeI", /^h?[ií](?![aeouáéóú])/i]
+const OR = ["${names} or ${name}", "${names} or ${name}##BeforeO", /^h?[oó]/i]
+const listed = (names, [lastWords, soundWords, sound]) => {
     const [first = "", ...others] = names
-    const wordsAt = at => (at < others.length - 1 ? "${names}, ${name}" : lastWords)
-    return others.reduce((list, name, at) => says(wordsAt(at), {names: list, name}), first)
+    const wordsAt = (name, at) => (at < others.length - 1 ? "${names}, ${name}" : sound.test(name) ? soundWords : lastWords)
+    return others.reduce((list, name, at) => says(wordsAt(name, at), {names: list, name}), first)
 }
-const joined = names => listed(names, "${names} and ${name}")
-const either = names => listed(names, "${names} or ${name}")
+const joined = names => listed(names, AND)
+const either = names => listed(names, OR)
 // The user first, as such a list begins what it is in: "You, Bob and Carol take turns"
 const namesOf = list => {
     const others = othersOf(list)
@@ -139,7 +144,7 @@ function scheduleText({scheduleEnumId, rrule, intervalQuantity, intervalUomId, f
         const found = repeatOf(rrule, firstDueDate)
         if (!found) return L("On certain days")
         const {kind, count, days} = found
-        const list = {WEEKLY: () => joined(days.map(weekdayText)), YEARLY: () => written(firstDueDate, "MMM d")}[kind]
+        const list = {WEEKLY: () => joined(days.map(weekdayText)), YEARLY: () => written(firstDueDate, L("MMM d"))}[kind]
         return counted(EVERY[kind], count, {days: list ? list() : days[0]})
     }
     return dueTime ? says("${day} at ${time}", {day: how(), time: timeText(dueTime)}) : how()
@@ -623,7 +628,7 @@ function formOf(chore = null, householdPartyId = null) {
             ])
         ],
         weekdayOptions: WEEKDAYS.map(key => ({key, text: written("2024-01-0" + (WEEKDAYS.indexOf(key) + 1), "EEE")})),
-        monthDayOptions: monthDays.map(key => ({key, text: key === "-1" ? L("The last day") : key})),
+        monthDayOptions: monthDays.map(key => ({key, text: key === "-1" ? L("The last day##Chore") : key})),
         countOptions: counts.map(count => ({key: String(count), text: String(count)})),
         unitOptions: options([
             ["TF_day", "days"],

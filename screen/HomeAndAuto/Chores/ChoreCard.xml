@@ -107,7 +107,7 @@ along with this software (see the LICENSE.md file). If not, see
             <section-iterate name="ChoreQuestions" list="card.questions" entry="question"><widgets>
                 <container style="row items-center q-mt-xs">
                     <label type="span" style="text-caption q-mr-sm" text="${question.words}"/>
-                    <link url="withdraw" text="Take back" link-type="hidden-form-link" condition="question.mayWithdraw" parameter-map="{workHelpRequestId:question.workHelpRequestId, choreId:card.choreId}"/>
+                    <link url="withdraw" text="Take back##Chore" link-type="hidden-form-link" condition="question.mayWithdraw" parameter-map="{workHelpRequestId:question.workHelpRequestId, choreId:card.choreId}"/>
                 </container>
             </widgets></section-iterate>
             <!-- what the person can do with it now: what comes next as a button, and the rest in the menu -->
