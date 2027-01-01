@@ -204,6 +204,7 @@ feature("the lists show it where it is: under its thing, its place and all repai
             // a day before it was broken says nothing of how it is now
             const before = posted(go, REPAIRS + "ServiceDone/save", {...values, day: "2026-01-05"})
             const care = posted(go, REPAIRS + "ServiceDone/save", values)
+            const twice = posted(go, REPAIRS + "ServiceDone/save", values)
             return {
                 shown,
                 before,
@@ -211,6 +212,7 @@ feature("the lists show it where it is: under its thing, its place and all repai
                 broken,
                 asks: has(form, "It works properly again"),
                 care,
+                twice,
                 still: isBroken(),
                 history: has(
                     go.page("HomeAndAuto/Belongings/BelongingDetail/History", thing),
@@ -222,9 +224,11 @@ feature("the lists show it where it is: under its thing, its place and all repai
             }
         })
     },
-    then({shown, before, ended, broken, asks, care, still, history, done, open}) {
+    then({shown, before, ended, broken, asks, care, twice, still, history, done, open}) {
         shown == {thing: "It 'hums' & rattles", place: "It 'hums' & rattles", other: "", home: "It 'hums' & rattles", done: ""}
         ended.error == "" && care.error == ""
+        // an error, which keeps what was typed
+        twice.error.includes("This is written down already.") == true
         broken == true
         before.error == "DATES_INVALID"
         asks == "It works properly again"
