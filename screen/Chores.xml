@@ -45,6 +45,8 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- the dialog of My chores; from the menu the page under it stays -->
         <quick-create kind="HomeChore" label="Chore" icon="sym_o_cleaning_services" screen="Chores/ChoreForm" sequence="15" condition-service="ironstone.home.ChoreTodayServices.get#ChoreOffer">
             <parameter name="fromMenu" value="Y"/></quick-create>
+        <!-- here and not with the other sources of HOME, as a guest whom a chore names finds it too -->
+        <palette-source group="Chores" label="Chores" icon="sym_o_cleaning_services" service="ironstone.home.ChoreServices.search#Found" sequence="15"/>
     </shell-providers>
 
     <widgets><subscreens-panel id="home-chores-panel" type="popup"/></widgets>

@@ -144,10 +144,15 @@ function scheduleText({scheduleEnumId, rrule, intervalQuantity, intervalUomId, f
     }
     return dueTime ? says("${day} at ${time}", {day: how(), time: timeText(dueTime)}) : how()
 }
-// Who does a chore, of a row of find#Chores
+// Who does a chore, of a row of find#Chores. One that is for anyone says which guests find it
 function whoText({assignmentEnumId, personList}) {
-    if (assignmentEnumId === "ChaAnyone") return L("Anyone")
+    if (assignmentEnumId === "ChaAnyone") {
+        const guests = othersOf(personList)
+        return guests.length ? says("Anyone, ${names} too", {names: joined(guests)}) : L("Anyone")
+    }
     const names = joined(namesOf(personList))
+    // whoever did it is not here any more
+    if (!names) return L("Needs someone")
     return assignmentEnumId === "ChaTurns" ? says("${names} take turns", {names}) : names
 }
 
@@ -322,7 +327,7 @@ function cardsOf(times, today, {isToAsk = false} = {}) {
 const questionsHere = () => Array.from(call(HELP + "find#WorkHelp", {recordEntityName: TASK}).requestList || [])
 
 // ===== the pages =====
-// MyChores: {sections, asked, isEmpty, mayAdd}. sections: [{key, title, cards, isFolded}], those that have something
+// MyChores: {sections, asked, others, isEmpty, mayAdd}. sections: [{key, title, cards, isFolded}], those that have something
 const SECTIONS = [
     ["todo", "To do"],
     ["anytime", "Any time"],
@@ -344,12 +349,26 @@ function mine(householdPartyId) {
         today,
         asked,
         sections: sections.filter(({cards}) => cards.length),
+        others: inTurn(times),
         isEmpty: !hasToDo,
         // a guest has chores and adds none
         mayAdd: capabilitiesHere().includes("CHORE_DO") && ec.context.get("experience") !== "guest",
         hasAnyone: sections.some(({key, cards}) => key === "anyone" && cards.length),
         quickDays: quickDays(today)
     }
+}
+// For a guest, who has no other page with them: the chores that name them and are none of these times now, as it is somebody else's turn, or the chore rests.
+// [{choreId, choreName, text}]
+function inTurn(times) {
+    if (ec.context.get("experience") !== "guest") return []
+    const shown = times.map(time => time.choreId)
+    return Array.from(call(CHORES + "find#Chores", {pageNoLimit: true}).choreList || [])
+        .filter(({choreId, statusId}) => statusId !== "ChoreEnded" && !shown.includes(choreId))
+        .map(chore => ({
+            choreId: chore.choreId,
+            choreName: chore.choreName,
+            text: chore.statusId === "ChorePaused" ? L("Paused") : whoText(chore)
+        }))
 }
 const QUESTIONS = {
     [ASK_SWAP]: ["${name} asks you to swap", "${name} asks if anyone can swap", "I'll do it"],
@@ -404,6 +423,7 @@ function detail({householdPartyId, choreId, historyThru}) {
     const thruDate = textOrNull(historyThru)
     const past = times(false, thruDate ? {thruDate} : {})
     const isEnded = chore.statusId === "ChoreEnded"
+    const hasTurns = chore.assignmentEnumId === "ChaTurns"
     const {mayEdit, personList} = chore
     // each of the user's own rights is asked again by the service; this says which words the page has
     const mayName = mayEdit && capabilitiesHere().includes("CHORE_EDIT")
@@ -446,7 +466,7 @@ function detail({householdPartyId, choreId, historyThru}) {
             reminderMinutes: String(reminder?.reminderMinutes ?? 60),
             reminderMethodEnumId: reminder?.reminderMethodEnumId || "WermNotification"
         },
-        hasTurns: chore.assignmentEnumId === "ChaTurns",
+        hasTurns,
         isMine: chore.isMine && !isEnded,
         showPeople: personList.length > 0 && hasOthers(householdPartyId),
         // whose place in the round, and who says for themself that they are away
@@ -457,8 +477,8 @@ function detail({householdPartyId, choreId, historyThru}) {
                 row.awayThruDate && row.awayThruDate >= today
                     ? says("Away until ${day}", {day: dateText(row.awayThruDate, today)})
                     : null,
-            mayUp: mayEdit && !isEnded && at > 0,
-            mayDown: mayEdit && !isEnded && at < personList.length - 1,
+            mayUp: hasTurns && mayEdit && !isEnded && at > 0,
+            mayDown: hasTurns && mayEdit && !isEnded && at < personList.length - 1,
             mayAway: !isEnded && (mayEdit || row.isMe)
         })),
         quickDays: quickDays(today)
@@ -544,6 +564,7 @@ function formOf(chore = null, householdPartyId = null) {
     const repeat = kept ? "kept" : found?.repeat || "week"
     const onIt = Array.from(chore?.personList || [], row => row.partyId)
     const mine = people.find(row => row.isMe)?.partyId || null
+    const isGuest = partyId => households.membershipOf(householdPartyId, partyId)?.memberKindEnumId === "HmkGuest"
     const counts = [1, 2, 3, 4, 5, 6]
     if (found && !counts.includes(found.count)) counts.push(found.count)
     const monthDays = [...Array.from({length: 28}, (_, at) => String(at + 1)), "-1"]
@@ -556,7 +577,8 @@ function formOf(chore = null, householdPartyId = null) {
         pageOperationKey: ec.user.randomString(24),
         choreName: chore?.choreName || null,
         who,
-        turnPartyIds: onIt.length > 1 ? onIt : people.map(row => row.partyId),
+        // those who live here, and a guest where somebody ticks them
+        turnPartyIds: onIt.length > 1 ? onIt : people.map(row => row.partyId).filter(partyId => !isGuest(partyId)),
         scheduleEnumId: chore?.scheduleEnumId || WHENEVER,
         repeat,
         ...Object.fromEntries(
@@ -972,6 +994,23 @@ const LIST_STATES = {ChoreActive: ["Active", "positive"], ChorePaused: ["Paused"
 const listState = statusId => ({stateText: L(LIST_STATES[statusId][0]), stateColor: LIST_STATES[statusId][1]})
 const listStates = () => options([...Object.entries(LIST_STATES).map(([key, [words]]) => [key, words]), [EVERY_STATE, "All"]])
 
+// ===== what is found =====
+// search#Found of ChoreServices.xml. One whose page does not open for the user, who has no Chores, is not found
+const FOUND = {ChoreActive: "Chore", ChorePaused: "Chore · Paused", ChoreEnded: "Chore · Ended"}
+function search({text: words, limit}) {
+    const organizationPartyId = households.mode()?.householdPartyId
+    if (!organizationPartyId || !text(words)) return {rows: [], hasMore: false}
+    const {page} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
+    const {choreList, hasMore} = call(CHORES + "search#Chores", {organizationPartyId, text: words, limit: Number(limit) || 5})
+    const rows = Array.from(choreList, ({choreId, choreName, statusId}) => ({
+        title: choreName,
+        subtitle: L(FOUND[statusId]),
+        icon: "sym_o_cleaning_services",
+        url: page("page.chore", {choreId})?.url || null
+    })).filter(row => row.url)
+    return {rows, hasMore: rows.length > 0 && hasMore}
+}
+
 // ===== the root's panels =====
 // What Chores answers of the panels that each root of HOME has: the requests for a chore's own files, and the map of a place or a thing for who may see those.
 // Whoever has Chores and nothing else reaches nothing more by them. What is not named here is refused, by its name and whatever is sent with it, as the
@@ -1030,5 +1069,6 @@ function holdPanels(root) {
     ask,
     put,
     answer,
-    storePerson
+    storePerson,
+    search
 })

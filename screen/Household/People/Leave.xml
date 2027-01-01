@@ -45,6 +45,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="LeaveHousehold" condition="isGrownUp &amp;&amp; !failure"><widgets>
             <label type="p" text="Your account, private notes, files, mail and chats stay yours. The household's drive, calendar, contacts, room and pages close for you."/>
             <label type="p" text="What you shared with the household is shared no more. Your open tasks there need someone else. What you did stays in the history with your name."/>
+            <label type="p" text="Your turns at the household's chores go to the others. A chore that only you do needs someone else."/>
             <label type="p" text="Your own media libraries and albums go with you, and so does a folder of yours that you connected to a media library of the household. That library stays, with the files you added to its own folders."/>
             <label type="p" text="What you shared with one person by name stays until you end it. What people here shared with you by name ends, but from somebody you are in another household or at work with: that stays until they end it."/>
             <label type="p" text="An album of this household that somebody shared with you by name closes for you in any case."/>

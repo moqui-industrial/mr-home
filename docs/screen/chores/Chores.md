@@ -59,6 +59,12 @@ top that it was not sent, and you can send it again or discard it.
 
 Everyone of the household sees its chores. You change those that only you are on, and those for anyone that you added.
 Who arranges the chores changes any, gives one to somebody else, and can say who did one. A guest sees only the
-chores that name them, on **My chores**. Your reminder
-of a chore is yours alone, and nobody else sees that you have one: at a time of the day it is due, or some time before,
-for a chore that has a time. One with no date has none.
+chores that name them, on **My chores**. Who arranges the chores puts a guest on one, and so does who may invite guests,
+on a chore of their own. An invitation can name a chore too: the guest takes turns with who does it then. Chores opens for
+a guest with their first chore and closes after the last.
+
+When somebody leaves the household, the others go on with its chores and with whose turn it is. A chore that only they did
+is under **Needs someone** in **Household**, for who adds people. What they did stays in the history.
+
+Your reminder of a chore is yours alone, and nobody else sees that you have one: at a time of the day it is due, or some
+time before, for a chore that has a time. One with no date has none.

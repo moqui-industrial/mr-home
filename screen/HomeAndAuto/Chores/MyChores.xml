@@ -82,5 +82,13 @@ along with this software (see the LICENSE.md file). If not, see
                 <render-mode><text type="qvt"><![CDATA[</q-expansion-item>]]></text><text type="html"><![CDATA[</details>]]></text><text type="tui" template="false">[]</text></render-mode>
             </fail-widgets></section>
         </widgets></section-iterate>
+        <!-- a guest finds here what they were put on, before it is their turn -->
+        <section name="InTurn" condition="page.others.length"><widgets>
+            <label type="h6" text="Not your turn now"/>
+            <section-iterate name="InTurnItems" list="page.others" entry="other"><widgets><container style="q-mb-sm">
+                <link url="../ChoreDetail" text="${other.choreName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{choreId:other.choreId}"/>
+                <label type="div" style="m-muted" text="${other.text}"/>
+            </container></widgets></section-iterate>
+        </widgets></section>
     </widgets>
 </screen>

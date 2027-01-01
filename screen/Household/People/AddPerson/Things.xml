@@ -28,7 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="findThings" method="get" read-only="true">
         <actions><script><![CDATA[
             const {keysOf} = ec.resource.script('component://mr-home/template/AddPersonDraft.js')
-            const isKey = key => /^(room|drive|calendar|event|task|library|collection):/.test(key)
+            const isKey = key => /^(room|drive|calendar|event|task|chore|library|collection):/.test(key)
             const asked = keysOf(term).every(isKey) ? keysOf(term) : []
             const find = values => Array.from(ec.service.sync().name('mantle.party.HouseholdInvitationServices.find#InvitationThings')
                 .parameters({organizationPartyId: householdPartyId, ...values}).call()?.thingList || [])
@@ -49,7 +49,7 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <section name="GuestThings" condition="chosen"><widgets><container-box><box-header title="What do you invite ${draft.firstName} to?"/><box-body>
             <form-single name="PersonThings" transition="things" map="values">
-                <field name="thingKeys"><default-field title="Rooms, folders, files, calendars, events, tasks, albums and media libraries">
+                <field name="thingKeys"><default-field title="Rooms, folders, files, calendars, events, tasks, chores, albums and media libraries">
                     <drop-down allow-multiple="true" allow-empty="true"><list-options list="chosenThings" key="${key}" text="${text}"/><dynamic-options transition="findThings" server-search="true" min-length="0"/></drop-down>
                 </default-field></field>
                 <field name="mayEdit"><default-field title="Files and calendars"><check><option key="Y" text="They may change them too"/></check></default-field></field>

@@ -406,10 +406,12 @@ feature(
             })
             add("Mow the lawn", "GUS", 1)
             add("Fold the towels", "DEE")
+            // it came on with the chore
+            const off = turn(at.gus, false)
             const before = lines(day("DEE"))
             capture.enable()
             try {
-                const errors = turn(at.gus, true) + turn(at.dee, false)
+                const errors = off + turn(at.gus, true) + turn(at.dee, false)
                 for (let looks = 0; looks < 150 && told() !== wanted; looks++) sleep(20)
                 return {
                     before,

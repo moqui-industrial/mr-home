@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Chores for the pages around them (plan/design-home-auto.md §1.3); the bodies are Chores.js. Who sees a chore is said by mantle.work.ChoreServices at each call. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="search" noun="Found" allow-remote="false" read-only="true">
+        <description>Chores by their name, for the palette of the shell and the page of Search: for who has Chores, those that they see in the household in use. One that is paused or
+            has ended says so, and the ended ones come last. Nothing of when one is due or who does it.</description>
+        <in-parameters>
+            <parameter name="text" required="true"/>
+            <parameter name="limit" type="Integer" default="5"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="rows" type="List"><description>{title, subtitle, icon, url}</description></parameter>
+            <parameter name="hasMore" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').search(context))</script></actions>
+    </service>
+</services>
