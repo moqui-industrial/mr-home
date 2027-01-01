@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One place (plan/design-home-auto.md §5.3): what it is in, its tabs, and for who may change places its forms and the end of its use. What closing it means is said before it is done. A tab is a
+    file of PlaceDetail/: a later area adds its own, which has the place as page. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Place" default-menu-include="false">
+    <parameter name="facilityId"/>
+    <!-- for the tabs, which the page loads on their own -->
+    <always-actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').placeOf(facilityId)"/>
+        <set field="place" from="page.place || null"/>
+    </always-actions>
+    <transition name="close" method="post"><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').act('close', {facilityId, expectedRevision})</script></actions><default-response url="."/><error-response url="."/></transition>
+    <transition name="reopen" method="post"><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').act('reopen', {facilityId, expectedRevision})</script></actions><default-response url="."/><error-response url="."/></transition>
+
+    <subscreens default-item="Here">
+        <subscreens-item name="Here" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Here.xml"/>
+        <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Chores.xml" menu-include="page?.showsChores === true"/>
+        <subscreens-item name="Details" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Details.xml"/>
+        <subscreens-item name="Files" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Files.xml"/>
+        <subscreens-item name="History" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/History.xml"/>
+    </subscreens>
+    <widgets>
+        <section name="NoPlace" condition="!place"><widgets>
+            <label type="p" text="${page.failure}"/>
+            <link url="../Find" text="Places" link-type="anchor-button" style="m-touch"/>
+        </widgets></section>
+        <section name="Place" condition="place"><widgets>
+            <container style="row items-center q-col-gutter-sm q-mb-sm">
+                <container style="col-12 col-sm m-wrap-anywhere">
+                    <label type="h5" text="${place.placeName}"/>
+                    <label type="div" style="m-muted" text="${page.whereText}"/>
+                    <status-chip text="Closed##Place" color="grey-7" condition="place.isClosed"/>
+                </container>
+                <container style="col-12 col-sm-auto row q-gutter-sm">
+                    <link url="../PlaceDetail/Here" text="${page.aboveList[0]?.placeName}" icon="sym_o_arrow_upward" tooltip="Go to ${page.aboveList[0]?.placeName}, which this is in" link-type="anchor-button" style="m-touch" condition="page.aboveList.length" parameter-map="{facilityId:page.aboveList[0]?.facilityId}"/>
+                    <dynamic-dialog id="EditPlaceDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="${place.placeName}" width="560" transition="../PlaceForm" condition="page.mayEdit" parameter-map="{facilityId:facilityId}"/>
+                    <container-dialog id="ClosePlaceDialog" button-text="Close this place" icon="sym_o_block" type="default" button-style="m-touch" title="Close ${place.placeName}?" width="480" condition="page.mayEdit">
+                        <section-iterate name="ClosingLines" list="page.closing" entry="line"><widgets><label type="p" style="m-wrap-anywhere" text="${line}"/></widgets></section-iterate>
+                        <form-single name="ClosePlace" transition="close" map="{facilityId:facilityId, expectedRevision:place.revision}">
+                            <field name="facilityId"><default-field><hidden/></default-field></field>
+                            <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                            <field name="submitButton"><default-field container-style="m-touch" title="Close this place"><submit/></default-field></field>
+                        </form-single>
+                    </container-dialog>
+                    <link url="reopen" text="Open it again" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" condition="page.mayReopen" parameter-map="{facilityId:facilityId, expectedRevision:place.revision}"/>
+                </container>
+            </container>
+            <label type="p" style="m-muted" condition="page.closedAbove" text="It is closed with ${page.closedAbove}, which is opened first."/>
+            <subscreens-panel id="PlaceTabs" type="tab"/>
+        </widgets></section>
+    </widgets>
+</screen>

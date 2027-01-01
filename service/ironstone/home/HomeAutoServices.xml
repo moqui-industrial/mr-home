@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Home & Auto (plan/design-home-auto.md §5); the bodies are HomeAuto.js. A household's places are Mantle's mantle.facility.PlaceServices and its belongings
+    mantle.product.BelongingServices, which say who sees and who changes them. A refusal is an error "CODE: message". -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="setUp" noun="Household" allow-remote="false">
+        <description>What a household needs for Home &amp; Auto, as the app is first on for somebody there (Apps.js setUp): its first home, with the address and time zone of the household and no rooms, and that a repair
+            which is done is closed. What is there already stays as it is, a home that is closed too, so it may be called again: a home that it made itself and that nobody gave an address takes the household's.
+            Nothing for an organization that is no household, or for one that is closed. Called by the system alone, with authorization disabled.</description>
+        <in-parameters><parameter name="householdPartyId" required="true"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').setUp(context)</script></actions>
+    </service>
+
+    <service verb="find" noun="PlaceContacts" allow-remote="false" read-only="true">
+        <description>Who to call about a place, and about what it is in: the household's shared contacts that somebody put there. For who sees the places (MAINTENANCE_RESOURCE_VIEW), a child too.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="facilityId" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="contactList" type="List"><description>Those of the place first: {facilityPartyId, facilityId, placeName (of what it is in, where it is that one's), partyId, name, forWhat, phoneNumber,
+                emailAddress, revision}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').findContacts(context))</script></actions>
+    </service>
+    <service verb="find" noun="SharedContacts" allow-remote="false" read-only="true">
+        <description>The contacts that the household shares, by a part of the name, as who may be put at a place: for who may change the places (FACILITY_EDIT). Nobody's own contact is among them, the user's own neither.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="term"/>
+            <parameter name="limit" type="Integer" default="30"/>
+        </in-parameters>
+        <out-parameters><parameter name="contactList" type="List"><description>{partyId, name}</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').findShared(context))</script></actions>
+    </service>
+    <service verb="store" noun="PlaceContact" allow-remote="false">
+        <description>Puts a contact that the household shares at a place, changes what they are for, or takes them off (isEnded), with FACILITY_EDIT in the household. Somebody's own contact is refused (CONTACT_NOT_SHARED), as everybody
+            who sees the place would read it. One that is there already is not put there twice: what it is for is changed.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="facilityId" required="true"/>
+            <parameter name="facilityPartyId"><description>For a change, the one of find#PlaceContacts</description></parameter>
+            <parameter name="expectedRevision"><description>For a change, the revision that was read: REVISION_CHANGED when somebody changed it since</description></parameter>
+            <parameter name="partyId"><description>For a new one</description></parameter>
+            <parameter name="forWhat" allow-html="any"><description>Such as the landlord or the plumber; up to 255 characters, text as written, encoded where it is shown</description></parameter>
+            <parameter name="isEnded"><description>Y: no longer called about it</description></parameter>
+        </in-parameters>
+        <out-parameters><parameter name="facilityPartyId"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').storeContact(context))</script></actions>
+    </service>
+</services>

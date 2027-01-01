@@ -36,6 +36,7 @@ const APPS = [
         }
     },
     {key: "Chores", title: "Chores", group: "HOME_CHORES", count: "ironstone.home.ChoreTodayServices.count#TodayItems"},
+    {key: "HomeAndAuto", title: "Home & Auto", group: "HOME_AND_AUTO", setUp: "ironstone.home.HomeAutoServices.setUp#Household"},
     {key: "HomeLab", title: "Home Lab", group: "HOME_LAB"},
     {key: "Household", title: "Household", group: "HOME_HOUSEHOLD", organizing: true}
 ]

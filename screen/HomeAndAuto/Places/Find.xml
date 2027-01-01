@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Homes, rooms, yard and storage as a tree, with what is in each and in the places in it (plan/design-home-auto.md §5.3 PlacesFind). Places that the household left are there when they are asked for. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Places" default-menu-include="false">
+    <parameter name="withClosed"/>
+    <!-- a branch that is opened again -->
+    <transition name="placeChildren" method="get" read-only="true">
+        <parameter name="parentFacilityId"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').treeLevel({parentFacilityId, withClosed: withClosed === 'Y'}))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').tree({withClosed: withClosed === 'Y'})"/><set field="placeList" from="page.placeList"/></actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label type="h5" text="Places"/></container>
+            <container style="col-auto row q-gutter-sm">
+                <link url="." text="Show closed places" icon="sym_o_visibility" link-type="anchor-button" style="m-touch" condition="withClosed !== 'Y' &amp;&amp; page.closedCount" parameter-map="{withClosed:'Y'}"/>
+                <link url="." text="Hide closed places" icon="sym_o_visibility_off" link-type="anchor-button" style="m-touch" condition="withClosed === 'Y'" parameter-map="{withClosed:null}"/>
+                <dynamic-dialog id="NewPlaceDialog" button-text="Add a place" icon="sym_o_add" type="primary" button-style="m-touch" title="Add a place" width="560" transition="../PlaceForm" condition="page.mayEdit"/>
+            </container>
+        </container>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <label type="p" condition="!page.failure &amp;&amp; !placeList.length" text="The household has no place in use."/>
+        <section name="PlacesFound" condition="placeList.length"><widgets>
+            <form-list name="PlaceTree" list="placeList" skip-form="true" paginate="false" views="tree" key-fields="facilityId">
+                <field name="facilityId"><default-field><hidden/></default-field></field>
+                <field name="parentFacilityId"><default-field><hidden/></default-field></field>
+                <field name="placeName"><default-field title="Place"><link url="../PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
+                <field name="kindText"><default-field title="Kind"><display/></default-field></field>
+                <field name="thingsText"><default-field title="What is there"><display/></default-field></field>
+                <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="grey-7" condition="stateText"/></default-field></field>
+                <columns type="mobile"><column><field-ref name="placeName"/></column><column><field-ref name="kindText"/><field-ref name="thingsText"/><field-ref name="stateText"/></column></columns>
+                <view-tree parent-field="parentFacilityId" key-fields="facilityId" child-count-field="childCount" children-transition="placeChildren"/>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

@@ -403,7 +403,7 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
             return error ? code(error) : visible ? "sees " + Array.from(fileList).length : false
         }
         // the requests for the drives, with a chore and without one, and the map
-        const beyond = go => {
+        const beyond = (go, adapters = [{}, {adapterKey: "party"}, {adapterKey: "facility"}]) => {
             const values = {driveId: "HCH_DRIVE", path: "", text: "a", itemsJson: "[]"}
             const picks = [{}, {recordEntity: CHORE, recordId: cat}].flatMap(record => [
                 ...["pickerData", "pickerFolder", "pickerSearch"].map(name =>
@@ -411,7 +411,7 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
                 ),
                 go.post("Chores/RecordFiles/addFromFiles", {...values, ...record})
             ])
-            const maps = [{}, {adapterKey: "party"}, {adapterKey: "facility"}].flatMap(adapter => [
+            const maps = adapters.flatMap(adapter => [
                 go.json("Chores/LocalMap/getConfig", {...adapter, recordKey: "{}"}),
                 go.post("Chores/LocalMap/storeLocation", {...adapter, recordKey: "{}"})
             ])
@@ -435,7 +435,8 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
         })
         at.guest = {...visit("GUS", reach), ...shown("GUS")}
         at.child = {...visit("SAM", reach), ...shown("SAM")}
-        at.adult = visit("BOB", beyond)
+        // who has Home & Auto too sees the map of a place, and no other
+        at.adult = visit("BOB", go => beyond(go, [{adapterKey: "party"}]))
         // of no household, and who runs the server: the page says nothing of a chore
         at.outside = ["PAT", "ADA"].map(name =>
             visit(name, go => has(go.page(DETAIL, {choreId: cat}), "Feed the cat", "Clean the bathroom"), null)

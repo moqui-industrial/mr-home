@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A part of Home: a household with one home and nothing in it is told what to begin with (homes: PlacePages.js homes) -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="HomeStart" condition="homes.isBare || homes.isEmpty"><widgets>
+            <container-box><box-header title="Start with the rooms"/><box-body>
+                <section name="BareHome" condition="homes.isBare"><widgets>
+                    <label type="p" text="${homes.home.placeName} is here already. Add its rooms and the places around it, so that everybody finds where things are." condition="homes.mayEdit"/>
+                    <label type="p" text="${homes.home.placeName} is here already, with no rooms yet. Who organizes the household adds them." condition="!homes.mayEdit"/>
+                    <label type="p" text="Under Details you can say where the water and the power are turned off, and who to call." condition="homes.mayEdit"/>
+                    <container style="row q-gutter-sm">
+                        <dynamic-dialog id="StartRoomsDialog" button-text="Add rooms" icon="sym_o_add" type="primary" button-style="m-touch" title="Rooms of ${homes.home.placeName}" width="480"
+                                transition="../Places/RoomsForm" parameter-map="{facilityId:homes.home.facilityId}" condition="homes.mayEdit"/>
+                        <link url="../Places/PlaceDetail/Details" text="Open ${homes.home.placeName}" icon="sym_o_home" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:homes.home.facilityId}"/>
+                    </container>
+                </widgets></section>
+                <section name="NoHome" condition="homes.isEmpty"><widgets>
+                    <label type="p" style="q-mb-none" text="The household has no place in use. Add a home to begin with." condition="homes.mayEdit"/>
+                    <label type="p" style="q-mb-none" text="The household has no place in use." condition="!homes.mayEdit"/>
+                </widgets></section>
+            </box-body></container-box>
+        </widgets></section>
+    </widgets>
+</screen>

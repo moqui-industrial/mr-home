@@ -9,7 +9,9 @@ const {id, make, change, rows, open, system, organization, account, person, join
 const Access = () => ec.resource.script("component://mr-home/service/ironstone/home/HouseholdAccess.js")
 const Apps = () => ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
 const Household = () => ec.resource.script("component://mr-mantle/service/mantle/party/Household.js")
-const MEMBER_APPS = "CHORES,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
+const MEMBER_APPS = "AND_AUTO,CHORES,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
+// a child has Home & Auto once an organizer turns it on
+const CHILD_APPS = "CHILDREN," + MEMBER_APPS.replace("AND_AUTO,", "")
 const day = 86400000
 
 // their open memberships ended, as when somebody loses all they have
@@ -69,7 +71,7 @@ feature("who comes into a household has the apps of their bundle, and a guest or
     expect() {
         groups("BOB") == MEMBER_APPS
         groups("CAROL") == MEMBER_APPS
-        groups("SAM") == "CHILDREN," + MEMBER_APPS
+        groups("SAM") == CHILD_APPS
         groups("DAN") == "COMMONS,COMMS,GUESTS,USERS"
         groups("ERIN") == ""
     }
@@ -91,7 +93,7 @@ feature("a root grant opens navigation alone, is bound to both filter sets, and 
         return {APPS, GROUPS, roots, grants, filters, keys}
     },
     then(it) {
-        it.roots.length == 7
+        it.roots.length == 8
         it.grants.every(row => row.authzTypeEnumId === "AUTHZT_ALLOW") == true
         // each root is its own group's, and Home Lab also of who looks after the server
         it.grants.filter(row => row.userGroupId !== row.artifactGroupId).map(row => row.userGroupId + " " + row.artifactGroupId).join() == "HOME_LAB_OPERATORS HOME_LAB"
@@ -116,7 +118,7 @@ feature("an organizer turns an app on and off for a person, who is told", {
     },
     then(it) {
         it.off + it.on == ""
-        it.without == "CHORES,COMMONS,COMMS,HOUSEHOLD,MAPS_USERS,MEDIA,USERS"
+        it.without == "AND_AUTO,CHORES,COMMONS,COMMS,HOUSEHOLD,MAPS_USERS,MEDIA,USERS"
         groups("CAROL") == MEMBER_APPS
         it.told == 2
     }
@@ -144,7 +146,7 @@ feature("an app stays open while it is on in another household", {
     },
     then(it) {
         it.inOne == MEMBER_APPS
-        it.inNone == "CHORES,COMMONS,COMMS,HOUSEHOLD,MAPS_USERS,MEDIA,USERS"
+        it.inNone == "AND_AUTO,CHORES,COMMONS,COMMS,HOUSEHOLD,MAPS_USERS,MEDIA,USERS"
     }
 })
 
@@ -320,8 +322,8 @@ feature("what the household gives goes on when somebody loses their other member
     then(it) {
         it.works == "COMMONS,COMMS,USERS"
         it.left == "COMMONS,COMMS,GUESTS,USERS"
-        it.child == "CHILDREN," + MEMBER_APPS
-        it.deleted == "CHILDREN," + MEMBER_APPS
+        it.child == CHILD_APPS
+        it.deleted == CHILD_APPS
         it.closed == "CHILDREN,CHORES,COMMONS,COMMS,HOUSEHOLD,MAPS_USERS,MEDIA,USERS"
     }
 })
@@ -367,8 +369,8 @@ feature("a person whose two records are merged keeps their apps and a child's ma
         })
     },
     then() {
-        groups("PIA") == "CHILDREN," + MEMBER_APPS
-        groups("PIA2") == "CHILDREN," + MEMBER_APPS
+        groups("PIA") == CHILD_APPS
+        groups("PIA2") == CHILD_APPS
     }
 })
 
@@ -458,7 +460,7 @@ feature("the grid shows an organizer who differs from their bundle, and nobody e
         return {grid, carol, refused: as("CAROL", S + "get#AccessGrid", {householdPartyId: id("JONES")}).error}
     },
     then(it) {
-        Array.from(it.grid.appList, app => app.appKey).join() == "Today,HomeCommons,HomeComms,maps,Media,Chores,HomeLab,Household"
+        Array.from(it.grid.appList, app => app.appKey).join() == "Today,HomeCommons,HomeComms,maps,Media,Chores,HomeAndAuto,HomeLab,Household"
         it.carol.bundleName == "Member"
         it.carol.apps.HomeLab.on == false
         it.carol.apps.HomeLab.differs == true

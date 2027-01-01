@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add or change a place (plan/design-home-auto.md §5.3 EditPlace). The pages open it as a dialog, and it is a page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Place" default-menu-include="false">
+    <parameter name="facilityId"/><parameter name="parentFacilityId"/>
+    <transition name="save" method="post">
+        <parameter name="facilityId"/><parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="placeName" allow-html="any"/><parameter name="kindEnumId"/><parameter name="parentFacilityId"/><parameter name="timeZone"/>
+        <parameter name="comments" allow-html="any"/>
+        <actions><script>savedFacilityId = ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').save({facilityId, expectedRevision, pageOperationKey, placeName, kindEnumId, parentFacilityId, timeZone, comments})</script></actions>
+        <default-response url="../PlaceDetail/Here"><parameter name="facilityId" from="savedFacilityId"/></default-response>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').formOf({facilityId, parentFacilityId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="PlaceFields" condition="!form.failure"><widgets>
+            <form-single name="EditPlace" transition="save" map="form.values" focus-field="placeName">
+                <field name="facilityId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="placeName"><default-field title="Name" required="true"><text-line maxlength="255"/></default-field></field>
+                <field name="kindEnumId"><default-field title="Kind"><drop-down><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="parentFacilityId"><default-field title="In"><drop-down><option key="" text="In no other place"/><list-options list="form.parentOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="timeZone"><default-field title="Time zone" tooltip="Of a place that is in no other. What is in a place goes by the time zone of that place"><drop-down><list-options list="form.zoneList"/></drop-down>
+                    <visible-when field="parentFacilityId" value=""/></default-field></field>
+                <field name="comments"><default-field title="Comments"><text-area rows="2" autogrow="true" maxlength="255"/></default-field></field>
+                <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit icon="sym_o_check"/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

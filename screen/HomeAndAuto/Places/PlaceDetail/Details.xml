@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The details of a place (plan/design-home-auto.md §5.3). First what one has to know when something breaks: where the water and the power are turned off, and who to call, those of the home on the page of its
+    room too. Everybody with Home & Auto reads them, a child too. The contacts are those that the household shares, and nobody's own. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Details" default-menu-index="4">
+    <transition name="getCountryStates" method="get" read-only="true">
+        <service-call name="org.moqui.impl.BasicServices.get#GeoRegionsForDropDown" in-map="{geoId:countryGeoId, term:term}" web-send-json-response="resultList"/>
+        <default-response type="none"/>
+    </transition>
+    <transition name="findContacts" method="get" read-only="true">
+        <parameter name="term"/>
+        <service-call name="ironstone.home.HomeAutoServices.find#SharedContacts" in-map="{organizationPartyId:householdPartyId, term:term}" out-map="shared"/>
+        <actions><script>ec.web.sendJsonResponse(Array.from(shared?.contactList || [], row => ({value: row.partyId, label: row.name})))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="saveNotes" method="post">
+        <parameter name="expectedRevision"/><parameter name="shutOffNotes" allow-html="any"/>
+        <service-call name="mantle.facility.PlaceServices.store#Place" in-map="{organizationPartyId:householdPartyId, facilityId:facilityId, expectedRevision:expectedRevision, shutOffNotes:(shutOffNotes || '')}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveAddress" method="post">
+        <parameter name="expectedRevision"/><parameter name="ofHousehold"/><parameter name="address1"/><parameter name="unitNumber"/><parameter name="city"/><parameter name="stateProvinceGeoId"/><parameter name="postalCode"/><parameter name="countryGeoId"/>
+        <service-call name="mantle.facility.PlaceServices.store#PlaceAddress" in-map="{organizationPartyId:householdPartyId, facilityId:facilityId, expectedRevision:expectedRevision, ofHousehold:ofHousehold,
+                address1:address1, unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveContact" method="post">
+        <parameter name="facilityPartyId"/><parameter name="expectedRevision"/><parameter name="contactPartyId"/><parameter name="forWhat" allow-html="any"/><parameter name="isEnded"/>
+        <service-call name="ironstone.home.HomeAutoServices.store#PlaceContact" in-map="{organizationPartyId:householdPartyId, facilityId:facilityId, facilityPartyId:facilityPartyId, expectedRevision:expectedRevision,
+                partyId:contactPartyId, forWhat:(forWhat || ''), isEnded:isEnded}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions><if condition="place"><set field="details" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').detailsOf(page)"/></if></actions>
+    <widgets><section name="Details" condition="place"><widgets>
+        <container-box><box-header title="Where to turn things off"/>
+            <box-toolbar>
+                <container-dialog id="ShutOffDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="Where to turn things off" width="560" condition="page.mayEdit">
+                    <form-single name="ShutOffNotes" transition="saveNotes" map="{facilityId:facilityId, expectedRevision:place.revision, shutOffNotes:place.shutOffNotes}">
+                        <field name="facilityId"><default-field><hidden/></default-field></field>
+                        <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                        <field name="shutOffNotes"><default-field title="Water, power and gas, and what is done first"><text-area rows="5" autogrow="true" maxlength="4000"/></default-field></field>
+                        <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
+                    </form-single>
+                </container-dialog>
+            </box-toolbar>
+            <box-body>
+                <label type="p" style="m-muted q-mb-none" condition="!details.noteList.length" text="Nobody has written where the water and the power are turned off."/>
+                <section-iterate name="ShutOffList" list="details.noteList" entry="note"><widgets>
+                    <label type="div" style="m-muted" condition="note.placeName" text="In ${note.placeName}"/>
+                    <label type="p" style="text-pre-wrap m-wrap-anywhere" text="${note.notes}"/>
+                </widgets></section-iterate>
+            </box-body>
+        </container-box>
+        <container-box><box-header title="Who to call"/>
+            <box-toolbar>
+                <container-dialog id="AddContactDialog" button-text="Add a contact" icon="sym_o_person_add" type="default" button-style="m-touch" title="Who to call about ${place.placeName}" width="480" condition="page.mayEdit">
+                    <form-single name="AddContact" transition="saveContact" map="{facilityId:facilityId}">
+                        <field name="facilityId"><default-field><hidden/></default-field></field>
+                        <field name="contactPartyId"><default-field title="Contact" tooltip="One that the household shares in Contacts. Everybody who sees this place reads it" required="true"><drop-down><dynamic-options transition="findContacts" server-search="true" min-length="0"/></drop-down></default-field></field>
+                        <field name="forWhat"><default-field title="What for, such as: the landlord, the plumber, the power company"><text-line maxlength="255"/></default-field></field>
+                        <field name="submitButton"><default-field container-style="m-touch" title="Add"><submit/></default-field></field>
+                    </form-single>
+                </container-dialog>
+            </box-toolbar>
+            <box-body-nopad>
+                <label type="p" style="q-pa-md" condition="details.failure" text="${details.failure}"/>
+                <label type="p" style="m-muted q-pa-md q-mb-none" condition="!details.failure &amp;&amp; !details.contactList.length" text="Nobody yet."/>
+                <section name="ContactsHere" condition="details.contactList.length"><widgets>
+                    <form-list name="PlaceContacts" list="details.contactList" skip-form="true" paginate="false">
+                        <field name="name"><default-field title="Contact">
+                            <link url="${url}" url-type="plain" text="${name}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="url"/>
+                            <label text="${name}" style="m-wrap-anywhere" condition="!url"/></default-field></field>
+                        <field name="forWhat"><default-field title="What for"><display style="m-wrap-anywhere"/></default-field></field>
+                        <field name="phoneNumber"><default-field title="Phone"><link url="${phoneUrl}" url-type="plain" text="${phoneNumber}" link-type="anchor" style="m-touch" condition="phoneUrl"/></default-field></field>
+                        <field name="emailAddress"><default-field title="Email"><link url="${mailUrl}" url-type="plain" text="${emailAddress}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="mailUrl"/></default-field></field>
+                        <field name="placeName"><default-field title="Of the place"><display/></default-field></field>
+                        <field name="change" align="right"><default-field title="">
+                            <container-dialog id="Contact_${facilityPartyId}" button-text="Change##edit" type="default" button-style="m-touch" title="${name}" width="480" condition="isHere &amp;&amp; page.mayEdit">
+                                <form-single name="ContactForm_${facilityPartyId}" transition="saveContact" map="{facilityId:facilityId, facilityPartyId:facilityPartyId, expectedRevision:revision, forWhat:forWhat}">
+                                    <field name="facilityId"><default-field><hidden/></default-field></field>
+                                    <field name="facilityPartyId"><default-field><hidden/></default-field></field>
+                                    <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                                    <field name="forWhat"><default-field title="What for"><text-line maxlength="255"/></default-field></field>
+                                    <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
+                                </form-single>
+                            </container-dialog>
+                            <link url="saveContact" text="Take off" link-type="hidden-form-link" style="m-touch" tooltip="${name} is not called about this place any more" condition="isHere &amp;&amp; page.mayEdit" parameter-map="{facilityId:facilityId, facilityPartyId:facilityPartyId, expectedRevision:revision, isEnded:'Y'}"/>
+                        </default-field></field>
+                        <columns type="mobile"><column><field-ref name="name"/><field-ref name="forWhat"/><field-ref name="placeName"/></column><column><field-ref name="phoneNumber"/><field-ref name="emailAddress"/><field-ref name="change"/></column></columns>
+                    </form-list>
+                </widgets></section>
+            </box-body-nopad>
+        </container-box>
+        <container-box><box-header title="Address"/>
+            <box-toolbar>
+                <link url="saveAddress" text="Use the household's address" icon="sym_o_home" link-type="hidden-form-link" style="m-touch" condition="details.mayTakeHouseholds" parameter-map="{facilityId:facilityId, expectedRevision:place.revision, ofHousehold:'Y'}"/>
+                <container-dialog id="PlaceAddressDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="Address of ${place.placeName}" width="560" condition="details.mayAddress">
+                    <form-single name="PlaceAddress" transition="saveAddress" map="Object.assign({facilityId:facilityId, expectedRevision:place.revision}, place.address || {})">
+                        <field name="facilityId"><default-field><hidden/></default-field></field>
+                        <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                        <field name="address1"><default-field title="Address"><text-line size="40" maxlength="255"/></default-field></field>
+                        <field name="unitNumber"><default-field title="Unit"><text-line size="10" maxlength="255"/></default-field></field>
+                        <field name="city"><default-field title="City"><text-line size="25" maxlength="255"/></default-field></field>
+                        <field name="countryGeoId"><default-field title="Country"><drop-down allow-empty="true"><entity-options key="${geoId}" text="${geoName}"><entity-find entity-name="moqui.basic.Geo" cache="true">
+                            <econdition field-name="geoTypeEnumId" value="GEOT_COUNTRY"/><order-by field-name="geoName"/></entity-find></entity-options></drop-down></default-field></field>
+                        <field name="stateProvinceGeoId"><default-field title="State or province"><drop-down allow-empty="true"><dynamic-options transition="getCountryStates" value-field="geoId" label-field="label" server-search="false">
+                            <depends-on field="countryGeoId"/></dynamic-options></drop-down></default-field></field>
+                        <field name="postalCode"><default-field title="Postal code"><text-line size="10" maxlength="60"/></default-field></field>
+                        <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
+                        <field-layout><field-row><field-ref name="address1"/><field-ref name="unitNumber"/></field-row>
+                            <field-row><field-ref name="city"/><field-ref name="postalCode"/></field-row>
+                            <field-row><field-ref name="countryGeoId"/><field-ref name="stateProvinceGeoId"/></field-row>
+                            <field-ref name="submitButton"/></field-layout>
+                    </form-single>
+                </container-dialog>
+            </box-toolbar>
+            <box-body>
+                <label type="p" style="q-mb-none m-wrap-anywhere" text="${details.addressText || ec.l10n.localize('No address yet')}"/>
+                <label type="div" style="m-muted" condition="place.addressOfName" text="The address of ${place.addressOfName}"/>
+            </box-body>
+        </container-box>
+        <container-box><box-header title="About it"/><box-body>
+            <label type="div" condition="place.timeZone" text="Time zone: ${place.timeZone}"/>
+            <label type="div" condition="!place.timeZone" text="It has no time zone yet, and neither has the household. Edit it to choose one."/>
+            <label type="div" style="m-muted" condition="place.timeZone &amp;&amp; !place.hasOwnZone" text="By the place it is in, or the household"/>
+            <label type="p" style="q-mt-sm q-mb-none text-pre-wrap m-wrap-anywhere" condition="place.comments" text="${place.comments}"/>
+        </box-body></container-box>
+    </widgets></section></widgets>
+</screen>

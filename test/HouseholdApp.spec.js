@@ -109,7 +109,7 @@ feature("a change of what somebody is says first what changes", {
         // what was added beside the start ends too where a guest may not have it
         it.guest.includes("look after the household's money") == true
         it.asks.join() == ",PERSONAL_FINANCE_MANAGE,HOME_ORGANIZER,HOME_ORGANIZER"
-        it.guest.includes("Turned off: Maps; Media; Chores; Home Lab; Household.") == true
+        it.guest.includes("Turned off: Maps; Media; Chores; Home & Auto; Home Lab; Household.") == true
     }
 })
 
@@ -284,7 +284,7 @@ feature("what comes with an app is said where the app is turned on, where a pers
     },
     then(it) {
         list(it.option.permissions).includes("PARTY_LOCATION_EDIT") == true
-        it.pages[0].includes("What somebody can do with Maps, Chores is on their own page. It comes and ends with the app, but what was given to them by hand stays.") == true
+        it.pages[0].includes("What somebody can do with Maps, Chores, Home &amp; Auto is on their own page. It comes and ends with the app, but what was given to them by hand stays.") == true
         it.pages.every(page => page.includes("With it they can: change addresses on the map.")) == true
         it.pages.every(page => page.includes("What was given to them by hand stays when it is turned off: change addresses on the map.")) == true
         it.said + it.off + it.given == ""
@@ -401,7 +401,7 @@ feature("the set-up page is for who runs the server, in no household too; the fi
     when() {
         const shown = visit("PAT", go => go("/SetUp.tui", {householdPartyId: ""}))
         const elsewhere = visit("PAT", go => go("/People/List.tui", {householdPartyId: ""})).errorMessages.join()
-        const made = newHome("PAT", {householdName: "Cabin HHP", organizer: "self"})
+        const made = newHome("PAT", {householdName: "Cabin HHP", organizer: "self", address1: "3 Lake Rd", city: "Provo", countryGeoId: "USA"})
         const own = atSetUp("PAT", "get#SetUp", {householdPartyId: made.organizationPartyId})
         return {shown, elsewhere, made, own}
     },
@@ -411,6 +411,10 @@ feature("the set-up page is for who runs the server, in no household too; the fi
         it.elsewhere != ""
         list(it.made.failures).length == 0
         it.own.isOrganizer == true
+        // Home & Auto made its home as they joined, before there was an address
+        rows("mantle.facility.Facility", {ownerPartyId: it.made.organizationPartyId})
+            .flatMap(({facilityId}) => rows("mantle.facility.FacilityContactMech", {facilityId}))
+            .map(({contactMechId}) => rows("mantle.party.contact.PostalAddress", {contactMechId})[0].address1) == ["3 Lake Rd"]
         list(it.own.thingList).every(thing => thing.ready) == true
         list(it.own.adultList).map(adult => adult.name).join() == "PAT Jones"
         list(it.own.moneyNames).length == 0

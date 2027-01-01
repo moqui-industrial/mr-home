@@ -23,7 +23,7 @@ along with this software (see the LICENSE.md file). If not, see
     <always-actions>
         <set field="appRoot" value="Chores"/>
         <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
-        <script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').holdPanels(appRoot)</script>
+        <script>ec.resource.script('component://mr-home/service/ironstone/home/RecordPanels.js').hold(appRoot)</script>
     </always-actions>
 
     <subscreens default-item="MyChores" always-use-full-path="true">
