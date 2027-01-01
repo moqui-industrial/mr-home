@@ -1,6 +1,6 @@
 // Chores as people come and go, and where they are found, on HOME's pages (plan/design-home-auto.md §1.1, §1.3): an invitation offers a chore, which opens Chores for the
 // guest, the page of the guest has it with Take away, a chore of somebody who left is under Needs someone, and the search finds one by its name. Who may do what is
-// mr-mantle's ChorePlaces. Bob organizes the Jones household, Carol, Leo and the child Sam live there, and Dan comes as a guest.
+// mr-mantle's ChoreGuests. Bob organizes the Jones household, Carol, Leo and the child Sam live there, and Dan comes as a guest.
 // Run: ./moq test mr-home --spec HomeChoreGuests
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HCG", call, login, signedInAgo})
 const {id, rows, system, organization, person, joins, memberId, open} = kit

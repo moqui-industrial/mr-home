@@ -75,7 +75,8 @@ another one, or with one time that somebody who does chores gives them. An Undo 
 While it is off and a chore names the guest, the guest's page says so to who organizes. Who may put a guest on a chore or take one off is who has `CHORE_EDIT`; or who may
 invite guests, for a chore that they may change themselves, and for no other, also as an invitation is accepted. Who has no
 `CHORE_EDIT` changes a chore when nobody is on it but themself and guests, whoever added it, and one that they added for anyone or
-for guests alone; another member on it closes it to them. Who puts
+for guests alone; another member on it closes it to them. By such a change too nobody leaves out a guest whom they may not take off, nor
+leaves a chore that somebody else added to guests alone. Who puts
 one on has `CHORE_DO`, so that nobody gives by it what they do not have. A child puts no other child on a chore, nor a guest who is a
 child: by a place in another household, or by an account that is guarded as a child's. A person without an account can be named on a
 chore, and someone else marks it done for them.
