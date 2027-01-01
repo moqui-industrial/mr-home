@@ -34,6 +34,13 @@ function optionOf(bundle) {
         start
     }
 }
+// The apps of an option with those that come with what a guest is invited to (rows of find#InvitationThings), where the guest's bundle may have them
+function appTextWith({householdBundleId}, thingList) {
+    const mayHave = appKey => rows("mantle.party.HouseholdBundleApp", {householdBundleId, appKey}).length > 0
+    const brought = Array.from(thingList, thing => thing.appKey).filter(appKey => appKey && mayHave(appKey))
+    const starts = household.startsWith(householdBundleId).apps.map(app => app.appKey)
+    return appTitles([...starts, ...brought]).join(", ")
+}
 // get#StartOptions: what the caller may give a new person of the household, or who runs the server the first of a new one
 function startOptions({householdPartyId}) {
     const id = text(householdPartyId)
@@ -519,6 +526,7 @@ function trustHousehold({householdPartyId, trustedPartyId}) {
 
 ;({
     startOptions,
+    appTextWith,
     addPerson,
     renewInvitation,
     getPerson,

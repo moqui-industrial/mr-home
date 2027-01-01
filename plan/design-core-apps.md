@@ -484,8 +484,8 @@ current one. The rules below hold in the service, not only on the screen:
 - A capability can come with its app: a row of the bundle names the app, and is given as the app turns on, however it does,
   and ended as it turns off. What an organizer added by hand stays, and what one took away does not come back with the app.
   An organizer's or a money right is never tied to an app. A rule of an app can turn it on with a thing that is given to somebody
-  ([its contract](impl-home-auto.md#a-capability-that-comes-with-its-app)), and off with a guest's last. An app that an organizer turned
-  off stays off until the next thing is given, and one that they turned on by hand stays on.
+  ([its contract](impl-home-auto.md#a-capability-that-comes-with-its-app)), and off with a guest's last. An organizer's hand
+  wins in both directions: an app that they turned off stays off whatever is given, until they turn it on, and one that they turned on stays on.
 - An invitation for somebody who is there already gives what they have. An organizer is not asked whether they may give what came with
   an app; what was given by hand, or is the money's, they are. Who adds people and organizes nothing is asked for all of it, also as the
   invitation is accepted: they choose where the link goes.
@@ -1483,7 +1483,7 @@ which holds writes as it holds finds ([rules](../../../../../plans/Security-Revi
 | --- | --- | --- |
 | `mantle.party.HouseholdProfile` | `organizationPartyId` (key); `audienceUserGroupId`, `timeZone`, `locale`, `unitSystemEnumId`, `pictureLocation`, `driveId`, `calendarId`, `contactBookId`, `wikiSpaceId`, `chatRoomId`, `setUpDate`, `closedDate` | its organization |
 | `mantle.party.HouseholdMember` | `householdMemberId`; `organizationPartyId`, `partyId`, `memberKindEnumId` (`HmkMember`, `HmkChild`, `HmkGuest`), `householdBundleId`, `partyRelationshipId`, `managesSignIn`, `untilDate` (when a guest's place is to end by itself), `fromDate`, `thruDate`, `endReason`, `endedByUserId` | its organization; also the person's own rows |
-| `mantle.party.HouseholdMemberApp` | `householdMemberAppId`; `householdMemberId`, `appKey`, `fromDate`, `thruDate`, `isAdjustment`, `byRule` (Y where a rule of the app turned it on) | through the member |
+| `mantle.party.HouseholdMemberApp` | `householdMemberAppId`; `householdMemberId`, `appKey`, `fromDate`, `thruDate`, `isAdjustment`, `byRule` (Y where a rule of the app turned it on), `endedByUserId` (who turned it off by hand) | through the member |
 | `mantle.party.OrganizationPermission` | `organizationPermissionId`; `organizationPartyId`, `userId`, `partyId` (whose account it was as it was given; every writer fills it, as what a person has is read by it), `userPermissionId`, `fromDate`, `thruDate`, `householdBundleId` (empty for an adjustment), `grantedByUserId`, `endedByUserId`, `endedWithAccount` (Y where it ended only as the account became another's), `endedWithApp` (Y where it ended as its app went off) | its organization; also the user's own rows |
 | `mantle.party.HouseholdBundle` | `householdBundleId`; `memberKindEnumId`, `description`, `isExtra` (Money manager), `sequenceNum`. HOME seeds the rows; Mantle names none | none: shared setup data, no household's |
 | `mantle.party.HouseholdBundlePermission`, `HouseholdBundleApp` | the bundle and a permission; the bundle and an app key, with `on` or `can`; of a permission also `appKey`, the app it comes with | none |

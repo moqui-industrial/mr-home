@@ -71,11 +71,21 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
                 thingKey: "chore:" + choreId("Juniper hedge")
             }).error || ""
         ])
-        return {errors, review, join: /You can use: [^"]*/.exec(join)?.[0], made, guest, opened, says, place, closed: opens()}
+        const closed = opens()
+        // turned off by an organizer, it does not come with the next chore, and who organizes reads that on the guest's page
+        const off = visit("BOB", go => [
+            go.post("Household/People/MemberDetail/switchApp", {householdMemberId, appKey: "Chores", on: "Y"}).error || "",
+            go.post("Household/People/MemberDetail/switchApp", {householdMemberId, appKey: "Chores", on: "N"}).error || "",
+            go.page("Household/People/MemberDetail", {householdMemberId}).includes("Chores is off for them"),
+            add(go, "Ivy bench", partyId),
+            go.page("Household/People/MemberDetail", {householdMemberId}).includes("Chores is off for them")
+        ])
+        return {off, offOpens: opens(), errors, review: /with (?:Today|Chores)[^".]*\./.exec(review)?.[0], listed: has(review, "Chore: Juniper hedge"), join: /You can use: [^"]*/.exec(join)?.[0], made, guest, opened, says, place, closed}
     },
-    then({errors, review, join, made, guest, opened, says, place, closed}) {
+    then({off, offOpens, errors, review, listed, join, made, guest, opened, says, place, closed}) {
         errors.join("") == ""
-        review.includes("Chore: Juniper hedge") == true
+        listed == "Chore: Juniper hedge"
+        review == "with Today, Commons, Comms, Chores."
         // it comes with the chore, and is none of what a guest starts with
         join == "You can use: Today, Commons, Comms, Chores"
         made == ""
@@ -88,6 +98,8 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
         says == "With it they can: do the chores that name them."
         place[1] == ""
         closed == 0
+        off.join() == ",,false,,true"
+        offOpens == 0
     }
 })
 

@@ -47,7 +47,7 @@ it; `no`: not given to that kind of person.
 | Capability | Allows | Organizer | Member | Child | Guest |
 | --- | --- | --- | --- | --- | --- |
 | `CHORE_VIEW` | See the household's chores and who has them | yes | yes | yes | no |
-| `CHORE_DO` | Take, do, skip, move, ask for help or a swap; add a chore for oneself or for anyone. With the right to invite guests, put a guest on a chore of their own | yes | yes | yes | yes, on chores that name them |
+| `CHORE_DO` | Take, do, skip, move, ask for help or a swap; add a chore for oneself or for anyone; change one that nobody is on but oneself and guests. With the right to invite guests, put a guest on such a chore | yes | yes | yes | yes, on chores that name them |
 | `CHORE_EDIT` | Change any chore; name another person on it | yes | yes | no | no |
 | `CHORE_ACCEPT` | Look over the work of a chore that asks for it (§4.6) | yes | yes | no | no |
 | `MAINTENANCE_REQUEST`, `MAINTENANCE_REQUEST_VIEW_OWN` | Report a problem and follow one's own reports | yes | yes | with Home & Auto | no |
@@ -70,11 +70,11 @@ chore for anyone, "Look at the tap"; reports are part of Home & Auto. A guest, s
 can be given Chores alone and sees only chores that name them. The app and `CHORE_DO` come with their first chore and
 end with the last, since a chore reaches Today through its source. A chore that is paused is still theirs, and after a
 Done that ended the last one Chores stays until it cannot be taken back any more. What an organizer switched by hand
-stays: Chores that they turned on does not end with a chore, and Chores that they turned off comes back only with
-another one, or as an Undo brings one back. Who may put a guest on a chore or take one off is who has `CHORE_EDIT`; or who may
-invite guests, for a chore that they may change themselves, and for no other, also as an invitation is accepted: one that only they
-are on, or that they added for anyone, for guests, or for themselves and guests. With a guest on it, one that somebody else added for
-them is changed by who arranges the chores. Who puts
+stays: Chores that they turned on does not end with a chore, and Chores that they turned off comes back with none, nor with an
+Undo, until they turn it on; the guest's page says so to them while a chore names the guest. Who may put a guest on a chore or take one off is who has `CHORE_EDIT`; or who may
+invite guests, for a chore that they may change themselves, and for no other, also as an invitation is accepted. Who has no
+`CHORE_EDIT` changes a chore when nobody is on it but themself and guests, whoever added it, and one that they added for anyone or
+for guests alone; another member on it closes it to them. Who puts
 one on has `CHORE_DO`, so that nobody gives by it what they do not have. A child puts no other child on a chore, nor a guest who is a
 child: by a place in another household, or by an account that is guarded as a child's. A person without an account can be named on a
 chore, and someone else marks it done for them.
@@ -489,7 +489,7 @@ others see the name on a chore that has one and can keep it.
 | **Sections and tabs** | ChoreDetail: the open occurrence with its actions; *Instructions*; *When and who*; *My reminder*; *History*; *Files* |
 | **Actions** | Edit, Pause and Resume, End, Copy for another person; Delete only when nothing was ever done |
 | **Navigation** | The linked place or thing is a link only for a person with Home & Auto; others see its name |
-| **States** | Someone without `CHORE_EDIT` can edit chores that only they are on and those for anyone that they added, and set their reminder on any they are on. Only `CHORE_EDIT` sets a look or takes it off |
+| **States** | Someone without `CHORE_EDIT` can edit chores that nobody is on but themself and guests, and those for anyone or for guests that they added, and set their reminder on any they are on. Only `CHORE_EDIT` sets a look or takes it off |
 | **Needs** | `HA-CHORE` |
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
@@ -993,7 +993,7 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 
 | Service (proposed unless linked above) | Does | Checks |
 | --- | --- | --- |
-| `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
+| `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's (§1.1) |
 | `add#ChoreGuest`, `remove#ChoreGuest` | A guest on a chore, for an invitation and for the guest's page: after those who are on it, in turn with them; on one for anyone they are named and find it | `CHORE_EDIT`, or the right to invite guests for a chore that one may change; to put one on also `CHORE_DO` (§1.1) |
 | `search#Chores`, `find#UnassignedChores` | Chores by name for the search and the palette; those that need someone (§11) | As `find#Chores`; `HOUSEHOLD_MEMBER_MANAGE` |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
