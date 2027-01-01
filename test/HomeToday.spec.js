@@ -230,12 +230,21 @@ feature("an app's items come by its source and are done by its own service, and 
                 actionKey: "skip",
                 text: "full",
                 sourceServiceNames
+            }),
+            asked: on("CAROL", "JONES", HOME + "TodayServices.act#TodayItem", {
+                ...{itemKey: "moqui.test.Chore:1", appKey: "HomeTest", actionKey: "ask", sourceServiceNames},
+                ...{personPartyId: "anyone", clientRef: "PRESS1", pressedDate: "12"}
             })
         }
     },
-    then({view, acted}) {
+    then({view, acted, asked}) {
         Array.from(view.failedList).join() == "NotThere"
-        lineOf(view, "Feed the fish").actions[0].needsText == true
+        const fish = lineOf(view, "Feed the fish")
+        fish.actions[0].needsText == true
+        // what a source says of an action comes to the page, and of a person nothing but the id and the name
+        JSON.stringify([fish.actions[1].personList, fish.actions[1].anyoneText, fish.whenText, fish.detailList]) ==
+            '[[{"partyId":"ONE","name":"One"}],"Anyone","At noon",["Two flakes"]]'
+        asked.message == "moqui.test.Chore:1 ask false " + id("JONES") + " " + id("CAROL") + " anyone PRESS1 12"
         lineOf(view, "LATE") != null
         acted.message == "moqui.test.Chore:1 skip full false " + id("JONES") + " " + id("CAROL")
         acted.canUndo == true

@@ -36,16 +36,81 @@ along with this software (see the LICENSE.md file). If not, see
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').todayView(context))</script></actions>
     </service>
+    <!-- What an app that adds to the day has, side by side in one package: its today-source, get#TodayItems, which its root names; act#TodayItem; and, where
+        its things count on the badge, count#TodayItems, which its row in Apps.js names -->
+    <service verb="define" noun="TodayItems" type="interface">
+        <description>The today-source of an app: the items that it adds to the person's day in the household in use. mantle.work.WorkEffortServices.get#UserTodayItems asks it, each
+            source in a transaction of its own, fills in what an item leaves out and puts it in its group; the page, the terminal and Assist show it by these fields alone.</description>
+        <in-parameters>
+            <parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/>
+            <parameter name="householdPartyId"/>
+        </in-parameters>
+        <out-parameters><parameter name="items" type="List"><parameter name="item" type="Map">
+            <description>What get#UserTodayItems says of an item, and here:</description>
+            <parameter name="whenText"><description>When it is due in the app's own words; else Today says it by dueDate</description></parameter>
+            <parameter name="note"><description>A short caption</description></parameter>
+            <parameter name="detailList" type="List"><description>What the person reads before they do it, each a line that is shown whole: why somebody looks at the work, what they are
+                asked</description></parameter>
+            <parameter name="kind"><description>waiting for what waits for the person's answer, which is above their day</description></parameter>
+            <parameter name="actions" type="List"><description>What the person may do now, three at most, what comes next first. The source leaves out what its service would refuse, and
+                the service asks again</description>
+                <parameter name="action" type="Map">
+                    <parameter name="key"><description>Given back to act#TodayItem as it is. done is the round button of the row, and take a button beside it</description></parameter>
+                    <parameter name="label"><description>In the person's language</description></parameter>
+                    <parameter name="isButton" type="Boolean"><description>A button in the row, and not in its menu</description></parameter>
+                    <parameter name="needsText" type="Boolean"><description>It asks for a sentence, which act#TodayItem gets as text</description></parameter>
+                    <parameter name="textLabel"><description>What that is, as "What is still to do?"</description></parameter>
+                    <parameter name="isTextOptional" type="Boolean"><description>It may be left empty</description></parameter>
+                    <parameter name="needsPerson" type="Boolean"><description>It asks for a person, whom act#TodayItem gets as personPartyId</description></parameter>
+                    <parameter name="personList" type="List"><description>Whom one may choose, [{partyId, name}]: those whom the service would take, and nobody whom the person may not
+                        know of. Only the source says it; a page adds nobody</description></parameter>
+                    <parameter name="anyoneText"><description>Where nobody in particular may be asked: the words of that choice, as "Anyone", which is the first and is sent as
+                        anyone</description></parameter>
+                    <parameter name="mayWait" type="Boolean"><description>A press may wait in the page for a network: the service does an operationKey once and takes
+                        pressedDate</description></parameter>
+                </parameter></parameter>
+        </parameter></parameter></out-parameters>
+    </service>
+    <service verb="define" noun="TodayAct" type="interface">
+        <description>act#TodayItem of an app: does what an action of one of its items says, as the signed-in person, by the services that its own pages call and with their answer. It
+            trusts nothing of what comes: whether the person may do that with that thing, and may name that person, is asked again and refused in words.</description>
+        <in-parameters>
+            <parameter name="itemKey" required="true"/>
+            <parameter name="actionKey" required="true"/>
+            <parameter name="text" allow-html="any"><description>As written</description></parameter>
+            <parameter name="personPartyId"><description>Whom the person chose, or anyone. An action that needs one refuses to go without</description></parameter>
+            <parameter name="operationKey"><description>Of this press: sent again, it is done once and has the answer it had</description></parameter>
+            <parameter name="pressedDate"><description>When it was pressed, in milliseconds by the person's clock, for one that waited; held within what is possible</description></parameter>
+            <parameter name="undo" type="Boolean"><description>Takes back what the action did, as a press of its own</description></parameter>
+            <parameter name="householdPartyId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="message"><description>What became of it, also where somebody else did it already; empty for nothing to say</description></parameter>
+            <parameter name="canUndo" type="Boolean"/>
+        </out-parameters>
+    </service>
+    <service verb="define" noun="TodayCount" type="interface">
+        <description>count#TodayItems of an app, for Today's badge: how many of its items are the person's own from earlier and for today, as get#TodayItems lists them. Not what anyone
+            can do, nor what waits for an answer. It is asked at every push of the counts, so by one find with an index. One that fails is logged and left out.</description>
+        <in-parameters><parameter name="householdPartyId"/></in-parameters>
+        <out-parameters>
+            <parameter name="today" type="Integer"/>
+            <parameter name="late" type="Integer"><description>Those of them whose due date passed; a child is not told</description></parameter>
+        </out-parameters>
+    </service>
     <service verb="act" noun="TodayItem" allow-remote="false">
         <description>Do with an item of the day what one of its actions says, by the service of the app that has it, as the signed-in person: for
-            tasks Mantle's, for another app the act#TodayItem beside its today-source, with itemKey, actionKey, text, undo and
-            householdPartyId, which answers message and canUndo. No rule is here; the owner refuses. snooze puts any
-            task or event off until tomorrow, for this person alone. undo takes back what was just done.</description>
+            tasks Mantle's, for another app the act#TodayItem beside its today-source (define#TodayAct). No rule is here; the owner refuses. snooze puts any
+            task, chore or event off until tomorrow, for this person alone. undo takes back what was just done.</description>
         <in-parameters>
             <parameter name="itemKey" required="true"/>
             <parameter name="appKey"/>
             <parameter name="actionKey" required="true"/>
-            <parameter name="text"/>
+            <parameter name="text" allow-html="any"/>
+            <parameter name="personPartyId"><description>Whom the person chose of the action's personList, or anyone</description></parameter>
+            <parameter name="clientRef"><description>The page's key of this press, one for each</description></parameter>
+            <parameter name="pressKey"><description>In place of it, that of the item as it was drawn: the same press of one drawing is one</description></parameter>
+            <parameter name="pressedDate"/>
             <parameter name="title"><description>As the page shows it, for the answer</description></parameter>
             <parameter name="undo" type="Boolean" default="false"/>
             <parameter name="sourceServiceNames" type="List"><description>As get#TodayView's, from the page's shell and never from a

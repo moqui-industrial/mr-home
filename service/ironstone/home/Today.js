@@ -77,13 +77,17 @@ function lineOf(item, isHousehold) {
         kind: item.kind,
         title: item.title || "",
         url: url || null,
-        whenText: whenOf(item),
+        whenText: text(item.whenText) || whenOf(item),
         caption: [whoOf(item, isHousehold), ...new Set(note)].filter(Boolean).join(" · "),
         stateText: ["working", "waiting"].includes(item.state) ? item.stateText || "" : "",
+        // what is read before one does it, each a line that is shown whole
+        detailList: Array.from(item.detailList || [], text).filter(Boolean),
         isLate: !!item.isLate,
         othersSee: !!item.othersSee,
-        actions: Array.from(item.actions || [], ({key, label, needsText}) => ({key, label, needsText: !!needsText})),
-        canSnooze: !isHousehold && !!item.workEffortId
+        actions: Array.from(item.actions || []),
+        canSnooze: !isHousehold && !!item.workEffortId,
+        // of this drawing of the day: a page with no key of its own for each press sends it back (act)
+        pressKey: ec.user.randomString(24)
     }
 }
 const isEvent = item => ["event", "meeting"].includes(item.kind)
@@ -168,8 +172,15 @@ function act(p) {
     const source = Array.from(p.sourceServiceNames || []).find(row => row.appKey === appKey)
     if (!source) missing()
     const service = source.service.replace(/\.[^.]+$/, ".act#TodayItem")
-    const {message, canUndo} = call(service, {itemKey, actionKey, text: p.text, undo, householdPartyId: access.household()}) || {}
+    const given = {itemKey, actionKey, text: p.text, personPartyId: text(p.personPartyId), undo}
+    const press = {operationKey: pressOf(p, given), pressedDate: text(p.pressedDate)}
+    const {message, canUndo} = call(service, {...given, ...press, householdPartyId: access.household()}) || {}
     return {canUndo: !undo && !!canUndo, message: message || null}
+}
+// The key of a press, by which the owning service does it once: the page's own for it (clientRef), or that of the drawing it was pressed in, with what was pressed
+function pressOf({clientRef, pressKey}, given) {
+    if (text(clientRef)) return text(clientRef)
+    return text(pressKey) ? ec.resource.digestText(text(pressKey) + JSON.stringify(given), "sha256").slice(0, 40) : null
 }
 // add#TodayTask: a line for today that only the person sees. It is planned for today and due on no day, so tomorrow it is from earlier and not late.
 // It is given to them, as a private task made elsewhere is: their phone lists what they are on
@@ -313,7 +324,42 @@ function dayCount() {
     if (failedSources?.length) throw new Error(Array.from(failedSources, failure => failure.message).join("; "))
     // a child is given no number of what is late, as their page only says when it was due
     const isChild = households.mode()?.memberKind === "HmkChild"
-    return {today: overdue.length + dueToday.length, overdue: isChild ? 0 : Array.from(overdue).filter(item => item.isLate).length}
+    const apps = appCounts()
+    const sum = (start, field) => apps.reduce((total, count) => total + (Number(count[field]) || 0), start)
+    return {
+        today: sum(overdue.length + dueToday.length, "today"),
+        overdue: isChild ? 0 : sum(Array.from(overdue).filter(item => item.isLate).length, "late")
+    }
+}
+// What each app counts of its own (Apps.js count), of those that are on for the person in the household in use: by their row and not by the shell, which a push
+// has not. One that fails is logged by its name and left out
+function appCounts(apps = Apps().APPS) {
+    const {householdPartyId} = households.mode() || {}
+    const naming = householdPartyId ? apps.filter(app => app.count) : []
+    if (!naming.length) return []
+    const member = households.membershipOf(householdPartyId, me())
+    const {appsOf} = ec.resource.script("component://mr-home/service/ironstone/home/HouseholdContext.js")
+    const on = member ? appsOf(member) : []
+    return naming.filter(app => app.everyone || on.includes(app.key)).flatMap(countOf)
+}
+function countOf({key, count}) {
+    ec.message.pushErrors()
+    try {
+        const out = ec.service
+            .sync()
+            .name(count)
+            .parameters({householdPartyId: access.household()})
+            .requireNewTransaction(true)
+            .call()
+        if (ec.message.hasError()) throw new Error(ec.message.getErrorsString())
+        return out ? [out] : []
+    } catch (error) {
+        ec.logger.error(`The day of user ${ec.user.userId} is counted without ${key}: ${error?.message ?? error}`)
+        return []
+    } finally {
+        ec.message.clearErrors()
+        ec.message.popErrors()
+    }
 }
 // The household the page that asks was opened for, which its requests name in the header of the framework's page parameters
 function pageHousehold() {
@@ -372,5 +418,6 @@ function dayOrNothing(userId) {
     uploadFile,
     peopleChoices,
     shellCounts,
+    appCounts,
     HOUSEHOLD
 })

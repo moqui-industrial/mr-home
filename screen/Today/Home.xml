@@ -31,11 +31,13 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response type="none"/>
     </transition>
     <transition name="act" method="post">
-        <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="text"/><parameter name="title"/><parameter name="undo"/>
+        <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="text"/><parameter name="personPartyId"/><parameter name="title"/><parameter name="undo"/>
+        <!-- of each press: its key and when it was, as one that waited for a network brings them -->
+        <parameter name="clientRef"/><parameter name="pressedDate"/>
         <actions><script><![CDATA[
             const today = ec.resource.script('component://mr-home/service/ironstone/home/Today.js')
-            const out = ec.service.sync().name('ironstone.home.TodayServices.act#TodayItem').parameters({itemKey, appKey: itemAppKey, actionKey, text, title,
-                undo: undo === 'Y', sourceServiceNames: today.sources(householdContext.apps)}).call()
+            const out = ec.service.sync().name('ironstone.home.TodayServices.act#TodayItem').parameters({itemKey, appKey: itemAppKey, actionKey, text, personPartyId, title,
+                clientRef, pressedDate, undo: undo === 'Y', sourceServiceNames: today.sources(householdContext.apps)}).call()
             ec.web.sendJsonResponse(ec.message.hasError() ? {} : {message: out.message, canUndo: out.canUndo})
         ]]></script></actions>
         <default-response type="none"/>

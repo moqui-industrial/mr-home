@@ -19,16 +19,20 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="view"/>
     <!-- what was just done, for its Undo -->
     <parameter name="doneKey"/><parameter name="doneAppKey"/><parameter name="doneActionKey"/><parameter name="doneText"/>
+    <!-- an action that asks for a person or a sentence, whose form is above the day then -->
+    <parameter name="askKey"/><parameter name="askActionKey"/>
 
     <transition name="act" method="post">
         <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="title"/><parameter name="undo"/>
+        <parameter name="text"/><parameter name="personPartyId"/><parameter name="pressKey"/>
         <actions>
             <script>sources = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').sources(householdContext.apps)</script>
             <service-call name="ironstone.home.TodayServices.act#TodayItem" out-map="acted" in-map="{itemKey:itemKey, appKey:itemAppKey, actionKey:actionKey,
-                    title:title, undo:(undo === 'Y'), sourceServiceNames:sources}"/>
+                    title:title, text:text, personPartyId:personPartyId, pressKey:pressKey, undo:(undo === 'Y'), sourceServiceNames:sources}"/>
         </actions>
         <default-response url="."><parameter name="view"/><parameter name="doneKey" from="acted.canUndo ? itemKey : null"/><parameter name="doneAppKey" from="acted.canUndo ? itemAppKey : null"/>
-            <parameter name="doneActionKey" from="acted.canUndo ? actionKey : null"/><parameter name="doneText" from="acted.message"/></default-response>
+            <parameter name="doneActionKey" from="acted.canUndo ? actionKey : null"/><parameter name="doneText" from="acted.message"/>
+            <parameter name="askKey" from="null"/><parameter name="askActionKey" from="null"/></default-response>
         <error-response url="."/>
     </transition>
     <transition name="add" method="post">
@@ -43,14 +47,20 @@ along with this software (see the LICENSE.md file). If not, see
             // the page's household is no more theirs: one is chosen first
             mayWrite = notice !== 'unavailable'
             dayText = [day.dayLabel, householdName].filter((part) => part).join(' · ')
+            // the actions are three at most, each at once or by its form
+            const slot = (action) => action ? {...action, asks: action.needsPerson || action.needsText} : {}
             const row = (item) => {
-                const has = (key) => mayWrite && Array.from(item.actions || []).some((action) => action.key === key)
+                const [first, second, third] = mayWrite ? Array.from(item.actions || []) : []
                 return {...item, detail: [item.whenText, item.stateText, item.caption].filter((part) => part).join(' · '), seenText: item.othersSee ? ec.l10n.localize('Others see it') : '',
-                    mayDone: has('done'), mayStart: has('start'), mayTake: has('take'), mayPutOff: mayWrite && item.canSnooze}
+                    first: slot(first), second: slot(second), third: slot(third), mayPutOff: mayWrite && item.canSnooze}
             }
             groupRows = [{key: 'waiting', label: ec.l10n.localize('Waiting for you'), items: day.waiting}, ...Array.from(day.groups || []),
                 {key: 'events', label: ec.l10n.localize('Events'), items: day.events}]
                 .map((group) => ({...group, rows: Array.from(group.items || []).map(row)})).filter((group) => group.rows.length)
+                // what is read before one does it, over the list, as a row of it is cut off at the edge
+                .map((group) => ({...group, toRead: group.rows.filter((item) => item.detailList?.length).map((item) => item.title + ': ' + Array.from(item.detailList).join(' '))}))
+            asked = groupRows.flatMap((group) => group.rows).find((item) => item.itemKey === askKey) || null
+            askAction = asked && [asked.first, asked.second, asked.third].find((action) => action.asks && action.key === askActionKey) || null
             failedList = Array.from(day.failedList || [])
         ]]></script>
     </actions>
@@ -65,7 +75,24 @@ along with this software (see the LICENSE.md file). If not, see
         <link url="//Household/SetUp" text="Set up a household" link-type="anchor" condition="notice === 'none' &amp;&amp; ec.resource.script('component://mr-mantle/service/mantle/Access.js').serverAdmin()"/>
         <link url="//Today/HouseholdChoice" text="Choose a household to see its day too" link-type="anchor" condition="notice &amp;&amp; notice !== 'none'"/>
         <label type="p" condition="doneText" text="${doneText}"/>
-        <link url="act" text="Undo" link-type="hidden-form-link" condition="doneKey" parameter-map="{itemKey:doneKey, itemAppKey:doneAppKey, actionKey:doneActionKey, undo:'Y'}"/>
+        <link url="act" text="Undo" link-type="hidden-form-link" condition="doneKey" parameter-map="{itemKey:doneKey, itemAppKey:doneAppKey, actionKey:doneActionKey, undo:'Y', pressKey:ec.user.randomString(24)}"/>
+        <section name="AskFirst" condition="askAction"><widgets>
+            <label type="h6" text="${askAction.label}: ${asked.title}"/>
+            <form-single name="TodayAsk" transition="act" map="{itemKey:asked.itemKey, itemAppKey:asked.appKey, actionKey:askAction.key, title:asked.title, pressKey:asked.pressKey}">
+                <field name="itemKey"><default-field><hidden/></default-field></field>
+                <field name="itemAppKey"><default-field><hidden/></default-field></field>
+                <field name="actionKey"><default-field><hidden/></default-field></field>
+                <field name="title"><default-field><hidden/></default-field></field>
+                <field name="pressKey"><default-field><hidden/></default-field></field>
+                <field name="personPartyId" from="askAction.anyoneText ? 'anyone' : null"><conditional-field condition="askAction.needsPerson" title="Whom do you ask?"><radio>
+                    <list-options list="(askAction.anyoneText ? [{partyId:'anyone', name:askAction.anyoneText}] : []).concat(askAction.personList)" key="${partyId}" text="${name}"/></radio></conditional-field>
+                    <default-field><ignored/></default-field></field>
+                <field name="text"><conditional-field condition="askAction.needsText" title="${askAction.textLabel || askAction.label}"><text-line size="40" maxlength="255"/></conditional-field>
+                    <default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="${askAction.label}"><submit/></default-field></field>
+            </form-single>
+            <link url="." text="Cancel" link-type="anchor" parameter-map="{view:day.view, askKey:'', askActionKey:''}"/>
+        </widgets></section>
         <section-iterate name="FailedSources" list="failedList" entry="failedName"><widgets>
             <label type="p" style="text-warning" text="${failedName} is not shown now. The rest is there."/>
         </widgets></section-iterate>
@@ -79,15 +106,19 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" condition="!groupRows.length" text="Nothing planned for today"/>
         <section-iterate name="DayGroups" list="groupRows" entry="group"><widgets>
             <label type="h6" text="${group.label}"/>
+            <section-iterate name="ToRead" list="group.toRead" entry="readText"><widgets><label type="p" text="${readText}"/></widgets></section-iterate>
             <form-list name="TodayItems" list="group.rows" skip-form="true" skip-header="true" paginate="false" row-open-field="title">
                 <field name="title"><conditional-field condition="url" title="What"><link url="${url}" url-type="plain" link-type="anchor" text="${title}"/></conditional-field>
                     <default-field title="What"><display/></default-field></field>
                 <field name="detail"><default-field title="When"><display/></default-field></field>
                 <field name="seenText"><default-field title="Who sees it"><display/></default-field></field>
                 <field name="actions"><default-field title="">
-                    <link url="act" text="Done" link-type="hidden-form-link" condition="mayDone" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'done', title:title}"/>
-                    <link url="act" text="Working on it" link-type="hidden-form-link" condition="mayStart" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'start', title:title}"/>
-                    <link url="act" text="I'll do it" link-type="hidden-form-link" condition="mayTake" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'take', title:title}"/>
+                    <link url="act" text="${first.label}" link-type="hidden-form-link" condition="first.key &amp;&amp; !first.asks" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:first.key, title:title, pressKey:pressKey}"/>
+                    <link url="." text="${first.label}" link-type="anchor" condition="first.asks" parameter-map="{view:day.view, askKey:itemKey, askActionKey:first.key, doneKey:'', doneText:''}"/>
+                    <link url="act" text="${second.label}" link-type="hidden-form-link" condition="second.key &amp;&amp; !second.asks" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:second.key, title:title, pressKey:pressKey}"/>
+                    <link url="." text="${second.label}" link-type="anchor" condition="second.asks" parameter-map="{view:day.view, askKey:itemKey, askActionKey:second.key, doneKey:'', doneText:''}"/>
+                    <link url="act" text="${third.label}" link-type="hidden-form-link" condition="third.key &amp;&amp; !third.asks" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:third.key, title:title, pressKey:pressKey}"/>
+                    <link url="." text="${third.label}" link-type="anchor" condition="third.asks" parameter-map="{view:day.view, askKey:itemKey, askActionKey:third.key, doneKey:'', doneText:''}"/>
                     <link url="act" text="Not today" link-type="hidden-form-link" condition="mayPutOff" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'snooze', title:title}"/>
                 </default-field></field>
             </form-list>
