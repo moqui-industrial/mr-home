@@ -48,10 +48,11 @@ const placeOf = (name, kind, recordId, home) => {
 }
 const sourceOf = (name, kind, recordId) =>
     ask(name, ADAPTER + "get#" + KINDS[kind][0], {recordKey: {[KINDS[kind][1]]: recordId}}).sourceText
+const readOf = (name, kind, recordId) => ask(name, ADAPTER + "get#" + KINDS[kind][0], {recordKey: {[KINDS[kind][1]]: recordId}})
 const choose = (name, kind, recordId, longitude, latitude, more = {}) => {
     const [noun, key] = KINDS[kind]
     const recordKey = {[key]: recordId}
-    const {recordVersion} = ask(name, ADAPTER + "get#" + noun, {recordKey})
+    const {recordVersion} = readOf(name, kind, recordId)
     const out = ask(name, ADAPTER + "store#" + noun, {
         recordKey,
         recordVersion: recordVersion || "0",
@@ -68,6 +69,17 @@ const point = (name, longitude, latitude, geoPointTypeEnumId = "GPT_RECORD_LOCAT
 const revision = facilityId => ask("BOB", PLACES + "get#Place", {facilityId}).place.revision
 const put = (facilityId, more) =>
     ask("BOB", PLACES + "store#PlaceAddress", {facilityId, expectedRevision: revision(facilityId), ...more})
+// what is saved from a dialog that was opened before something else was done
+function afterwards(kind, recordId, meanwhile) {
+    const {recordVersion} = readOf("BOB", kind, recordId)
+    const out = meanwhile()
+    return out?.error || choose("BOB", kind, recordId, -18.03, 65, {recordVersion})
+}
+const move = more => ask("BOB", "mantle.product.BelongingServices.move#Belongings", more)
+const movePlace = (facilityId, parentFacilityId) =>
+    ask("BOB", PLACES + "store#Place", {facilityId, parentFacilityId, expectedRevision: revision(facilityId)})
+const dialogOf = (name, kind, recordId) =>
+    visit(name, go => go.page(DIALOG, {adapterKey: kind, recordKey: JSON.stringify({[KINDS[kind][1]]: recordId})}))
 // what the layers of Maps have around the household's home: "label, label" and whether there is more
 const EXTENT = {west: -19, south: 64, east: -17, north: 66}
 const layer = (name, noun, {home, limit = 50, inMaps = false} = {}) => {
@@ -192,10 +204,10 @@ feature(
                 "BOB none may,CAROL none,SAM none,LEO RECORD_UNAVAILABLE,GUS RECORD_UNAVAILABLE,PAT RECORD_UNAVAILABLE,ADA RECORD_UNAVAILABLE"
             has(nowhere, "It is not on the map yet.", "Choose location", "View map") ==
                 "It is not on the map yet.,Choose location"
-            has(pages.BOB.details, "no exact point on the map yet", "Choose location", "View map") ==
-                "no exact point on the map yet,Choose location,View map"
-            has(pages.SAM.details, "no exact point on the map yet", "Choose location", "View map") ==
-                "no exact point on the map yet,View map"
+            has(pages.BOB.details, "No exact point is chosen yet", "Choose location", "View map") ==
+                "No exact point is chosen yet,Choose location,View map"
+            has(pages.SAM.details, "No exact point is chosen yet", "Choose location", "View map") ==
+                "No exact point is chosen yet,View map"
             // the area is on the map, and the form beside it is empty
             has(pages.BOB.dialog, "65.5", "Save location", "65.500000") == "65.5,Save location"
             has(pages.SAM.dialog, "65.5", "Save location") == "65.5"
@@ -269,6 +281,9 @@ feature("the map dialog under Home & Auto is of its places and things alone, for
         has(SAM.thing, "Boat", "recordEntityName=mantle.facility.Facility&id=" + at.garage) ==
             "Boat,recordEntityName=mantle.facility.Facility&id=" + at.garage
         has(SAM.place, "Garage", "error:") == "Garage"
+        // the map that it opens in Maps has HOME's links at the points of its layers too
+        const link = /"text":"Open in Maps"[^{}]*"url":"([^"]*)"|"url":"([^"]*)"[^{}]*"text":"Open in Maps"/.exec(SAM.place)
+        has(link[1] || link[2], "profileId=HOME", "routeApp=home", "recordKey") == "profileId=HOME,routeApp=home"
         SAM.person.includes("RECORD_PANEL_UNAVAILABLE") == true
         const others = Object.values(GUS).concat(Object.values(LEO))
         others.every(text => text.startsWith("error: ")) == true
@@ -321,18 +336,20 @@ feature(
                     .join(""),
                 few: things("BOB", {limit: 1}),
                 listed: Array.from(config.recordLayers || [], row => row.id).join(),
+                names: JSON.stringify(config),
                 shown: shown("CAROL", "home"),
                 plain: shown("CAROL", null),
                 business
             }
         },
-        then({extents, none, carol, away, few, listed, shown, plain, business}) {
+        then({extents, none, carol, away, few, listed, names, shown, plain, business}) {
             extents == ["Home", "Boat,Kayak,Saw", "Home", "Boat,Kayak,Saw"]
             none == ""
             carol == ["Boat,Kayak,Saw", "Their canoe", "", "Boat,Kayak,Saw,Their canoe", "Home"]
             away == ""
             few == "Boat and more"
             listed == "HOME_PLACES,HOME_BELONGINGS"
+            has(names, '"Places"', '"Belongings"', "##") == '"Places","Belongings"'
             // a point opens its record in the map that HOME's launcher opens, and is a name alone in any other
             shown.startsWith("Home /apps/Today/openRecord?recordEntityName=mantle.facility.Facility&id=" + at.home) == true
             shown.includes("Boat /apps/Today/openRecord?recordEntityName=mantle.product.asset.Asset&id=" + at.boat) == true
@@ -392,3 +409,202 @@ feature(
         }
     }
 )
+
+feature(
+    "a save from a dialog that was opened before the place or the thing was moved, or the home got another address, is refused",
+    {
+        when() {
+            const {recordVersion} = readOf("PAT", "facility", id("OFFICE"))
+            const address = {city: "Akureyri", postalCode: "HAM999", countryGeoId: "ISL"}
+            return {
+                sled: afterwards("asset", at.sled, () => move({assetIdList: [at.sled], facilityId: at.attic})),
+                // at the same place, and no longer in the box
+                saw: afterwards("asset", at.saw, () => move({assetIdList: [at.saw], facilityId: at.attic})),
+                garage: afterwards("facility", at.garage, () => movePlace(at.garage, at.attic)),
+                home: afterwards("facility", at.home, () => put(at.home, {address1: "11 Mill Road", ...address})),
+                kept: [at.sled, at.saw].map(assetId => pointIdOf(ASSET, "assetId", assetId)),
+                places: [at.garage, at.home].map(facilityId => pointIdOf(FACILITY, "facilityId", facilityId)),
+                again: choose("BOB", "facility", at.garage, -18.02, 65),
+                business: recordVersion
+            }
+        },
+        then({sled, saw, garage, home, kept, places, again, business}) {
+            sled == "STALE_VERSION"
+            saw == "STALE_VERSION"
+            garage == "STALE_VERSION"
+            home == "STALE_VERSION"
+            kept == [null, null]
+            places == [null, null]
+            again == "saved"
+            business == "facility:" + id("OFFICE") + ":" + id("OFFICE_AT")
+        }
+    }
+)
+
+feature("of two who save a point at once one is saved, and the other is told that it changed", {
+    when() {
+        const {recordVersion} = readOf("BOB", "asset", at.sled)
+        const answers = parallel(
+            2,
+            (threadNum, {users, PASSWORD, HOME, service, parameters, key}) => {
+                const state = ec.cache.getCache("home.spec.map")
+                login(users[threadNum], PASSWORD)
+                ec.artifactExecution.disableAuthz()
+                ec.resource.script("component://mr-mantle/service/mantle/Access.js").enterHousehold(HOME)
+                state.put(key + threadNum, "here")
+                for (let i = 0; i < 300 && !(state.get(key + "0") && state.get(key + "1")); i++) sleep(5)
+                const point = {longitude: -18 - threadNum / 10, latitude: 65}
+                try {
+                    return ec.transaction.runRequireNew(30, "Not saved", () => {
+                        const out = ec.service
+                            .sync()
+                            .name(service)
+                            .parameters({...parameters, point})
+                            .disableAuthz()
+                            .call()
+                        return out.applied ? "saved" : out.reasonCode
+                    })
+                } catch (error) {
+                    return String(error.message)
+                } finally {
+                    ec.message.clearErrors()
+                }
+            },
+            {
+                users: [id("BOB"), id("CAROL")],
+                PASSWORD,
+                HOME: id("JONES"),
+                service: ADAPTER + "store#AssetPlace",
+                parameters: {recordKey: {assetId: at.sled}, recordVersion},
+                key: id("SAVES")
+            }
+        )
+        return {answers: Array.from(answers).sort().join()}
+    },
+    then({answers}) {
+        answers == "STALE_VERSION,saved"
+    }
+})
+
+feature(
+    "who chooses a point takes it away again, and the place is then where the home is; the form of one with no point of its own starts empty",
+    {
+        when() {
+            choose("BOB", "facility", at.home, -18, 65)
+            const key = {recordKey: {facilityId: at.garage}}
+            const remove = (name, recordVersion) => {
+                const out = ask(name, ADAPTER + "store#FacilityPlace", {...key, removePoint: true, recordVersion})
+                return out.error || (out.applied ? "removed" : out.reasonCode)
+            }
+            const dialogs = ["BOB", "CAROL", "SAM"].map(name => dialogOf(name, "facility", at.garage))
+            const {recordVersion} = readOf("BOB", "facility", at.garage)
+            const refused = [remove("CAROL", recordVersion), remove("SAM", recordVersion), remove("BOB", "facility:" + at.garage)]
+            const stays = placeOf("SAM", "facility", at.garage)
+            const posted = visit("BOB", go =>
+                go.post(DIALOG + "/storeLocation", {
+                    adapterKey: "facility",
+                    recordKey: JSON.stringify({facilityId: at.garage}),
+                    recordVersion,
+                    removePoint: "true"
+                })
+            )
+            return {
+                ...{dialogs, refused, stays, posted: posted.error || ""},
+                removed: pointIdOf(FACILITY, "facilityId", at.garage),
+                place: placeOf("SAM", "facility", at.garage),
+                twice: remove("BOB", readOf("BOB", "facility", at.garage).recordVersion),
+                after: dialogOf("BOB", "facility", at.garage)
+            }
+        },
+        then({dialogs, refused, stays, posted, removed, place, twice, after}) {
+            dialogs.map(text => has(text, "Save location", "Remove from the map")) ==
+                ["Save location,Remove from the map", "", ""]
+            dialogs[0].includes("-18.020000") == true
+            refused == ["PERMISSION_DENIED", "PERMISSION_DENIED", "STALE_VERSION"]
+            stays == "-18.02 65"
+            posted == ""
+            removed == null
+            place == "-18 65"
+            twice == "PERMISSION_DENIED"
+            has(after, "Save location", "Remove from the map", "-18.000000") == "Save location"
+        }
+    }
+)
+
+feature(
+    "a place that is put in another has no point any more, nor has what is in it, and what comes back to it is where it is now",
+    {
+        when() {
+            const place = (placeName, more) => ask("BOB", PLACES + "store#Place", {placeName, ...more}).facilityId
+            const cabin = place("Cabin", {kindEnumId: "FcTpHome"})
+            const shelf = place("Shelf", {kindEnumId: "FcTpRoom", parentFacilityId: at.garage})
+            const thing = (assetName, facilityId) => store("BOB", "store#Belonging", {assetName, facilityId}).assetId
+            const [rope, tent, lamp] = [thing("Rope", shelf), thing("Tent", at.garage), thing("Lamp", at.attic)]
+            const saved = [
+                ...[at.garage, shelf, at.attic].map(facilityId => choose("BOB", "facility", facilityId, -18.05, 65)),
+                ...[rope, tent, lamp].map(assetId => choose("BOB", "asset", assetId, -18.06, 65))
+            ].join()
+            const retire = assetId =>
+                ask("BOB", "mantle.product.BelongingServices.retire#Belonging", {assetId, endReasonEnumId: "AerSold"}).error || ""
+            const restore = assetId => ask("BOB", "mantle.product.BelongingServices.restore#Belonging", {assetId}).error || ""
+            // one that comes back to where it was has its point again
+            const acts = [retire(tent), restore(tent)]
+            const same = placeOf("SAM", "asset", tent)
+            acts.push(retire(tent), movePlace(at.garage, cabin).error || "", restore(tent))
+            return {
+                ...{saved, acts: acts.join(""), same},
+                places: [at.garage, shelf].map(facilityId => pointIdOf(FACILITY, "facilityId", facilityId)),
+                things: [rope, tent].map(assetId => pointIdOf(ASSET, "assetId", assetId)),
+                others: [placeOf("SAM", "facility", at.attic), placeOf("SAM", "asset", lamp)],
+                tent: placeOf("SAM", "asset", tent)
+            }
+        },
+        then({saved, acts, same, places, things, others, tent}) {
+            saved == Array(6).fill("saved").join()
+            acts == ""
+            same == "-18.06 65"
+            places == [null, null]
+            things == [null, null]
+            others == ["-18.05 65", "-18.06 65"]
+            tent == "none"
+        }
+    }
+)
+
+feature("in a closed household no point is chosen or taken away, and the layers have nothing for a guest, whatever was granted", {
+    when() {
+        const closed = closedDate =>
+            system(() => kit.change("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES"), closedDate}))
+        system(() =>
+            make("mantle.party.OrganizationPermission", {
+                organizationPartyId: id("JONES"),
+                userId: id("GUS"),
+                userPermissionId: "MAINTENANCE_RESOURCE_VIEW",
+                fromDate: 0
+            })
+        )
+        const guest = ["HomePlaces", "HomeBelongings"].map(noun => layer("GUS", noun, {inMaps: true}))
+        const before = placeOf("BOB", "facility", at.attic)
+        closed(ec.user.nowTimestamp)
+        const {recordVersion} = readOf("BOB", "facility", at.attic)
+        const out = {
+            ...{guest, before},
+            read: placeOf("BOB", "facility", at.attic),
+            chosen: [choose("BOB", "facility", at.attic, -18, 65), choose("BOB", "asset", at.sled, -18, 65)],
+            removed: ask("BOB", ADAPTER + "store#FacilityPlace", {
+                recordKey: {facilityId: at.attic},
+                removePoint: true,
+                recordVersion
+            }).reasonCode
+        }
+        closed(null)
+        return out
+    },
+    then({guest, before, read, chosen, removed}) {
+        guest == ["", ""]
+        before == "-18.05 65 may"
+        read == "-18.05 65"
+        chosen == ["PERMISSION_DENIED", "PERMISSION_DENIED"]
+        removed == "PERMISSION_DENIED"
+    }
+})

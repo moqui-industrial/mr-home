@@ -241,7 +241,7 @@ function mapOf(kind, recordKey) {
         words: out.geometry
             ? null
             : hasAddress
-              ? L("The address has no exact point on the map yet, so the map shows the area at most.")
+              ? L("No exact point is chosen yet. The map shows where the address is, as exactly as is known here.")
               : L("It is not on the map yet.")
     }
 }
