@@ -42,6 +42,14 @@ function makeHousehold() {
         for (const roleTypeId of ["OrgInternal", "OrgHousehold"]) make("PartyRole", {partyId: HOME, roleTypeId})
         make("HouseholdProfile", {organizationPartyId: HOME})
         settings.writeSettings(HOME, {timeZone: ZONE, unitSystemEnumId: "HusUsCustomary"})
+        // before its first person is in it, as their Home & Auto makes the home with it
+        settings.writeAddress(HOME, {
+            address1: "418 Cedar Lane",
+            city: "Springfield",
+            stateProvinceGeoId: "USA_IL",
+            postalCode: "62704",
+            countryGeoId: "USA"
+        })
     }
     for (const {partyId, firstName, memberKindEnumId, householdBundleId} of PEOPLE) {
         if (firstName && !one("mantle.party.Party", {partyId})) {
@@ -142,6 +150,32 @@ function storeWorkOfDay(calendarId) {
     else ec.logger.error("Demo household: it has no calendar, so its events were not stored")
 }
 
+// ===== its home =====
+// The home is there from Home & Auto's set-up. Its rooms are made once: where somebody has changed them they stay as they are
+function storePlaces() {
+    const PLACES = "mantle.facility.PlaceServices."
+    const [home, ...others] = rows("mantle.facility.Facility", {ownerPartyId: HOME})
+    if (!home || others.length) return
+    const {facilityId} = home
+    const room = (placeName, kindEnumId = "FcTpRoom") => ({placeName, kindEnumId})
+    const placeList = [
+        ...["Kitchen", "Bathroom", "Living room", "Bedroom", "Sam's room"].map(name => room(name)),
+        room("Garage", "FcTpGarage"),
+        room("Yard", "FcTpYard")
+    ]
+    access.inHousehold(HOME, () => {
+        uncheckedCall(PLACES + "add#Places", {parentFacilityId: facilityId, placeList})
+        const {place} = uncheckedCall(PLACES + "get#Place", {facilityId})
+        uncheckedCall(PLACES + "store#Place", {
+            facilityId,
+            expectedRevision: place.revision,
+            shutOffNotes:
+                "Water: the red tap under the kitchen sink.\nPower: the grey box in the garage, the big switch at the top.\nGas: the yellow lever beside the meter, outside by the back door."
+        })
+    })
+}
+const placeIdOf = facilityName => rows("mantle.facility.Facility", {ownerPartyId: HOME, facilityName})[0]?.facilityId || null
+
 // ===== its chores =====
 // Made by the chores' own service, as john.doe in the household, so that each has its first time; one that is there by its name stays as it is
 function storeChores() {
@@ -162,7 +196,8 @@ function storeChores() {
             choreName: "Clean the bathroom",
             ...of(JOHN, JANE),
             ...on("FREQ=WEEKLY;BYDAY=SA"),
-            instructions: "Sink, toilet and shower, and the floor last."
+            instructions: "Sink, toilet and shower, and the floor last.",
+            facilityId: placeIdOf("Bathroom")
         },
         {choreName: "Feed the cat", ...of(SAM), ...on("FREQ=DAILY")},
         {choreName: "Put the bins out", ...of(), ...on("FREQ=WEEKLY;BYDAY=TU", {passedEnumId: "ChpMovesOn"})},
@@ -200,6 +235,7 @@ function load() {
         uncheckedCall("mantle.party.HouseholdServices.start#SharedThings", {organizationPartyId: HOME, userId: JOHN})
         const {calendarId} = one(PROFILE, {organizationPartyId: HOME})
         ec.artifactExecution.runAsSystem(() => storeWorkOfDay(calendarId))
+        each([{id: "its rooms"}], storePlaces)
         storeChores()
         return {organizationPartyId: HOME}
     })

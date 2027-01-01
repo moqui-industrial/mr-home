@@ -33,6 +33,29 @@ feature("john.doe organizes a household that is set up, with a member and a chil
     }
 })
 
+feature("its home has an address, rooms and where the water is turned off, and a chore is for one of its rooms", {
+    when() {
+        const places = rows("mantle.facility.Facility", {ownerPartyId: HOME})
+        const home = places.find(row => !row.parentFacilityId)
+        const [link] = open(rows("mantle.facility.FacilityContactMech", {facilityId: home?.facilityId}))
+        const [chore] = rows("mantle.work.chore.Chore", {organizationPartyId: HOME, choreName: "Clean the bathroom"})
+        return {
+            home: [home?.facilityName, home?.timeZone].join(),
+            notes: home?.shutOffNotes || "",
+            city: link && rows("mantle.party.contact.PostalAddress", {contactMechId: link.contactMechId})[0].city,
+            rooms: places.filter(row => row.parentFacilityId === home?.facilityId).map(row => row.facilityName).sort().join(),
+            of: places.find(row => row.facilityId === chore.facilityId)?.facilityName
+        }
+    },
+    then({home, notes, city, rooms, of}) {
+        home == "Home,America/Chicago"
+        notes.startsWith("Water: ") == true
+        city == "Springfield"
+        rooms == "Bathroom,Bedroom,Garage,Kitchen,Living room,Sam's room,Yard"
+        of == "Bathroom"
+    }
+})
+
 feature("loaded again, it is the same household, who left stays away, and its tasks are as they were", {
     when() {
         login("john.doe")
@@ -43,7 +66,8 @@ feature("loaded again, it is the same household, who left stays away, and its ta
             rows(WORK, {ownerPartyId: HOME}).length,
             rows("mantle.work.chore.Chore", {organizationPartyId: HOME}).length,
             rows(WORK + "Party", {workEffortId: "HOME_DEMO_DENTIST"}).length,
-            rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId: "HOME_DEMO_DINNER"}).length
+            rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId: "HOME_DEMO_DINNER"}).length,
+            rows("mantle.facility.Facility", {ownerPartyId: HOME}).length
         ]
         const before = {profile: profile(), counts: counts()}
         const change = (entity, values) => ec.service.sync().name("update#" + entity).parameters(values).disableAuthz().call()
@@ -62,8 +86,8 @@ feature("loaded again, it is the same household, who left stays away, and its ta
     },
     then({organizationPartyId, before, after, left, statusId}) {
         organizationPartyId == HOME
-        // its tasks, and the first time of each of its chores
-        before.counts == [3, 11, 7, 1, 1]
+        // its tasks, and the first time of each of its chores, and its places
+        before.counts == [3, 11, 7, 1, 1, 8]
         after.counts == before.counts
         after.profile == before.profile
         left == 0
