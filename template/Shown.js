@@ -3,7 +3,7 @@
 const once = ec.resource.script("component://mr-boss/template/ShownOnce.js")
 const LINKS = "home.invitationLinks"
 const CODES = "home.signInCodes"
-const at = millis => ec.l10n.format(new Date(Number(millis)), "MMM d, yyyy HH:mm")
+const at = millis => ec.l10n.format(new Date(Number(millis)), ec.l10n.localize("MMM d, yyyy HH:mm"))
 
 // link: {name, invitationUrl, expireDate, missedText}, of add#Person, renew#Invitation or create#Household; none where a mail took it
 const keepLink = (householdInvitationId, link) => link && once.keep(LINKS, householdInvitationId, link)

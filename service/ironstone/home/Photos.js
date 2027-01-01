@@ -11,8 +11,8 @@ const NO_DATE = "none"
 // ----- days -----
 // A day, or a time of the clock with no zone, is read as it is, wherever the person is
 const inUtc = (text, pattern) => ec.l10n.format(new Date(text), pattern, null, "UTC")
-const wholeDayText = day => inUtc(day + "T00:00:00Z", "EEEE, MMMM d, yyyy")
-const timeText = local => inUtc(String(local).slice(0, 19) + "Z", "h:mm a")
+const wholeDayText = day => inUtc(day + "T00:00:00Z", L("EEEE, MMMM d, yyyy"))
+const timeText = local => inUtc(String(local).slice(0, 19) + "Z", L("h:mm a"))
 const whenText = ({takenDay, takenLocal}) =>
     !takenDay
         ? L("No date")
@@ -29,7 +29,7 @@ const datedBy = ({takenSourceEnumId, isZoneAssumed}) =>
     isZoneAssumed
         ? "The camera said so, and not in which time zone: that was assumed"
         : DATED_BY[takenSourceEnumId] || DATED_BY.MtsFile
-const monthText = groupId => (groupId === NO_DATE ? L("No date") : inUtc(groupId + "-01T00:00:00Z", "MMMM yyyy"))
+const monthText = groupId => (groupId === NO_DATE ? L("No date") : inUtc(groupId + "-01T00:00:00Z", L("MMMM yyyy")))
 
 // ----- an item for the grid and the viewer -----
 const address = ({mediaFileId, revision}, more = "") =>

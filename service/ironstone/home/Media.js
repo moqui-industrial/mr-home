@@ -21,7 +21,7 @@ const numberText = value => ec.l10n.format(Number(value) || 0, "#,##0")
 // one and many are whole sentences, each with ${count}
 const countText = (value, one, many) => say(Number(value) === 1 ? one : many, {count: numberText(value)})
 const DAY = 86400000
-const dateText = value => (value ? ec.l10n.format(new Date(toMillis(value)), "MMM d, yyyy") : "")
+const dateText = value => (value ? ec.l10n.format(new Date(toMillis(value)), L("MMM d, yyyy")) : "")
 
 // ----- what a library is of -----
 const KINDS = {

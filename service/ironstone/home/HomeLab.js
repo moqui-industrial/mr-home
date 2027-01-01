@@ -19,10 +19,10 @@ const opensSystem = () => ec.artifactExecution.isPermittedOwn("component://tools
 function momentText(value) {
     const at = millis(value)
     if (at == null) return ""
-    const time = ec.l10n.format(new Date(at), "h:mm a")
+    const time = ec.l10n.format(new Date(at), L("h:mm a"))
     if (dayKey(at) === dayKey(nowMillis())) return say("today at ${time}", {time})
     if (dayKey(at) === dayKey(nowMillis() - 86400000)) return say("yesterday at ${time}", {time})
-    return ec.l10n.format(new Date(at), "MMM d, yyyy h:mm a")
+    return ec.l10n.format(new Date(at), L("MMM d, yyyy h:mm a"))
 }
 
 // ----- Is it working? -----

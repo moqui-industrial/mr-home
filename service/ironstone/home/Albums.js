@@ -1095,7 +1095,7 @@ function search({text: asked, limit}) {
         ...byTitle.map(kind => kind.rows),
         Array.from(found.itemList, row => ({
             title: row.title || L("Photo"),
-            subtitle: [L(row.isVideo ? "Video" : "Photo"), row.takenDay ? inUtc(row.takenDay + "T00:00:00Z", "MMM d, yyyy") : ""]
+            subtitle: [L(row.isVideo ? "Video" : "Photo"), row.takenDay ? inUtc(row.takenDay + "T00:00:00Z", L("MMM d, yyyy")) : ""]
                 .filter(Boolean)
                 .join(" · "),
             icon: row.isVideo ? ICONS.video : ICONS.photo,

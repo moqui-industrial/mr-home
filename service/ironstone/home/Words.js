@@ -72,7 +72,7 @@ const missedText = list => thingsText(Array.from(list || []).filter(thing => thi
 
 // A day of a service (yyyy-MM-dd) as the pages show it, the same one in the zone of whoever reads it
 const noonOf = day => ec.l10n.parseTimestamp(day + " 12:00", "yyyy-MM-dd HH:mm", null, "UTC")
-const lastDayText = day => (day ? ec.l10n.format(noonOf(day), "MMM d, yyyy", null, "UTC") : "")
+const lastDayText = day => (day ? ec.l10n.format(noonOf(day), ec.l10n.localize("MMM d, yyyy"), null, "UTC") : "")
 function kindText(member) {
     if (member.untilDay) return ec.resource.expand("Guest until ${day}", "", {day: lastDayText(member.untilDay)})
     return ec.l10n.localize(member.isOrganizer ? "Organizer" : kinds[member.memberKindEnumId])

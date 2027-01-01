@@ -21,9 +21,9 @@ const me = () => ec.user.userAccount?.partyId || null
 const now = () => toMillis(ec.user.nowTimestamp)
 // a Date: a pattern of the time alone on a time stamp answers its milliseconds
 const shown = (millis, pattern) => ec.l10n.format(new Date(Number(millis)), pattern)
-const timeText = millis => shown(millis, "h:mm a")
+const timeText = millis => shown(millis, L("h:mm a"))
 // a day near today by its name, any other by its date
-const dayName = millis => shown(millis, Math.abs(now() - millis) < 6 * DAY ? "EEEE" : "MMM d")
+const dayName = millis => shown(millis, Math.abs(now() - millis) < 6 * DAY ? "EEEE" : L("MMM d"))
 
 // ===== the sources =====
 // The today-sources of the apps that are on for the person here, as the shell of this page has them: [{service, label, appKey}]. A page's
@@ -112,7 +112,7 @@ function todayView({sourceServiceNames, view}) {
         view: isHousehold ? "household" : "mine",
         hasHousehold,
         isChild: current?.memberKind === "HmkChild",
-        dayLabel: shown(now(), "EEEE, MMMM d"),
+        dayLabel: shown(now(), L("EEEE, MMMM d")),
         waiting: lines(all.filter(item => item.kind === "waiting")),
         groups: groups
             .map(({key, label, all: items}) => ({

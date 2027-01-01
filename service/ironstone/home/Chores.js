@@ -59,7 +59,7 @@ function dayText(day, today) {
 const pastText = (day, today) => dayText(day && nearest(day, "", today), today)
 const timeText = time =>
     time
-        ? ec.l10n.format(ec.l10n.parseTimestamp("2000-01-01 " + time, "yyyy-MM-dd HH:mm", null, "UTC"), "h:mm a", null, "UTC")
+        ? ec.l10n.format(ec.l10n.parseTimestamp("2000-01-01 " + time, "yyyy-MM-dd HH:mm", null, "UTC"), L("h:mm a"), null, "UTC")
         : ""
 // When a time is due. One whose day is over waits since then: "Since Monday", and no number of days. One of a chore in another zone whose day it is there is due today,
 // also where that is yesterday or tomorrow here

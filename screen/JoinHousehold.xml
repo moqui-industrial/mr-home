@@ -80,7 +80,7 @@ along with this software (see the LICENSE.md file). If not, see
                 mayList = Array.from(summary.userPermissionIds || []).map((id) => ({mayText: permissionText(id)}))
                 thingRows = Array.from(summary.thingList || []).map(thing => ({thingText: thingText(thing)}))
                 if (summary.untilDay) untilText = ec.resource.expand('You are a guest until ${day}.', '', {day: lastDayText(summary.untilDay)})
-                endsText = ec.l10n.format(new Date(Number(summary.expireDate)), 'MMM d, yyyy HH:mm')
+                endsText = ec.l10n.format(new Date(Number(summary.expireDate)), ec.l10n.localize('MMM d, yyyy HH:mm'))
                 signedInText = words({
                     accept: 'You are signed in as ${signedInName}.',
                     keeper: 'You are signed in as ${signedInName}. Somebody who organizes ${confirmingName} has to agree before you are in ${householdName}.',

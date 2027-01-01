@@ -48,7 +48,7 @@ along with this software (see the LICENSE.md file). If not, see
         const chosenId = ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').placeFor(null)?.organizationPartyId
         const {thingsText} = ec.resource.script('component://mr-home/service/ironstone/home/Words.js')
         askedRows = Array.from(ec.service.sync().name('mantle.party.HouseholdInvitationServices.find#OwnInvitations').call()?.invitationList || [], row => ({...row,
-            thingsText: thingsText(row.thingList), untilText: ec.l10n.format(new Date(Number(row.expireDate)), 'MMM d, yyyy')}))
+            thingsText: thingsText(row.thingList), untilText: ec.l10n.format(new Date(Number(row.expireDate)), ec.l10n.localize('MMM d, yyyy'))}))
         const kinds = {standard: 'Member', child: 'Child', guest: 'Guest'}
         homeRows = Array.from(households).map((home) => ({homeId: home.householdPartyId, name: home.name, kindText: ec.l10n.localize(kinds[home.experience]),
             isOpen: home.householdPartyId === householdPartyId && home.householdPartyId === chosenId, mayLeave: home.experience !== 'child'}))
