@@ -20,9 +20,10 @@ place that is in no other, such as a cabin, has a time zone of its own.
 - **Details**: where the water, the power and the gas are turned off, and who to call, such as the landlord or the plumber. The
   page of a room shows those of its home too, so that nobody has to look for them when something breaks. The address and the
   time zone are there as well.
-  **View map** shows where it is. An address alone has no exact point: the map shows the area of its postal code at most, and says so. Who
-  may change places presses **Choose location**, clicks the map and saves. Rooms and what is in them are then shown there too. Another
-  address needs a new choice.
+  **View map** shows where it is. An address alone has no exact point yet: the map shows where it is as exactly as is known here, which may be
+  the area of its postal code. Who may change places presses **Choose location**, clicks the map and saves. Rooms and what is in them are then
+  shown there too. **Remove from the map**, in the same dialog, takes the chosen point away. So does another address, and putting the place
+  in another one: then the points of the places in it and of the things there are gone too, and you are told when there were any. Choose again if you need them.
 - **Files**: such as a plan, or the rental agreement.
 - **History**: what came, went and was moved, and the chores that were done, by day.
 

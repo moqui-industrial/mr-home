@@ -307,6 +307,14 @@ function pathOf(row, placeList) {
 // What the page sent once more with the same key makes nothing new
 const keyOf = (pageOperationKey, values) =>
     text(pageOperationKey) ? ec.resource.digestText(text(pageOperationKey) + JSON.stringify(values), "sha256").slice(0, 40) : null
+// Where a move or another address took away what somebody had chosen on the map, of this or of what goes with it, it is said after what was saved
+function tellPoints(out) {
+    if (Number(out?.endedPointCount) > 0 && !ec.message.hasError())
+        ec.message.addMessage(
+            L("What was chosen on the map for the old place or address is removed. Choose it again there if you need it."),
+            "info"
+        )
+}
 function save({facilityId, expectedRevision, pageOperationKey, placeName, kindEnumId, parentFacilityId, timeZone, comments}) {
     const fields = {
         placeName,
@@ -319,6 +327,7 @@ function save({facilityId, expectedRevision, pageOperationKey, placeName, kindEn
     const out = call(PLACES + "store#Place", ofPage({...which, ...fields}))
     if (!ec.message.hasError())
         ec.message.addMessage(text(facilityId) ? L("Saved") : says("${place} is added", {place: text(placeName)}), "success")
+    tellPoints(out)
     return out.facilityId || null
 }
 // The rooms that a form offers, each with its kind; a home may have any of them by another name too
@@ -389,7 +398,8 @@ function act(verb, {facilityId, expectedRevision}) {
         save,
         roomsForm,
         addRooms,
-        act
+        act,
+        tellPoints
     },
     // for the pages of the belongings (BelongingPages.js)
     ...{says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf, choresOf, happened}

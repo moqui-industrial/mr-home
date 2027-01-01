@@ -415,12 +415,21 @@ feature(
     {
         when() {
             const {recordVersion} = readOf("PAT", "facility", id("OFFICE"))
+            at.loft = ask("BOB", PLACES + "store#Place", {
+                placeName: "Loft",
+                kindEnumId: "FcTpRoom",
+                parentFacilityId: at.garage
+            }).facilityId
+            at.rake = store("BOB", "store#Belonging", {assetName: "Rake", facilityId: at.loft}).assetId
             const address = {city: "Akureyri", postalCode: "HAM999", countryGeoId: "ISL"}
             return {
                 sled: afterwards("asset", at.sled, () => move({assetIdList: [at.sled], facilityId: at.attic})),
                 // at the same place, and no longer in the box
                 saw: afterwards("asset", at.saw, () => move({assetIdList: [at.saw], facilityId: at.attic})),
                 garage: afterwards("facility", at.garage, () => movePlace(at.garage, at.attic)),
+                // what it is in is moved, and not the thing or the place itself
+                rake: afterwards("asset", at.rake, () => movePlace(at.garage, null)),
+                loft: afterwards("facility", at.loft, () => movePlace(at.garage, at.attic)),
                 home: afterwards("facility", at.home, () => put(at.home, {address1: "11 Mill Road", ...address})),
                 kept: [at.sled, at.saw].map(assetId => pointIdOf(ASSET, "assetId", assetId)),
                 places: [at.garage, at.home].map(facilityId => pointIdOf(FACILITY, "facilityId", facilityId)),
@@ -428,10 +437,12 @@ feature(
                 business: recordVersion
             }
         },
-        then({sled, saw, garage, home, kept, places, again, business}) {
+        then({sled, saw, garage, rake, loft, home, kept, places, again, business}) {
             sled == "STALE_VERSION"
             saw == "STALE_VERSION"
             garage == "STALE_VERSION"
+            rake == "STALE_VERSION"
+            loft == "STALE_VERSION"
             home == "STALE_VERSION"
             kept == [null, null]
             places == [null, null]
@@ -567,6 +578,73 @@ feature(
             things == [null, null]
             others == ["-18.05 65", "-18.06 65"]
             tent == "none"
+        }
+    }
+)
+
+feature(
+    "who moves something, or gives a home another address, is told that points ended by it, and nothing where there was none",
+    {
+        when() {
+            const ENDED = "chosen on the map for the old place or address is removed"
+            const thing = assetName => store("BOB", "store#Belonging", {assetName, facilityId: at.attic}).assetId
+            const [oar, mast, sail, pole] = ["Oar", "Mast", "Sail", "Pole"].map(thing)
+            const chest = store("BOB", "store#Box", {boxName: "Chest", facilityId: at.attic}).containerId
+            move({assetIdList: [sail], containerId: chest})
+            const shed = ask("BOB", PLACES + "store#Place", {
+                placeName: "Shed",
+                kindEnumId: "FcTpRoom",
+                parentFacilityId: at.home
+            }).facilityId
+            const saved = [oar, mast, sail].map(assetId => choose("BOB", "asset", assetId, -18, 65))
+            saved.push(choose("BOB", "facility", shed, -18, 65), choose("BOB", "facility", at.home, -18, 65))
+            const B = "HomeAndAuto/Belongings/"
+            const P = "HomeAndAuto/Places/"
+            const said = (path, values) =>
+                visit("BOB", go => {
+                    ec.message.clearAll()
+                    const out = go.post(path, values)
+                    const list = Array.from(ec.message.messageInfos, row => row.message)
+                    return out.error || [list.length, list.filter(words => words.includes(ENDED)).length].join()
+                })
+            const box = () => ask("BOB", "mantle.product.BelongingServices.find#Boxes", {containerId: chest}).boxList[0]
+            const inPlace = parentFacilityId => ({
+                ...{
+                    facilityId: shed,
+                    expectedRevision: revision(shed),
+                    placeName: "Shed",
+                    kindEnumId: "FcTpRoom",
+                    parentFacilityId
+                }
+            })
+            const address = address1 => ({
+                ...{facilityId: at.home, expectedRevision: revision(at.home), address1},
+                ...{city: "Akureyri", postalCode: "HAM999", countryGeoId: "ISL"}
+            })
+            const moved = (assetIds, facilityId) => said(B + "Find/move", {assetIds, toFacilityId: facilityId})
+            return {
+                saved,
+                things: [moved([oar, mast, pole].join(), at.garage), moved([oar, mast, pole].join(), at.attic)],
+                box: [at.garage, at.attic].map(facilityId =>
+                    said(B + "BoxForm/save", {
+                        containerId: chest,
+                        expectedRevision: box().revision,
+                        boxName: "Chest",
+                        boxNumber: box().boxNumber,
+                        facilityId
+                    })
+                ),
+                place: [at.attic, at.home].map(parent => said(P + "PlaceForm/save", inPlace(parent))),
+                home: ["20 Mill Road", "21 Mill Road"].map(street => said(P + "PlaceDetail/Details/saveAddress", address(street)))
+            }
+        },
+        then({saved, things, box, place, home}) {
+            saved == Array(5).fill("saved")
+            // one text beside what was saved, and the second time that alone
+            things == ["2,1", "1,0"]
+            box == ["2,1", "1,0"]
+            place == ["2,1", "1,0"]
+            home == ["2,1", "1,0"]
         }
     }
 )

@@ -35,8 +35,9 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="saveAddress" method="post">
         <parameter name="expectedRevision"/><parameter name="ofHousehold"/><parameter name="address1"/><parameter name="unitNumber"/><parameter name="city"/><parameter name="stateProvinceGeoId"/><parameter name="postalCode"/><parameter name="countryGeoId"/>
         <service-call name="mantle.facility.PlaceServices.store#PlaceAddress" in-map="{organizationPartyId:householdPartyId, facilityId:facilityId, expectedRevision:expectedRevision, ofHousehold:ofHousehold,
-                address1:address1, unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId}"/>
-        <actions><if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.l10n.localize(ofHousehold || address1 || city ? 'Address saved' : 'The address is removed'), 'success')</script></if></actions>
+                address1:address1, unitNumber:unitNumber, city:city, stateProvinceGeoId:stateProvinceGeoId, postalCode:postalCode, countryGeoId:countryGeoId}" out-map="saved"/>
+        <actions><if condition="!ec.message.hasError()"><script>ec.message.addMessage(ec.l10n.localize(ofHousehold || address1 || city ? 'Address saved' : 'The address is removed'), 'success')
+            ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').tellPoints(saved)</script></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="saveContact" method="post">

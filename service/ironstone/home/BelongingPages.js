@@ -5,7 +5,7 @@ const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/Enti
 const {text, textOrNull, unique} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
-const {says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf} = pages
+const {says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf, tellPoints} = pages
 const BELONGINGS = "mantle.product.BelongingServices."
 const CHORES = "mantle.work.ChoreServices."
 const L = words => ec.l10n.localize(words)
@@ -373,10 +373,14 @@ function add({pageOperationKey, facilityId, containerId, photoFile, ...sent}) {
     }
     const {assetId} = made
     let {revision} = made
-    if (made.alreadyApplied && !made.isChangedByOthers)
-        revision = call(BELONGINGS + "store#Belonging", ofPage({...fields, assetId, expectedRevision: revision})).revision
+    let changed = null
+    if (made.alreadyApplied && !made.isChangedByOthers) {
+        changed = call(BELONGINGS + "store#Belonging", ofPage({...fields, assetId, expectedRevision: revision}))
+        revision = changed.revision
+    }
     if (ec.message.hasError()) return keep
     const name = text(sent.assetName)
+    tellPoints(changed)
     const hasPhoto = made.alreadyApplied && !!call(BELONGINGS + "get#Belonging", ofPage({assetId})).belonging?.photoContentId
     if (photoFile && !hasPhoto && !keepPhoto({assetId, expectedRevision: revision, photoFile}, name)) return keep
     if (made.isChangedByOthers)
@@ -418,15 +422,17 @@ function editForm(assetId) {
 }
 function save({assetId, expectedRevision, photoFile, ...sent}) {
     const fields = valuesOf(sent)
-    const {revision} = call(BELONGINGS + "store#Belonging", ofPage({...fields, assetId, expectedRevision}))
+    const out = call(BELONGINGS + "store#Belonging", ofPage({...fields, assetId, expectedRevision}))
     if (ec.message.hasError()) return
-    if (!photoFile || keepPhoto({assetId, expectedRevision: revision, photoFile}, text(sent.assetName))) tell(L("Saved"))
+    if (!photoFile || keepPhoto({assetId, expectedRevision: out.revision, photoFile}, text(sent.assetName))) tell(L("Saved"))
+    tellPoints(out)
 }
 // Of a move that was refused in words, as somebody was there first
-function told({isChanged, message}, words) {
+function told(out, words) {
     if (ec.message.hasError()) return
-    if (message) tell(message, "info")
-    if (isChanged && words) tell(words)
+    if (out.message) tell(out.message, "info")
+    if (out.isChanged && words) tell(words)
+    tellPoints(out)
 }
 // Things (assetIds) at a place or in a box. revisions: what the page had of them, as JSON
 function move({assetIds, facilityId, containerId, revisions}) {
@@ -578,6 +584,7 @@ function saveBox({containerId, expectedRevision, pageOperationKey, boxNumber, bo
     const which = text(containerId) ? {containerId, expectedRevision} : {operationKey: text(pageOperationKey)}
     const out = call(BELONGINGS + "store#Box", ofPage({...which, ...fields}))
     if (!ec.message.hasError()) tell(text(containerId) ? L("Saved") : L("The box is added"))
+    tellPoints(out)
     return out.containerId || null
 }
 // Ends an empty box, or takes one into use again
