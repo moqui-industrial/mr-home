@@ -7,10 +7,11 @@ can wait until somebody has the manual or the receipt in hand.
 
 Press **Add**. Take a photo, say what it is, and press **Save and next**. The place and the box stay chosen for the next thing, so
 you can walk through a room. What you added last is below: open it to write more, or **Take back** one that was a mistake, within a
-day. **More** has the kind, the maker, the serial number, when it was bought, the warranty and notes.
+day and as long as nobody else has changed it or added a file. **More** has the kind, the maker, the serial number, when it was bought, the warranty and notes.
 
 If the photo does not arrive, the thing is kept and you are told. Add the photo again on its page. If nothing arrives, what
-you typed is still there: press **Save and next** again. It is not added twice.
+you typed is still there: press **Save and next** again. It is not added twice, and
+what somebody else has changed on it since stays.
 
 ### Finding things
 

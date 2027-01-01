@@ -108,7 +108,7 @@ plan, or from **Add** on Home.
 | Quick create (`+`) | Chore; Report a problem; Belonging. Each only for a person whose capabilities allow it |
 | Search and palette | Chores by name, by the rule of `find#Chores`; for a person with Home & Auto also belongings, vehicles, boxes and places by name, serial number, plate or label, and repairs by name |
 | Notification topics | `WorkHelpAsked` and `WorkHelpAnswered` (`HS-HELP`), for a swap, help or a look. Repairs use Mantle's `MaintenanceWork` (work given to you) and `RequestTriage` (a new report). BOSS sets the links of those two to its own pages and their titles say "Work order", so for a household's repair Mantle sends HOME's words and a link through Today's `openRecord` |
-| Shell record panels | RecordFiles and Chatter on belongings, places, vehicles and repairs; on a chore, RecordFiles only |
+| Shell record panels | RecordFiles on belongings, boxes, places, vehicles and repairs; on a chore, RecordFiles only. Chatter comes with repairs, once a household's notices say HOME's words with HOME's links, and on things and places with it |
 
 No topic says that a chore was done, was skipped or is late. Mantle's `WorkItemChanged` would tell everyone assigned to
 the task; for a household's work it leaves out the changes of status (`HP-NOTICE`, built). A reminder is set by the
@@ -148,7 +148,7 @@ a screen needs beyond its root.
 | CarePlanDetail | `HA/Care/CarePlanDetail` | detail | xml | One plan: when, the next date, what was done | `MaintenanceSchedule` | own | `MAINTENANCE_VIEW` | next | `MaintenanceSchedule maintenanceScheduleId` |
 | HomeAutoSettings | `HA/Settings` | settings | xml | Units, warning days, who looks over chores by default | `MaintenancePolicy` and preferences | own | `MAINTENANCE_SETTINGS_EDIT` | first | none |
 | LocalMap | `HA/LocalMap`, `Chores/LocalMap` | dialog | xml | View map and Choose location | the adapter's record | the framework's LocalMap, as [the core file §8.2](design-core-apps.md#82-localmap-under-homes-roots) has it | app | first | adapter key and record key |
-| Chatter, RecordFiles | `HA/Chatter`, `HA/RecordFiles`, and `Chores/RecordFiles` for a chore alone (§1.3) | panel | qvue | Messages and files on a record | the shell's record | [Chatter](../../mr-boss/screen/Shared/Chatter.xml), [RecordFiles](../../mr-boss/screen/Shared/RecordFiles.xml) (`HC-CONTEXT`) | the record's own check | first | the shell's record |
+| Chatter, RecordFiles | `HA/Chatter`, `HA/RecordFiles`, and `Chores/RecordFiles` for a chore alone (§1.3) | panel | qvue | Files on a record: things, boxes and places have them now. Messages on it come with repairs (§1.3) | the shell's record | [Chatter](../../mr-boss/screen/Shared/Chatter.xml), [RecordFiles](../../mr-boss/screen/Shared/RecordFiles.xml) (`HC-CONTEXT`) | the record's own check | first | the shell's record |
 
 ## 3. Which record a job becomes
 
@@ -635,7 +635,7 @@ differ, and neither corrects the other.
   and a name are enough. The place stays chosen from one item to the next, so a room takes minutes. Everything else can
   wait. A photo that does not arrive or is refused loses neither the thing nor what was typed, and the page says which.
 - **Take back.** Who added a thing can take it back within a day, which deletes it with its photos, while no chore, plan,
-  work or part names it. After that it is *No longer ours*, which keeps its history.
+  work or part names it and nobody else has changed it or added a file. After that it is *No longer ours*, which keeps its history.
 - **Scan.** A label of the household's opens the thing or box. A shop's barcode is kept with the item (`HA-BELONGING`)
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box

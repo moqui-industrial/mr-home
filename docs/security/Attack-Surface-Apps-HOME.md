@@ -270,7 +270,7 @@ another household is answered like one that is not there.
   record, and is refused when it is no picture.
 - **Scans and choices.** A code that is scanned or typed is looked up among the household's own things and boxes, and nothing is asked outside. `Belongings/choices` and `Chores/ChoreForm/resources` answer 30 rows
   at most, and none to who lacks `MAINTENANCE_RESOURCE_VIEW`.
-- **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it.
+- **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it and nobody else has changed it or added a file.
 - **The place or thing of a chore** is chosen with `MAINTENANCE_RESOURCE_VIEW`, asked in `store#Chore`. With Chores alone a person reads their names on the chore, without their ids, and keeps them.
 - **The set-up.** `setUp#Household` makes the first home and the household's `MaintenancePolicy` row as an organizer's household first has the app. It is for no business, runs only inside the server, and a
   failure of it leaves the app off.
