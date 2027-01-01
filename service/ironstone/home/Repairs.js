@@ -3,10 +3,13 @@
 // their steps, in one transaction, so that nobody at home meets an approval or a work order.
 //
 // A press carries the revision of the repair that its page read. One that comes second, as somebody else or the same finger was there first, writes nothing: it answers isChanged false and
-// says in message how things are now. A refusal is an error "CODE: message". CC0 plus patent grant.
+// says in message how things are now. A refusal is an error "CODE: message".
+//
+// One person of the household has a repair, or a contact from outside comes for it, whom that person may look after. Who gets it next has it instead: a contact who was to come does not
+// come any more, and the day of their visit leaves the calendar if it is still to come. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {find: rowsOf, one, ms, uncheckedCall} = lib
-const {text, textOrNull, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {text, textOrNull, yes, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const repairs = ec.resource.script("component://mr-mantle/service/mantle/work/HouseholdRepairs.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const belongings = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
@@ -14,7 +17,7 @@ const maintenance = ec.resource.script("component://mr-mantle/service/mantle/wor
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
 const {L, refuse} = belongings
-const {ASSET, PARTY, WORK, ASSIGNEE, CONTRACTOR, URGENCY} = repairs
+const {ASSET, FACILITY, PARTY, WORK, ASSIGNEE, CONTRACTOR, URGENCY} = repairs
 const MAINTENANCE = "mantle.work.MaintenanceServices."
 const METER = "mantle.product.maintenance.AssetMeter"
 const OUTCOMES = ["MoutRepaired", "MoutNotRepaired", "MoutNoFault"]
@@ -45,10 +48,11 @@ function may(repair) {
     const mayApprove = work?.statusId !== "WeInPlanning" || rights.supervise
     const works = rights.supervise || (rights.execute && isGiven)
     const begun = ["WeInProgress"].includes(order?.holdFromStatusId)
-    const isFree = !repair.assignees.length
+    const isFree = !holders(repair).length
     return {
         state,
         isOpen,
+        isFree,
         take:
             isOpen &&
             !isGiven &&
@@ -71,6 +75,10 @@ function may(repair) {
     }
 }
 
+// Who has it: somebody of the household, and whoever comes from outside
+const contactsOf = ({work}) => (work ? repairs.assigneesOf([work.workEffortId], CONTRACTOR) : [])
+const holders = repair => [...repair.assignees, ...contactsOf(repair)].map(row => row.partyId)
+
 // ===== a press that comes second =====
 const namesOf = partyIds => {
     const names = lib.partyNames(partyIds)
@@ -80,7 +88,7 @@ function nowWords(repair) {
     const state = repairs.stateOfRepair(repair)
     if (state === "done") return L("This is done already. Nothing was changed.")
     if (state === "skipped") return L("This was dropped already. Nothing was changed.")
-    const others = repair.assignees.map(row => row.partyId).filter(partyId => partyId !== me())
+    const others = holders(repair).filter(partyId => partyId !== me())
     if (repair.isGiven && !others.length) return L("You have this already. Nothing was changed.")
     if (others.length) return L("${names} has this now. Nothing was changed.", {names: namesOf(others)})
     return L("Somebody changed this in the meantime. Nothing was changed. Look at it again first.")
@@ -125,6 +133,12 @@ const assign = (workEffortId, partyIds, day = null, here = null) =>
         ...(partyIds ? {assigneePartyIds: partyIds} : {}),
         ...(day ? {estimatedStartDate: noon(day, here)} : {})
     })
+// A title is a line of text, and Mantle takes none with markup. Its own answer to one is for who writes HTML
+function plain(value) {
+    const words = text(value)
+    if (/[<>]/.test(words)) refuse("TEXT_INVALID", "Please write it without the signs < and >")
+    return words
+}
 // The middle of a day at home, which is that day also for who reads it some zones away
 const noon = (day, here) => new Date(Number(ms(zones.dayStart(day, zones.organizationZone(here)))) + 12 * 3600000)
 const isDay = day => /^\d{4}-\d{2}-\d{2}$/.test(day)
@@ -159,7 +173,9 @@ function addFile({requestId, workEffortId}, contentFile, isPicture) {
         return
     if (isPicture && !PICTURES.includes(extensionOf(contentFile.getName()))) refuse("FILE_KIND_MISMATCH", "Choose a picture")
     const fields = {contentFile, description: String(contentFile.getName()).slice(0, 255), contentDate: ec.user.nowTimestamp}
-    if (requestId) files.create(repairs.REQUEST, requestId, {...fields, contentTypeEnumId: "RqCntUserDefined"})
+    // a picture says that it is one, as that of a thing does, and a bill is what its name says
+    const contentTypeEnumId = PICTURES.includes(extensionOf(contentFile.getName())) ? "RqCntPhoto" : null
+    if (requestId) files.create(repairs.REQUEST, requestId, {...fields, contentTypeEnumId})
     else run("mantle.work.WorkEffortServices.create#WorkEffortContent", {workEffortId, ...fields})
 }
 
@@ -171,7 +187,7 @@ function report(p) {
     const isFixed = yes(p.isFixed)
     if (isFixed && !mayFixAtOnce(rights)) wrong("You may not do repairs here. Report it without saying that it is fixed")
     const target = targetOf(p, here)
-    const summary = text(p.summary)
+    const summary = plain(p.summary)
     if (!summary) refuse("SUMMARY_REQUIRED", "Say what is wrong")
     if (summary.length > 255) refuse("TEXT_TOO_LONG", "That is too long. Put the rest under More about it")
     const urgency = text(p.urgency) || "soon"
@@ -180,7 +196,7 @@ function report(p) {
         organizationPartyId: here,
         ...target,
         summary,
-        description: textOrNull(p.details),
+        description: plain(p.details) || null,
         priority: URGENCY[urgency],
         operationKey: textOrNull(p.operationKey)
     })
@@ -212,20 +228,148 @@ function take(p) {
     return press(p, who === "me" ? "take" : "give", "You may not say who does this repair", repair => {
         const {here, rights} = repair
         const day = dayOf(p.day, here, false)
-        const contractorId = who === "contractor" ? sharedContact(p.contractorPartyId) : null
+        if (who === "contractor") return callContact(repair, p, day)
         if (who === "person" && !text(p.partyId)) refuse("ASSIGNEE_REQUIRED", "Choose who does it")
+        const before = repair.assignees.map(row => row.partyId)
         const workEffortId = workOf(repair)
-        if (contractorId) {
-            addContractor(workEffortId, contractorId)
-            if (day) assign(workEffortId, null, day, here)
-            touch(workEffortId)
-            return {contractorPartyId: contractorId}
-        }
         const partyId = who === "me" ? me() : text(p.partyId)
         if (rights.plan || rights.supervise) assign(workEffortId, [partyId], day, here)
         else call("take#MaintenanceWorkOrder", {workEffortId})
-        return {}
+        const gone = takeOff(workEffortId, contactsOf(repair), here)
+        const lost = before.filter(each => each !== partyId)
+        if (lost.length) tellPassedOn(workEffortId, lost, partyId, here)
+        return gone
     })
+}
+// A contact comes for it. Who of the household has it keeps it, to look after that, and another contact does not come any more
+function callContact({here, ...repair}, p, day) {
+    const partyId = sharedContact(p.contractorPartyId)
+    const time = timeOf(p.time)
+    const isListed = yes(p.inCalendar)
+    const visit = repair.work && visitsToCome(repair.work.workEffortId, here)[0]
+    const isSame = contactsOf(repair).some(row => row.partyId === partyId)
+    if (!day && (isListed || time)) refuse("DATE_REQUIRED", "Choose the day too, to put it in the calendar")
+    if (time && !isListed && !(visit && isSame))
+        refuse("CALENDAR_REQUIRED", "The time goes in the calendar only. Tick that it goes there, or leave the time out")
+    const workEffortId = workOf({...repair, here})
+    const others = contactsOf(repair).filter(row => row.partyId !== partyId)
+    const gone = takeOff(workEffortId, others, here)
+    if (!isSame) uncheckedCall("create#" + PARTY, {workEffortId, partyId, roleTypeId: CONTRACTOR, fromDate: ec.user.nowTimestamp})
+    if (day) assign(workEffortId, null, day, here)
+    touch(workEffortId)
+    if (day && visit && isSame) return {visit: moveVisit(visit, day, time, here)}
+    if (isListed) return {visit: addVisit(workEffortId, partyId, day, time, here)}
+    return gone
+}
+function tellPassedOn(workEffortId, partyIds, newPartyId, here) {
+    const about = repairs.aboutOf(repairs.read({workEffortId}, here))
+    const name =
+        about &&
+        (about.entity === ASSET
+            ? one(ASSET, {assetId: about.id})?.assetName
+            : one(FACILITY, {facilityId: about.id})?.facilityName)
+    ec.resource
+        .script("component://mr-mantle/service/mantle/work/RepairNotices.js")
+        .passedOn(one(WORK, {workEffortId}), name || "", partyIds, newPartyId)
+}
+
+// ===== the visit of a contact: an event in the calendar of the household, one for a repair =====
+// Everybody in the household reads it, a child too: so it says who comes, and not what is broken. It is known by this mark, as somebody may put another event on the repair
+const VISIT = "HomeRepairVisit"
+const LINK = "mantle.work.effort.WorkEffortRecord"
+const visitsOf = workEffortId =>
+    Array.from(
+        rowsIn(
+            WORK,
+            "workEffortId",
+            Array.from(
+                rowsOf(LINK, {recordEntityName: WORK, recordId: workEffortId}).useCache(false).list(),
+                row => row.workEffortId
+            )
+        )
+    ).filter(row => row.sourceReferenceId === VISIT && row.statusId !== "WeCancelled")
+// When it is: {day, time (null for all day), isToCome}
+function whenOf(visit, here) {
+    const zone = zones.organizationZone(here)
+    const at = visit.actualStartDate ?? visit.estimatedStartDate
+    if (at == null) {
+        const day = lib.calendarDateText(visit.allDayStart)
+        return {day, time: null, isToCome: day > todayAt(here)}
+    }
+    return {
+        day: zones.dayIn(at, zone),
+        time: ec.l10n.format(at, "HH:mm", null, zone),
+        isToCome: ms(at) > ms(ec.user.nowTimestamp)
+    }
+}
+const visitsToCome = (workEffortId, here) => visitsOf(workEffortId).filter(row => whenOf(row, here).isToCome)
+function timeOf(value) {
+    const time = text(value)
+    if (!time) return null
+    const [, hour, minute] = /^(\d{1,2}):(\d{2})/.exec(time) || []
+    if (hour == null || Number(hour) > 23 || Number(minute) > 59) refuse("TIME_INVALID", "That is not a time")
+    return hour.padStart(2, "0") + ":" + minute
+}
+const momentOf = (day, time, here) =>
+    ec.l10n.parseTimestamp(`${day} ${time}`, "yyyy-MM-dd HH:mm", null, zones.organizationZone(here))
+// The calendar of the household, where the user may put something in it
+const today = () => ec.resource.script("component://mr-home/service/ironstone/home/Today.js")
+const calendarOf = () =>
+    today()
+        .calendarChoices()
+        .find(row => row.isHousehold)?.key || null
+function addVisit(recordId, partyId, day, time, here) {
+    const calendarId = calendarOf()
+    if (!calendarId) refuse("CALENDAR_UNAVAILABLE", "You cannot put anything in the calendar of the household")
+    const {workEffortId} = today().createEvent({
+        title: ec.resource.expand("${name} comes", "", {name: lib.partyName(partyId)}),
+        startDate: time ? momentOf(day, time, here) : ec.l10n.parseTimestamp(day, "yyyy-MM-dd"),
+        allDay: time ? "N" : "Y",
+        calendarId,
+        recordEntity: WORK,
+        recordId
+    })
+    if (ec.message.hasError()) throw new Error(ec.message.getErrorsString().trim())
+    const rows = ec.resource.script("component://mr-mantle/service/mantle/work/WorkRows.js")
+    const row = rows.find(WORK).condition({workEffortId}).one()
+    row.set("sourceReferenceId", VISIT)
+    rows.save(row)
+    return "added"
+}
+// What a press on a repair does to its visit is the system's, as who may give or end a repair may be one who changes nothing in the calendar. Who was asked to be there is told
+const onEvent = (name, parametersOf) =>
+    ec.artifactExecution.runAsSystem(() => run("mantle.work.EventServices." + name, {...parametersOf(), notify: "Y"}))
+// Another day, and with no time given the time that it had
+function moveVisit(visit, day, time, here) {
+    const had = whenOf(visit, here)
+    const at = time || had.time
+    if (had.day === day && had.time === at) return null
+    const length = had.time ? ms(visit.estimatedCompletionDate) - ms(visit.estimatedStartDate) : 0
+    // as the system reads a time, which is in no household
+    const told = instant => ec.l10n.format(instant, "yyyy-MM-dd HH:mm")
+    onEvent("update#EventOccurrence", () => {
+        if (!at) return {workEffortId: visit.workEffortId, start: day, allDay: "Y"}
+        const start = momentOf(day, at, here)
+        return {
+            workEffortId: visit.workEffortId,
+            start: told(start),
+            end: told(new Date(Number(ms(start)) + (length > 0 ? Number(length) : 3600000))),
+            allDay: "N"
+        }
+    })
+    return "moved"
+}
+function endVisits(workEffortId, here) {
+    const visits = visitsToCome(workEffortId, here)
+    for (const visit of visits) onEvent("cancel#EventOccurrence", () => ({workEffortId: visit.workEffortId}))
+    return {visit: visits.length ? "ended" : null}
+}
+// These contacts do not come any more
+function takeOff(workEffortId, rows, here) {
+    if (!rows.length) return {}
+    for (const {workEffortPartyId} of rows) uncheckedCall("update#" + PARTY, {workEffortPartyId, thruDate: ec.user.nowTimestamp})
+    touch(workEffortId)
+    return endVisits(workEffortId, here)
 }
 // A contact that everybody in the household reads: one's own would be told to the others here
 function sharedContact(partyId) {
@@ -235,10 +379,6 @@ function sharedContact(partyId) {
     if (!sharedOf([id]).has(id)) refuse("CONTACT_NOT_SHARED", "Choose a contact that the household shares")
     return id
 }
-function addContractor(workEffortId, partyId) {
-    if (repairs.assigneesOf([workEffortId], CONTRACTOR).some(row => row.partyId === partyId)) return
-    uncheckedCall("create#" + PARTY, {workEffortId, partyId, roleTypeId: CONTRACTOR, fromDate: ec.user.nowTimestamp})
-}
 // Who is on it is part of what a page has read, and Mantle counts the revision of the work order alone
 function touch(workEffortId) {
     const row = rowsOf(repairs.ORDER, {workEffortId}).forUpdate(true).one()
@@ -247,20 +387,17 @@ function touch(workEffortId) {
 }
 // remove#Contractor
 const removeContractor = p =>
-    press(p, "give", "You may not say who does this repair", ({work}) => {
-        const row =
-            work && repairs.assigneesOf([work.workEffortId], CONTRACTOR).find(each => each.partyId === text(p.contractorPartyId))
-        if (!row) return {isChanged: false, message: L("That contact is not on this repair any more.")}
-        uncheckedCall("update#" + PARTY, {workEffortPartyId: row.workEffortPartyId, thruDate: ec.user.nowTimestamp})
-        touch(work.workEffortId)
-        return {}
+    press(p, "give", "You may not say who does this repair", repair => {
+        const rows = contactsOf(repair).filter(each => each.partyId === text(p.contractorPartyId))
+        if (!rows.length) return {isChanged: false, message: L("That contact is not on this repair any more.")}
+        return takeOff(repair.work.workEffortId, rows, repair.here)
     })
 
 const start = p =>
     press(p, "start", "Only who does this repair starts it", repair => {
         const workEffortId = workOf(repair)
         // who starts what nobody has, has it
-        if (!repair.assignees.length) assign(workEffortId, [me()])
+        if (!holders(repair).length) assign(workEffortId, [me()])
         step(workEffortId, "start")
     })
 // wait#ForSomething
@@ -285,21 +422,30 @@ function settle(repair, p) {
     const {here, request} = repair
     const outcomeEnumId = checked(p.outcomeEnumId, OUTCOMES, "OUTCOME_REQUIRED", "Say how it went")
     const day = dayOf(p.day, here, true)
+    notLongBefore(day, request, here)
     const workEffortId = workOf(repair)
     if (repair.order?.holdFromStatusId) {
         step(workEffortId, "resume")
         if (one(WORK, {workEffortId}).statusId === "WeInPlanning") step(workEffortId, "approve")
     }
-    if (!repair.assignees.length && !repairs.assigneesOf([workEffortId], CONTRACTOR).length) assign(workEffortId, [me()])
+    if (!holders(repair).length) assign(workEffortId, [me()])
     complete(workEffortId, {...p, outcomeEnumId, day}, here)
     const about = {requestId: request?.requestId, workEffortId}
     addFile(about, p.contentFile, false)
     say(about, [L(OUTCOME_WORDS[outcomeEnumId]), text(p.note)])
-    return {}
+    return endVisits(workEffortId, here)
+}
+// Some fix a thing first and report it some days later, and nobody a year later: then it is the wrong day
+const REPORTED_LATE = 31
+function notLongBefore(day, request, here) {
+    if (!day || !request) return
+    const reported = zones.dayIn(request.requestDate, zones.organizationZone(here))
+    if (day < lib.addDays(reported, -REPORTED_LATE))
+        refuse("DATES_INVALID", "That day is long before it was reported. Choose the day when it was done")
 }
 // Start, where it was not, the reading and the end. isUsable: of a thing, whether it works; where it is not said, what was not fixed does not
 // after: the moment that it comes after, where both are on one day
-function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, after}, here) {
+function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLess, after}, here) {
     const work = one(WORK, {workEffortId})
     const order = one(repairs.ORDER, {workEffortId})
     const zone = zones.organizationZone(here)
@@ -312,7 +458,7 @@ function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, after
     }
     const works = text(isUsable) ? yes(isUsable) : outcomeEnumId !== "MoutNotRepaired"
     const reading = text(meterValue) ? String(ec.l10n.parseNumber(text(meterValue)) ?? text(meterValue)) : null
-    if (reading != null) readMeter(order, workEffortId, reading, at)
+    if (reading != null) readMeter(order, workEffortId, reading, at, yes(isLess))
     step(workEffortId, "complete", {
         outcomeEnumId,
         actualCompletionDate: at,
@@ -324,21 +470,29 @@ const meterOf = assetId =>
     assetId
         ? Array.from(rowsOf(METER, {assetId}).orderBy("-readingDate,-assetMeterId").limit(1).useCache(false).list())[0] || null
         : null
-function readMeter({assetId}, workEffortId, meterValue, readingDate) {
+// One that is less than the last is asked about first: it is a slip, or the meter is new or was set back, which isLess says
+function readMeter({assetId}, workEffortId, meterValue, readingDate, isLess) {
     const meter = meterOf(assetId)
     if (!meter) refuse("METER_UNAVAILABLE", "This has no meter to read")
     const {productMeterId, productMeterTypeId} = meter
+    const isLower = Number(meterValue) < Number(String(meter.meterValue)) && ms(readingDate) >= ms(meter.readingDate)
+    if (isLower && !isLess)
+        refuse("READING_LOWER", "That is less than the last reading, ${value}. If it is right, tick that below it", {
+            value: ec.l10n.format(meter.meterValue, "#,##0.##")
+        })
+    const counts = productMeterId && one("mantle.product.maintenance.ProductMeter", {productMeterId})?.isCumulative === "Y"
     run("mantle.product.MaintenanceResourceServices.record#MaintenanceMeter", {
         ...{assetId, meterValue, workEffortId, readingDate},
-        ...(productMeterId ? {productMeterId} : {productMeterTypeId})
+        ...(productMeterId ? {productMeterId} : {productMeterTypeId}),
+        ...(isLower && counts ? {readingReasonEnumId: "AmrReset", changeReason: "The meter is new or was set back"} : {})
     })
 }
 
 // drop#Repair
 const drop = p =>
-    press(p, "drop", "You may not drop this repair", ({request, work}) => {
+    press(p, "drop", "You may not drop this repair", ({request, work, here}) => {
         const [reason, note] = [p.reasonEnumId, text(p.note)]
-        const words = [L("We won't do this"), note]
+        const words = [L("This repair is dropped"), note]
         if (work) {
             const cancelReasonEnumId = checked(reason, CANCELS, "REASON_REQUIRED", "Say why")
             step(work.workEffortId, "cancel", {cancelReasonEnumId})
@@ -347,6 +501,7 @@ const drop = p =>
             call("triage#MaintenanceRequest", {requestId: request.requestId, decision: "reject", requestResolutionEnumId})
         }
         say({requestId: request?.requestId, workEffortId: work?.workEffortId}, words)
+        return work ? endVisits(work.workEffortId, here) : {}
     })
 
 // record#ServiceDone: care that was done already, made and closed at once. by: me, person (partyId) or contractor (contractorPartyId)
@@ -355,7 +510,7 @@ function serviceDone(p) {
     const rights = repairs.rightsIn(here)
     if (!maySay(rights)) wrong("You may not write down what was done here")
     const target = targetOf(p, here)
-    const workEffortName = text(p.what)
+    const workEffortName = plain(p.what)
     if (!workEffortName) refuse("NAME_REQUIRED", "Say what was done")
     if (workEffortName.length > 255) refuse("TEXT_TOO_LONG", "That is too long. Put the rest in the note")
     const day = dayOf(p.day, here, true)
@@ -407,7 +562,7 @@ function candidates(here) {
 function find(p) {
     const here = repairs.home(p.organizationPartyId)
     const {assetId, facilityId} = {assetId: textOrNull(p.assetId), facilityId: textOrNull(p.facilityId)}
-    const {repairList, count, pageIndex, pageSize} = repairs.list({
+    const {repairList, count, pageIndex, pageSize, isCut, most} = repairs.list({
         organizationPartyId: here,
         state: ["open", "done", "all"].includes(p.state) ? p.state : "open",
         isMine: yes(p.isMine),
@@ -420,6 +575,8 @@ function find(p) {
     })
     return {
         repairList,
+        // the newest ones alone were looked through
+        cutAt: isCut ? most : null,
         repairListCount: count,
         repairListPageIndex: pageIndex,
         repairListPageSize: pageSize,
@@ -431,5 +588,6 @@ function find(p) {
 
 ;({
     ...{find, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
-    ...{may, mayFixAtOnce, maySay, candidates, meterOf, HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
+    ...{may, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, whenOf, calendarOf, meterOf},
+    ...{HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
 })

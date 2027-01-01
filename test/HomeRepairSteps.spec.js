@@ -37,6 +37,9 @@ const presses = (name, service, ids, more = {}) => {
 }
 const order = workEffortId => ({...rows(ORDER, {workEffortId})[0], ...rows(WORK, {workEffortId})[0]})
 const listOf = (name, parameters = {}) => Array.from(asks(name, "find#Repairs", parameters).repairList || [], row => row.name)
+// the notices of a record, to people of this spec: a record of another kind may have the same id
+const toldOf = recordId =>
+    rows("moqui.security.user.NotificationMessageByUser", {recordId}).filter(row => row.userId.startsWith(id("")))
 const onIt = (workEffortId, roleTypeId) =>
     rows("mantle.work.effort.WorkEffortParty", {workEffortId, roleTypeId})
         .filter(row => !row.thruDate)
@@ -70,15 +73,15 @@ spec({
 feature("a child reports what is broken, and a member takes it, waits, goes on and ends it, with one press each", {
     when() {
         const made = report("SAM", {
-            summary: 'It <b>hums</b> & "sparks"',
-            details: "a < b",
+            summary: 'It hums & "sparks"',
+            details: "Since a day & a night",
             urgency: "now",
             photoFile: photo("oven.png"),
             operationKey: "hrp-1"
         })
         const again = report("SAM", {
-            summary: 'It <b>hums</b> & "sparks"',
-            details: "a < b",
+            summary: 'It hums & "sparks"',
+            details: "Since a day & a night",
             urgency: "now",
             operationKey: "hrp-1"
         })
@@ -119,14 +122,14 @@ feature("a child reports what is broken, and a member takes it, waits, goes on a
     then({made, again, first, taken, second, late, started, waits, waiting, goes, done, ended, twice, row}) {
         made.error == undefined
         again.requestId == made.requestId && again.isChanged === false
-        first.sam.repair.name == 'It <b>hums</b> & "sparks"'
+        first.sam.repair.name == 'It hums & "sparks"'
         first.sam.photoList.length == 1
         first.sam.isUrgent === true
         Object.entries(first.sam.can)
             .filter(([, value]) => value === true)
             .map(([name]) => name)
             .sort()
-            .join() == "follow,isOpen"
+            .join() == "follow,isFree,isOpen"
         first.carol.primary == "take"
         taken.error == undefined
         taken.isChanged === true
@@ -165,6 +168,8 @@ feature(
             })
             const wrong = [
                 {summary: " "},
+                {summary: "It <b>hums</b>"},
+                {details: "a < b"},
                 {summary: "x".repeat(256)},
                 {urgency: "never"},
                 {assetId: null},
@@ -174,7 +179,7 @@ feature(
             const after = rows(REQUEST, {organizationPartyId: id("JONES")}).length
             const made = report("BOB", {summary: "The door squeaked", isFixed: "Y"})
             assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
-            const told = rows("moqui.security.user.NotificationMessageByUser", {recordId: made.requestId}).length
+            const told = toldOf(made.requestId).length
             return {
                 sam,
                 picture,
@@ -188,7 +193,8 @@ feature(
         then({sam, picture, wrong, isSame, row, told, broken}) {
             sam == "PERMISSION_DENIED"
             picture == "FILE_KIND_MISMATCH"
-            wrong.join() == "SUMMARY_REQUIRED,TEXT_TOO_LONG,VALUE_INVALID,TARGET_REQUIRED,RECORD_UNAVAILABLE,RECORD_UNAVAILABLE"
+            wrong.join() ==
+                "SUMMARY_REQUIRED,TEXT_INVALID,TEXT_INVALID,TEXT_TOO_LONG,VALUE_INVALID,TARGET_REQUIRED,RECORD_UNAVAILABLE,RECORD_UNAVAILABLE"
             isSame === true
             row.statusId == "WeClosed" && row.dispositionEnumId == "MdispAvailable"
             onIt(row.workEffortId, "Assignee") == "BOB"
@@ -214,7 +220,7 @@ feature("a repair is given to somebody of the household, or to a contact that it
         const given = presses("CAROL", "take#Repair", ids, {who: "person", partyId: id("BOB"), day: tomorrow})
         const {workEffortId} = given
         assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
-        const told = rows("moqui.security.user.NotificationMessageByUser", {recordId: workEffortId})
+        const told = toldOf(workEffortId)
             .map(row => row.userId.slice(4))
             .join()
         const called = presses("CAROL", "take#Repair", ids, {who: "contractor", contractorPartyId: id("PLUMBER")})
@@ -309,7 +315,7 @@ feature("one is dropped with a reason, before and after somebody took it, and pl
         early.error == undefined
         late.error == undefined
         pages.map(page => page.stateText + ": " + page.lines.join()).join(" / ") ==
-            "Skipped: We leave it as it is / Skipped: We get a new one instead"
+            "Dropped: We leave it as it is / Dropped: We get a new one instead"
         waiting == "To do"
         approved.error == undefined
         status == "WeApproved"
@@ -335,7 +341,8 @@ feature("care that was done is written down once, with who did it, and a thing s
             {requestId: report("BOB", {summary: "It stinks"}).requestId},
             {outcomeEnumId: "MoutNotRepaired"}
         )
-        const serviced = (name, more) => asks(name, "record#ServiceDone", {assetId: at.oven, what: "Cleaned <i>it</i>", ...more})
+        const serviced = (name, more) =>
+            asks(name, "record#ServiceDone", {assetId: at.oven, what: "Cleaned 'it' & dried", ...more})
         const broken = [isBroken()]
         const yesterday = lib().addDays(today(), -1)
         const made = serviced("CAROL", {
@@ -365,6 +372,7 @@ feature("care that was done is written down once, with who did it, and a thing s
         const refusals = [
             ["SAM", {}],
             ["BOB", {what: ""}],
+            ["BOB", {what: "New <u>fan</u>"}],
             ["BOB", {day: lib().addDays(today(), 1)}],
             ["BOB", {by: "person", partyId: id("GUS")}],
             ["BOB", {by: "person", partyId: id("PAT")}],
@@ -383,7 +391,7 @@ feature("care that was done is written down once, with who did it, and a thing s
             called,
             early,
             refusals,
-            told: rows("moqui.security.user.NotificationMessageByUser", {recordId: made.workEffortId}).length,
+            told: toldOf(made.workEffortId).length,
             history: history(),
             place,
             photos: pageOf("CAROL", {workEffortId: called.workEffortId}).photoList.length
@@ -398,12 +406,12 @@ feature("care that was done is written down once, with who did it, and a thing s
         photos == 1
         early.error == undefined
         refusals.join() ==
-            "PERMISSION_DENIED,NAME_REQUIRED,DATE_FUTURE,PARTY_UNAVAILABLE,PARTY_UNAVAILABLE,CONTACT_NOT_SHARED,METER_UNAVAILABLE"
+            "PERMISSION_DENIED,NAME_REQUIRED,TEXT_INVALID,DATE_FUTURE,PARTY_UNAVAILABLE,PARTY_UNAVAILABLE,CONTACT_NOT_SHARED,METER_UNAVAILABLE"
         told == 0
-        history.includes("Today: Cleaned <i>it</i> · by BOB Jones") == true
+        history.includes("Today: Cleaned 'it' & dried · by BOB Jones") == true
         history.includes('Today: New fan · by Ann Pipe & "Sons" <b>') == true
         history.includes("Today: It stinks: not fixed · by BOB Jones") == true
         place.includes("Yesterday: Swept · by BOB Jones") == true
-        place.includes("Today: Oven · Cleaned <i>it</i> · by BOB Jones") == true
+        place.includes("Today: Oven · Cleaned 'it' & dried · by BOB Jones") == true
     }
 })

@@ -25,7 +25,8 @@ const STATES = {
     working: [HOME_WORDS.WeInProgress, "info"],
     waiting: [HOME_WORDS.WeOnHold, "warning"],
     done: [HOME_WORDS.WeComplete, "positive"],
-    skipped: [HOME_WORDS.WeCancelled, "grey-7"]
+    // a chore that is skipped comes again, and this does not
+    skipped: ["Dropped", "grey-7"]
 }
 const stateWords = state => ({stateText: L(STATES[state][0]), stateColor: STATES[state][1]})
 const WAITS = {
@@ -90,12 +91,23 @@ function rowOf(row) {
 }
 function listed(asked) {
     const {out, failure} = part(REPAIRS + "find#Repairs", ofPage(asked))
-    return {failure, count: out?.repairListCount || 0, rows: list(out?.repairList).map(rowOf), out}
+    return {
+        failure,
+        count: out?.repairListCount || 0,
+        rows: list(out?.repairList).map(rowOf),
+        cutText: out?.cutAt
+            ? says("Only the newest ${count} are looked through. There are older ones.", {
+                  count: ec.l10n.format(out.cutAt, "#,##0")
+              })
+            : null,
+        out
+    }
 }
-const SHOWN = ["open", "done", "all"]
+const WRONG = {open: "What is wrong", done: "What was wrong", all: "What is or was wrong"}
+const SHOWN = Object.keys(WRONG)
 function find(asked) {
     const state = SHOWN.includes(asked.show) ? asked.show : "open"
-    const {failure, rows, out} = listed({
+    const {failure, rows, cutText, out} = listed({
         state,
         isMine: asked.isMine === "Y",
         text: textOrNull(asked.words),
@@ -115,6 +127,8 @@ function find(asked) {
             Object.entries(out || {}).filter(([name]) => name.startsWith("repairListPage") || name === "repairListCount")
         ),
         state,
+        wordsTitle: L(WRONG[state]),
+        cutText,
         isFiltered,
         filterText: joined([
             text(asked.assetId) ? belongings().chosen("thing", asked.assetId)[0]?.text : null,
@@ -140,8 +154,8 @@ function mayHere() {
 }
 // Those of a thing or a place that are not done, for its page
 function openOf(target) {
-    const {failure, rows, count} = listed({...target, state: "open", pageSize: 50})
-    return {failure, repairList: rows, moreCount: Math.max(0, count - rows.length), ...mayHere()}
+    const {failure, rows, count, cutText} = listed({...target, state: "open", pageSize: 50})
+    return {failure, repairList: rows, cutText, moreCount: Math.max(0, count - rows.length), ...mayHere()}
 }
 // The part of Home: a few of them, the urgent ones first
 function atHome() {
@@ -172,12 +186,17 @@ function repairOf({requestId, workEffortId}) {
     const can = acts.may(repair)
     const {state, isOpen} = can
     const about = aboutOf(mantle.aboutOf(repair))
-    const contractors = work ? mantle.assigneesOf([work.workEffortId], mantle.CONTRACTOR) : []
+    const contractors = acts.contactsOf(repair)
     const names = lib.partyNames([...assignees, ...contractors].map(row => row.partyId).concat(request?.filedByPartyId || []))
     const nameOf = partyId => names[partyId] || L("Somebody")
     const record = mantle.recordOf(repair)
     const canShare = isWhole || !work
     const reporter = request?.filedByPartyId
+    const care = careOf(repair, state)
+    const photos = photosOf(record)
+    const visit = isWhole && contractors.length ? visitOf(work.workEffortId) : null
+    const holderText = [...assignees, ...contractors].map(row => nameOf(row.partyId)).join(", ")
+    const {at, primary} = buttonsOf(can, isGiven, !assignees.length && contractors.length > 0)
     return {
         repair: {
             requestId: request?.requestId || null,
@@ -198,14 +217,18 @@ function repairOf({requestId, workEffortId}) {
                   day: whenText(request.requestDate)
               })
             : null,
+        aboutTitle: L(care ? (care === "toDo" ? "What is to do" : "What was done") : "What's wrong"),
         whoText: assignees.length
-            ? assignees.map(row => nameOf(row.partyId)).join(", ")
+            ? (names => (care && state === "done" ? says("${name} did it", {name: names}) : names))(
+                  assignees.map(row => nameOf(row.partyId)).join(", ")
+              )
             : isOpen && !contractors.length
               ? L("Nobody has it yet")
               : null,
         contractorList: contractors.map(row => ({...reachOf(row.partyId), partyId: row.partyId, name: nameOf(row.partyId)})),
-        lines: linesOf(repair, state),
-        photoList: photosOf(record).map(row => ({
+        visit,
+        lines: linesOf(repair, state, visit, care),
+        photoList: photos.slice(0, PHOTOS).map(row => ({
             ...row,
             photoText: says("Photo of ${name}", {name: request?.requestName || work?.workEffortName || ""})
         })),
@@ -216,17 +239,55 @@ function repairOf({requestId, workEffortId}) {
                 ? says("${name}, who reported it, sees what is written and added here too.", {name: nameOf(reporter)})
                 : null,
         can,
-        primary: ["take", "start", "goOn", "finish"].find(name => can[name]) || null,
+        morePhotosText: photos.length > PHOTOS ? says("${count} more under Files", {count: photos.length - PHOTOS}) : null,
+        primary,
+        at,
+        hasMore: Object.values(at).includes("more") || can.wait || can.drop,
+        // for who takes it from whoever has it
+        holderText: holderText ? says("It is with ${names} now.", {names: holderText}) : null,
+        insteadText: says("I'll do it instead of ${names}", {names: holderText}),
+        insteadAsks: joinedWords([
+            says("It is with ${names} now. Take it over?", {names: holderText}),
+            assignees.length ? L("Who had it is told.") : null,
+            contractors.length ? L("The contact is not told: call them.") : null
+        ]),
         mayFollow: isOpen && can.follow && !isGiven && !followed(record),
         showsHistory: isWhole || !work,
-        historyList: isWhole || !work ? historyOf(repair, nameOf) : [],
-        forms: isOpen ? formsOf(repair, can) : {},
+        historyList: isWhole || !work ? historyOf(repair, nameOf, care) : [],
+        forms: isOpen ? formsOf(repair, can, visit, contractors, nameOf) : {},
         isReporter,
         seesAll: rights.view
     }
 }
+const PHOTOS = 4
+const joinedWords = parts => parts.filter(Boolean).join(" ")
+// Care is no repair, so its page speaks of what was done: toDo, done (of a plan, which somebody started and finished) or written (down afterwards); null for a repair
+function careOf({request, order}, state) {
+    if (request || !order || order.maintenanceKindEnumId === "MkCorrective") return null
+    return state !== "done" ? "toDo" : order.sourceEnumId === "MsrcSchedule" ? "done" : "written"
+}
+// Where each step is: main, the one next step; beside it; or more, in the menu. It is the turn of who has it, of anybody who may while nobody has, and of who looks after it while a contact
+// comes. Who may act for somebody else finds that in the menu
+function buttonsOf(can, isGiven, isContacts) {
+    const turn = isGiven ? ["start", "goOn", "finish"] : can.isFree ? ["take", "give"] : isContacts ? ["goOn", "finish"] : []
+    const primary = turn.find(name => can[name]) || null
+    const place = name => (!can[name] ? null : name === primary ? "main" : isGiven && name === "finish" ? "beside" : "more")
+    return {primary, at: Object.fromEntries(["take", "give", "start", "goOn", "finish"].map(name => [name, place(name)]))}
+}
+// The day of a contact in the calendar, for who reads that there
+function visitOf(workEffortId) {
+    const event = acts.visitsOf(workEffortId).pop()
+    if (!event) return null
+    const {canView} = call("mantle.work.EventServices.check#EventAccess", {workEffortId: event.workEffortId, permission: "none"})
+    if (!canView) return null
+    const {day, time} = acts.whenOf(event, here())
+    return {
+        ...{workEffortId: event.workEffortId, day, time},
+        visitText: joined([says("In the calendar: ${day}", {day: Chores().dayText(day, todayHere())}), time])
+    }
+}
 // What is so beside the state, each as a line; who sees their own report alone is told how it stands and no more
-function linesOf({work, order, request, isWhole}, state) {
+function linesOf({work, order, request, isWhole}, state, visit, care) {
     if (!order) return state === "skipped" ? [named(WHY, request?.requestResolutionEnumId)].filter(Boolean) : []
     const waits = state === "waiting" ? named(WAITS_FOR, order.holdReasonEnumId) : null
     if (!isWhole)
@@ -236,13 +297,13 @@ function linesOf({work, order, request, isWhole}, state) {
     const planned = work.estimatedStartDate && ["toDo", "waiting"].includes(state) ? dayIn(work.estimatedStartDate) : null
     return [
         waits,
-        planned ? says("Planned for ${day}", {day: Chores().dayText(planned, todayHere())}) : null,
+        planned && planned !== visit?.day ? says("Planned for ${day}", {day: Chores().dayText(planned, todayHere())}) : null,
         state === "working" && work.actualStartDate ? says("Started ${day}", {day: whenText(work.actualStartDate)}) : null,
         state === "done"
             ? joined([
-                  named(OUTCOMES, order.outcomeEnumId),
+                  care && order.outcomeEnumId === "MoutRepaired" ? null : named(OUTCOMES, order.outcomeEnumId),
                   whenText(work.actualCompletionDate),
-                  order.dispositionEnumId === "MdispRestricted" ? L("It does not work properly") : null
+                  care !== "written" && order.dispositionEnumId === "MdispRestricted" ? L("It does not work properly") : null
               ])
             : null,
         state === "skipped" ? named(WHY, order.cancelReasonEnumId) : null
@@ -295,7 +356,6 @@ const filesOf = (recordEntityName, recordId) =>
 const photosOf = ({recordEntityName, recordId}) =>
     filesOf(recordEntityName, recordId)
         .filter(row => row.contentLocation && acts.PICTURES.includes(acts.extensionOf(row.contentLocation)))
-        .slice(0, 12)
         .map(({recordContentId, contentLocation}) => ({recordContentId, contentLocation}))
 function sendPhoto({requestId, workEffortId, v, size}) {
     let row = null
@@ -320,7 +380,7 @@ const MOVED = {
     WeCancelled: "${name} dropped it"
 }
 // What happened to it, the latest first: a day, and no time
-function historyOf({request, work}, nameOf) {
+function historyOf({request, work}, nameOf, care) {
     const found = []
     const add = (at, words, values = {}) => found.push({at: ms(at), order: found.length, words: says(words, values)})
     if (request)
@@ -354,6 +414,13 @@ function historyOf({request, work}, nameOf) {
         )
         const names = lib.partyNames(people.map(row => row.partyId).concat(Array.from(users.values())))
         const called = partyId => names[partyId] || L("Somebody")
+        const by = row => ({name: called(users.get(row.changedByUserId))})
+        // what was written down afterwards was not started and finished there
+        if (care === "written") {
+            for (const row of people) add(work.actualCompletionDate, "${name} did it", {name: called(row.partyId)})
+            if (moves.length) add(moves[moves.length - 1].changedDate, "${name} wrote it down", by(moves[moves.length - 1]))
+            return inDays(found)
+        }
         for (const row of people) {
             add(row.fromDate, "${name} has it", {name: called(row.partyId)})
             if (row.thruDate && ms(row.thruDate) <= ms(ec.user.nowTimestamp))
@@ -366,14 +433,16 @@ function historyOf({request, work}, nameOf) {
                     : row.oldValueText === "WeOnHold"
                       ? "${name} went on with it"
                       : null
-            if (words) add(row.changedDate, words, {name: called(users.get(row.changedByUserId))})
+            if (words) add(row.changedDate, words, by(row))
         }
     }
-    return found.sort((a, b) => b.at - a.at || b.order - a.order).map(({at, words}) => ({dayText: whenText(at), whatText: words}))
+    return inDays(found)
 }
+const inDays = found =>
+    found.sort((a, b) => b.at - a.at || b.order - a.order).map(({at, words}) => ({dayText: whenText(at), whatText: words}))
 
 // ===== the forms =====
-function formsOf(repair, can) {
+function formsOf(repair, can, visit, contractors, nameOf) {
     const {rights, assignees, work, order} = repair
     const values = {expectedRevision: mantle.revisionOf(repair)}
     const people = can.give ? acts.candidates(repair.here) : []
@@ -390,8 +459,17 @@ function formsOf(repair, can) {
                       {key: "person", text: L("Somebody of us")},
                       {key: "contractor", text: L("Somebody from outside, whom you call")}
                   ],
-                  hasCalendar: !!calendarOf(),
-                  values: {...values, who: "person", day: work?.estimatedStartDate ? dayIn(work.estimatedStartDate) : ""}
+                  hasCalendar: !!acts.calendarOf(),
+                  // with the contact who comes, so that another day is all there is to say
+                  contactOptions: contractors.map(({partyId}) => ({key: partyId, text: nameOf(partyId)})),
+                  values: {
+                      ...values,
+                      who: contractors.length ? "contractor" : "person",
+                      contractorPartyId: contractors[0]?.partyId || "",
+                      day: visit?.day || (work?.estimatedStartDate ? dayIn(work.estimatedStartDate) : ""),
+                      time: visit?.time || "",
+                      inCalendar: visit ? "Y" : ""
+                  }
               }
             : null,
         wait: can.wait ? {options: optionsOf(WAITS, acts.HOLDS), values: {...values, holdReasonEnumId: "MhrParts"}} : null,
@@ -409,14 +487,14 @@ function formsOf(repair, can) {
 }
 const meterOf = assetId => {
     const row = acts.meterOf(assetId)
-    return row ? {lastText: says("The last reading was ${value}", {value: ec.l10n.format(row.meterValue, "#,##0.##")})} : null
+    return row
+        ? {
+              asksText: says("What does it read now? The last time it was ${value}", {
+                  value: ec.l10n.format(row.meterValue, "#,##0.##")
+              })
+          }
+        : null
 }
-// The calendar of the household, where the user may put an appointment in it
-const calendarOf = () =>
-    ec.resource
-        .script("component://mr-home/service/ironstone/home/Today.js")
-        .calendarChoices()
-        .find(row => row.isHousehold)?.key || null
 
 // ReportProblem
 function reportForm({assetId, facilityId}) {
@@ -512,7 +590,7 @@ const SAID = {
     give: "It is given to them",
     call: "The contact is on it now",
     remove: "The contact is off it",
-    start: "You are working on it",
+    start: "It is started",
     wait: "It waits now",
     goOn: "It goes on",
     finish: "It is done",
@@ -522,45 +600,26 @@ const SERVICES = {
     ...{take: "take#Repair", give: "take#Repair", remove: "remove#Contractor", start: "start#Repair", wait: "wait#ForSomething"},
     ...{goOn: "continue#Repair", finish: "finish#Repair", drop: "drop#Repair"}
 }
+// Of a contact's day in the calendar
+const VISITS = {
+    added: "The calendar of the household says when they come",
+    moved: "The day in the calendar of the household is changed",
+    ended: "The day when a contact was to come is out of the calendar"
+}
+// Those with a form, which stays as it was typed when somebody was faster; the others are one press, and the page that comes back says how it is now
+const WITH_FORM = ["give", "wait", "finish", "drop"]
 function act(verb, sent) {
     const out = call(REPAIRS + SERVICES[verb], ofPage(sent))
     if (ec.message.hasError()) return out
     if (out.isChanged === false) {
-        tell(out.message, "info")
+        if (WITH_FORM.includes(verb)) ec.message.addError(out.message)
+        else tell(out.message, "info")
         return out
     }
-    if (verb === "give" && sent.who === "contractor" && sent.inCalendar === "Y") appoint(out, sent)
-    if (!ec.message.hasError())
-        tell(
-            L(
-                SAID[
-                    verb === "give" && sent.who === "contractor"
-                        ? "call"
-                        : verb === "give" && sent.partyId === ec.user.userAccount?.partyId
-                          ? "take"
-                          : verb
-                ]
-            )
-        )
+    const isMine = verb === "give" && sent.who === "person" && sent.partyId === ec.user.userAccount?.partyId
+    const said = verb === "give" && sent.who === "contractor" ? "call" : isMine ? "take" : verb
+    tell([SAID[said], VISITS[out.visit]].filter(Boolean).map(L).join(". "))
     return out
-}
-// An appointment in the calendar of the household, which everybody in it reads, a child too: so it says who comes, and not what is broken
-function appoint({workEffortId}, {day, time, contractorPartyId}) {
-    const calendarId = calendarOf()
-    if (!calendarId || !text(day))
-        return tell(L("Choose a day to put it in the calendar. The contact is on it already."), "warning")
-    const at = /^\d{1,2}:\d{2}/.test(text(time)) ? text(time).slice(0, 5) : null
-    const startDate = at
-        ? ec.l10n.parseTimestamp(`${text(day)} ${at}`, "yyyy-MM-dd HH:mm", null, zones.organizationZone(here()))
-        : ec.l10n.parseTimestamp(text(day), "yyyy-MM-dd")
-    ec.resource.script("component://mr-home/service/ironstone/home/Today.js").createEvent({
-        title: says("${name} comes", {name: lib.partyName(text(contractorPartyId))}),
-        startDate,
-        allDay: at ? "N" : "Y",
-        calendarId,
-        recordEntity: mantle.WORK,
-        recordId: workEffortId
-    })
 }
 // The thing of a form: what was scanned, or typed there and not entered, goes before what was chosen
 function thingOf({assetId, scanned, scanText}) {
@@ -592,8 +651,10 @@ function serviceDone({facilityId, ...sent}) {
         REPAIRS + "record#ServiceDone",
         ofPage({...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)})
     )
+    // sent twice: the second keeps what was typed, as it may be something else
+    if (out.isChanged === false) ec.message.addError(out.message)
     if (ec.message.hasError()) return {}
-    tell(out.isChanged === false ? out.message : L("It is written down"), out.isChanged === false ? "info" : "success")
+    tell(L("It is written down"))
     return {workEffortId: out.workEffortId}
 }
 function follow(ids) {

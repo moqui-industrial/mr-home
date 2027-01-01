@@ -24,10 +24,8 @@ const pages = ec.resource.script("component://mr-home/service/ironstone/home/Rep
 const mantle = ec.resource.script("component://mr-mantle/service/mantle/work/HouseholdRepairs.js")
 const {inHousehold} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 // one press with the revision that the page has now: a terminal's text is of the tab alone, without the buttons above it
-const press = (go, verb, ids, more = {}) => {
-    const expectedRevision = inHousehold(id("JONES"), () => mantle.revisionOf(mantle.read(ids, id("JONES"))))
-    return posted(go, `${DETAIL}/${verb}`, {...ids, expectedRevision, ...more})
-}
+const revisionOf = ids => inHousehold(id("JONES"), () => mantle.revisionOf(mantle.read(ids, id("JONES"))))
+const press = (go, verb, ids, more = {}) => posted(go, `${DETAIL}/${verb}`, {...ids, expectedRevision: revisionOf(ids), ...more})
 // what somebody reads in the calendars that they have: the titles of that day, and all that the page of the first says
 const inCalendar = (name, day, dayAfter) =>
     visit(name, go => {
@@ -86,7 +84,7 @@ feature(
                 const values = {
                     operationKey: hidden(form, "operationKey"),
                     facilityId: at.garage,
-                    summary: "It <i>hums</i>",
+                    summary: "It 'hums' & rattles",
                     urgency: "now",
                     photoFile: photo("oven.png")
                 }
@@ -111,6 +109,8 @@ feature(
             again.to.requestId == sent.to.requestId && again.says != sent.says
             rows("mantle.request.Request", {organizationPartyId: id("JONES"), requestTypeEnumId: "RqtMaintenance"}).length == 1
             has(page, "Oven <b>", "SAM Jones reported it") == "Oven <b>,SAM Jones reported it"
+            // a terminal shows no picture, and has a link that says what it opens
+            has(page, "Photo of It 'hums' & rattles") == "Photo of It 'hums' & rattles"
         }
     }
 )
@@ -120,44 +120,54 @@ feature(
     {
         when() {
             const ids = {requestId: at.request}
+            const comes = {who: "contractor", contractorPartyId: id("PLUMBER"), day: "2031-05-06", inCalendar: "Y"}
             const bobs = visit("BOB", go => {
                 const contacts = go.json(REPAIRS + "contacts", {term: "ann"}).map(row => row.label)
+                const old = revisionOf(ids)
                 go.page(DETAIL, ids)
-                const given = press(go, "give", ids, {
-                    who: "contractor",
-                    contractorPartyId: id("PLUMBER"),
-                    day: "2031-05-06",
-                    time: "09:30",
-                    inCalendar: "Y"
-                })
+                const taken = press(go, "take", ids)
+                const given = press(go, "give", ids, {...comes, time: "09:30"})
                 const own = press(go, "give", ids, {who: "contractor", contractorPartyId: id("OWN")})
+                // a dialog that was open all the while keeps what was typed, as an error does, and says who has it
+                const late = [
+                    ["give", {who: "person", partyId: id("CAROL")}],
+                    ["wait", {holdReasonEnumId: "MhrParts", note: "A fan"}],
+                    ["finish", {outcomeEnumId: "MoutRepaired", note: "New fan", contentFile: photo("fan.png")}],
+                    ["drop", {reasonEnumId: "McrOther"}]
+                ].map(([verb, more]) => go.post(`${DETAIL}/${verb}`, {...ids, expectedRevision: old, ...more}).error)
+                const lateTake = posted(go, DETAIL + "/take", {...ids, expectedRevision: old})
                 const secret = posted(go, REPAIRS + "ReportProblem/report", {
                     operationKey: "hrx-2",
                     assetId: at.oven,
                     summary: "The lock of the safe",
                     urgency: "soon"
                 })
-                press(
-                    go,
-                    "give",
-                    {requestId: secret.to.requestId},
-                    {who: "contractor", contractorPartyId: id("PLUMBER"), day: "2031-05-06", inCalendar: "Y"}
-                )
-                const taken = press(go, "take", ids)
+                at.secret = {requestId: secret.to.requestId}
+                press(go, "give", at.secret, comes)
                 const page = go.page(DETAIL, ids)
-                press(go, "drop", {requestId: secret.to.requestId}, {reasonEnumId: "RrWontFix"})
-                return {contacts, given, own, taken, page, history: go.page(DETAIL + "/History", ids)}
+                return {contacts, given, own, late, lateTake, taken, page, history: go.page(DETAIL + "/History", ids)}
             })
-            return {...bobs, sam: inCalendar("SAM", "2031-05-06", "2031-05-07")}
+            const sam = inCalendar("SAM", "2031-05-06", "2031-05-07")
+            const dropped = visit("BOB", go => {
+                go.page(DETAIL, at.secret)
+                return press(go, "drop", at.secret, {reasonEnumId: "McrOther"})
+            })
+            return {...bobs, sam, dropped, left: inCalendar("SAM", "2031-05-06", "2031-05-07").titles}
         },
-        then({contacts, given, own, taken, page, history, sam}) {
+        then({contacts, given, own, late, lateTake, taken, page, history, sam, dropped, left}) {
             contacts == ['Ann Pipe & "Sons"']
-            given.error == "" && given.says == "The contact is on it now"
-            own.error == "CONTACT_NOT_SHARED"
-            sam.titles == Array(2).fill('Ann Pipe & "Sons" comes')
-            has(sam.all, "safe", "hums") == ""
             taken.says == "It is yours now"
-            has(page, "BOB Jones", "Ann Pipe", "Secret") == "BOB Jones,Ann Pipe"
+            given.error == "" && given.says == "The contact is on it now. The calendar of the household says when they come"
+            own.error == "CONTACT_NOT_SHARED"
+            late.length == 4
+            late.every(said => String(said).includes('Ann Pipe & "Sons" has this now. Nothing was changed.')) == true
+            lateTake.error == ""
+            lateTake.says.includes("Nothing was changed") == true
+            sam.titles == Array(2).fill('Ann Pipe & "Sons" comes')
+            has(sam.all, "safe", "hums", "HomeRepairVisit") == ""
+            dropped.says == "It is dropped. The day when a contact was to come is out of the calendar"
+            left == ['Ann Pipe & "Sons" comes']
+            has(page, "BOB Jones", "Ann Pipe", "In the calendar", "Secret") == "BOB Jones,Ann Pipe,In the calendar"
             has(history, "SAM Jones reported it", "BOB Jones has it") == "SAM Jones reported it,BOB Jones has it"
         }
     }
@@ -166,7 +176,7 @@ feature(
 feature("the lists show it where it is: under its thing, its place and all repairs, and care that was done is in the history", {
     when() {
         return visit("BOB", go => {
-            const mark = page => has(page, "It <i>hums</i>")
+            const mark = page => has(page, "It 'hums' & rattles")
             const thing = {assetId: at.oven}
             const isBroken = () => inHousehold(id("JONES"), () => pages.isBroken(at.oven))
             const shown = {
@@ -187,7 +197,7 @@ feature("the lists show it where it is: under its thing, its place and all repai
             const values = {
                 ...thing,
                 operationKey: hidden(form, "operationKey"),
-                what: "New <u>fan</u>",
+                what: "New 'fan' & filter",
                 by: "me",
                 isWorking: "Y"
             }
@@ -204,8 +214,8 @@ feature("the lists show it where it is: under its thing, its place and all repai
                 still: isBroken(),
                 history: has(
                     go.page("HomeAndAuto/Belongings/BelongingDetail/History", thing),
-                    "New <u>fan</u>",
-                    "It <i>hums</i>: not fixed"
+                    "New 'fan' & filter",
+                    "It 'hums' & rattles: not fixed"
                 ),
                 done: mark(go.page(REPAIRS + "Find", {show: "done"})),
                 open: mark(go.page(REPAIRS + "Find", {}))
@@ -213,14 +223,14 @@ feature("the lists show it where it is: under its thing, its place and all repai
         })
     },
     then({shown, before, ended, broken, asks, care, still, history, done, open}) {
-        shown == {thing: "It <i>hums</i>", place: "It <i>hums</i>", other: "", home: "It <i>hums</i>", done: ""}
+        shown == {thing: "It 'hums' & rattles", place: "It 'hums' & rattles", other: "", home: "It 'hums' & rattles", done: ""}
         ended.error == "" && care.error == ""
         broken == true
         before.error == "DATES_INVALID"
         asks == "It works properly again"
         still == false
-        history == "New <u>fan</u>,It <i>hums</i>: not fixed"
-        done == "It <i>hums</i>"
+        history == "New 'fan' & filter,It 'hums' & rattles: not fixed"
+        done == "It 'hums' & rattles"
         open == ""
     }
 })

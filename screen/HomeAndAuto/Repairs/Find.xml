@@ -32,7 +32,7 @@ along with this software (see the LICENSE.md file). If not, see
         <form-single name="RepairFind" transition="." map="{words:words, show:page.state, isMine:isMine, assetId:assetId, facilityId:facilityId}">
             <field name="assetId"><default-field><hidden/></default-field></field>
             <field name="facilityId"><default-field><hidden/></default-field></field>
-            <field name="words"><default-field title="What was wrong"><text-line/></default-field></field>
+            <field name="words"><default-field title="${page.wordsTitle}"><text-line/></default-field></field>
             <field name="show"><default-field title="Which ones"><drop-down><option key="open" text="What is still to do"/><option key="done" text="Done or dropped"/><option key="all" text="All##Repairs"/></drop-down></default-field></field>
             <field name="isMine"><conditional-field condition="page.seesAll" title="" container-style="m-touch"><check><option key="Y" text="Only mine: given to me, or reported by me"/></check></conditional-field><default-field><ignored/></default-field></field>
             <field name="showButton"><default-field title="Show" container-style="m-touch"><submit/></default-field></field>
@@ -42,6 +42,7 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="span" text="${page.filterText}"/><link url="." text="Show all##Repairs" icon="sym_o_close" link-type="anchor-button" style="m-touch" parameter-map="{words:words || null, show:page.state, isMine:isMine || null, assetId:null, facilityId:null}"/>
         </container></widgets></section>
         <label type="p" condition="page.failure" text="${page.failure}"/>
+        <label type="p" style="m-muted" condition="page.cutText" text="${page.cutText}"/>
         <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; page.isFiltered" text="Nothing like that."/>
         <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; !page.isFiltered &amp;&amp; page.seesAll" text="Nothing is broken, or nobody has said so."/>
         <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; !page.isFiltered &amp;&amp; !page.seesAll" text="Here is what you reported and what somebody gave you to do. There is nothing now."/>
@@ -53,7 +54,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="whoText"><default-field title="Who"><display style="m-wrap-anywhere"/></default-field></field>
                 <field name="waitText"><default-field title="More about it"><display text="${waitText || howText || ''}"/></default-field></field>
                 <field name="sinceText"><default-field title="Since##Repair"><display/></default-field></field>
-                <columns type="mobile"><column><field-ref name="repairName"/><field-ref name="aboutText"/><field-ref name="whoText"/></column><column><field-ref name="stateText"/><field-ref name="waitText"/><field-ref name="sinceText"/></column></columns>
+                <columns type="mobile"><column><field-ref name="repairName"/><field-ref name="stateText"/><field-ref name="aboutText"/></column><column><field-ref name="whoText"/><field-ref name="waitText"/><field-ref name="sinceText"/></column></columns>
             </form-list>
         </widgets></section>
     </widgets>

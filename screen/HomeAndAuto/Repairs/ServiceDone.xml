@@ -18,8 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Service done" default-menu-include="false">
     <parameter name="assetId"/><parameter name="facilityId"/>
     <transition name="save" method="post">
-        <parameter name="operationKey"/><parameter name="what" allow-html="any"/><parameter name="day"/><parameter name="by"/><parameter name="partyId"/><parameter name="contractorPartyId"/><parameter name="meterValue"/><parameter name="note" allow-html="any"/><parameter name="contentFile"/><parameter name="isWorking"/>
-        <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').serviceDone({assetId, facilityId, operationKey, what, day, by, partyId, contractorPartyId, meterValue, note, contentFile, isWorking})"/></actions>
+        <parameter name="operationKey"/><parameter name="what" allow-html="any"/><parameter name="day"/><parameter name="by"/><parameter name="partyId"/><parameter name="contractorPartyId"/><parameter name="meterValue"/><parameter name="isLess"/><parameter name="note" allow-html="any"/><parameter name="contentFile"/><parameter name="isWorking"/>
+        <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').serviceDone({assetId, facilityId, operationKey, what, day, by, partyId, contractorPartyId, meterValue, isLess, note, contentFile, isWorking})"/></actions>
         <default-response url="../RepairDetail/About" parameter-map="{workEffortId:made.workEffortId || null, assetId:null, facilityId:null}"/>
         <error-response url="."/>
     </transition>
@@ -38,7 +38,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="by"><default-field title="Who did it?" container-style="m-touch"><radio><list-options list="form.byOptions" key="${key}" text="${text}"/></radio></default-field></field>
                 <field name="partyId"><default-field title="Who of us?"><drop-down allow-empty="true"><list-options list="form.peopleOptions" key="${key}" text="${text}"/></drop-down><visible-when field="by" value="person"/></default-field></field>
                 <field name="contractorPartyId"><default-field title="Which contact of the household?"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Repairs/contacts" server-search="true" min-length="0"/></drop-down><visible-when field="by" value="contractor"/></default-field></field>
-                <field name="meterValue"><conditional-field condition="form.meter" title="What does it read now?" tooltip="${form.meter.lastText}"><text-line size="10"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="meterValue"><conditional-field condition="form.meter" title="${form.meter.asksText}"><text-line size="10"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="isLess"><conditional-field condition="form.meter" title="" container-style="m-touch"><check><option key="Y" text="It is right, even if it is less than the last time"/></check></conditional-field><default-field><ignored/></default-field></field>
                 <field name="isWorking"><conditional-field condition="form.isBroken" title="" container-style="m-touch"><check><option key="Y" text="It works properly again"/></check></conditional-field><default-field><ignored/></default-field></field>
                 <field name="note"><default-field title="Note"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
                 <field name="contentFile"><default-field title="Photo or bill"><file/></default-field></field>

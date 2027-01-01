@@ -27,6 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link url="//HomeAndAuto/Repairs/Find" text="Done or dropped" icon="sym_o_history" link-type="anchor-button" style="m-touch" parameter-map="{...target, show:'done'}"/>
         </container>
         <label type="p" condition="open.failure" text="${open.failure}"/>
+        <label type="p" style="m-muted" condition="open.cutText" text="${open.cutText}"/>
         <label type="p" style="m-muted" condition="!open.failure &amp;&amp; !open.repairList.length" text="No repair is open here."/>
         <section name="OpenHere" condition="open.repairList.length"><widgets>
             <form-list name="RepairsHereList" list="open.repairList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Repairs/Find.xml#RepairList"/>

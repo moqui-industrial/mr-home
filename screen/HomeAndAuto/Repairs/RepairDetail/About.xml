@@ -16,7 +16,7 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="About" default-menu-index="1">
     <widgets><section name="About" condition="repair"><widgets>
-        <container-box><box-header title="What's wrong"/><box-body>
+        <container-box><box-header title="${page.aboutTitle}"/><box-body>
             <section name="RepairOf" condition="page.about"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
                 <link url="//HomeAndAuto/Belongings/BelongingDetail/About" text="${page.about.name}" icon="sym_o_package_2" link-type="anchor" style="m-touch" condition="page.about.assetId &amp;&amp; page.about.opens" parameter-map="{assetId:page.about.assetId}"/>
                 <label type="span" text="${page.about.name}" condition="page.about.assetId &amp;&amp; !page.about.opens"/>
@@ -27,10 +27,12 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" style="m-muted" text="${page.reportedText}" condition="page.reportedText"/>
             <section name="RepairPhotos" condition="page.photoList.length"><widgets><container style="row q-gutter-sm">
                 <section-iterate name="PhotoList" list="page.photoList" entry="photo"><widgets>
-                    <link url="//HomeAndAuto/Repairs/photo" url-type="transition" text="" tooltip="Open the photo" link-type="anchor" target-window="_blank" parameter-map="{...page.ids, v:photo.recordContentId, size:1600}">
-                        <image url="//HomeAndAuto/Repairs/photo" url-type="transition" height="160" style="m-photo" alt="${photo.photoText}" parameter-map="{...page.ids, v:photo.recordContentId, size:400}"/></link>
+                    <link url="//HomeAndAuto/Repairs/photo" url-type="transition" text="${sri.getRenderMode() === 'tui' ? photo.photoText : ''}" tooltip="Open the photo" link-type="anchor" target-window="_blank" parameter-map="{...page.ids, v:photo.recordContentId, size:1600}">
+                        <image url="//HomeAndAuto/Repairs/photo" url-type="transition" height="96" style="m-photo" alt="${photo.photoText}" parameter-map="{...page.ids, v:photo.recordContentId, size:400}"/></link>
                 </widgets></section-iterate>
-            </container></widgets></section>
+            </container>
+                <link url="../Files" text="${page.morePhotosText}" icon="sym_o_photo_library" link-type="anchor" style="m-touch" condition="page.morePhotosText" parameter-map="page.ids"/>
+            </widgets></section>
         </box-body></container-box>
         <section name="WhoAndWhen" condition="page.whoText || page.lines.length || page.contractorList.length || page.mayFollow"><widgets>
         <container-box><box-header title="Who and when"/><box-body>
@@ -40,6 +42,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <link url="${contact.phoneUrl}" url-type="plain" text="${contact.phoneNumber}" icon="sym_o_call" link-type="anchor" style="m-touch" condition="contact.phoneUrl"/>
                 <link url="../removeContact" text="" icon="sym_o_close" tooltip="Take ${contact.name} off this repair" link-type="hidden-form-link" style="m-touch" condition="page.can.give &amp;&amp; page.seesAll" parameter-map="{...page.ids, contractorPartyId:contact.partyId, expectedRevision:repair.revision}"/>
             </container></widgets></section-iterate>
+            <link url="//HomeCommons/Calendar/EventDetail" text="${page.visit?.visitText}" icon="sym_o_event" link-type="anchor" style="m-touch" condition="page.visit" parameter-map="{workEffortId:page.visit?.workEffortId, requestId:null}"/>
             <section-iterate name="RepairLines" list="page.lines" entry="line"><widgets><label type="p" style="q-mb-xs" text="${line}"/></widgets></section-iterate>
             <link url="../follow" text="Tell me when it is done" icon="sym_o_notifications" link-type="hidden-form-link" style="m-touch" condition="page.mayFollow" parameter-map="page.ids"/>
         </box-body></container-box>

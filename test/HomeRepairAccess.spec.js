@@ -351,6 +351,18 @@ feature(
             }
             const {workEffortId} = press("CAROL", "take#Repair", ids, {who: "person", partyId: id("SAM")})
             const given = pageOf("SAM", {workEffortId})
+            // who has it adds files, and takes none off that somebody else added
+            const changes = ["SAM", "CAROL"].map(
+                name =>
+                    inAuto(name, () =>
+                        ec.service
+                            .sync()
+                            .name("mantle.work.ProcessServices.get#EvidencePolicy")
+                            .parameters({workEffortId})
+                            .disableAuthz()
+                            .call()
+                    ).canChangeOthers
+            )
             const started = press("SAM", "start#Repair", {workEffortId}).error
             const waits = press("SAM", "wait#ForSomething", {workEffortId}, {holdReasonEnumId: "MhrOther"}).error
             const goes = press("SAM", "continue#Repair", {workEffortId}).error
@@ -373,15 +385,16 @@ feature(
                 }).error
             )
             const finished = press("CAROL", "finish#Repair", ids, {outcomeEnumId: "MoutNoFault"}).error
-            return {before, free, given, started, waits, goes, file, lost, tries, finished, list: listOf("SAM")}
+            return {before, free, given, changes, started, waits, goes, file, lost, tries, finished, list: listOf("SAM")}
         },
-        then({before, free, given, started, waits, goes, file, lost, tries, finished, list}) {
+        then({before, free, given, changes, started, waits, goes, file, lost, tries, finished, list}) {
             before.list == at.secret
             before.dan == ""
             before.page == undefined
             free.page == undefined
             free.take == "RECORD_UNAVAILABLE"
             given.primary == "start"
+            changes == [false, true]
             Object.values({give: given.can.give, drop: given.can.drop, wait: given.can.wait}) == [false, false, false]
             started == undefined
             waits == undefined
@@ -414,7 +427,11 @@ feature(
             })
             const note = visit(
                 "BOB",
-                go => go.post("HomeAndAuto/Chatter/logNote", {...record, body: "<p>It is heavy</p>"}).error || ""
+                go =>
+                    go.post("HomeAndAuto/Chatter/logNote", {
+                        ...record,
+                        body: "<p>It is &lt;b&gt;heavy&lt;/b&gt; &amp; &quot;old&quot;</p>"
+                    }).error || ""
             )
             assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
             const told = userId =>
@@ -449,7 +466,7 @@ feature(
         then({follows, note, ofThing, done, ofRepair, opens, said, head}) {
             follows == ["", ""]
             note == ""
-            ofThing == Array(2).fill("RecordFollow: HRJ_BOB on Safe: It is heavy")
+            ofThing == Array(2).fill('RecordFollow: HRJ_BOB on Safe: It is <b>heavy</b> & "old"')
             done == undefined
             ofRepair.at(-1) == "RecordFollow: HRJ_CAROL on The safe does not lock: Done: it is fixed New bolt"
             // and none that says it by an id
@@ -457,9 +474,40 @@ feature(
             opens.SAM.startsWith("/qapps/HomeAndAuto/Repairs/RepairDetail?") && opens.SAM.includes("requestId=" + at.request)
             opens.CAROL == opens.SAM
             opens.DAN == "/qapps/Today/HouseholdChoice?why=record"
-            said.includes("It is heavy") && !said.includes("4321")
+            said.includes("It is &lt;b&gt;heavy") && !said.includes("4321")
             head.record.typeLabel == "Thing"
-            head.filterList.map(row => row.value).join() == "all,messages,notes,files"
+            // in the words of a home, with no filter for what nobody writes here
+            head.filterList.map(row => row.value + ": " + row.label).join() == "all: All,notes: Messages,files: Files"
+            head.words.chatterTitle == "Messages"
+            said.includes('"kindLabel":"Message"') == true
         }
     }
 )
+
+feature("who loses Home & Auto reads their own report nowhere, by the panels of Commons neither", {
+    when() {
+        const record = {recordEntity: REQUEST, recordId: at.request}
+        const reads = () =>
+            visit("SAM", go => [
+                go.json("HomeCommons/Chatter/chatterData", record).visible === true,
+                /bolt/.test(JSON.stringify(go.json("HomeCommons/Chatter/timeline", {...record, kinds: "all"}))),
+                (go.json("HomeCommons/RecordFiles/filesData", record).fileList || []).length > 0
+            ])
+        const turn = on =>
+            kit.as("BOB", "ironstone.home.AccessServices.store#MemberApp", {
+                householdPartyId: id("JONES"),
+                householdMemberId: kit.memberId("SAM", "JONES"),
+                appKey: "HomeAndAuto",
+                on
+            })
+        const before = reads()
+        turn(false)
+        const without = reads()
+        turn(true)
+        return {before, without}
+    },
+    then({before, without}) {
+        before.slice(0, 2) == [true, true]
+        without == [false, false, false]
+    }
+})

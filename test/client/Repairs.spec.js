@@ -1,5 +1,5 @@
-// Something is broken, told from the browser of a phone (screen/HomeAndAuto/Repairs/): the dialog with its photo, what it says first when it is urgent, an answer that is lost, and the presses of the
-// repair's page, each of them pressed twice. The people and the household are HomeAddBelongings.spec.js's; the rules are HomeRepairSteps and HomeRepairAccess.
+// Something is broken, told from the browser of a phone (screen/HomeAndAuto/Repairs/): the dialog with its photo, what it says first when it is urgent, an answer that is lost, and I'll do it and Done on the
+// repair's page, each pressed twice. The people and the household are HomeAddBelongings.spec.js's; the rules are HomeRepairSteps and HomeRepairAccess.
 // Run: moqui test-client mr-home --serve --spec Repairs
 let page
 
@@ -66,7 +66,7 @@ feature("a problem is reported with its photo; an answer that is lost keeps what
             input.files = chosen.files
             input.dispatchEvent(new Event("change", {bubbles: true}))
             const summary = document.querySelector("#ReportProblem [name=summary]")
-            summary.value = "Water runs out <b>here</b>"
+            summary.value = 'Water runs out "here" & there'
             summary.dispatchEvent(new Event("input", {bubbles: true}))
             // it arrives, and its answer does not
             const fetched = window.fetch
@@ -86,9 +86,7 @@ feature("a problem is reported with its photo; an answer that is lost keeps what
         ])
         page.evaluate(() => press("Report it", "#ReportProblem"))
         page.waitFor(() => /Nobody has it yet/.test(says()))
-        const shown = page.waitFor(
-            () => document.querySelector("img[alt='Photo of Water runs out <b>here</b>']")?.naturalWidth > 1
-        )
+        const shown = page.waitFor(() => document.querySelector("img[alt^='Photo of Water runs out']")?.naturalWidth > 1)
         const title = page.evaluate(() => document.querySelector(".q-page h5").innerText)
         const reports = page.evaluate(
             async () =>
@@ -103,14 +101,14 @@ feature("a problem is reported with its photo; an answer that is lost keeps what
         typesIn == "summary"
         calm == false
         urgent == true
-        kept == ["Water runs out <b>here</b>", true]
+        kept == ['Water runs out "here" & there', true]
         shown == true
-        title == "Water runs out <b>here</b>"
+        title == 'Water runs out "here" & there'
         reports == 1
     }
 })
 
-feature("it is taken and done with two presses each that count once, and the page says how it went", {
+feature("I'll do it and Done, each pressed twice, count once in its history", {
     when() {
         page.evaluate(() => press("I'll do it") && press("I'll do it"))
         page.waitFor(() => !!named("Start") && !/Nobody has it yet/.test(says()))
@@ -124,10 +122,12 @@ feature("it is taken and done with two presses each that count once, and the pag
             return true
         })
         page.waitFor(() => /reported it/.test(says()) && /finished it/.test(says()))
-        return {asks, finished: page.evaluate(() => says().split("finished it").length - 1)}
+        const times = words => page.evaluate(words => says().split(words).length - 1, words)
+        return {asks, taken: times("has it"), finished: times("finished it")}
     },
-    then({asks, finished}) {
+    then({asks, taken, finished}) {
         asks == false
+        taken == 1
         finished == 1
     }
 })

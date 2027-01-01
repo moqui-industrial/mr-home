@@ -47,7 +47,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.user.NotificationTopicLink topic="HouseholdProblemReported" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/apps/Today/openRecord?recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
     <moqui.security.user.NotificationTopicLink topic="HouseholdRepairGiven" topicLinkId="HOME" sequenceNum="1"
-            linkTemplate="/apps/Today/openRecord?recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
+            linkTemplate="${recordId ? '/apps/Today/openRecord?recordEntityName=' + recordEntityName + '&amp;id=' + recordId : ''}"/>
     <moqui.security.user.NotificationTopicLink topic="HouseholdCareDue" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/apps/Today/openRecord?recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>

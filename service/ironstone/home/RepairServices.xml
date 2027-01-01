@@ -22,8 +22,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="organizationPartyId"/>
             <parameter name="assetId"><description>A thing of the household; this or facilityId</description></parameter>
             <parameter name="facilityId"><description>A place of the household that is in use</description></parameter>
-            <parameter name="summary" allow-html="any"><description>What is wrong, up to 255 characters, text as written, encoded where it is shown</description></parameter>
-            <parameter name="details" allow-html="any"/>
+            <parameter name="summary" allow-html="any"><description>What is wrong, up to 255 characters, without &lt; and &gt;</description></parameter>
+            <parameter name="details" allow-html="any"><description>Without &lt; and &gt;</description></parameter>
             <parameter name="urgency"><description>now, soon (the default) or later</description></parameter>
             <parameter name="photoFile" type="FileItem"><description>A picture</description></parameter>
             <parameter name="isFixed"><description>Y: I already fixed it</description></parameter>
@@ -49,6 +49,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="partyId"><description>For a person</description></parameter>
             <parameter name="contractorPartyId"><description>For a contractor: CONTACT_NOT_SHARED for somebody's own contact</description></parameter>
             <parameter name="day"><description>When, yyyy-MM-dd, today or later</description></parameter>
+            <parameter name="inCalendar"><description>Y, for a contractor: the household's calendar says on that day who comes. A later press with another day moves it</description></parameter>
+            <parameter name="time"><description>When on that day, HH:mm in the household's time zone; empty for all day</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="requestId"/>
@@ -56,6 +58,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').take(context))</script></actions>
     </service>
@@ -74,6 +77,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').removeContractor(context))</script></actions>
     </service>
@@ -141,6 +145,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="isUsable"><description>Of a thing: Y, it works; N, it does not work properly, which its page says until a later repair. Empty: N for what was not repaired, else Y</description></parameter>
             <parameter name="day"><description>When, yyyy-MM-dd, not later than today; empty for now</description></parameter>
             <parameter name="meterValue"><description>For a thing with a meter, as the user's language writes a number</description></parameter>
+            <parameter name="isLess"><description>Y: the reading is right, though it is less than the last one</description></parameter>
             <parameter name="note" allow-html="any"><description>Text as written</description></parameter>
             <parameter name="contentFile" type="FileItem"><description>A picture or another file</description></parameter>
         </in-parameters>
@@ -150,6 +155,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').finish(context))</script></actions>
     </service>
@@ -169,6 +175,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').drop(context))</script></actions>
     </service>
@@ -178,12 +185,13 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="organizationPartyId"/>
             <parameter name="assetId"><description>A thing of the household; this or facilityId</description></parameter>
             <parameter name="facilityId"><description>A place of the household that is in use</description></parameter>
-            <parameter name="what" allow-html="any"><description>What was done, up to 255 characters, text as written</description></parameter>
+            <parameter name="what" allow-html="any"><description>What was done, up to 255 characters, without &lt; and &gt;</description></parameter>
             <parameter name="day"><description>yyyy-MM-dd, not later than today; empty for today</description></parameter>
             <parameter name="by"><description>me (the default), person or contractor</description></parameter>
             <parameter name="partyId"><description>For a person who lives there</description></parameter>
             <parameter name="contractorPartyId"/>
             <parameter name="meterValue"/>
+            <parameter name="isLess"><description>Y: the reading is right, though it is less than the last one</description></parameter>
             <parameter name="note" allow-html="any"/>
             <parameter name="contentFile" type="FileItem"/>
             <parameter name="isWorking"><description>Y: a thing that did not work properly works again</description></parameter>
@@ -214,6 +222,7 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters>
             <parameter name="repairList" type="List"><description>{requestId, workEffortId (null until somebody takes it), name, state (toDo, working, waiting, done, skipped), urgency (now, soon, later), since, endedAt, holdReasonEnumId,
                 cancelReasonEnumId, outcomeEnumId, assetId, thingName, facilityId, placeName, assigneeNames, contractorNames, isMine}</description></parameter>
+            <parameter name="cutAt" type="Integer"><description>How many of the newest were looked through, where there are more; else empty</description></parameter>
             <parameter name="repairListCount" type="Integer"/><parameter name="repairListPageIndex" type="Integer"/><parameter name="repairListPageSize" type="Integer"/><parameter name="repairListPageMaxIndex" type="Integer"/>
             <parameter name="repairListPageRangeLow" type="Integer"/><parameter name="repairListPageRangeHigh" type="Integer"/>
         </out-parameters>

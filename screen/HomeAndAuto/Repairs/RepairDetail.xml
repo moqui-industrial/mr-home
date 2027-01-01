@@ -35,8 +35,8 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('remove', {requestId, workEffortId, expectedRevision, contractorPartyId})</script></actions><default-response url="." parameter-map="ids"/><error-response url="." parameter-map="ids"/></transition>
     <transition name="wait" method="post"><parameter name="expectedRevision"/><parameter name="holdReasonEnumId"/><parameter name="note" allow-html="any"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('wait', {requestId, workEffortId, expectedRevision, holdReasonEnumId, note})</script></actions><default-response url="." parameter-map="ids"/><error-response url="." parameter-map="ids"/></transition>
-    <transition name="finish" method="post"><parameter name="expectedRevision"/><parameter name="outcomeEnumId"/><parameter name="isUsable"/><parameter name="day"/><parameter name="meterValue"/><parameter name="note" allow-html="any"/><parameter name="contentFile"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('finish', {requestId, workEffortId, expectedRevision, outcomeEnumId, isUsable: outcomeEnumId === 'MoutNotRepaired' ? isUsable : null, day, meterValue, note, contentFile})</script></actions><default-response url="." parameter-map="ids"/><error-response url="." parameter-map="ids"/></transition>
+    <transition name="finish" method="post"><parameter name="expectedRevision"/><parameter name="outcomeEnumId"/><parameter name="isUsable"/><parameter name="day"/><parameter name="meterValue"/><parameter name="isLess"/><parameter name="note" allow-html="any"/><parameter name="contentFile"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('finish', {requestId, workEffortId, expectedRevision, outcomeEnumId, isUsable: outcomeEnumId === 'MoutNotRepaired' ? isUsable : null, day, meterValue, isLess, note, contentFile})</script></actions><default-response url="." parameter-map="ids"/><error-response url="." parameter-map="ids"/></transition>
     <transition name="drop" method="post"><parameter name="expectedRevision"/><parameter name="reasonEnumId"/><parameter name="note" allow-html="any"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('drop', {requestId, workEffortId, expectedRevision, reasonEnumId, note})</script></actions><default-response url="." parameter-map="ids"/><error-response url="." parameter-map="ids"/></transition>
     <transition name="follow" method="post">
@@ -63,41 +63,19 @@ along with this software (see the LICENSE.md file). If not, see
                     </container>
                 </container>
                 <container style="col-12 col-sm-auto row q-gutter-sm">
-                    <link url="take" text="I'll do it" icon="sym_o_back_hand" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.can.take &amp;&amp; page.primary === 'take'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
-                    <link url="take" text="I'll do it" icon="sym_o_back_hand" link-type="hidden-form" style="m-touch" condition="page.can.take &amp;&amp; page.primary !== 'take'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
-                    <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.can.start &amp;&amp; page.primary === 'start'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
-                    <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.can.start &amp;&amp; page.primary !== 'start'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
-                    <link url="goOn" text="Go on" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.can.goOn &amp;&amp; page.primary === 'goOn'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
-                    <link url="goOn" text="Go on" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.can.goOn &amp;&amp; page.primary !== 'goOn'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
-                    <container-dialog id="FinishDialog" button-text="Done" icon="sym_o_check" type="primary" button-style="m-touch" title="How did it go?" width="520" condition="page.can.finish">
-                        <form-single name="FinishRepair" transition="finish" map="{...page.ids, ...page.forms.finish.values}">
-                                <field name="requestId"><default-field><hidden/></default-field></field>
-                                <field name="workEffortId"><default-field><hidden/></default-field></field>
-                                <field name="expectedRevision"><default-field><hidden/></default-field></field>
-                                <field name="outcomeEnumId"><default-field title="How did it go?" container-style="m-touch"><radio><list-options list="page.forms.finish.outcomeOptions" key="${key}" text="${text}"/></radio></default-field></field>
-                                <field name="isUsable"><conditional-field condition="!page.forms.finish.isThing"><hidden/></conditional-field><default-field title="Can it be used as it is?" container-style="m-touch"><radio><option key="N" text="It does not work properly"/><option key="Y" text="It can be used"/></radio><visible-when field="outcomeEnumId" value="MoutNotRepaired"/></default-field></field>
-                                <field name="day"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
-                                <field name="meterValue"><conditional-field condition="page.forms.finish.meter" title="What does it read now?" tooltip="${page.forms.finish.meter.lastText}"><text-line size="10"/></conditional-field><default-field><ignored/></default-field></field>
-                                <field name="note"><default-field title="What was done?"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
-                                <field name="contentFile"><default-field title="Photo or bill"><file/></default-field></field>
-                                <field name="submitButton"><default-field title="Done" container-style="m-touch"><submit/></default-field></field>
-                            </form-single>
-                    </container-dialog>
-                    <section name="RepairMore" condition="page.can.give || page.can.wait || page.can.drop"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
-                    <container-dialog id="GiveDialog" button-text="Give it to someone" icon="sym_o_person_add" type="default" button-style="m-touch" title="Who does it?" width="480" condition="page.forms.give">
-                        <form-single name="GiveRepair" transition="give" map="{...page.ids, ...page.forms.give.values}">
-                                <field name="requestId"><default-field><hidden/></default-field></field>
-                                <field name="workEffortId"><default-field><hidden/></default-field></field>
-                                <field name="expectedRevision"><default-field><hidden/></default-field></field>
-                                <field name="who"><default-field title="Who does it?" container-style="m-touch"><radio><list-options list="page.forms.give.whoOptions" key="${key}" text="${text}"/></radio></default-field></field>
-                                <field name="partyId"><default-field title="Who of us?" tooltip="Those who may do repairs here"><drop-down allow-empty="true"><list-options list="page.forms.give.peopleOptions" key="${key}" text="${text}"/></drop-down><visible-when field="who" value="person"/></default-field></field>
-                                <field name="contractorPartyId"><default-field title="Which contact of the household?"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Repairs/contacts" server-search="true" min-length="0"/></drop-down><visible-when field="who" value="contractor"/></default-field></field>
-                                <field name="day"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
-                                <field name="inCalendar"><conditional-field condition="page.forms.give.hasCalendar" title="" container-style="m-touch"><check><option key="Y" text="Put it in the household's calendar, where everybody sees who comes"/></check></conditional-field><default-field><ignored/></default-field></field>
-                                <field name="time"><conditional-field condition="page.forms.give.hasCalendar" title="At what time?"><date-time type="time" format="HH:mm"/></conditional-field><default-field><ignored/></default-field></field>
-                                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
-                            </form-single>
-                    </container-dialog>
+                    <!-- the one next step is solid -->
+                    <link url="take" text="I'll do it" icon="sym_o_back_hand" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.at.take === 'main'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                    <container-dialog id="GiveDialog" button-text="Give it to someone" icon="sym_o_person_add" type="default" button-style="m-touch bg-primary text-white" title="Who does it?" width="480" condition="page.at.give === 'main'"><section-include name="GiveForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
+                    <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.at.start === 'main'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                    <link url="goOn" text="Go on" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.at.goOn === 'main'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                    <container-dialog id="FinishDialog" button-text="Done" icon="sym_o_check" type="default" button-style="m-touch bg-primary text-white" title="How did it go?" width="520" condition="page.at.finish === 'main'"><section-include name="FinishForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
+                    <container-dialog id="FinishBesideDialog" button-text="Done" icon="sym_o_check" type="default" button-style="m-touch" title="How did it go?" width="520" condition="page.at.finish === 'beside'"><section-include name="FinishForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
+                    <section name="RepairMore" condition="page.hasMore"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
+                    <link url="take" text="${page.insteadText}" icon="sym_o_back_hand" link-type="hidden-form" style="m-touch" condition="page.at.take === 'more'" confirmation="${page.insteadAsks}" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                    <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.at.start === 'more'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                    <link url="goOn" text="Go on" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.at.goOn === 'more'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                    <container-dialog id="FinishMoreDialog" button-text="Done" icon="sym_o_check" type="default" button-style="m-touch" title="How did it go?" width="520" condition="page.at.finish === 'more'"><section-include name="FinishForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
+                    <container-dialog id="GiveMoreDialog" button-text="Give it to someone" icon="sym_o_person_add" type="default" button-style="m-touch" title="Who does it?" width="480" condition="page.at.give === 'more'"><section-include name="GiveForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
                     <container-dialog id="WaitDialog" button-text="Wait for something" icon="sym_o_hourglass" type="default" button-style="m-touch" title="Wait for something" width="480" condition="page.forms.wait">
                         <form-single name="WaitRepair" transition="wait" map="{...page.ids, ...page.forms.wait.values}">
                                 <field name="requestId"><default-field><hidden/></default-field></field>
@@ -108,14 +86,14 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
                             </form-single>
                     </container-dialog>
-                    <container-dialog id="DropDialog" button-text="We won't do this" icon="sym_o_block" type="default" button-style="m-touch" title="We won't do this" width="480" condition="page.forms.drop">
+                    <container-dialog id="DropDialog" button-text="Drop it" icon="sym_o_block" type="default" button-style="m-touch" title="Drop this repair" width="480" condition="page.forms.drop">
                         <form-single name="DropRepair" transition="drop" map="{...page.ids, ...page.forms.drop.values}">
                                 <field name="requestId"><default-field><hidden/></default-field></field>
                                 <field name="workEffortId"><default-field><hidden/></default-field></field>
                                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
-                                <field name="reasonEnumId"><default-field title="Why not?" required="true" container-style="m-touch"><radio><list-options list="page.forms.drop.options" key="${key}" text="${text}"/></radio></default-field></field>
+                                <field name="reasonEnumId"><default-field title="Why?" required="true" container-style="m-touch"><radio><list-options list="page.forms.drop.options" key="${key}" text="${text}"/></radio></default-field></field>
                                 <field name="note"><default-field title="Note"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
-                                <field name="submitButton"><default-field title="We won't do this" container-style="m-touch"><submit/></default-field></field>
+                                <field name="submitButton"><default-field title="Drop it" container-style="m-touch"><submit/></default-field></field>
                             </form-single>
                     </container-dialog>
                     </button-menu></container></widgets></section>

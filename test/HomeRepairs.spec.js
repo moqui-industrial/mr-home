@@ -31,7 +31,8 @@ const report = (name, parameters) => asks(name, "report#MaintenanceProblem", par
 // who was told of a record: {name: {title, link}}
 function told(recordId) {
     assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
-    const list = rows("moqui.security.user.NotificationMessageByUser", {recordId})
+    // those of this spec: a record of another kind may have the same id
+    const list = rows("moqui.security.user.NotificationMessageByUser", {recordId}).filter(row => row.userId.startsWith(id("")))
     return Object.fromEntries(list.map(row => [row.userId.slice(4), {title: row.titleText, link: row.linkText}]))
 }
 const follow = (name, link, home = null) => visit(name, go => go.headers(link, {}, "Location")[0], home)
