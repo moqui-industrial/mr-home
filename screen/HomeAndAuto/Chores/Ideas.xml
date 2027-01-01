@@ -62,14 +62,15 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="season" text="Change" link-type="hidden-form-link" style="m-touch" parameter-map="{month:''}"/>
                 </container>
             </widgets></section>
-            <!-- in the browser by group, each of which folds, with what was ticked and Go on at the bottom of the window; any other page has the list -->
+            <!-- in the browser by group, each of which folds, with what was ticked and Go on at the bottom of the window; any other page has the list.
+                By keyboard each idea is one stop, its checkbox, and what has the focus is clear of the bar (scroll-margin); the label of a group names its button -->
             <section name="IdeaGroups" condition="isBrowser"><widgets><render-mode><text type="qvt"><![CDATA[
                 <m-form name="IdeaPick" id="IdeaPick" action="${WebUtilities.encodeHtml(sri.buildUrl('choose').path)}" :fields-initial="${WebUtilities.encodeHtml(JSON.stringify({ideaKeys:[], pressKey:page.pressKey}))}" v-slot:default="formProps">
-                    <q-expansion-item v-for="(group, at) in ${WebUtilities.encodeHtml(JSON.stringify(page.pick.groups))}" :key="group.title" :default-opened="at === 0 || $q.screen.gt.xs" header-class="text-h6 q-px-none">
+                    <q-expansion-item v-for="(group, at) in ${WebUtilities.encodeHtml(JSON.stringify(page.pick.groups))}" :key="group.title" :label="group.title" :default-opened="at === 0 || $q.screen.gt.xs" header-class="text-h6 q-px-none" header-style="scroll-margin:66px 0 calc(80px + var(--m-foot, 0px))">
                         <template v-slot:header><q-item-section>{{ group.title }}</q-item-section>
                             <q-item-section side v-if="group.ideas.some((idea) => formProps.fields.ideaKeys.includes(idea.key))"><q-badge color="primary">{{ group.ideas.filter((idea) => formProps.fields.ideaKeys.includes(idea.key)).length }}</q-badge></q-item-section></template>
-                        <q-item v-for="idea in group.ideas" :key="idea.key" tag="label" class="q-px-none" style="min-height:48px">
-                            <q-item-section side><q-checkbox v-model="formProps.fields.ideaKeys" :val="idea.key" :aria-label="idea.name"></q-checkbox></q-item-section>
+                        <q-item v-for="idea in group.ideas" :key="idea.key" tag="label" tabindex="-1" class="q-px-none" style="min-height:48px">
+                            <q-item-section side><q-checkbox v-model="formProps.fields.ideaKeys" :val="idea.key" :aria-label="idea.name" style="scroll-margin:66px 0 calc(80px + var(--m-foot, 0px))"></q-checkbox></q-item-section>
                             <q-item-section><q-item-label>{{ idea.name }}</q-item-label><q-item-label caption>{{ idea.when }}</q-item-label><q-item-label caption v-if="idea.have" class="text-info">{{ idea.have }}</q-item-label></q-item-section>
                         </q-item>
                     </q-expansion-item>

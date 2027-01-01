@@ -133,6 +133,17 @@ feature("Everyone stays filtered after a press, and ideas that are ticked go on 
                 )
             return [isSeen("Wash the dishes"), isSeen("Dust the shelves")]
         })
+        // by keyboard: one stop for each idea, a group is named by its button, and the bar hides nothing that has the focus
+        const keyboard = page.evaluate(() => {
+            const top = () => document.querySelector("#IdeaPick button[type=submit]").parentElement.getBoundingClientRect().top
+            const stops = Array.from(document.querySelectorAll("#IdeaPick [tabindex='0']:not([type=submit])")).filter(
+                each => each.offsetHeight > 0
+            )
+            const hidden = stops.filter(each => (each.focus(), each.getBoundingClientRect().bottom > top()))
+            const names = stops.filter(each => each.role === "button").map(each => each.ariaLabel)
+            const ideas = stops.filter(each => each.role === "checkbox").length
+            return [hidden.length, stops.length - ideas - names.length, names[0], names[1]].join()
+        })
         for (const name of ["Dust the shelves", "Clean the toilet"])
             page.evaluate(each => {
                 document.querySelector(`#IdeaPick .q-checkbox[aria-label="${each}"]`).click()
@@ -145,12 +156,13 @@ feature("Everyone stays filtered after a press, and ideas that are ticked go on 
         })
         const goOn = page.evaluate(() => pressIn(document, "Go on"))
         const asks = page.waitFor(() => /Who does them\?[^]*Clean the toilet[^]*Dust the shelves/.test(document.body.innerText))
-        return {again, filtered, folded, bar, goOn, asks}
+        return {again, filtered, folded, keyboard, bar, goOn, asks}
     },
-    then({again, filtered, folded, bar, goOn, asks}) {
+    then({again, filtered, folded, keyboard, bar, goOn, asks}) {
         again == true
         filtered == true
         folded == [true, false]
+        keyboard == '0,0,Collapse "Kitchen",Expand "Bathroom"'
         bar == true
         goOn >= 48
         asks == true
