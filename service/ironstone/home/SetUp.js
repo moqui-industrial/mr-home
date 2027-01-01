@@ -56,6 +56,11 @@ function create(p) {
     if (address.address1 || address.city) {
         const {failure} = part(HOUSEHOLDS + "update#Household", {organizationPartyId, ...address})
         if (failure) failures.push(ec.resource.expand("The address was not saved: ${failure}", "", {failure}))
+        // Home & Auto made the first home as the organizer joined, before there was an address
+        else if (organizeSelf) {
+            const home = ec.artifactExecution.runAsSystem(() => part("ironstone.home.HomeAutoServices.setUp#Household", {householdPartyId: organizationPartyId}))
+            if (home.failure) failures.push(ec.resource.expand("The home in Home & Auto has no address: ${failure}", "", {failure: home.failure}))
+        }
     }
     if (organizeSelf) return {organizationPartyId, failures}
     const invited = part("ironstone.home.SetUpServices.invite#FirstOrganizer", {...p, toHouseholdPartyId: organizationPartyId})

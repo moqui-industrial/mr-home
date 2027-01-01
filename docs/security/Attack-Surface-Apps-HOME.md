@@ -15,6 +15,7 @@ is remote.
 | `/qapps/HomeComms` | `HOME_COMMS` | the same |
 | `/qapps/Media` | `HOME_MEDIA` | as Today, for a member or a child, not a guest; with `scan#MediaSource` and `move#MediaItems` for the work that goes on in the background |
 | `/qapps/Chores` | `HOME_CHORES` | as Today, for a member or a child, and for a guest whom an organizer turns it on for |
+| `/qapps/HomeAndAuto` | `HOME_AND_AUTO` | as Today, for a member, and for a child whom an organizer turns it on for, not a guest |
 | `/qapps/HomeLab` | `HOME_LAB` | as Today, for a member or a child, not a guest |
 | | `HOME_LAB_OPERATORS` | the same grant, for who looks after the server, in a household or in none |
 | `/qapps/Household` | `HOME_HOUSEHOLD` | `AUTHZT_ALLOW`, `AUTHZA_ALL`, inherited, with `MANTLE_USER_ORG` and `MANTLE_PRIVATE_CONTACT` |
@@ -244,13 +245,28 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
 - **A guest** holds `CHORE_DO` alone: they see the chores that name them, with the name of a place or thing and no link, and of the people the ones on those chores. Any other chore is answered
   like one that is not there.
 - **A child** adds a chore for themself or for anyone, changes one that only they are on, and names nobody else. Nothing tells an adult what a child did, skipped or left.
-- **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). The root has a list of the
+- **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). The root (`RecordPanels.js`) has a list of the
   requests that it lets through, each for a chore, and refuses any other by its name, whatever is sent with it, before the panel runs: so also those for one's drives (`pickerData`, `pickerFolder`,
   `pickerSearch`, `addFromFiles`), whose files are Commons'. Chores alone is no way to a file of anything else.
 - **The map.** `Chores/LocalMap` answers for a place or a thing, and only for who holds `MAINTENANCE_RESOURCE_VIEW` here.
 - **Links.** A chore, and one time of it, open at `ChoreDetail` for who sees the chore; for anybody else the link is plain text.
 - **A press** carries a key of its own (`operationKey`), so one that comes twice is done once. One that waited in the page for a network says when it was pressed, which the service takes only between
   the making of that time and now.
+
+## Home & Auto
+
+`/qapps/HomeAndAuto` has the household's places: a start page, the tree of homes and rooms, and one place. Every read and change is Mantle's `PlaceServices` and `BelongingServices`, or
+`HomeAutoServices` for the contacts, by `MAINTENANCE_RESOURCE_VIEW` to read and also `FACILITY_EDIT` to change, held in the household of the page, which must be the place's. A place of
+another household is answered like one that is not there.
+
+- **A child** who has the app sees places, belongings, the notes on where the water and the power are turned off and who to call. `FACILITY_EDIT` is not to be had by a child or a guest, and a guest has no
+  part of the app. Chores alone opens nothing here, and its tab on a place is there for who has Chores.
+- **Who to call.** `store#PlaceContact` takes a contact of the household's shared book and no other: not somebody's own, not a person of the household, and not one of elsewhere. One that the household shares
+  no more is left out when the place is read. The choice offers names alone.
+- **Files.** `HomeAndAuto/RecordFiles` answers for a place alone, by the same list of requests as in Chores. Who sees the place reads its files, and who may change it adds and removes them.
+- **The set-up.** `setUp#Household` makes the first home and the household's `MaintenancePolicy` row as an organizer's household first has the app. It is for no business, runs only inside the server, and a
+  failure of it leaves the app off.
+- **Two people at once.** A change carries the revision that its page read, and is refused when somebody changed the place since.
 
 ## An invitation
 

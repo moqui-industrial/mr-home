@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's Home & Auto (plan/design-home-auto.md §1.1, §5): the household's homes and rooms, and what it has. Opened by HOME_AND_AUTO
+    (data/HomeSetupData01Access.xml), which opens navigation alone: what a person sees and may change is said by Mantle's mantle.facility.PlaceServices and
+    mantle.product.BelongingServices. The chores have an app and an address of their own, and a line of this menu leads there. An area comes into the menu
+    with its pages: none of it is empty. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Home &amp; Auto" menu-image="sym_o_home_repair_service" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="HomeAndAuto"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+        <script>ec.resource.script('component://mr-home/service/ironstone/home/RecordPanels.js').hold(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="Home" always-use-full-path="true">
+        <subscreens-item name="Home" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Home.xml"/>
+        <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/ChoresLink.xml" menu-include="Array.from(householdContext?.apps || []).includes('Chores')"/>
+        <subscreens-item name="Places" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Places.xml"/>
+        <!-- a place's files (record-files), hidden from the menu -->
+        <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider"/>
+
+    <widgets><subscreens-panel id="home-auto-panel" type="popup"/></widgets>
+</screen>

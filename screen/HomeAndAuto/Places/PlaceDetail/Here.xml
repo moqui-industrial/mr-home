@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What is at a place and in the places in it (plan/design-home-auto.md §5.3): its rooms, boxes and belongings. A thing and a box are links once they have pages. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Here" default-menu-index="1">
+    <parameter name="pageIndex"/>
+    <actions><if condition="place"><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').thingsAt(facilityId, {pageIndex}))</script></if></actions>
+    <widgets><section name="Here" condition="place"><widgets>
+        <label type="p" condition="failure" text="${failure}"/>
+        <container-box condition="page.roomList.length || page.mayEdit"><box-header title="Rooms and other places in it"/>
+            <box-toolbar>
+                <dynamic-dialog id="AddRoomsDialog" button-text="Add rooms" icon="sym_o_add" type="default" button-style="m-touch" title="Rooms of ${place.placeName}" width="480" transition="../../RoomsForm" condition="page.mayEdit" parameter-map="{facilityId:facilityId}"/>
+            </box-toolbar>
+            <box-body-nopad>
+                <label type="p" style="m-muted q-pa-md q-mb-none" condition="!page.roomList.length" text="None yet."/>
+                <section name="RoomsHere" condition="page.roomList.length"><widgets>
+                    <form-list name="RoomList" list="page.roomList" skip-form="true" paginate="false">
+                        <field name="placeName"><default-field title="Place"><link url="../../PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
+                        <field name="kindText"><default-field title="Kind"><display/></default-field></field>
+                        <field name="thingsText"><default-field title="What is there"><display/></default-field></field>
+                        <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="grey-7" condition="stateText"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="placeName"/></column><column><field-ref name="kindText"/><field-ref name="thingsText"/><field-ref name="stateText"/></column></columns>
+                    </form-list>
+                </widgets></section>
+            </box-body-nopad>
+        </container-box>
+        <section name="BoxesHere" condition="boxList.length"><widgets>
+            <container-box><box-header title="Boxes"/><box-body-nopad>
+                <form-list name="BoxList" list="boxList" skip-form="true" paginate="false">
+                    <field name="boxLabel"><default-field title="Box"><display style="m-wrap-anywhere"/></default-field></field>
+                    <field name="placeName"><default-field title="Where"><display/></default-field></field>
+                    <field name="thingsText"><default-field title="What is in it"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="boxLabel"/></column><column><field-ref name="placeName"/><field-ref name="thingsText"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+        <container-box><box-header title="Belongings"/><box-body-nopad>
+            <label type="p" style="m-muted q-pa-md q-mb-none" condition="!failure &amp;&amp; !thingList.length" text="No belongings are listed here."/>
+            <section name="ThingsHere" condition="thingList.length"><widgets>
+                <form-list name="ThingList" list="thingList" skip-form="true" header-dialog="false">
+                    <field name="assetName"><default-field title="Thing"><display style="m-wrap-anywhere"/></default-field></field>
+                    <field name="kindText"><default-field title="Kind"><display/></default-field></field>
+                    <field name="placeName"><default-field title="Where"><display/></default-field></field>
+                    <field name="boxName"><default-field title="Box"><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="kindText"/></column><column><field-ref name="placeName"/><field-ref name="boxName"/></column></columns>
+                </form-list>
+            </widgets></section>
+        </box-body-nopad></container-box>
+    </widgets></section></widgets>
+</screen>

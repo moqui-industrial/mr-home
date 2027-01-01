@@ -530,13 +530,15 @@ drawers are `FacilityLocation` rows of a room, for the few people who want them.
 - Each room, yard and shed names the household as its owner too. A place without an owner takes its building's in most
   checks, but a filter on the row itself (`MANTLE_PRIVATE_CONTACT`, §10.2) cannot tell whose it is.
 - A home has a name, a time zone, and an address through `FacilityContactMech`. The time zone starts as the household's
-  and is required, since a care plan needs it (`ZONE_REQUIRED`). Rooms inherit it.
+  and is required of a place that is in no other, since a care plan needs it (`ZONE_REQUIRED`). What is in a place has neither a time zone nor an address of its own, and goes by those of the
+  place around it. The first home of a household that has chosen no time zone is made without one; it goes by the household's once there is one, and asks for one when it is changed.
 - The app's set-up service makes the first home when Home & Auto is first turned on for the household
   ([core §3.5](design-core-apps.md#35-membership-bundles-and-roots)), with the household's address and zone and no
-  rooms. Rooms are offered as chips: Kitchen, Bathroom, Bedroom, Living room, Garage, Yard.
+  rooms. The address is a copy: the household's later ones do not change it. Somebody who sets up a household has the app before they give an address, and the home takes that one. Rooms are offered as chips: Kitchen, Bathroom, Bedroom, Living room, Garage, Yard.
 - Renting or owning is not asked. A landlord or managing agent is a contact on the place, from the household's shared
   book: somebody's own contact would be shown to everyone.
-- A home the household leaves is closed (`closedDate`), not deleted. Its history stays.
+- A home the household leaves is closed (`closedDate`), not deleted. Its history stays. The open places in it are closed with it, and open with it again. What is there stays listed there until
+  somebody moves it, and its chores go on until somebody ends them; the page says so, with the numbers and the names of the chores, before it is done. Nothing new is put at a closed place.
 - Ownership, use and permission are separate: a room can be named for a child and still be the household's.
 
 ### 5.2 Moving house
@@ -574,9 +576,9 @@ page.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `PlaceTree` | list | Homes and rooms | name, kind, number of things | tree | `mantle.product.MaintenanceResourceServices.find#MaintenanceFacilities` | BOSS Maintenance Facilities |
-| `EditPlace` | dialog | Add or change a place | name, kind, inside of, time zone, comments | room chips when adding several | `mantle.facility.FacilityServices.store#Facility` | BOSS FacilityDetail |
-| `PlaceContacts` | list, editable rows | Who to call about it | contact, what for | contact lookup of Commons | `ironstone.home.HomeAutoServices.store#PlaceContact` (proposed), which asks for `FACILITY_EDIT` | BOSS FacilityDetail |
+| `PlaceTree` | list | Homes and rooms | name, kind, number of things | tree | `mantle.facility.PlaceServices.find#Places` (§10.3) | BOSS Maintenance Facilities |
+| `EditPlace` | dialog | Add or change a place | name, kind, inside of, time zone, comments | room chips when adding several | `mantle.facility.PlaceServices.store#Place`, `add#Places` (§10.3) | BOSS FacilityDetail |
+| `PlaceContacts` | list, editable rows | Who to call about it | contact, what for | contact lookup of Commons | `ironstone.home.HomeAutoServices.store#PlaceContact`, which asks for `FACILITY_EDIT` | BOSS FacilityDetail |
 | `ThingsHere` | list | Belongings and boxes in it | photo, name, box | photo thumbnail | `find#Belongings` (§10.3) | homebox location page |
 
 **Context passed** to LocalMap: `adapterKey` `facility` (or `asset` from a belonging), the record's key, and the values
@@ -921,7 +923,7 @@ It shows none of Maintenance's other settings: approval, closing, teams, costs, 
 | `Request`, `RequestRecord`, `RequestWorkEffort` | `mantle.request` | A reported problem | none |
 | `MaintenanceWorkOrder`, `MaintenancePolicy` | `mantle.work.maintenance` | Repairs, service done, the household's closing rule | none |
 | `MaintenanceSchedule`, `MaintenanceScheduleTerm`, `MaintenanceOccurrence` | `mantle.work.maintenance` | Care plans | `HA-EITHER`, `HA-METER` |
-| `Facility`, `FacilityLocation`, `FacilityContactMech`, `FacilityParty` | `mantle.facility` | Homes, rooms, shelves, address, contacts | Types (`HA-PLACES`) |
+| `Facility`, `FacilityLocation`, `FacilityContactMech`, `FacilityParty` | `mantle.facility` | Homes, rooms, shelves, address, contacts | Types (`HA-PLACES`); on `Facility` where the water and power are turned off (`shutOffNotes`) and the key of a form that is sent twice; on `FacilityParty` what a contact is for (`comments`), in the role `PlaceContact` |
 | `Asset`, `AssetIdentification`, `AssetPartyAssignment`, `Container` | `mantle.product.asset` | Belongings, vehicles, boxes | Fields and classes (`HA-BELONGING`, `HA-PLACES`), how a thing left and when a box was ended (`HA-RETIRE`, §10.2) |
 | `AssetMeter`, `AssetRegistration` | `mantle.product.maintenance` | Readings; registration, inspection, insurance | `HA-METER`, `HA-PAPERS` |
 | Asset content `AcntPhoto`, `AcntManual`, `AcntCertificate`, `AcntAssetDocument` | `mantle.record.RecordContent` | Photos, manuals, receipts, warranty cards, through RecordFiles | none |
@@ -1019,9 +1021,11 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, that each question ends with the occurrence, and that a look goes on to anyone when the one asked leaves. For a look it takes `doneByPartyId`, `pressedDate` and `isForAnyone` too (§4.6) | The assignee; for a look whoever may say Done |
 | `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; for a look `CHORE_ACCEPT` and no part in the work (§4.6) |
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
-| [`mantle.product.BelongingServices`](../../mr-mantle/service/mantle/product/BelongingServices.xml) (built): `store#`, `get#`, `retire#`, `restore#Belonging`, `find#`, `move#Belongings`, `store#Box`, `find#Boxes` | §6, over `create#Equipment`. They refuse stock types, `hasQuantity` Y and the depreciation fields, and make no ledger call. A change of what a thing or box is takes `expectedRevision` and is refused when somebody changed it since. Move, retire and restore change nothing then and say so, with no error (`isStale`); a move is of all that was chosen or of none. Retire answers what is open about the thing (`openList`), each kind for who sees it, and ends none of it | `MAINTENANCE_RESOURCE_VIEW` to read and also `MAINTENANCE_RESOURCE_EDIT` to change, in the household in use, which must be the record's. `HOUSEHOLD_VALUE_VIEW` to read, write or sort by the price: without it a price that is sent is refused, and nothing else of that save is written |
+| [`mantle.product.BelongingServices`](../../mr-mantle/service/mantle/product/BelongingServices.xml) (built): `store#`, `get#`, `retire#`, `restore#Belonging`, `find#`, `move#Belongings`, `store#Box`, `find#Boxes` | §6, on `Asset` and `Container` themselves, which take text as it is written. They refuse stock types, `hasQuantity` Y and the depreciation fields, and make no ledger call. A change of what a thing or box is takes `expectedRevision` and is refused when somebody changed it since. Move, retire and restore change nothing then and say so, with no error (`isStale`); a move is of all that was chosen or of none. Retire answers what is open about the thing (`openList`), each kind for who sees it, and ends none of it | `MAINTENANCE_RESOURCE_VIEW` to read and also `MAINTENANCE_RESOURCE_EDIT` to change, in the household in use, which must be the record's. `HOUSEHOLD_VALUE_VIEW` to read, write or sort by the price: without it a price that is sent is refused, and nothing else of that save is written |
 | `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan`, `store#AssetMeterSetting`, `store#AssetEnergyEntry`, `find#AssetEnergyEntries` | The new asset records | As above |
 | `get#AssetHistory`, `get#FacilityHistory`, in `BelongingServices` too (built) | One dated list, the latest first, of parts that [BelongingHistory.js](../../mr-mantle/service/mantle/product/BelongingHistory.js) names, each with a find and a right of its own. Of a thing: added, moved, no longer ours and back with the day that was given, the price at first and as it was corrected, readings, chores done. Of a place and those inside it: chores done there, the things and boxes that came and went, and what was sold or thrown out there. Repairs, papers, fuel, loans and values are added as parts. An entry has a day and no time, and does not say who moved a thing | `MAINTENANCE_RESOURCE_VIEW`; chores with `CHORE_VIEW`, prices with `HOUSEHOLD_VALUE_VIEW`. Who may not see a part is not told that there is one |
+| [`mantle.facility.PlaceServices`](../../mr-mantle/service/mantle/facility/PlaceServices.xml) (built): `find#Places`, `get#Place`, `store#Place`, `add#Places`, `store#PlaceAddress`, `close#Place`, `reopen#Place` | §5.1: homes and the places in them. A change takes `expectedRevision` and is refused when somebody changed the place since; one that was sent twice with its `operationKey` makes one place, and rooms that are there already are named and not made again. Close and reopen change nothing then and say so | `MAINTENANCE_RESOURCE_VIEW` to read and also `FACILITY_EDIT` to change, in the household in use, which must be the place's |
+| `ironstone.home.HomeAutoServices`: `setUp#Household`, `store#PlaceContact`, `find#PlaceContacts`, `find#SharedContacts` (built) | The first home and the household's `MaintenancePolicy`, once; who to call about a place, out of the household's shared contacts | The set-up is called by the app's being turned on and by nobody; the contacts as `PlaceServices` |
 | `ironstone.home.ChoreServices` (`search#Found` today), `RepairServices`, `HomeAutoServices` | Household wording, combined calls (take a repair, service done), Today sources, search | Over the services above; no authority of their own |
 
 The new services check with `hasIn(permission, the record's organization)` (`HC-SCOPE`), so their answer does not depend
@@ -1080,7 +1084,8 @@ of `EngTaskOwnService` are left out of Mantle's Today and of Commons' lists in b
 
 **What a child does alone.** Sees their chores and everyone's, does them, skips, moves, says "I can't this time", asks
 for a swap or help and answers when asked, adds a chore for themselves or for anyone, sets their own reminders, and,
-with Home & Auto, reports a problem with a photo and looks up where things are. Nothing here waits for an adult except a
+with Home & Auto, reports a problem with a photo and looks up where things are. They see places, belongings, where the water and the power are turned off and who to call, and change none of them, nor add a
+file to one, unless an organizer adds the capability, which there is for belongings and not for places (§1.1). Nothing here waits for an adult except a
 look that was set, with its reason, before they started.
 
 **What nobody gets.** No notice, report, count or chart of a child's chores, late or done. Everyone sees the same page,

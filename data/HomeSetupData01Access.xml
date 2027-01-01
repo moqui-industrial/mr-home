@@ -27,6 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserGroup userGroupId="HOME_COMMS" description="HOME Comms"/>
     <moqui.security.UserGroup userGroupId="HOME_MEDIA" description="HOME Media"/>
     <moqui.security.UserGroup userGroupId="HOME_CHORES" description="HOME Chores"/>
+    <moqui.security.UserGroup userGroupId="HOME_AND_AUTO" description="HOME Home &amp; Auto"/>
     <moqui.security.UserGroup userGroupId="HOME_LAB" description="HOME Home Lab"/>
     <moqui.security.UserGroup userGroupId="HOME_HOUSEHOLD" description="HOME Household"/>
 
@@ -82,6 +83,12 @@ along with this software (see the LICENSE.md file). If not, see
             <filters entityFilterSetId="MANTLE_USER_ORG"/>
             <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
     </artifactGroups>
+    <artifactGroups artifactGroupId="HOME_AND_AUTO" authorizationArea="HOME_AND_AUTO" description="IronStone HOME Home &amp; Auto (via root screen)">
+        <artifacts artifactName="component://mr-home/screen/HomeAndAuto.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
+        <authz artifactAuthzId="HOME_AND_AUTO_ROOT" userGroupId="HOME_AND_AUTO" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_USER_ORG"/>
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
+    </artifactGroups>
     <artifactGroups artifactGroupId="HOME_LAB" authorizationArea="HOME_LAB" description="IronStone HOME HomeLab (via root screen)">
         <artifacts artifactName="component://mr-home/screen/HomeLab.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="Y"/>
         <authz artifactAuthzId="HOME_LAB_ROOT" userGroupId="HOME_LAB" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
@@ -115,4 +122,7 @@ along with this software (see the LICENSE.md file). If not, see
          person with Chores and nothing else would be told of the household's other tasks -->
     <mantle.record.RecordLinkScreen recordEntityName="mantle.work.chore.Chore" screenLocation="component://mr-home/screen/Chores.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Chores"/>
+    <!-- a place, for its files. A thing and a box come with their pages -->
+    <mantle.record.RecordLinkScreen recordEntityName="mantle.facility.Facility" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
+            sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
 </entity-facade-xml>

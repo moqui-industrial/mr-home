@@ -403,7 +403,7 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
             return error ? code(error) : visible ? "sees " + Array.from(fileList).length : false
         }
         // the requests for the drives, with a chore and without one, and the map
-        const beyond = go => {
+        const beyond = (go, adapters = [{}, {adapterKey: "party"}, {adapterKey: "facility"}]) => {
             const values = {driveId: "HCH_DRIVE", path: "", text: "a", itemsJson: "[]"}
             const picks = [{}, {recordEntity: CHORE, recordId: cat}].flatMap(record => [
                 ...["pickerData", "pickerFolder", "pickerSearch"].map(name =>
@@ -411,7 +411,7 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
                 ),
                 go.post("Chores/RecordFiles/addFromFiles", {...values, ...record})
             ])
-            const maps = [{}, {adapterKey: "party"}, {adapterKey: "facility"}].flatMap(adapter => [
+            const maps = adapters.flatMap(adapter => [
                 go.json("Chores/LocalMap/getConfig", {...adapter, recordKey: "{}"}),
                 go.post("Chores/LocalMap/storeLocation", {...adapter, recordKey: "{}"})
             ])
@@ -435,7 +435,29 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
         })
         at.guest = {...visit("GUS", reach), ...shown("GUS")}
         at.child = {...visit("SAM", reach), ...shown("SAM")}
-        at.adult = visit("BOB", beyond)
+        // who has Home & Auto too sees the map of a place, and no other. With no adapter it answers with no record, and stores none
+        const [{facilityId}] = rows("mantle.facility.Facility", {ownerPartyId: id("JONES")})
+        at.adult = visit("BOB", go => beyond(go, [{adapterKey: "party"}]))
+        system(() => {
+            const geoPointId = id("GEO")
+            make("moqui.basic.GeoPoint", {
+                geoPointId,
+                geoPointTypeEnumId: "GPT_RECORD_LOCATION",
+                latitude: 39.8,
+                longitude: -89.6
+            })
+            kit.change("mantle.facility.Facility", {facilityId, geoPointId})
+        })
+        const mapOf = go => go.page("Chores/LocalMap", {adapterKey: "facility", recordKey: JSON.stringify({facilityId})})
+        at.map = {
+            ...visit("BOB", go => ({
+                shows: mapOf(go).includes("39.8"),
+                // it answers, and has no record
+                none: go.json("Chores/LocalMap/getConfig", {recordKey: "{}"}).points?.length,
+                stored: code(go.post("Chores/LocalMap/storeLocation", {recordKey: "{}"}).error)
+            })),
+            child: visit("SAM", mapOf)
+        }
         // of no household, and who runs the server: the page says nothing of a chore
         at.outside = ["PAT", "ADA"].map(name =>
             visit(name, go => has(go.page(DETAIL, {choreId: cat}), "Feed the cat", "Clean the bathroom"), null)
@@ -453,6 +475,10 @@ feature("one who has Chores alone reaches the chores they may see, a chore's own
         at.guest.files == "sees 1,false,RECORD_PANEL_UNAVAILABLE,RECORD_PANEL_UNAVAILABLE"
         at.child.files == "sees 1,sees 0,RECORD_PANEL_UNAVAILABLE,RECORD_PANEL_UNAVAILABLE"
         String([at.guest.beyond, at.child.beyond, at.adult]) == Array(3).fill("RECORD_PANEL_UNAVAILABLE").join()
+        at.map.shows == true
+        at.map.none == 0
+        at.map.stored == "RECORD_PANEL_UNAVAILABLE"
+        code(at.map.child) == "RECORD_PANEL_UNAVAILABLE"
         // he sees the household's chores, and has no button to change one of somebody else's
         at.guest.cat == {mayEdit: false, mayCopy: false}
         at.child.cat == {mayEdit: false, mayCopy: false}

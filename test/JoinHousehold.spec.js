@@ -101,6 +101,6 @@ feature("somebody signed in reads what an organizer may do, and joins with their
         !shown.output.includes("createAccount")
         // Today of the household just joined
         after.includes("/qapps/Today?householdPartyId=" + id("JONES"))
-        groups == "CHORES,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
+        groups == "AND_AUTO,CHORES,COMMONS,COMMS,HOUSEHOLD,LAB,MAPS_USERS,MEDIA,USERS"
     }
 })

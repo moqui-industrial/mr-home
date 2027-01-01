@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A part of Home: the homes and the other places that are in none (homes: PlacePages.js homes) -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="HomePlaces" condition="homes.placeList.length || homes.failure"><widgets>
+            <container-box><box-header title="Places"/>
+                <box-toolbar><link url="../Places/Find" text="All places" icon="sym_o_account_tree" link-type="anchor-button" style="m-touch"/></box-toolbar>
+                <box-body-nopad>
+                    <label type="p" style="q-pa-md" condition="homes.failure" text="${homes.failure}"/>
+                    <form-list name="HomePlaceList" list="homes.placeList" skip-form="true" paginate="false">
+                        <field name="placeName"><default-field title="Place"><link url="../Places/PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{facilityId:facilityId}"/></default-field></field>
+                        <field name="kindText"><default-field title="Kind"><display/></default-field></field>
+                        <field name="roomsText"><default-field title="Rooms"><display/></default-field></field>
+                        <field name="thingsText"><default-field title="What is there"><display/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="placeName"/></column><column><field-ref name="kindText"/><field-ref name="roomsText"/><field-ref name="thingsText"/></column></columns>
+                    </form-list>
+                </box-body-nopad>
+            </container-box>
+        </widgets></section>
+    </widgets>
+</screen>

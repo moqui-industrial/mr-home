@@ -13,7 +13,6 @@ const says = (words, values = {}) => ec.resource.expand(words, "", values)
 const CHORES = "mantle.work.ChoreServices."
 const HELP = "mantle.work.HelpServices."
 const TASK = "mantle.work.effort.WorkEffort"
-const CHORE = "mantle.work.chore.Chore"
 const [ASK_HELP, ASK_SWAP, ASK_LOOK] = ["WhkHelp", "WhkSwap", "WhkReview"]
 const [DAYS, AFTER_DONE, WHENEVER] = ["ChsDays", "ChsAfterDone", "ChsWhenever"]
 const call = (name, parameters = {}) => ec.service.sync().name(name).parameters(parameters).call() || {}
@@ -1016,38 +1015,9 @@ function search({text: words, limit}) {
     return {rows, hasMore: rows.length > 0 && hasMore}
 }
 
-// ===== the root's panels =====
-// What Chores answers of the panels that each root of HOME has: the requests for a chore's own files, and the map of a place or a thing for who may see those.
-// Whoever has Chores and nothing else reaches nothing more by them. What is not named here is refused, by its name and whatever is sent with it, as the
-// requests of RecordFiles for the drives, whose files are Commons'
-const FILES = [
-    ...["RecordFilesTui", "filesData", "upload", "remove", "download", "downloadZip", "preview", "thumb"],
-    ...["versions", "driveDownload", "uploadVersion", "restoreVersion"]
-]
-const MAPPED = ["facility", "asset"]
-const PANELS = {
-    // the panel itself is asked for with no record, and shows nothing then
-    RecordFiles: (request, {recordEntity}) =>
-        request ? FILES.includes(request) && recordEntity === CHORE : ["", CHORE].includes(recordEntity),
-    LocalMap: (request, {adapterKey}) => {
-        const isRead = !request || request === "getConfig"
-        const isAsked = MAPPED.includes(adapterKey) || (isRead && !adapterKey)
-        return isAsked && (isRead || request === "storeLocation") && capabilitiesHere().includes("MAINTENANCE_RESOURCE_VIEW")
-    }
-}
-function holdPanels(root) {
-    const names = Array.from(sri.getScreenUrlInfo().fullPathNameList || [], String)
-    const [panel, request, ...more] = names.includes(root) ? names.slice(names.indexOf(root) + 1) : []
-    if (!Object.hasOwn(PANELS, panel)) return
-    const given = Object.fromEntries(["recordEntity", "adapterKey"].map(name => [name, text(ec.context.get(name))]))
-    if (more.length || !PANELS[panel](request, given))
-        throw new Error("RECORD_PANEL_UNAVAILABLE: " + L("That is not shown in Chores"))
-}
-
 ;({
-    CHORE,
-    holdPanels,
     dayText,
+    pastText,
     dueText,
     timeText,
     scheduleText,

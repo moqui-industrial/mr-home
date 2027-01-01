@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What happened at a place and in those in it, the latest first (plan/design-home-auto.md §10.3 get#FacilityHistory): a day, and no time. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="History" default-menu-index="6">
+    <parameter name="cursor"/>
+    <actions><if condition="place"><set field="past" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').historyOf(facilityId, cursor)"/></if></actions>
+    <widgets><section name="History" condition="place"><widgets>
+        <label type="p" condition="past.failure" text="${past.failure}"/>
+        <label type="p" style="m-muted" condition="!past.failure &amp;&amp; !past.historyList.length" text="Nothing yet. Things that come, go and are moved will be here, and chores that are done."/>
+        <section name="PastList" condition="past.historyList.length"><widgets>
+            <form-list name="PlaceHistory" list="past.historyList" skip-form="true" paginate="false">
+                <field name="dayText"><default-field title="Day##Date"><display/></default-field></field>
+                <field name="whatText"><default-field title="What happened"><display style="m-wrap-anywhere"/></default-field></field>
+                <columns type="mobile"><column><field-ref name="whatText"/><field-ref name="dayText"/></column></columns>
+            </form-list>
+        </widgets></section>
+        <container style="row q-gutter-sm q-mt-sm">
+            <link url="." text="The latest" icon="sym_o_first_page" link-type="anchor-button" style="m-touch" condition="cursor" parameter-map="{facilityId:facilityId, cursor:null}"/>
+            <link url="." text="Earlier" icon="sym_o_chevron_right" link-type="anchor-button" style="m-touch" condition="past.nextCursor" parameter-map="{facilityId:facilityId, cursor:past.nextCursor}"/>
+        </container>
+    </widgets></section></widgets>
+</screen>

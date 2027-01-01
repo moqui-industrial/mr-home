@@ -7,3 +7,4 @@ Help topics of HOME's screens, for the people of a household. The rows that atta
 | File | What it explains |
 |---|---|
 | [chores/Chores.md](chores/Chores.md) | Chores: adding one, whose turn it is, and what each button does |
+| [home-auto/Places.md](home-auto/Places.md) | Home & Auto: homes and rooms, where the water is turned off and who to call, and closing a place |

@@ -58,6 +58,9 @@ const APPS = {
     Chores: {
         hide: ["filePicker"] // a chore's files: a copy from a drive, whose files are Commons', and not everybody of Chores has that
     },
+    HomeAndAuto: {
+        hide: ["filePicker"] // a place's files, likewise
+    },
     HomeCommons: {
         hide: [
             // Contacts: the directory and what joins it, the roles of customers and suppliers, an employee's card, the tabs of

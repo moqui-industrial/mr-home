@@ -7,7 +7,7 @@
 const {WORK, OTHERS, open, ofWork, shows, where, texts, kinds, create, finds, pages} = (0, eval)(
     files.read("test/acceptance/client/HomeShellLib.js")
 )
-const OURS = ["Today", "Commons", "Comms", "Media", "Chores", "Household", "Home Lab", "Maps"]
+const OURS = ["Today", "Commons", "Comms", "Media", "Chores", "Home & Auto", "Household", "Home Lab", "Maps"]
 const phone = {width: 390, height: 844}
 let carol, bob
 // what a walk through several pages met of BOSS, by the step
@@ -247,7 +247,7 @@ feature("every page that a link of HOME leads to opens, and none has an address 
         // of every app, and no other
         Array.from(new Set(visited.map(path => path.split("/")[2] || "")))
             .sort()
-            .join() == ",AppList,Chores,HomeCommons,HomeComms,HomeLab,Household,Media,Today,maps"
+            .join() == ",AppList,Chores,HomeAndAuto,HomeCommons,HomeComms,HomeLab,Household,Media,Today,maps"
         visited.length > 60
     }
 })
