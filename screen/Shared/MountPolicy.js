@@ -74,7 +74,7 @@ const APPS = {
             "taskRequests",
             "taskProjects",
             "taskTime",
-            // Files: mirrors, and the choice of a drive's storage, which is a folder
+            // Files: mirrors, and the choice of a drive's storage, which is a folder; who may add a directory of the server still does
             "fileMirrors",
             "fileStorages",
             // Pages: the choice of a space, and drafts, reviews and publishing

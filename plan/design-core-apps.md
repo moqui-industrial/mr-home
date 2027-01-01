@@ -208,7 +208,7 @@ mounts them. It hides parts and changes words; it never grants.
 | --- | --- | --- |
 | Everywhere | Organization, organization picker | Household, shown as text; on Today beside the date, where who is in several goes to another |
 | Contacts | Directory, customer and supplier roles, 360 links, HR and sales parts | Household, My contacts, Household contacts |
-| Files | Records, Mirrors, version-controlled drives | My files, Household files, Shared with me; a new drive is a plain folder |
+| Files | Records, Mirrors, version-controlled drives | My files, Household files, Shared with me; a new drive is a plain folder, or a directory of the server by who administers it |
 | Knowledge | Knowledge, spaces, review and publish | Household pages: one space at first, no review |
 | Tasks | Requests, projects, timesheets, assignee from the directory | Tasks, projects of HOME, household members |
 | Calendar | Rooms and equipment | Left out at first; Home & Auto adds bookable belongings later |
