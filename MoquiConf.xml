@@ -26,16 +26,16 @@
             </web-protection>
         </webapp>
     </webapp-list>
-    <!-- HOME's apps -->
+    <!-- HOME's apps, under a header of their own in the menu (menu-group) -->
     <screen-facade>
         <screen location="component://webroot/screen/webroot/apps.xml">
-            <subscreens-item name="Today" menu-title="Today" menu-index="11" location="component://mr-home/screen/Today.xml"/>
-            <subscreens-item name="HomeCommons" menu-title="Commons" menu-index="12" location="component://mr-home/screen/HomeCommons.xml"/>
-            <subscreens-item name="HomeComms" menu-title="Comms" menu-index="13" location="component://mr-home/screen/HomeComms.xml"/>
-            <subscreens-item name="Media" menu-title="Media" menu-index="14" location="component://mr-home/screen/Media.xml"/>
-            <subscreens-item name="Chores" menu-title="Chores" menu-index="15" location="component://mr-home/screen/Chores.xml"/>
-            <subscreens-item name="Household" menu-title="Household" menu-index="16" location="component://mr-home/screen/Household.xml"/>
-            <subscreens-item name="HomeLab" menu-title="Home Lab" menu-index="17" location="component://mr-home/screen/HomeLab.xml"/>
+            <subscreens-item name="Today" menu-title="Today" menu-index="11" menu-group="Home" location="component://mr-home/screen/Today.xml"/>
+            <subscreens-item name="HomeCommons" menu-title="Commons" menu-index="12" menu-group="Home" location="component://mr-home/screen/HomeCommons.xml"/>
+            <subscreens-item name="HomeComms" menu-title="Comms" menu-index="13" menu-group="Home" location="component://mr-home/screen/HomeComms.xml"/>
+            <subscreens-item name="Media" menu-title="Media" menu-index="14" menu-group="Home" location="component://mr-home/screen/Media.xml"/>
+            <subscreens-item name="Chores" menu-title="Chores" menu-index="15" menu-group="Home" location="component://mr-home/screen/Chores.xml"/>
+            <subscreens-item name="Household" menu-title="Household" menu-index="16" menu-group="Home" location="component://mr-home/screen/Household.xml"/>
+            <subscreens-item name="HomeLab" menu-title="Home Lab" menu-index="17" menu-group="Home" location="component://mr-home/screen/HomeLab.xml"/>
         </screen>
     </screen-facade>
 </moqui-conf>
