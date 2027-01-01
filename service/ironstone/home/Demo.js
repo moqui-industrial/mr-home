@@ -176,6 +176,60 @@ function storePlaces() {
 }
 const placeIdOf = facilityName => rows("mantle.facility.Facility", {ownerPartyId: HOME, facilityName})[0]?.facilityId || null
 
+// ===== its belongings =====
+// Made once, with their boxes, all or none: a household that has any keeps what it has. No photos: whoever tries the app takes their own
+const BELONGINGS = "mantle.product.BelongingServices."
+const ASSET = "mantle.product.asset.Asset"
+const thingIdOf = assetName => rows(ASSET, {ownerPartyId: HOME, assetName})[0]?.assetId || null
+function storeBelongings() {
+    if (rows(ASSET, {ownerPartyId: HOME}).length) return
+    const today = zones.dayIn(ec.user.nowTimestamp, ZONE)
+    const day = days => new Date(Date.parse(today + "T00:00:00Z") + 86400000 * days).toISOString().slice(0, 10)
+    const inPlace = name => ({facilityId: placeIdOf(name)})
+    access.inHousehold(HOME, () => {
+        const make = (noun, values) => uncheckedCall(BELONGINGS + "store#" + noun, {organizationPartyId: HOME, ...values})
+        const thing = (assetName, kind, where, more = {}) =>
+            make("Belonging", {assetName, classEnumId: kind && "AsCls" + kind, ...where, ...more}).assetId
+        const box = (boxName, name) => ({containerId: make("Box", {boxName, ...inPlace(name)}).containerId})
+        const winter = box("Winter clothes", "Garage")
+        const camping = box("Camping", "Garage")
+        const price = acquireCost => ({acquireCost, acquireCostUomId: "USD"})
+        const bought = (offset, acquiredFromName) => ({acquiredDate: day(offset), acquiredFromName})
+        thing("Oven", "Appliance", inPlace("Kitchen"), {
+            ...{manufacturerName: "Hearthside", modelName: "HS 60", serialNumber: "HS60-118204", ...price("749.00")},
+            ...bought(-700, "Springfield Appliances"),
+            // it ends soon, so that the start page of Home & Auto has one
+            warrantyThruDate: day(30)
+        })
+        thing("Fridge", "Appliance", inPlace("Kitchen"), {
+            ...{manufacturerName: "Northcold", modelName: "NC 320", warrantyThruDate: day(900), ...price("899.00")},
+            ...bought(-195, "Springfield Appliances")
+        })
+        thing("Dining chairs", "Furniture", inPlace("Living room"), {itemCount: 6})
+        thing("Television", "Electronics", inPlace("Living room"), {manufacturerName: "Clearview", serialNumber: "CV-77120"})
+        thing("Guitar", "Instrument", inPlace("Bedroom"), {whosePartyId: JANE, comments: "The spare strings are in its case."})
+        thing("Sam's bicycle", "Bicycle", inPlace("Garage"), {
+            whosePartyId: SAM,
+            manufacturerName: "Trailby",
+            ...bought(-240, "Cedar Cycles")
+        })
+        const mower = thing("Lawn mower", "Tool", inPlace("Garage"), {
+            ...{manufacturerName: "Greenfield", modelName: "GF 40", comments: "Put it away dry."},
+            ...bought(-400, "Cedar Hardware")
+        })
+        thing("Battery of the mower", null, inPlace("Garage"), {parentAssetId: mower})
+        thing("Ladder", "Tool", inPlace("Garage"))
+        thing("Ski jackets", "Clothing", winter, {itemCount: 3})
+        thing("Snow boots", "Clothing", winter)
+        thing("Tent", "Sports", camping, {comments: "For four. One pole is mended with tape."})
+        const crib = thing("Crib", "Furniture", inPlace("Bedroom"), {whosePartyId: SAM})
+        uncheckedCall(BELONGINGS + "retire#Belonging", {
+            ...{organizationPartyId: HOME, assetId: crib, endReasonEnumId: "AerGivenAway"},
+            ...{endedDate: day(-20), endedToName: "The neighbors"}
+        })
+    })
+}
+
 // ===== its chores =====
 // Made by the chores' own service, as john.doe in the household, so that each has its first time; one that is there by its name stays as it is
 function storeChores() {
@@ -201,7 +255,13 @@ function storeChores() {
         },
         {choreName: "Feed the cat", ...of(SAM), ...on("FREQ=DAILY")},
         {choreName: "Put the bins out", ...of(), ...on("FREQ=WEEKLY;BYDAY=TU", {passedEnumId: "ChpMovesOn"})},
-        {choreName: "Clean the oven", ...of(SAM), ...after(3, "TF_mon"), helpNote: "An adult helps with the oven."},
+        {
+            choreName: "Clean the oven",
+            ...of(SAM),
+            ...after(3, "TF_mon"),
+            helpNote: "An adult helps with the oven.",
+            assetId: thingIdOf("Oven")
+        },
         {choreName: "Water the plants", ...of(JOHN), ...after(5, "TF_day")},
         {
             choreName: "Clean the gutters",
@@ -236,6 +296,7 @@ function load() {
         const {calendarId} = one(PROFILE, {organizationPartyId: HOME})
         ec.artifactExecution.runAsSystem(() => storeWorkOfDay(calendarId))
         each([{id: "its rooms"}], storePlaces)
+        each([{id: "its belongings"}], storeBelongings)
         storeChores()
         return {organizationPartyId: HOME}
     })

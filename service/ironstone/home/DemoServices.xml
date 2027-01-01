@@ -20,7 +20,8 @@ along with this software (see the LICENSE.md file). If not, see
               child, both with no account; and its drive, calendar, contact book, room and space for pages;
             - tasks of the household: HOME_DEMO_RECYCLING, on D for anyone, HOME_DEMO_DENTIST, John's on D+1, HOME_DEMO_LIBRARY, Sam's on D+2,
               and HOME_DEMO_TAP, Jane's from D-1, so late;
-            - events in its calendar: HOME_DEMO_DINNER on D, HOME_DEMO_SOCCER on D+1, and HOME_DEMO_LAKE, all day on the next Saturday and Sunday.
+            - events in its calendar: HOME_DEMO_DINNER on D, HOME_DEMO_SOCCER on D+1, and HOME_DEMO_LAKE, all day on the next Saturday and Sunday;
+            - a dozen belongings and two boxes in the rooms of its home, one with a warranty that ends on D+30 and one more that was given away on D-20, once.
             Loading again makes what is missing of the household and puts the tasks and events back as they were, on the new days. Who once had
             a place there is given none again, so what was changed of its people stays.</description>
         <out-parameters><parameter name="organizationPartyId"><description>None where john.doe is not there.</description></parameter></out-parameters>

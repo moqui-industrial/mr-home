@@ -56,6 +56,33 @@ feature("its home has an address, rooms and where the water is turned off, and a
     }
 })
 
+feature("it has a dozen things, some in two boxes, one with a warranty that ends soon and one that was given away, and the oven has a chore", {
+    when() {
+        const things = rows("mantle.product.asset.Asset", {ownerPartyId: HOME})
+        const gone = things.filter(row => row.endReasonEnumId)
+        const [oven] = things.filter(row => row.assetName === "Oven")
+        const places = rows("mantle.facility.Facility", {ownerPartyId: HOME})
+        const boxes = places.flatMap(({facilityId}) => rows("mantle.product.asset.Container", {facilityId}))
+        const days = (Date.parse(ec.l10n.format(oven.warrantyThruDate, "yyyy-MM-dd")) - Date.now()) / 86400000
+        return {
+            had: things.length - gone.length,
+            gone: gone.map(row => [row.assetName, row.endReasonEnumId].join()).join("; "),
+            boxes: boxes.map(box => [box.serialNumber, things.filter(row => row.containerId === box.containerId).length].join(": ")).sort().join("; "),
+            noPlace: things.filter(row => !row.facilityId && !row.endReasonEnumId).map(row => row.assetName).join(),
+            endsSoon: days > 20 && days < 60,
+            forOven: rows("mantle.work.chore.Chore", {organizationPartyId: HOME, assetId: oven.assetId}).map(row => row.choreName).join()
+        }
+    },
+    then({had, gone, boxes, noPlace, endsSoon, forOven}) {
+        had == 12
+        gone == "Crib,AerGivenAway"
+        boxes == "1: 2; 2: 1"
+        noPlace == ""
+        endsSoon == true
+        forOven == "Clean the oven"
+    }
+})
+
 feature("loaded again, it is the same household, who left stays away, and its tasks are as they were", {
     when() {
         login("john.doe")
@@ -67,7 +94,8 @@ feature("loaded again, it is the same household, who left stays away, and its ta
             rows("mantle.work.chore.Chore", {organizationPartyId: HOME}).length,
             rows(WORK + "Party", {workEffortId: "HOME_DEMO_DENTIST"}).length,
             rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId: "HOME_DEMO_DINNER"}).length,
-            rows("mantle.facility.Facility", {ownerPartyId: HOME}).length
+            rows("mantle.facility.Facility", {ownerPartyId: HOME}).length,
+            rows("mantle.product.asset.Asset", {ownerPartyId: HOME}).length
         ]
         const before = {profile: profile(), counts: counts()}
         const change = (entity, values) => ec.service.sync().name("update#" + entity).parameters(values).disableAuthz().call()
@@ -86,8 +114,8 @@ feature("loaded again, it is the same household, who left stays away, and its ta
     },
     then({organizationPartyId, before, after, left, statusId}) {
         organizationPartyId == HOME
-        // its tasks, and the first time of each of its chores, and its places
-        before.counts == [3, 11, 7, 1, 1, 8]
+        // its tasks, and the first time of each of its chores, its places and its belongings
+        before.counts == [3, 11, 7, 1, 1, 8, 13]
         after.counts == before.counts
         after.profile == before.profile
         left == 0
