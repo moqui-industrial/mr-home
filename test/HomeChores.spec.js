@@ -159,7 +159,15 @@ feature("a card has what this person can do with it, and a press that comes twic
             times: timesOf("Water the plants").length,
             undone: go.post(MY + "/reopen", {workEffortId, pageOperationKey: "HCHUNDO"}).error,
             again: statusOf(workEffortId),
-            skipped: go.post(MY + "/skip", {workEffortId, outcomeNote: "It rained", pageOperationKey: "HCHSKIP"}).error,
+            // of a page from before the Undo, and then of this one
+            older: [
+                go.post(MY + "/skip", {workEffortId, expectedRevision: "1", pageOperationKey: "HCHOLDER"}).error,
+                statusOf(workEffortId)
+            ].join(),
+            skipped: go.post(MY + "/skip", {
+                ...{workEffortId, outcomeNote: "It rained", pageOperationKey: "HCHSKIP"},
+                expectedRevision: String(rows(TIME, {workEffortId})[0].revision)
+            }).error,
             note: rows(TIME, {workEffortId})[0].outcomeNote,
             // of somebody else, whose chore it is alone
             edits: code(
@@ -193,6 +201,7 @@ feature("a card has what this person can do with it, and a press that comes twic
         at.sam.status == "WeComplete"
         at.sam.times == 2
         String([at.sam.undone, at.sam.again, at.sam.skipped, at.sam.note]) == ",WeInPlanning,,It rained"
+        at.sam.older == ",WeInPlanning"
         String([at.sam.edits, at.sam.names]) == "PERMISSION_DENIED,PERMISSION_DENIED"
         at.bob.moved == null
         at.bob.day == "Tomorrow"

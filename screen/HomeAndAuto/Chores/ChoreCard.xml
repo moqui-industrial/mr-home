@@ -29,8 +29,8 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="skip" method="post">
-        <parameter name="workEffortId"/><parameter name="outcomeNote"/><parameter name="clientRef"/><parameter name="pressedDate"/><parameter name="pageOperationKey"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('skip', {workEffortId, outcomeNote, clientRef, pressedDate, pageOperationKey})</script></actions>
+        <parameter name="workEffortId"/><parameter name="outcomeNote"/><parameter name="expectedRevision"/><parameter name="clientRef"/><parameter name="pressedDate"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('skip', {workEffortId, outcomeNote, expectedRevision, clientRef, pressedDate, pageOperationKey})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <!-- the work is done and somebody else looks at it; isForAnyone Y: whoever may look, where the one asked cannot come -->
@@ -145,10 +145,11 @@ along with this software (see the LICENSE.md file). If not, see
                             </form-single>
                         </container-dialog>
                         <container-dialog id="SkipDialog_${card.workEffortId}" button-text="Skip this time" button-style="m-btn-flat m-touch" icon="sym_o_skip_next" title="Skip this time" width="440" condition="card.maySkip">
-                            <form-single name="SkipForm_${card.workEffortId}" transition="skip" map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}">
+                            <form-single name="SkipForm_${card.workEffortId}" transition="skip" map="{workEffortId:card.workEffortId, choreId:card.choreId, expectedRevision:card.revision, pageOperationKey:card.pageOperationKey}">
                                 <field name="workEffortId"><default-field><hidden/></default-field></field>
                                 <field name="choreId"><default-field><hidden/></default-field></field>
                                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                                <field name="expectedRevision"><default-field><hidden/></default-field></field>
                                 <field name="outcomeNote"><default-field title="Why, if you like"><text-line maxlength="255"/></default-field></field>
                                 <field name="submitButton"><default-field container-style="m-touch" title="Skip"><submit/></default-field></field>
                             </form-single>

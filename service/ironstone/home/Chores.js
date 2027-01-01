@@ -756,12 +756,12 @@ function pressOf({clientRef, pageOperationKey}, values) {
         : null
 }
 // What a button of a card does: Mantle's service of that act, and what the person is told. p: the parameters of the transition. What sets a time in place of what somebody else
-// may have set since the page was made (another day, who has it, that it is done) says the revision that the page has: it changes nothing then, and the page is made again. The
+// may have set since the page was made (another day, who has it, that it is done, or by Skip that it is started or ready) says the revision that the page has: it changes nothing then, and the page is made again. The
 // others say nothing of it, as they are by what is there: of two who take one the second is told who has it, and a Done that waited for a network is one still
 const ACTS = {
     start: ["pressedDate"],
     complete: ["pressedDate", "doneByPartyId", "outcomeNote"],
-    skip: ["pressedDate", "outcomeNote"],
+    skip: ["pressedDate", "outcomeNote", "expectedRevision"],
     move: ["dueDate", "dueTime", "expectedRevision"],
     take: [],
     release: [],
