@@ -927,7 +927,8 @@ All are proposed, in Mantle, and usable without HOME. "Own rule" is the organiza
 both `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG` of
 [OrganizationFilters.xml](../../mr-mantle/data/15-seed-initial/OrganizationFilters.xml), with a row in
 `MANTLE_PRIVATE_CONTACT`, which keeps households out of an administrator's view. `Asset`, `Facility`, `Container`,
-`Request`, `MaintenanceSchedule` and `MaintenancePolicy` have one each. A `Container` names no organization, so its row goes
+`Request`, `MaintenanceSchedule` and `MaintenancePolicy` have one each, and so have what names a thing or a place:
+`AssetMaintenance`, `Measurement`, `ResourceUnavailability` and `ResourceBookingPolicy`. A `Container` names no organization, so its row goes
 by its place, and a box at home always has one. A record that names no organization is found by everybody the other
 rules let, so every place of a home names the household as its owner, a room too.
 
