@@ -1,16 +1,17 @@
 # IronStone HOME - Home Organization-Mechanization Ensuite
 
-> **Being built, and not ready for production (before 0.1.0).** HOME has Today, Household,
-> Commons, Comms, Home Lab, Maps and Media; the others are a design so far. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and IronStone BOSS, which it
-> builds on, are in early development: their data model and stored data change without migrations, and a security
-> review is under way with its findings recorded openly in the mr-moqui repository. That review has not read HOME yet.
-> Run them only on development machines, with no real data or credentials, and not exposed to the internet. The full
-> notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
+> **Read this first.** HOME is for you to customize, not a finished product, and it is still being built: it has
+> Today, Household, Commons, Comms, Home Lab, Maps and Media, and the others are a design so far. There is no company
+> behind it, and no assurance that it is fit or safe for your use: whether to run it is your decision and your
+> responsibility. The project's security review has not read HOME yet. More on that, and on security, is in [MR
+> Moqui's README](https://github.com/moqui/mr-moqui#read-this-first). Until 0.1.0 the data model and stored data
+> change without migrations: use development machines and demo data only, off the public internet.
 
 IronStone HOME is a suite of household applications for [MR Moqui](https://github.com/moqui/mr-moqui), the
 Moqui framework in Rust. Today, Household, Commons, Comms, Home Lab, Maps and Media are built, and the other apps are planned. The suite is to help people
 organize life at home: their shared digital space, photos, music, videos and books, maps and places, conversations,
-projects, schoolwork and homeschooling, chores, the house and vehicles, the kitchen, and money. It should be useful to one person, a family, or another household arrangement, with selected
+projects, schoolwork and homeschooling, chores, the house and vehicles, the kitchen, and money. It is a start to change as your
+household needs, and should be useful to one person, a family, or another household arrangement, with selected
 participation by extended family and friends.
 
 HOME uses the capabilities behind [IronStone BOSS](https://github.com/moqui/mr-boss), the business suite, with
@@ -114,6 +115,12 @@ To get it, with BOSS, in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-s
 ```sh
 ./moq component-get mr-home   # With mr-boss and mr-mantle, which it depends on
 ```
+
+## Moq it
+
+No two households work the same way. To *moq* is to make by customizing or extending: your own fields, screens and rules
+go in a component of your own beside this one, and HOME stays as it came. [Moq your apps](https://github.com/moqui/mr-moqui/blob/master/docs/dev/Customizing.md) has how, with an
+example.
 
 ## License and Contributing
 

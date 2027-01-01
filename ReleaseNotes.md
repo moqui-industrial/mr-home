@@ -6,6 +6,9 @@ IronStone HOME 0.1.0 is the first release of the suite of household apps on the 
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
 Household, Commons, Comms, Home Lab, Maps and Media, and the other apps are designs.
 
+It is for you to customize, with no institution behind it and no assurance that it is fit or safe for your use ([Read
+this first](https://github.com/moqui/mr-moqui#read-this-first)).
+
 What this release includes:
 
 - User groups, app grants and starting bundles for an organizer, a member, a child and a guest of a household.
