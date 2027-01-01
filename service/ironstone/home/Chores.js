@@ -458,7 +458,12 @@ function detail({householdPartyId, choreId, historyThru}) {
         whoText: whoText(chore),
         passedText: chore.scheduleEnumId === WHENEVER ? null : L(PASSED[chore.passedEnumId]),
         lastDoneText: pastText(chore.lastDoneDay, today) || null,
-        whereText: [chore.thingName, chore.placeName].filter(Boolean).join(", "),
+        // each leads to its page for who has Home & Auto, and is its name for anybody else
+        whereList: [
+            {text: chore.thingName, assetId: chore.assetId || null},
+            {text: chore.placeName, facilityId: chore.facilityId || null}
+        ].filter(row => row.text),
+        leadsHome: Array.from(ec.context.get("householdContext")?.apps || []).includes("HomeAndAuto"),
         lookText: chore.lookRequired ? lookOf(chore) : null,
         reminderText: reminderText(reminder),
         ...reminderChoices(chore),
@@ -557,7 +562,8 @@ function reminderText(reminder) {
 const inForm = said => (said?.repeat === "year" && said.count > 1 ? null : said)
 const options = pairs => pairs.map(([key, words]) => ({key: String(key), text: L(words)}))
 // What ChoreForm.xml has: the choices, and the values of a chore (a row of find#Chores) or of a new one
-function formOf(chore = null, householdPartyId = null) {
+// forAssetId: the thing that a new one is for, as its page opens the form
+function formOf(chore = null, householdPartyId = null, forAssetId = null) {
     const {nameList, lookList} = call(CHORES + "find#ChorePeople")
     const people = choicesOf(nameList)
     const others = people.filter(row => !row.isMe)
@@ -603,6 +609,7 @@ function formOf(chore = null, householdPartyId = null) {
     }
     return {
         isNew: !chore,
+        ...resourcesIn(chore, forAssetId),
         hasWho: hasOthers(householdPartyId),
         whoOptions: [
             ...people.map(row => ({key: row.partyId, text: row.name})),
@@ -640,8 +647,25 @@ function formOf(chore = null, householdPartyId = null) {
             ["ChpMovesOn", "It moves on"]
         ]),
         // the page asks for it again after each change
-        values: {...values, dates: datesText(values, householdPartyId)}
+        values: {...values, ...resourceValues(chore, forAssetId), dates: datesText(values, householdPartyId)}
     }
+}
+// The place and the thing of a chore are chosen by who sees what the household has, since choosing one lists them. The form of anybody else has neither, and what the chore has stays
+// (Mantle's store#Chore asks it again)
+const choosesResources = () => capabilitiesHere().includes("MAINTENANCE_RESOURCE_VIEW")
+const resourceValues = (chore, forAssetId) =>
+    choosesResources()
+        ? {
+              hasResources: "Y",
+              facilityId: chore?.facilityId || "",
+              assetId: (chore ? chore.assetId : textOrNull(forAssetId)) || ""
+          }
+        : {}
+function resourcesIn(chore, forAssetId) {
+    if (!choosesResources()) return {hasResources: false}
+    const {chosen} = ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
+    const {facilityId, assetId} = resourceValues(chore, forAssetId)
+    return {hasResources: true, placeOptions: chosen("place", facilityId), thingOptions: chosen("thing", assetId)}
 }
 const listOf = value =>
     value == null || value === "" ? [] : Array.isArray(value) ? Array.from(value, text) : text(value).split(",")
@@ -678,7 +702,9 @@ function datesText(form, householdPartyId) {
     // as it is still being filled in
     if (schedule.rrule === "") return L("Choose the days")
     if (schedule.scheduleEnumId === AFTER_DONE && !schedule.intervalQuantity) return L("Say how long after")
-    const {out, refusal} = asked(CHORES + "find#ChoreDates", {choreId: textOrNull(choreId), ...schedule})
+    // a place may have a time zone of its own
+    const at = form.hasResources === "Y" ? {facilityId: textOrNull(form.facilityId)} : {}
+    const {out, refusal} = asked(CHORES + "find#ChoreDates", {choreId: textOrNull(choreId), ...schedule, ...at})
     if (refusal) return refusal
     const days = Array.from(out.dateList || [], day =>
         near(day, today) ? dayText(day, today) : written(day, "EEE") + ", " + dateText(day, today)
@@ -712,6 +738,7 @@ function save(form) {
         instructions: textOrNull(form.instructions),
         helpNote: textOrNull(form.helpNote),
         ...schedule,
+        ...(form.hasResources === "Y" ? {facilityId: textOrNull(form.facilityId), assetId: textOrNull(form.assetId)} : {}),
         // left out of the form for who may not say it
         ...("lookRequired" in form && form.lookRequired != null
             ? {

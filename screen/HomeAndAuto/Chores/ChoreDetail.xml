@@ -84,7 +84,13 @@ along with this software (see the LICENSE.md file). If not, see
             <container style="row items-center q-col-gutter-sm q-mb-sm">
                 <container style="col m-wrap-anywhere">
                     <label text="${chore.choreName}" type="h5"/>
-                    <label type="div" style="m-muted" text="${page.whereText}" condition="page.whereText"/>
+                    <section name="ChoreWhere" condition="page.whereList.length"><widgets><container style="row items-center q-gutter-x-sm m-muted">
+                        <section-iterate name="WhereList" list="page.whereList" entry="where"><widgets>
+                            <link url="//HomeAndAuto/Belongings/BelongingDetail/About" text="${where.text}" link-type="anchor" style="m-touch" condition="page.leadsHome &amp;&amp; where.assetId" parameter-map="{assetId:where.assetId}"/>
+                            <link url="//HomeAndAuto/Places/PlaceDetail/Here" text="${where.text}" link-type="anchor" style="m-touch" condition="page.leadsHome &amp;&amp; where.facilityId" parameter-map="{facilityId:where.facilityId}"/>
+                            <label type="span" text="${where.text}" condition="!page.leadsHome || !(where.assetId || where.facilityId)"/>
+                        </widgets></section-iterate>
+                    </container></widgets></section>
                     <status-chip text="${page.stateText}" color="grey-7" condition="chore.statusId !== 'ChoreActive'"/>
                 </container>
                 <container style="col-auto row q-gutter-sm">

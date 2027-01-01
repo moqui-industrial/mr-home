@@ -20,28 +20,37 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="choreId"/>
     <parameter name="fromMenu"><description>Y from the + menu of the shell: the page that the person is on stays, and is told what was added</description></parameter>
 
+    <parameter name="forAssetId"><description>The thing that a new one is for: its page opens this, and is where the answer leads to</description></parameter>
+
+    <!-- the places and the things to choose from, for who sees them; nobody else is answered any -->
+    <transition name="resources" method="get" read-only="true">
+        <parameter name="choice"/><parameter name="term"/><parameter name="selected"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').choices({choice, term, selected}))</script></actions>
+        <default-response type="none"/>
+    </transition>
     <!-- the next three days of the form as it stands, in words -->
     <transition name="dates" method="post" read-only="true">
-        <parameter name="choreId"/><parameter name="scheduleEnumId"/><parameter name="repeat"/><parameter name="everyDays"/><parameter name="everyWeeks"/><parameter name="everyMonths"/><parameter name="weekdays"/><parameter name="monthDay"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="firstDueDate"/><parameter name="dueTime"/><parameter name="passedEnumId"/>
+        <parameter name="choreId"/><parameter name="scheduleEnumId"/><parameter name="repeat"/><parameter name="everyDays"/><parameter name="everyWeeks"/><parameter name="everyMonths"/><parameter name="weekdays"/><parameter name="monthDay"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="firstDueDate"/><parameter name="dueTime"/><parameter name="passedEnumId"/><parameter name="hasResources"/><parameter name="facilityId"/>
         <actions><script><![CDATA[
             ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').datesText({choreId, scheduleEnumId, repeat, everyDays, everyWeeks, everyMonths, weekdays, monthDay,
-                intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId}, householdPartyId))
+                intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId, hasResources, facilityId}, householdPartyId))
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
     <transition name="save" method="post">
         <parameter name="choreId"/><parameter name="scheduleEnumId"/><parameter name="repeat"/><parameter name="everyDays"/><parameter name="everyWeeks"/><parameter name="everyMonths"/><parameter name="weekdays"/><parameter name="monthDay"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="firstDueDate"/><parameter name="dueTime"/><parameter name="passedEnumId"/>
         <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="choreName"/><parameter name="who"/><parameter name="turnPartyIds"/><parameter name="instructions"/><parameter name="helpNote"/>
-        <parameter name="lookRequired"/><parameter name="lookReason"/><parameter name="lookPartyId"/>
+        <parameter name="lookRequired"/><parameter name="lookReason"/><parameter name="lookPartyId"/><parameter name="hasResources"/><parameter name="facilityId"/><parameter name="assetId"/>
         <actions><script><![CDATA[
             savedChoreId = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').save({choreId, expectedRevision, pageOperationKey, choreName, who, turnPartyIds,
                 scheduleEnumId, repeat, everyDays, everyWeeks, everyMonths, weekdays, monthDay, intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId, instructions, helpNote,
-                lookRequired, lookReason, lookPartyId})
+                lookRequired, lookReason, lookPartyId, hasResources, facilityId, assetId})
             if (fromMenu === 'Y' && !ec.message.hasError()) ec.web.sendJsonResponse({choreId: savedChoreId, shownOn: ['/apps/Chores/MyChores', '/apps/Today/Home'], messageInfos: [{type: 'success', message: ec.resource.expand('Chore added: ${choreName}', '', {choreName}),
                 link: sri.buildUrl('../ChoreDetail').addParameter('choreId', savedChoreId).getUrlWithParams()}]})
         ]]></script></actions>
         <conditional-response type="none"><condition><expression>fromMenu === 'Y'</expression></condition></conditional-response>
         <conditional-response url="../ChoreDetail"><condition><expression>choreId</expression></condition><parameter name="choreId"/></conditional-response>
+        <conditional-response url="//HomeAndAuto/Belongings/BelongingDetail/Chores"><condition><expression>forAssetId</expression></condition><parameter name="assetId" from="forAssetId"/></conditional-response>
         <default-response url="../MyChores"/>
         <error-response url="."/>
     </transition>
@@ -50,7 +59,7 @@ along with this software (see the LICENSE.md file). If not, see
         const chores = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js')
         chore = choreId ? chores.choreOf(choreId) : null
         isMissing = !!choreId && !(chore && chore.mayEdit)
-        form = isMissing ? null : chores.formOf(chore, householdPartyId)
+        form = isMissing ? null : chores.formOf(chore, householdPartyId, forAssetId)
     ]]></script></actions>
     <widgets>
         <label type="p" style="m-muted" text="That chore is not available" condition="isMissing"/>
@@ -58,6 +67,8 @@ along with this software (see the LICENSE.md file). If not, see
             <form-single name="ChoreForm" transition="save" map="form.values" focus-field="choreName">
                 <field name="choreId"><default-field><hidden/></default-field></field>
                 <field name="fromMenu"><default-field><hidden/></default-field></field>
+                <field name="forAssetId"><default-field><hidden/></default-field></field>
+                <field name="hasResources"><conditional-field condition="form.hasResources"><hidden/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                 <field name="choreName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
@@ -90,7 +101,11 @@ along with this software (see the LICENSE.md file). If not, see
                     <visible-when field="scheduleEnumId" value="ChsDays,ChsAfterDone"/></default-field></field>
                 <field name="dates"><default-field title="What this does"><display dynamic-transition="dates" also-hidden="false" depends-optional="true" parameter-map="{choreId:choreId}">
                     <depends-on field="scheduleEnumId"/><depends-on field="repeat"/><depends-on field="weekdays"/><depends-on field="monthDay"/><depends-on field="everyDays"/><depends-on field="everyWeeks"/><depends-on field="everyMonths"/>
-                    <depends-on field="intervalQuantity"/><depends-on field="intervalUomId"/><depends-on field="firstDueDate"/><depends-on field="dueTime"/><depends-on field="passedEnumId"/></display></default-field></field>
+                    <depends-on field="intervalQuantity"/><depends-on field="intervalUomId"/><depends-on field="firstDueDate"/><depends-on field="dueTime"/><depends-on field="passedEnumId"/><depends-on field="hasResources"/><depends-on field="facilityId"/></display></default-field></field>
+                <field name="facilityId"><conditional-field condition="form.hasResources" title="Place"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="resources" server-search="true" min-length="0" parameter-map="{choice:'place', selected:form.values.facilityId}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="assetId"><conditional-field condition="form.hasResources" title="Thing"><drop-down allow-empty="true"><list-options list="form.thingOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="resources" server-search="true" min-length="0" parameter-map="{choice:'thing', selected:form.values.assetId}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
                 <field name="instructions"><default-field title="How it is done"><text-area rows="3" autogrow="true"/></default-field></field>
                 <field name="helpNote"><default-field title="A note, such as: an adult helps with the oven"><text-line maxlength="255"/></default-field></field>
                 <field name="lookRequired"><conditional-field condition="form.mayLook" title="Somebody looks at it before it is done" container-style="m-touch"><radio><option key="N" text="No"/><option key="Y" text="Yes"/></radio></conditional-field>
@@ -105,6 +120,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field-accordion active="false"><field-group title="More">
                         <field-ref name="scheduleEnumId"/><field-ref name="repeat"/><field-ref name="weekdays"/><field-ref name="monthDay"/><field-ref name="everyDays"/><field-ref name="everyWeeks"/><field-ref name="everyMonths"/>
                         <field-ref name="intervalQuantity"/><field-ref name="intervalUomId"/><field-ref name="firstDueDate"/><field-ref name="dueTime"/><field-ref name="passedEnumId"/><field-ref name="dates"/>
+                        <field-ref name="facilityId"/><field-ref name="assetId"/>
                         <field-ref name="instructions"/><field-ref name="helpNote"/><field-ref name="lookRequired"/><field-ref name="lookReason"/><field-ref name="lookPartyId"/>
                     </field-group></field-accordion>
                     <field-ref name="submitButton"/>
