@@ -68,13 +68,14 @@ feature("a child reports what is broken, and who plans the repairs is led to the
             opens: Object.fromEntries(
                 ["BOB", "CAROL", "SAM", "LEO", "GUS", "PAT", "ADA"].map(name => [name, follow(name, link)])
             ),
+            without: ["PAT", "ADA"].map(name => visit(name, go => go.json(link))),
             place: follow("BOB", told(room).BOB.link),
             others: ["LEO", "GUS"].map(
                 name => asks(name, "report#MaintenanceProblem", {assetId: at.oven, summary: "Me too"}, "Chores").error
             )
         }
     },
-    then({notices, room, opens, place, others}) {
+    then({notices, room, opens, without, place, others}) {
         Object.keys(notices).sort().join() == "BOB,CAROL"
         notices.BOB.title == '<i>Sam</i> Jones reported a problem with The <b>old</b> "oven": It hums & "sparks"'
         notices.BOB.link == "/apps/Today/openRecord?recordEntityName=mantle.request.Request&id=" + at.request
@@ -86,8 +87,7 @@ feature("a child reports what is broken, and who plans the repairs is led to the
         opens.LEO == NOT_THERE
         opens.GUS == NOT_THERE
         // who has no app of HOME has no page of it either
-        NOT_THERE == (opens.PAT || NOT_THERE)
-        NOT_THERE == (opens.ADA || NOT_THERE)
+        without.every(answer => answer.error.includes("is not authorized for"))
         place.startsWith("/qapps/HomeAndAuto/Places/PlaceDetail?") && place.includes("facilityId=" + at.attic)
         others.every(error => error.includes("PERMISSION_DENIED"))
     }
