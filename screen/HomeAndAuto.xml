@@ -41,6 +41,9 @@ along with this software (see the LICENSE.md file). If not, see
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
         <quick-create kind="HomeBelonging" label="Belonging" icon="sym_o_package_2" screen="HomeAndAuto/Belongings/Add" sequence="16" condition-service="ironstone.home.HomeAutoServices.get#BelongingOffer"/>
         <palette-source group="HomeAndAuto" label="Home &amp; Auto" icon="sym_o_home_repair_service" service="ironstone.home.HomeAutoServices.search#Found" sequence="16"/>
+        <notification-topic topic="HouseholdProblemReported"/>
+        <notification-topic topic="HouseholdRepairGiven"/>
+        <notification-topic topic="HouseholdCareDue"/>
     </shell-providers>
 
     <widgets><subscreens-panel id="home-auto-panel" type="popup"/></widgets>

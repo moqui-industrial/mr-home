@@ -43,6 +43,13 @@ along with this software (see the LICENSE.md file). If not, see
             linkTemplate="/apps/Today/openRecord?householdPartyId=${organizationPartyId}&amp;recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
     <moqui.security.user.NotificationTopicLink topic="WorkHelpAnswered" topicLinkId="HOME" sequenceNum="1"
             linkTemplate="/apps/Today/openRecord?householdPartyId=${organizationPartyId}&amp;recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
+    <!-- a problem that was reported, and a repair or care, in whichever household it is of -->
+    <moqui.security.user.NotificationTopicLink topic="HouseholdProblemReported" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/apps/Today/openRecord?recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
+    <moqui.security.user.NotificationTopicLink topic="HouseholdRepairGiven" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/apps/Today/openRecord?recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
+    <moqui.security.user.NotificationTopicLink topic="HouseholdCareDue" topicLinkId="HOME" sequenceNum="1"
+            linkTemplate="/apps/Today/openRecord?recordEntityName=${recordEntityName}&amp;id=${recordId}"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSignIn" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountSecurity" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
     <moqui.security.user.NotificationTopicLink topic="AccountReminder" topicLinkId="HOME" sequenceNum="20" linkTemplate="/qapps/Today/Settings/Account"/>
