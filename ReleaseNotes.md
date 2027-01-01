@@ -4,7 +4,7 @@
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
-Household, Commons, Comms, Home Lab, Maps and Media, and the other apps are designs.
+Household, Commons, Comms, Home Lab, Maps, Media and Chores, and the other apps are designs.
 
 It is for you to customize, with no institution behind it and no assurance that it is fit or safe for your use ([Read
 this first](https://github.com/moqui/mr-moqui#read-this-first)).
@@ -39,6 +39,9 @@ What this release includes:
 - Media's Photos: photos and videos by month, with a viewer, favorites, dates and titles corrected for one or many with Undo, and a map of where they were taken. Phones add their photos on the page, and one that is there already is said.
 - Albums, playlists and shelves, one's own or the household's, and sharing: with the household, with chosen people, or with a guest where one may. The page that shares says who will see what, whether they may save files and
   see where a photo was taken, and what stays hidden from whom. What was shared opens in Today, also for who has no Media.
+- Chores: what is to do in the house, for one person, for anyone, or in turns, whenever it needs it, on certain days, or some time after it was last done. A card has one main button, and Done, Start and Skip wait in the page
+  where there is no network. Somebody can take one, move it, swap, ask for help or say "I can't this time", and nobody is told of what was done, skipped or is late. A chore can ask that somebody looks at the work, with the reason
+  said before it starts. Each has its instructions, history, files and one's own reminder. A guest does the chores that name them.
 - Trusted households: an organizer names another household, a grandparent's, say, whose people may share with the children here and see what is a child's own once it is shared with them.
 - Media's Music: albums, artists, songs and playlists of all the libraries one has, to find by words, library, genre and favorites. Music goes on from page to page, with Now playing for its cover and queue. What the files say of an album or of
   many songs is corrected in the catalog, with Undo. Playlists are put in order by hand or by keys, and come from and go to M3U8 files. The terminal has the lists.
@@ -71,6 +74,9 @@ It is recorded in these files:
   [Money](plan/design-money.md)
 - [plan/impl-core-apps.md](plan/impl-core-apps.md): the core apps' implementation plan and its state
 - [plan/impl-media.md](plan/impl-media.md): Media's implementation plan and its state
+- [plan/impl-home-auto.md](plan/impl-home-auto.md), [plan/impl-projects.md](plan/impl-projects.md), [plan/impl-school.md](plan/impl-school.md),
+  [plan/impl-kitchen.md](plan/impl-kitchen.md), [plan/impl-money.md](plan/impl-money.md) and [plan/impl-app-offline.md](plan/impl-app-offline.md): the
+  implementation plans of the other apps, and of apps without a network; nothing of them is built yet
 - [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
   Patent License
 

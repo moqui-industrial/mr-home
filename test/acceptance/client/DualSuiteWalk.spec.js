@@ -48,7 +48,7 @@ feature("his apps are in two groups, and the header and the + change with the ap
         return {tiles, home: mail(HOME), work: mail(WORK)}
     },
     then({tiles, home, work}) {
-        tiles.join() == "Today,Commons (Home),Comms (Home),Media,Household,Home Lab,Maps (Home),Commons,Comms,Maps"
+        tiles.join() == "Today,Commons (Home),Comms (Home),Media,Chores,Household,Home Lab,Maps (Home),Commons,Comms,Maps"
         home.inbox == "/qapps/HomeComms/Inbox"
         home.made.join() == "Task,Event,Note,Contact,File,Message,Email,Call"
         work.inbox == "/qapps/Comms/Inbox"

@@ -17,5 +17,7 @@
 # took 15.0 s in ./moq test-apps, 3.0 s of it raised before. All of HOME's took 93.1 s: the core apps' are over the budget.
 # Dec 30, 2026: server raised with the user's agreement to the ./moq test-apps of the full run over Media: 93.3 s measured, rounded up.
 # HomeCommons (12.2 s), HomeCalendarFiles (10.0 s) and HomeSearch (6.7 s) are the first to look at when they are trimmed.
-server = 94
+# Dec 31, 2026: server raised with the user's agreement by 0.5 s for what stage 1 of Home & Auto (plan/impl-home-auto.md, AP8) added to
+# HouseholdApp.spec.js, measured in a focused run.
+server = 94.5
 client = 2.5

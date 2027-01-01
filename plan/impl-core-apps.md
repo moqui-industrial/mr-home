@@ -954,7 +954,7 @@ Open after P17:
 - Not of a phase: in BOSS the badge, which counts with authorization off, counts the task of a confidential issue for who is on it and may not see it, and the page does not list it. New
   rows of that kind are refused (`check#TaskParty`). It was so before P17.
 - P20: Commons' home page in BOSS ("events of the next 7 days") and the meetings on Comms' read the calendar themselves and still have a household's event for who is on it. Done (`WorkScope.js` `eventsHere`).
-- Chores and School (their own plans): each adds its purpose to `EngTaskOwnService` with its source, and refuses the generic completion of its items.
+- Chores and School ([their](impl-home-auto.md) [plans](impl-school.md)): each adds its purpose to `EngTaskOwnService` with its source. Neither refuses the generic completion of an item but where somebody has to look at it first: the chore's next one, and the learning item, follow the task's status.
 - Projects (its own plan): the items for anyone of a household's project come from its source.
 
 ### P18
@@ -1263,7 +1263,7 @@ Nothing in the web client calls `requireSignIn` yet: a page that wants it calls 
 - HP-GUEST's part for a project (`mayPutOn`, a project's files by path) comes with the Projects app, which is the first to use it; guests are otherwise P24. The layers
   `homePlaces`, `homeBelongings` and `homePhotos` come with Home & Auto and Media. "Open in Maps" passes the point and
   not the record, since Browse is outside every HOME root.
-- HC-ASSIST, the exports and closing a household are not begun. HC-OFFLINE waits for `HK-APPOFFLINE` ([Kitchen](design-kitchen.md)): without a connection the apps open only the framework's own bundled screens, so an answer kept for Today
+- HC-ASSIST, the exports and closing a household are not begun. HC-OFFLINE waits for `HK-APPOFFLINE` ([its plan](impl-app-offline.md)): without a connection the apps open only the framework's own bundled screens, so an answer kept for Today
   would have no page to show it. Slice 10: Child Assist (HC-ASSIST).
 - MediaStorage with Media. The exports of design §15 and closing a household: a phase of their own after stage 6, before
   real use. `HK-CALENDAR` with the first app that has a layer.

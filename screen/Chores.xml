@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- HOME's Chores (plan/design-home-auto.md §1.1, §4): what is to do in the house, who does it and when it comes round. Opened by HOME_CHORES
+    (data/HomeSetupData01Access.xml), which opens navigation alone: what a person sees and may do is said by Mantle's mantle.work.ChoreServices, for a guest the
+    chores that name them. The screens are files of Home & Auto and have this one address. The panels of a record are here for a chore alone: a person with
+    Chores and nothing else reaches no file, map or note of anything else by them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Chores" menu-image="sym_o_cleaning_services" menu-image-type="icon">
+    <parameter name="householdPartyId" required-on-write="households.length &gt; 0"/>
+
+    <always-actions>
+        <set field="appRoot" value="Chores"/>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+        <script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').holdPanels(appRoot)</script>
+    </always-actions>
+
+    <subscreens default-item="MyChores" always-use-full-path="true">
+        <subscreens-item name="MyChores" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Chores/MyChores.xml"/>
+        <subscreens-item name="ChoreDetail" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreDetail.xml" menu-include="false"/>
+        <subscreens-item name="ChoreForm" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForm.xml" menu-include="false"/>
+        <!-- a chore's files (record-files), hidden from the menu -->
+        <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
+        <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
+    </subscreens>
+
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider"/>
+
+    <widgets><subscreens-panel id="home-chores-panel" type="popup"/></widgets>
+</screen>

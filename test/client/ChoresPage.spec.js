@@ -1,0 +1,101 @@
+// My chores in the browser (screen/HomeAndAuto/Chores): Sam presses Done with no network, the card says that it waits, and it goes once there is one again; and
+// a dialog of the menu closes as it is sent. The people and chores are HomeChores.spec.js's.
+// Run: moqui test-client mr-home --serve --spec ChoresPage
+let page
+
+spec({
+    setupSpec() {
+        needsFixtures("Sam Jones with chores")
+        page = browser.newPage({
+            user: "HCH_SAM",
+            password: "Lantern-quartz-41!",
+            reducedMotion: "reduce",
+            timeout: 30,
+            viewport: {width: 390, height: 844}
+        })
+        // the shell asks for the photo and the calls of apps
+        page.allowProblems(/userPhoto|activeCalls/)
+        page.goto("/qapps/Chores/MyChores")
+        page.evaluate(() => {
+            window.cardOf = name =>
+                Array.from(document.querySelectorAll(".q-card")).find(card => card.querySelector("a")?.innerText.trim() === name)
+            window.pressIn = (within, words) => {
+                const button = Array.from(within.querySelectorAll("button")).find(each => each.innerText.includes(words))
+                button.click()
+                return Math.round(button.getBoundingClientRect().height)
+            }
+            return true
+        })
+    },
+    cleanupSpec() {
+        page.close()
+    }
+})
+
+feature("Done waits at its card without a network, and goes with it", {
+    when() {
+        page.waitFor(() => !!cardOf("Make the bed"))
+        // what was pressed for a chore that is not here any more, and refused
+        page.evaluate(async () => {
+            const values = {
+                by: "home.chores",
+                record: "mantle.work.effort.WorkEffort:GONE",
+                key: "complete",
+                parameters: {},
+                params: {}
+            }
+            const now = {pressedDate: Date.now(), at: Date.now(), attempts: 0, nextDate: 0}
+            const gone = {...values, ...now, clientRef: "gone1", path: "/qapps/Chores/MyChores/complete", link: ""}
+            const key = moqui.scopedKey(moqui.UNSENT_CHANGES + moqui.unsentOwner + "/gone1")
+            const error = "This is not to do any more"
+            localStorage.setItem(key, await moqui.sealUnsent(JSON.stringify({...gone, words: "Wash up: Done", error})))
+            await moqui.pageQueue.start()
+            return true
+        })
+        const told = page.waitFor(() =>
+            /Wash up: Done · Not sent: This is not to do any more/.test(document.querySelector(".m-queued-rest").innerText)
+        )
+        page.evaluate(() => pressIn(document.querySelector(".m-queued-rest"), "Discard"))
+        const discarded = page.waitFor(() => !document.querySelector(".m-queued-rest").innerText && !moqui.unsentCount())
+        const height = page.evaluate(() => {
+            Object.defineProperty(navigator, "onLine", {value: false, configurable: true})
+            return pressIn(cardOf("Make the bed"), "Done")
+        })
+        const waits = page.waitFor(() => /Done · Waiting for a network/.test(cardOf("Make the bed").innerText))
+        page.evaluate(() => {
+            delete navigator.onLine
+            window.dispatchEvent(new Event("online"))
+            return true
+        })
+        const goes = page.waitFor(() => /Done today[^]*Make the bed[^]*SAM Jones did it/.test(document.body.innerText))
+        return {told, discarded, height, waits, goes}
+    },
+    then({told, discarded, height, waits, goes}) {
+        told == true
+        discarded == true
+        height >= 48
+        waits == true
+        goes == true
+    }
+})
+
+feature("the menu's Skip asks why, closes, and the card is another", {
+    when() {
+        page.evaluate(() => pressIn(cardOf("Make the bed"), "More"))
+        page.waitFor(() => document.querySelector(".m-button-menu")?.innerText.includes("Skip this time"))
+        page.evaluate(() => pressIn(document.querySelector(".m-button-menu"), "Skip this time"))
+        page.waitFor(() => !!document.querySelector(".q-dialog form"))
+        const title = page.evaluate(() => document.querySelector(".q-dialog").innerText.includes("Why, if you like"))
+        page.evaluate(() => pressIn(document.querySelector(".q-dialog form"), "Skip"))
+        return {
+            title,
+            closed: page.waitFor(
+                () => !document.querySelector(".q-dialog") && /Done today[^]*Skipped/.test(document.body.innerText)
+            )
+        }
+    },
+    then({title, closed}) {
+        title == true
+        closed == true
+    }
+})

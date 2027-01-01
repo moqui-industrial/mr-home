@@ -217,6 +217,29 @@ feature("the link of a notice is one that who gets it may open, whichever suite 
     }
 })
 
+feature("the notice of a question for help, and of its answer, opens the record in the household it was asked in", {
+    when() {
+        const ask = topic =>
+            inside("BOB", "JONES", () =>
+                ec
+                    .makeNotificationMessage()
+                    .topic(topic)
+                    .userIds([id("CAROL")])
+                    .message({organizationPartyId: id("JONES"), recordEntityName: WORK, recordId: id("CHORE"), helpKindEnumId: "WhkHelp"})
+                    .send()
+            )
+        return {
+            links: ["WorkHelpAsked", "WorkHelpAnswered"].map(topic => (ask(topic), links("CAROL", topic).join())),
+            opened: follows("CAROL", "Today/openRecord", {householdPartyId: id("JONES"), recordEntityName: WORK, id: id("CHORE")})
+        }
+    },
+    then({links, opened}) {
+        const link = "/apps/Today/openRecord?householdPartyId=" + id("JONES") + "&recordEntityName=" + WORK + "&id=" + id("CHORE")
+        links.join() == [link, link].join()
+        opened == "302 /qapps/HomeCommons/Tasks/TaskDetail?householdPartyId=" + id("JONES") + "&workEffortId=" + id("CHORE")
+    }
+})
+
 feature("a file shared from HOME out of one's own drive opens in BOSS's Files, by the tray and by its link", {
     when() {
         const FILES = "org.moqui.resource.FileServices."

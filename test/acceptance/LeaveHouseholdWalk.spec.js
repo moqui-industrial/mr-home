@@ -197,7 +197,7 @@ feature("the household is closed to her, by every address she had and on her pho
                 go.json(CHAT + "roomView", {chatRoomId: ids.room}),
                 go.post(CHAT + "send", {chatRoomId: ids.room, body: "<p>One more thing</p>"})
             ],
-            apps: ["Today", "HomeCommons", "HomeComms", "Household", "HomeLab", "maps"]
+            apps: ["Today", "Chores", "HomeCommons", "HomeComms", "Media", "Household", "HomeLab", "maps"]
                 .filter(app => go.page("AppList").includes("/apps/" + app))
                 .join()
         }))

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What every page of HOME that shows a chore draws and does (plan/design-home-auto.md §4.3, §4.8), over service/ironstone/home/Chores.js. Such a page takes the
+    transitions with transition-include, so that a press is answered with that page, and draws section-include ChoreCard for each `card` of cardsOf(), with
+    `quickDays` of its day beside it. Everything on a card is what the service of the chore said that this person may do, and each press is asked again.
+
+    Done, Start, Skip and Ready to look at are in an m-queued: without a network they wait in the page. The others are outside of it, as they need one. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <transition name="start" method="post">
+        <parameter name="workEffortId"/><parameter name="clientRef"/><parameter name="pressedDate"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('start', {workEffortId, clientRef, pressedDate, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="complete" method="post">
+        <parameter name="workEffortId"/><parameter name="doneByPartyId"/><parameter name="outcomeNote"/><parameter name="clientRef"/><parameter name="pressedDate"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('complete', {workEffortId, doneByPartyId, outcomeNote, clientRef, pressedDate, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="skip" method="post">
+        <parameter name="workEffortId"/><parameter name="outcomeNote"/><parameter name="clientRef"/><parameter name="pressedDate"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('skip', {workEffortId, outcomeNote, clientRef, pressedDate, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- the work is done and somebody else looks at it; isForAnyone Y: whoever may look, where the one asked cannot come -->
+    <transition name="ready" method="post">
+        <parameter name="workEffortId"/><parameter name="doneByPartyId"/><parameter name="outcomeNote"/><parameter name="isForAnyone"/><parameter name="clientRef"/><parameter name="pressedDate"/><parameter name="pageOperationKey"/>
+        <actions><script><![CDATA[
+            ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').ask({workEffortId, helpKindEnumId: 'WhkReview', doneByPartyId, message: outcomeNote, isForAnyone, clientRef, pressedDate, pageOperationKey})
+        ]]></script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="move" method="post">
+        <parameter name="workEffortId"/><parameter name="dueDate"/><parameter name="dueTime"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('move', {workEffortId, dueDate, dueTime, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="take" method="post">
+        <parameter name="workEffortId"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('take', {workEffortId, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="release" method="post">
+        <parameter name="workEffortId"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('release', {workEffortId, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="reopen" method="post">
+        <parameter name="workEffortId"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('reopen', {workEffortId, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="ask" method="post">
+        <parameter name="workEffortId"/><parameter name="helpKindEnumId"/><parameter name="askedPartyId"/><parameter name="message"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').ask({workEffortId, helpKindEnumId, askedPartyId, message, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="answer" method="post">
+        <parameter name="workHelpRequestId"/><parameter name="isAgreed"/><parameter name="answerText"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').answer({workHelpRequestId, isAgreed, answerText, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- takes one's own question back, and that work is ready to look at -->
+    <transition name="withdraw" method="post">
+        <service-call name="mantle.work.HelpServices.withdraw#WorkHelp" in-map="{workHelpRequestId}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <widgets>
+        <section name="ChoreCard"><widgets>
+            <render-mode><text type="qvt"><![CDATA[<q-card flat bordered class="q-pa-sm m-wrap">]]></text><text type="html"><![CDATA[<div class="card">]]></text><text type="tui" template="false">[]</text></render-mode>
+            <link url="//Chores/ChoreDetail" text="${card.choreName}" link-type="anchor" style="text-subtitle1 text-weight-medium m-wrap-anywhere" condition="!isOfChore" parameter-map="{choreId:card.choreId}"/>
+            <container style="row items-center">
+                <status-chip text="${card.stateText}" color="${card.stateColor}" style="q-ml-none q-mr-sm"/>
+                <label type="span" text="${card.dueText}" condition="card.dueText"/>
+                <label type="span" style="text-caption m-muted q-ml-sm" text="${card.movedText}" condition="card.movedText"/>
+            </container>
+            <label type="div" style="m-muted" text="${card.whereText}" condition="card.whereText"/>
+            <label type="div" style="m-muted" text="${card.peopleText}" condition="card.peopleText"/>
+            <label type="div" style="m-muted" text="${card.doneByText}" condition="card.doneByText"/>
+            <label type="div" text="${card.outcomeNote}" condition="card.outcomeNote"/>
+            <section name="ChoreLook" condition="card.lookReason"><widgets>
+                <container style="q-mt-sm">
+                    <label type="div" text="${card.lookReason}"/>
+                    <label type="div" style="text-caption m-muted" text="${card.lookText}"/>
+                </container>
+            </widgets></section>
+            <label type="p" style="q-mt-sm q-mb-none" text="${card.noteText}" condition="card.noteText"/>
+            <label type="p" style="q-mt-sm q-mb-none" text="${card.helpNote}" condition="card.isOpen &amp;&amp; card.helpNote"/>
+            <section-iterate name="ChoreQuestions" list="card.questions" entry="question"><widgets>
+                <container style="row items-center q-mt-xs">
+                    <label type="span" style="text-caption q-mr-sm" text="${question.words}"/>
+                    <link url="withdraw" text="Take back" link-type="hidden-form-link" condition="question.mayWithdraw" parameter-map="{workHelpRequestId:question.workHelpRequestId, choreId:card.choreId}"/>
+                </container>
+            </widgets></section-iterate>
+            <!-- what the person can do with it now: what comes next as a button, and the rest in the menu -->
+            <section name="ChoreButtons" condition="card.hasButtons"><widgets><container style="row items-center q-gutter-sm q-mt-xs">
+                <section name="ChoreMain" condition="card.isQueued"><widgets><container>
+                <render-mode><text type="qvt"><![CDATA[<m-queued by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
+                <link url="complete" text="${ec.l10n.localize(card.main === 'did' ? 'I did it' : 'Done')}" icon="sym_o_check" link-type="hidden-form" btn-type="primary" style="m-touch" condition="['done', 'did'].includes(card.main)"
+                        parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="primary" style="m-touch" condition="card.main === 'start'"
+                        parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                <link url="ready" text="Ready to look at" icon="sym_o_check" link-type="hidden-form" btn-type="primary" style="m-touch" condition="card.main === 'ready'"
+                        parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, doneByPartyId:card.doneByPartyId, pageOperationKey:card.pageOperationKey}"/>
+                <render-mode><text type="qvt"><![CDATA[</m-queued>]]></text><text type="tui" template="false">[]</text></render-mode>
+                </container></widgets></section>
+                <section name="ChoreLookAnswer" condition="card.main === 'look'"><widgets>
+                    <link url="answer" text="Looks good" icon="sym_o_check" link-type="hidden-form" btn-type="primary" style="m-touch"
+                            parameter-map="{workHelpRequestId:card.lookRequestId, isAgreed:'Y', choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                    <section-include name="OneMoreThing" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
+                </widgets></section>
+                <link url="take" text="I'll do it" link-type="hidden-form" style="m-touch" condition="card.mayTake" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                <link url="reopen" text="Undo" icon="sym_o_undo" link-type="hidden-form" style="m-touch" condition="card.mayUndo" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                <section name="ChoreMenu" condition="card.hasMenu"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
+                    <section name="ChoreQueuedItems"><widgets>
+                        <render-mode><text type="qvt"><![CDATA[<m-queued quiet by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
+                        <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form-link" style="m-touch" condition="card.mayStart" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                        <container-dialog id="DoneDialog_${card.workEffortId}" button-text="${ec.l10n.localize(card.mayNameDoer ? 'Somebody else did it' : 'Done, with a note')}" button-style="m-btn-flat m-touch" icon="sym_o_edit_note" title="${card.choreName}" width="440" condition="card.mayTell">
+                            <form-single name="DoneForm_${card.workEffortId}" transition="${card.isLook ? 'ready' : 'complete'}" map="{workEffortId:card.workEffortId, choreId:card.choreId, doneByPartyId:card.doneByPartyId, pageOperationKey:card.pageOperationKey}">
+                                <field name="workEffortId"><default-field><hidden/></default-field></field>
+                                <field name="choreId"><default-field><hidden/></default-field></field>
+                                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                                <field name="doneByPartyId"><conditional-field condition="card.mayNameDoer" title="Who did it?"><radio><list-options list="card.doerList" key="${partyId}" text="${name}"/></radio></conditional-field>
+                                    <default-field><hidden/></default-field></field>
+                                <field name="outcomeNote"><default-field title="Note"><text-line maxlength="255"/></default-field></field>
+                                <field name="submitButton"><default-field container-style="m-touch" title="${ec.l10n.localize(card.isLook ? 'Ready to look at' : 'Done')}"><submit icon="sym_o_check"/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <container-dialog id="SkipDialog_${card.workEffortId}" button-text="Skip this time" button-style="m-btn-flat m-touch" icon="sym_o_skip_next" title="Skip this time" width="440" condition="card.maySkip">
+                            <form-single name="SkipForm_${card.workEffortId}" transition="skip" map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}">
+                                <field name="workEffortId"><default-field><hidden/></default-field></field>
+                                <field name="choreId"><default-field><hidden/></default-field></field>
+                                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                                <field name="outcomeNote"><default-field title="Why, if you like"><text-line maxlength="255"/></default-field></field>
+                                <field name="submitButton"><default-field container-style="m-touch" title="Skip"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <render-mode><text type="qvt"><![CDATA[</m-queued>]]></text><text type="tui" template="false">[]</text></render-mode>
+                    </widgets></section>
+                    <container-dialog id="MoveDialog_${card.workEffortId}" button-text="Move to…" button-style="m-btn-flat m-touch" icon="sym_o_event" title="Move to another day" width="440" condition="card.mayMove">
+                        <section-include name="MoveChore" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
+                    </container-dialog>
+                    <container-dialog id="SwapDialog_${card.workEffortId}" button-text="Ask someone to swap" button-style="m-btn-flat m-touch" icon="sym_o_swap_horiz" title="Ask someone to swap" width="440" condition="card.maySwap">
+                        <label type="p" style="m-muted" text="It stays yours until somebody says yes."/>
+                        <section name="AskSwap"><actions><set field="helpKindEnumId" value="WhkSwap"/></actions><widgets>
+                            <section-include name="AskSomeone" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
+                        </widgets></section>
+                    </container-dialog>
+                    <container-dialog id="HelpDialog_${card.workEffortId}" button-text="Ask for help" button-style="m-btn-flat m-touch" icon="sym_o_group_add" title="Ask for help" width="440" condition="card.mayHelp">
+                        <label type="p" style="m-muted" text="Who says yes does it with you."/>
+                        <section name="AskHelp"><actions><set field="helpKindEnumId" value="WhkHelp"/></actions><widgets>
+                            <section-include name="AskSomeone" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
+                        </widgets></section>
+                    </container-dialog>
+                    <link url="ready" text="Ask anyone to look at it" icon="sym_o_group" link-type="hidden-form-link" style="m-touch" condition="card.mayOpenLook"
+                            parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, doneByPartyId:card.doneByPartyId, isForAnyone:'Y', pageOperationKey:card.pageOperationKey}"/>
+                    <link url="withdraw" text="Not ready yet" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" condition="card.mayUnready" parameter-map="{workHelpRequestId:card.lookRequestId, choreId:card.choreId}"/>
+                    <link url="release" text="I can't this time" icon="sym_o_front_hand" link-type="hidden-form-link" style="m-touch" condition="card.mayRelease" parameter-map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}"/>
+                </button-menu></container></widgets></section>
+            </container></widgets></section>
+            <!-- what waits of the menu's, where no button beside it tells it -->
+            <section name="ChoreWaits" condition="card.hasMenu &amp;&amp; !card.isQueued"><widgets>
+                <render-mode><text type="qvt"><![CDATA[<m-queued by="home.chores" record="mantle.work.effort.WorkEffort:${card.workEffortId}" label="${WebUtilities.encodeHtml(card.choreName)}">]]></text><text type="tui" template="false">[]</text></render-mode>
+                <render-mode><text type="qvt"><![CDATA[</m-queued>]]></text><text type="tui" template="false">[]</text></render-mode>
+            </widgets></section>
+            <render-mode><text type="qvt"><![CDATA[</q-card>]]></text><text type="html"><![CDATA[</div>]]></text><text type="tui" template="false">[]</text></render-mode>
+        </widgets></section>
+    </widgets>
+</screen>

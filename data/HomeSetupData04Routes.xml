@@ -54,6 +54,14 @@ along with this software (see the LICENSE.md file). If not, see
             screenLocation="component://mr-home/screen/Today.xml" description="Notification settings"
             urlTemplate="/qapps/Today/Settings/Notifications?householdPartyId={householdPartyId}"/>
 
+    <!-- Chores: a chore, and one time of it, whose page is the chore's -->
+    <moqui.maps.MapRoute mapRouteId="HOME_CHORES" routeKey="page.chores" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Chores.xml" description="My chores"
+            urlTemplate="/qapps/Chores/MyChores?householdPartyId={householdPartyId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_CHORE" routeKey="page.chore" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/Chores.xml" description="Chore"
+            urlTemplate="/qapps/Chores/ChoreDetail?householdPartyId={householdPartyId}&amp;choreId={choreId}"/>
+
     <!-- Media -->
     <moqui.maps.MapRoute mapRouteId="HOME_MEDIA" routeKey="page.media" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Media.xml" description="Media"

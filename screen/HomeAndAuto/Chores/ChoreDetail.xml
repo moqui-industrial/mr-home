@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One chore (plan/design-home-auto.md §4.8): the one that is open now with what the person can do, how it is done, when and by whom, the person's own reminder, what
+    became of it before, and its files. A person who may not change it has no button for it, and the service refuses it too. The history is the chore's: it tells
+    the day it was done and not the hour, and has no find by person. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Chore" default-menu-include="false">
+    <parameter name="choreId"/>
+    <!-- the last day of the history that is shown. A link to one time of the chore (Mantle's page.chore) has its workEffortId too, which is not read: the
+        page has the open one, and the others are in the history -->
+    <parameter name="historyThru"/>
+
+    <transition-include name="start" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="complete" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="skip" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="ready" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="move" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="take" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="release" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="reopen" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="ask" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="answer" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="withdraw" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <!-- who did one that is done -->
+    <transition name="correct" method="post">
+        <parameter name="doneWorkEffortId"/><parameter name="doneByPartyId"/><parameter name="expectedRevision"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('correct', {workEffortId:doneWorkEffortId, doneByPartyId, expectedRevision, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="pause" method="post"><parameter name="expectedRevision"/>
+        <service-call name="mantle.work.ChoreServices.pause#Chore" in-map="{choreId, expectedRevision}"/><default-response url="."/><error-response url="."/></transition>
+    <transition name="resume" method="post"><parameter name="expectedRevision"/>
+        <service-call name="mantle.work.ChoreServices.resume#Chore" in-map="{choreId, expectedRevision}"/><default-response url="."/><error-response url="."/></transition>
+    <transition name="end" method="post"><parameter name="expectedRevision"/>
+        <service-call name="mantle.work.ChoreServices.end#Chore" in-map="{choreId, expectedRevision}"/><default-response url="."/><error-response url="."/></transition>
+    <transition name="remove" method="post"><parameter name="expectedRevision"/>
+        <service-call name="mantle.work.ChoreServices.delete#Chore" in-map="{choreId, expectedRevision}"/><default-response url="../MyChores"/><error-response url="."/></transition>
+    <transition name="copy" method="post">
+        <parameter name="toPartyId"/><parameter name="choreName"/><parameter name="pageOperationKey"/>
+        <actions><script>copiedId = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').copy({choreId, partyId:toPartyId, choreName, pageOperationKey})</script></actions>
+        <default-response url="."><parameter name="choreId" from="copiedId"/></default-response><error-response url="."/>
+    </transition>
+    <!-- the place of one person in the round, or until when they are away -->
+    <transition name="person" method="post">
+        <parameter name="partyId"/><parameter name="move"/><parameter name="isAway"/><parameter name="awayThruDate"/><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').storePerson({choreId, expectedRevision, partyId, move, awayThruDate, isAway})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="remind" method="post">
+        <parameter name="how"/><parameter name="reminderTime"/><parameter name="reminderMinutes"/><parameter name="reminderMethodEnumId"/>
+        <actions><script><![CDATA[
+            const when = {time: {reminderTime}, before: {reminderMinutes}}[how] || {}
+            ec.service.sync().name('mantle.work.ChoreServices.store#ChoreReminder').parameters({choreId, reminderMethodEnumId, ...when}).call()
+        ]]></script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
+    <actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').detail({householdPartyId, choreId, historyThru})"/>
+        <set field="chore" from="page?.chore"/>
+        <set field="card" from="page?.card"/>
+        <set field="quickDays" from="page?.quickDays"/>
+        <set field="isOfChore" from="true"/>
+        <set field="revision" from="chore?.revision"/>
+    </actions>
+    <widgets>
+        <section name="NoChore" condition="!page"><widgets>
+            <label type="p" text="That chore is not available"/>
+            <link url="../MyChores" text="My chores" link-type="anchor-button"/>
+        </widgets></section>
+        <section name="Chore" condition="page"><widgets>
+            <container style="row items-center q-col-gutter-sm q-mb-sm">
+                <container style="col m-wrap-anywhere">
+                    <label text="${chore.choreName}" type="h5"/>
+                    <label type="div" style="m-muted" text="${page.whereText}" condition="page.whereText"/>
+                    <status-chip text="${page.stateText}" color="grey-7" condition="chore.statusId !== 'ChoreActive'"/>
+                </container>
+                <container style="col-auto row q-gutter-sm">
+                    <dynamic-dialog id="EditChoreDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="${chore.choreName}" width="560" transition="../ChoreForm" condition="page.mayEdit" parameter-map="{choreId:choreId}"/>
+                    <section name="ChoreMore" condition="page.hasMenu"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
+                        <link url="pause" text="Pause" link-type="hidden-form-link" condition="page.mayPause" confirmation="Pause it? Nothing is to do until you resume it." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
+                        <link url="resume" text="Resume" link-type="hidden-form-link" condition="page.mayResume" parameter-map="{choreId:choreId, expectedRevision:revision}"/>
+                        <container-dialog id="CopyChoreDialog" button-text="Copy for another person" title="Copy for another person" width="440" condition="page.mayCopy">
+                            <form-single name="CopyChore" transition="copy" map="{choreId:choreId, choreName:chore.choreName, pageOperationKey:page.pageOperationKey}">
+                                <field name="choreId"><default-field><hidden/></default-field></field>
+                                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                                <field name="toPartyId"><default-field title="Who does it?" required="true"><radio><list-options list="page.nameList" key="${partyId}" text="${name}"/></radio></default-field></field>
+                                <field name="choreName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
+                                <field name="submitButton"><default-field container-style="m-touch" title="Copy"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <link url="end" text="End" link-type="hidden-form-link" condition="page.mayEnd" confirmation="End ${chore.choreName}? It does not come round any more. What was done stays in its history." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
+                        <link url="remove" text="Delete" link-type="hidden-form-link" btn-type="danger" condition="page.mayDelete" confirmation="Delete ${chore.choreName}? It cannot be brought back." parameter-map="{choreId:choreId, expectedRevision:revision}"/>
+                    </button-menu></container></widgets></section>
+                </container>
+            </container>
+            <section name="OpenTime" condition="card"><widgets><container style="q-px-sm">
+                <section-include name="ChoreCard" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+            </container></widgets></section>
+            <section name="Instructions" condition="chore.instructions"><widgets>
+                <container-box><box-header title="Instructions"/><box-body><label type="p" style="q-mb-none text-pre-wrap" text="${chore.instructions}"/></box-body></container-box>
+            </widgets></section>
+            <container-box><box-header title="When and who"/><box-body>
+                <label type="div" text="${page.scheduleText}"/>
+                <label type="div" text="${page.whoText}"/>
+                <label type="div" style="m-muted" text="${page.passedText}" condition="page.passedText"/>
+                <label type="div" style="m-muted" text="Last done: ${page.lastDoneText}" condition="page.lastDoneText"/>
+                <label type="div" text="${page.lookText}" condition="page.lookText"/>
+                <section name="ChorePeople" condition="page.showPeople"><widgets>
+                    <container style="q-mt-sm">
+                        <section-iterate name="ChorePerson" list="page.people" entry="person"><widgets><container style="row items-center q-gutter-x-sm">
+                            <container style="col">
+                                <label type="span" text="${person.name}"/>
+                                <label type="span" style="text-caption m-muted q-ml-sm" text="${person.awayText}" condition="person.awayText"/>
+                            </container>
+                            <link url="person" text="" icon="sym_o_arrow_upward" tooltip="Move ${person.name} up" link-type="hidden-form" style="m-touch" condition="page.hasTurns &amp;&amp; person.mayUp" parameter-map="{choreId:choreId, partyId:person.partyId, move:-1, expectedRevision:revision}"/>
+                            <link url="person" text="" icon="sym_o_arrow_downward" tooltip="Move ${person.name} down" link-type="hidden-form" style="m-touch" condition="page.hasTurns &amp;&amp; person.mayDown" parameter-map="{choreId:choreId, partyId:person.partyId, move:1, expectedRevision:revision}"/>
+                            <container-dialog id="Away_${person.partyId}" button-text="Away" button-style="m-touch" type="default" icon="sym_o_luggage" title="Away" width="440" condition="person.mayAway">
+                                <label type="p" style="m-muted" text="Until that day it goes to somebody else, and then it is as before."/>
+                                <form-single name="AwayForm_${person.partyId}" transition="person" map="{choreId:choreId, partyId:person.partyId, isAway:'Y', awayThruDate:person.awayThruDate, expectedRevision:revision}">
+                                    <field name="choreId"><default-field><hidden/></default-field></field>
+                                    <field name="partyId"><default-field><hidden/></default-field></field>
+                                    <field name="isAway"><default-field><hidden/></default-field></field>
+                                    <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                                    <field name="awayThruDate"><default-field title="Away until" tooltip="Empty for not away"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                                    <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
+                                </form-single>
+                            </container-dialog>
+                        </container></widgets></section-iterate>
+                    </container>
+                </widgets></section>
+            </box-body></container-box>
+            <section name="MyReminder" condition="page.isMine &amp;&amp; page.mayRemind"><widgets>
+                <container-box><box-header title="My reminder"/><box-body>
+                    <label type="p" text="${page.reminderText || ec.l10n.localize('You have none for this.')}"/>
+                    <container-dialog id="ReminderDialog" button-text="Change" button-style="m-touch" type="default" icon="sym_o_notifications" title="My reminder" width="440">
+                        <form-single name="ReminderForm" transition="remind" map="page.reminderValues">
+                            <field name="choreId"><default-field><hidden/></default-field></field>
+                            <field name="how"><default-field title="When?"><radio><list-options list="page.reminderOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                            <field name="reminderTime"><default-field title="At"><date-time type="time" format="HH:mm"/><visible-when field="how" value="time"/></default-field></field>
+                            <field name="reminderMinutes"><default-field title="How long before?"><drop-down><list-options list="page.beforeOptions" key="${key}" text="${text}"/></drop-down><visible-when field="how" value="before"/></default-field></field>
+                            <field name="reminderMethodEnumId"><default-field title="By"><radio><option key="WermNotification" text="Notification"/><option key="WermEmail" text="Email"/></radio><visible-when field="how" value="time,before"/></default-field></field>
+                            <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
+                        </form-single>
+                    </container-dialog>
+                    <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="Only you are told, and nobody else sees that you have one."/>
+                </box-body></container-box>
+            </widgets></section>
+            <section name="ChoreHistory" condition="page.history.length || page.historyThru"><widgets>
+                <container-box><box-header title="History"/><box-body-nopad>
+                    <section name="HistoryDays" condition="page.hasMoreHistory"><widgets>
+                    <form-single name="HistoryDay" transition="." map="{choreId:choreId, historyThru:page.historyThru}">
+                        <field name="choreId"><default-field><hidden/></default-field></field>
+                        <field name="historyThru"><default-field title="Up to this day"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                        <field name="submitButton"><default-field container-style="m-touch" title="Show"><submit/></default-field></field>
+                    </form-single>
+                    </widgets></section>
+                    <container style="m-touch">
+                    <form-list name="ChoreHistoryList" list="page.history" skip-form="true" paginate="false">
+                        <field name="dueText"><default-field title="Due"><display/></default-field></field>
+                        <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                        <field name="doneText"><default-field title="Day"><display/></default-field></field>
+                        <field name="whoText"><default-field title="Who"><display/></default-field></field>
+                        <field name="noteText"><default-field title="Note"><display/></default-field></field>
+                        <field name="correct" align="right"><default-field title="">
+                            <link url="reopen" text="Undo" link-type="hidden-form-link" condition="mayUndo" parameter-map="{choreId:choreId, workEffortId:workEffortId, pageOperationKey:pageOperationKey}"/>
+                            <container-dialog id="Correct_${workEffortId}" button-text="Correct" title="Who did it?" width="440" condition="mayCorrect">
+                                <form-single name="CorrectForm_${workEffortId}" transition="correct" map="{choreId:choreId, doneWorkEffortId:workEffortId, doneByPartyId:doneByPartyId, expectedRevision:revision, pageOperationKey:pageOperationKey}">
+                                    <field name="choreId"><default-field><hidden/></default-field></field>
+                                    <field name="doneWorkEffortId"><default-field><hidden/></default-field></field>
+                                    <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                                    <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                                    <field name="doneByPartyId"><default-field title="Who did it?" required="true"><radio><list-options list="doerList" key="${partyId}" text="${name}"/></radio></default-field></field>
+                                    <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit/></default-field></field>
+                                </form-single>
+                            </container-dialog>
+                        </default-field></field>
+                        <columns type="mobile"><column><field-ref name="dueText"/><field-ref name="whoText"/><field-ref name="noteText"/></column><column><field-ref name="stateText"/><field-ref name="doneText"/><field-ref name="correct"/></column></columns>
+                    </form-list>
+                    </container>
+                </box-body-nopad></container-box>
+            </widgets></section>
+            <record-files record-entity="mantle.work.chore.Chore" record-id="${choreId}"/>
+        </widgets></section>
+    </widgets>
+</screen>

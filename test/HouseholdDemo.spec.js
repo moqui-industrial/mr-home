@@ -41,6 +41,7 @@ feature("loaded again, it is the same household, who left stays away, and its ta
         const counts = () => [
             members().length,
             rows(WORK, {ownerPartyId: HOME}).length,
+            rows("mantle.work.chore.Chore", {organizationPartyId: HOME}).length,
             rows(WORK + "Party", {workEffortId: "HOME_DEMO_DENTIST"}).length,
             rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId: "HOME_DEMO_DINNER"}).length
         ]
@@ -61,7 +62,8 @@ feature("loaded again, it is the same household, who left stays away, and its ta
     },
     then({organizationPartyId, before, after, left, statusId}) {
         organizationPartyId == HOME
-        before.counts == [3, 4, 1, 1]
+        // its tasks, and the first time of each of its chores
+        before.counts == [3, 11, 7, 1, 1]
         after.counts == before.counts
         after.profile == before.profile
         left == 0

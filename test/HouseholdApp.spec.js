@@ -25,6 +25,16 @@ function visit(name, steps) {
         login("john.doe")
     }
 }
+// While a child may change addresses on the map with Maps, as the bundles of a later app have it
+const PLACES = {householdBundleId: "HOME_CHILD", userPermissionId: "PARTY_LOCATION_EDIT"}
+function withPlaces(body) {
+    system(() => make("mantle.party.HouseholdBundlePermission", {...PLACES, appKey: "maps", isOptional: "N"}))
+    try {
+        return body()
+    } finally {
+        system(() => call("delete#mantle.party.HouseholdBundlePermission", PLACES))
+    }
+}
 // the place for services that ask an app's own, which the list of HOME's apps gives in time
 const APPS = [{key: "Test", leaving: {find: "ironstone.hometest.HomeTestServices.find#LeavingItems", settle: "ironstone.hometest.HomeTestServices.settle#LeavingItems"}}]
 const inOne = body => ec.transaction.runRequireNew(null, null, body)
@@ -99,7 +109,7 @@ feature("a change of what somebody is says first what changes", {
         // what was added beside the start ends too where a guest may not have it
         it.guest.includes("look after the household's money") == true
         it.asks.join() == ",PERSONAL_FINANCE_MANAGE,HOME_ORGANIZER,HOME_ORGANIZER"
-        it.guest.includes("Turned off: Maps; Media; Home Lab; Household.") == true
+        it.guest.includes("Turned off: Maps; Media; Chores; Home Lab; Household.") == true
     }
 })
 
@@ -126,7 +136,7 @@ feature("a child is added in steps, with one summary, and has a sign-in by a lin
     },
     then(it) {
         it.bad == "Say what they will be"
-        it.review.includes("Adds a child, Lou Jones, to JONES HHP with Today, Commons, Comms, Maps, Media, Home Lab, Household.") == true
+        it.review.includes("Adds a child, Lou Jones, to JONES HHP with Today, Commons, Comms, Maps, Media, Chores, Home Lab, Household.") == true
         it.review.includes("You get a link to hand over. Lou Jones chooses the password.") == true
         it.none == 0
         it.added == ""
@@ -183,12 +193,16 @@ feature("where a person changed, or their invitation ran out, they are invited a
 
 feature("a child's sign-in code is shown on that child's page alone, once", {
     when() {
-        const other = as("BOB", P + "add#Person", {...JONES, firstName: "Mia", householdBundleId: "HOME_CHILD", how: "none"}).householdMemberId
         const householdMemberId = memberId("SAM", "JONES")
-        return visit("BOB", go => {
-            const made = go("/People/MemberDetail/makeCode", {householdMemberId}, "post").errorMessages.join()
-            const shows = of => String(go("/People/MemberDetail.tui", {householdMemberId: of}).output).includes("Sign-in code for")
-            return {made, other: shows(other), own: shows(householdMemberId), again: shows(householdMemberId)}
+        return withPlaces(() => {
+            const other = as("BOB", P + "add#Person", {...JONES, firstName: "Mia", householdBundleId: "HOME_CHILD", how: "none"}).householdMemberId
+            return visit("BOB", go => {
+                const made = go("/People/MemberDetail/makeCode", {householdMemberId}, "post").errorMessages.join()
+                const page = of => String(go("/People/MemberDetail.tui", {householdMemberId: of}).output)
+                const shows = of => page(of).includes("Sign-in code for")
+                const mia = page(other)
+                return {made, mia, other: mia.includes("Sign-in code for"), own: shows(householdMemberId), again: shows(householdMemberId)}
+            })
         })
     },
     then(it) {
@@ -196,6 +210,8 @@ feature("a child's sign-in code is shown on that child's page alone, once", {
         it.other == false
         it.own == true
         it.again == false
+        // what an app that is on brings, also to who has no sign-in yet
+        it.mia.includes("With it they can: change addresses on the map.") == true
     }
 })
 
@@ -226,11 +242,11 @@ feature("a person gives their own account an address to make a new password by, 
 feature("what a page or a form is about is what it says, and not what the root knows of the person", {
     when() {
         const householdMemberId = memberId("SAM", "JONES")
-        return visit("BOB", go => {
+        return withPlaces(() => visit("BOB", go => {
             const refused = go("/People/MemberDetail/switchApp", {householdMemberId, appKey: "maps", on: "N"}, "post").errorMessages.join()
             const saved = go("/Settings/saveHousehold", {newName: "JONES HHP", timeZone: "America/Denver", locale: "es", unitSystemEnumId: "HusUsCustomary"}, "post").errorMessages.join()
             return {refused, saved, shown: go("/People/MemberDetail.qvt", {householdMemberId})}
-        })
+        }))
     },
     then(it) {
         it.refused == ""
@@ -241,7 +257,41 @@ feature("what a page or a form is about is what it says, and not what the root k
         [profile.timeZone, profile.locale, profile.unitSystemEnumId].join() == "America/Denver,es,HusUsCustomary"
         it.shown.assertContains("SAM Jones")
         it.shown.assertContains("End their place")
+        it.shown.assertContains("With it they can: change addresses on the map.")
         it.shown.assertContains("Leave this household") == false
+    }
+})
+
+feature("what comes with an app is said where the app is turned on, where a person is added and where they change, and is theirs with it", {
+    when() {
+        return withPlaces(() => {
+            const maps = found => list(found.appList).find(row => row.appKey === "maps")
+            const option = list(as("BOB", P + "get#StartOptions", JONES).optionList).find(row => row.householdBundleId === "HOME_CHILD")
+            const turn = on => as("BOB", "ironstone.home.AccessServices.store#MemberApp", {...JONES, householdMemberId: memberId("SAM", "JONES"), appKey: "maps", on}, 60).error || ""
+            const can = () => list(as("SAM", P + "get#Person", JONES).permissionList).filter(row => row.on).map(row => row.userPermissionId).includes("PARTY_LOCATION_EDIT")
+            const said = turn(true)
+            const own = as("SAM", P + "get#Person", JONES)
+            const has = can()
+            const grown = list(personOf("BOB", "SAM").changeList)[0].lines.join(" ")
+            const off = turn(false)
+            const after = can()
+            const byHand = on =>
+                as("BOB", "ironstone.home.AccessServices.store#MemberCapability", {...JONES, householdMemberId: memberId("SAM", "JONES"), userPermissionId: PLACES.userPermissionId, on}).error || ""
+            const given = byHand(true)
+            const pages = visit("BOB", go => ["qvt", "tui"].map(mode => String(go("/Access." + mode, {appKey: "maps"}).output)))
+            return {option, pages, said, own: [maps(own).withText, has], grown, off, after, given: given + byHand(false)}
+        })
+    },
+    then(it) {
+        list(it.option.permissions).includes("PARTY_LOCATION_EDIT") == true
+        it.pages[0].includes("What somebody can do with Maps, Chores is on their own page. It comes and ends with the app, but what was given to them by hand stays.") == true
+        it.pages.every(page => page.includes("With it they can: change addresses on the map.")) == true
+        it.pages.every(page => page.includes("What was given to them by hand stays when it is turned off: change addresses on the map.")) == true
+        it.said + it.off + it.given == ""
+        it.own.join() == "With it you can: change addresses on the map.,true"
+        // a member has it by their own start, with or without the app
+        it.grown.includes("change addresses on the map") == false
+        it.after == false
     }
 })
 

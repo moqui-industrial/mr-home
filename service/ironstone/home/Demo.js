@@ -60,7 +60,13 @@ function store(entity, values) {
     for (const [field, fieldValue] of Object.entries(values)) value.set(field, fieldValue)
     value.createOrUpdate()
 }
-const NONE = {estimatedStartDate: null, estimatedCompletionDate: null, allDayStart: null, allDayEnd: null, actualCompletionDate: null}
+const NONE = {
+    estimatedStartDate: null,
+    estimatedCompletionDate: null,
+    allDayStart: null,
+    allDayEnd: null,
+    actualCompletionDate: null
+}
 function storeWork(workEffortId, values) {
     store(WORK, {
         workEffortId,
@@ -94,7 +100,24 @@ function storeTask({id, name, due, partyId}) {
 function storeEvent({id, name, calendarId, ...times}) {
     storeWork(id, {workEffortTypeEnumId: "WetEvent", workEffortName: name, ownerPartyId: JOHN, ...times})
     if (!one("mantle.work.calendar.CalendarWorkEffort", {calendarId, workEffortId: id}))
-        uncheckedCall("create#mantle.work.calendar.CalendarWorkEffort", {calendarId, workEffortId: id, addedDate: ec.user.nowTimestamp})
+        uncheckedCall("create#mantle.work.calendar.CalendarWorkEffort", {
+            calendarId,
+            workEffortId: id,
+            addedDate: ec.user.nowTimestamp
+        })
+}
+// each by itself: one that fails is named, and the others stay
+function each(items, action) {
+    for (const item of items)
+        try {
+            apart(item.id, () => {
+                action(item)
+                if (ec.message.hasError()) throw lib.errorsError()
+            })
+        } catch (error) {
+            ec.message.clearErrors()
+            ec.logger.error("Demo household: " + item.id + " was not stored: " + (error?.message || error))
+        }
 }
 function storeWorkOfDay(calendarId) {
     const today = zones.dayIn(ec.user.nowTimestamp, ZONE)
@@ -114,22 +137,53 @@ function storeWorkOfDay(calendarId) {
         {id: "HOME_DEMO_SOCCER", name: "Sam's soccer practice", ...timed(1, "16:00", "17:00")},
         {id: "HOME_DEMO_LAKE", name: "Weekend at the lake", allDayStart: day(saturday), allDayEnd: day(saturday + 1)}
     ]
-    // each by itself: one that fails is named, and the others stay
-    const each = (items, action) => {
-        for (const item of items)
-            try {
-                apart(item.id, () => {
-                    action(item)
-                    if (ec.message.hasError()) throw lib.errorsError()
-                })
-            } catch (error) {
-                ec.message.clearErrors()
-                ec.logger.error("Demo household: " + item.id + " was not stored: " + (error?.message || error))
-            }
-    }
     each(tasks, storeTask)
     if (calendarId) each(events, event => storeEvent({...event, calendarId}))
     else ec.logger.error("Demo household: it has no calendar, so its events were not stored")
+}
+
+// ===== its chores =====
+// Made by the chores' own service, as john.doe in the household, so that each has its first time; one that is there by its name stays as it is
+function storeChores() {
+    const today = zones.dayIn(ec.user.nowTimestamp, ZONE)
+    const on = (rrule, more = {}) => ({scheduleEnumId: "ChsDays", rrule, firstDueDate: today, ...more})
+    const after = (intervalQuantity, intervalUomId) => ({
+        scheduleEnumId: "ChsAfterDone",
+        intervalQuantity,
+        intervalUomId,
+        firstDueDate: today
+    })
+    const of = (...partyIdList) => ({
+        assignmentEnumId: partyIdList.length > 1 ? "ChaTurns" : partyIdList.length ? "ChaOne" : "ChaAnyone",
+        partyIdList
+    })
+    const chores = [
+        {
+            choreName: "Clean the bathroom",
+            ...of(JOHN, JANE),
+            ...on("FREQ=WEEKLY;BYDAY=SA"),
+            instructions: "Sink, toilet and shower, and the floor last."
+        },
+        {choreName: "Feed the cat", ...of(SAM), ...on("FREQ=DAILY")},
+        {choreName: "Put the bins out", ...of(), ...on("FREQ=WEEKLY;BYDAY=TU", {passedEnumId: "ChpMovesOn"})},
+        {choreName: "Clean the oven", ...of(SAM), ...after(3, "TF_mon"), helpNote: "An adult helps with the oven."},
+        {choreName: "Water the plants", ...of(JOHN), ...after(5, "TF_day")},
+        {
+            choreName: "Clean the gutters",
+            ...of(JANE),
+            ...on("FREQ=YEARLY"),
+            lookRequired: true,
+            lookReason: "The ladder: have somebody check that it is steady."
+        },
+        {choreName: "Sort the toys", ...of(), scheduleEnumId: "ChsWhenever"}
+    ].map(chore => ({id: "the chore " + chore.choreName, chore}))
+    each(chores, ({chore}) => {
+        const {choreName} = chore
+        if (rows("mantle.work.chore.Chore", {organizationPartyId: HOME, choreName}).length) return
+        access.inHousehold(HOME, () =>
+            uncheckedCall("mantle.work.ChoreServices.store#Chore", {organizationPartyId: HOME, ...chore})
+        )
+    })
 }
 
 function load() {
@@ -146,6 +200,7 @@ function load() {
         uncheckedCall("mantle.party.HouseholdServices.start#SharedThings", {organizationPartyId: HOME, userId: JOHN})
         const {calendarId} = one(PROFILE, {organizationPartyId: HOME})
         ec.artifactExecution.runAsSystem(() => storeWorkOfDay(calendarId))
+        storeChores()
         return {organizationPartyId: HOME}
     })
 }

@@ -34,7 +34,7 @@ const reach = (name, home) =>
             room: !go.json(CHAT + "roomView", {chatRoomId: ids.room}).error,
             folder: !go.json(COMMONS + "Files/folder", {driveId: ids.drive, path: PLANS}).error,
             event: go.page(COMMONS + "Calendar/EventDetail", {workEffortId: ids.event}).includes("Reunion of the Joneses"),
-            apps: ["Today", "HomeCommons", "HomeComms", "Household", "HomeLab", "maps"]
+            apps: ["Today", "Chores", "HomeCommons", "HomeComms", "Media", "Household", "HomeLab", "maps"]
                 .filter(app => go.page("AppList").includes("/apps/" + app))
                 .join()
         }),
@@ -207,6 +207,8 @@ feature("whatever address Dan types, the rest of the household is not there for 
             return {
                 // the other apps of HOME, and those of the business
                 closed: [
+                    "Chores",
+                    "Media",
                     "Household",
                     "Household/People/List",
                     "Household/Settings",
