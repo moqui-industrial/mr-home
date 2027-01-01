@@ -89,7 +89,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| AP18 | `HA-MEMBER` (§8.1, §15): one test of who belongs to an organization, for the six files of Maintenance; the notices of a report, of given work and of planned work find a household's people by `Access.js` `heldIn`, and say it in HOME's words with HOME's link; the generation job enters the household of a plan; no reminder of Mantle's own for a household's planned work. Work orders of a household left out of the lists of tasks (§11) | |
+| AP18 | `HA-MEMBER` (§8.1, §15): one test of who belongs to an organization, for the six files of Maintenance; the notices of a report, of given work and of planned work find a household's people by `Access.js` `heldIn`, and say it in HOME's words with HOME's link; the generation job enters the household of a plan; no reminder of Mantle's own for a household's planned work. Work orders of a household left out of the lists of tasks (§11) | built, reviewed twice. Somebody who lives in a household is its `PrtMember`, in `MaintenanceAccess.js` `peopleOf`. Three topics of a household's own, since shared ones would show in BOSS too and have one switch for both. A notice opens the thing or the place until AP19 has the repair's page. The job works each plan in its organization's scope, with no mode, and what it makes is given to nobody. A repair is given to who may do repairs and see them, and who loses that right keeps what they have. The candidates of a household are names only, as what somebody does at work is not told at home. No task becomes a repair, or a repair a task, but by Maintenance (`RepairTasks.js`). Plans name no team at home. Repairs are in no list of tasks; those of somebody who left are listed nowhere until AP20 |
 | AP19 | ReportProblem, RepairsFind, RepairDetail, service done (§8.1 to §8.3), over `ironstone.home.RepairServices`; the panel Chatter on repairs, things and places | |
 | AP20 | Around repairs: `HA-TODAY`, the source of Home & Auto; repairs in search and `RecordRoutes.js`; quick create's Report a problem; repairs of somebody who left under "Needs someone". Walks: `RepairKeepsHistoryWalk` without its spending, `TwoOrganizationsWalk` | |
 
@@ -241,7 +241,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | --- | --- | --- | --- | --- |
 | A | AP1 | AP2 | AP3 | on local master, not in a full run |
 | B | AP4 | AP8 | AP13 | AP4, AP8 and AP13 on local master, not in a full run |
-| C | AP5 | AP14 | AP18 | AP5 as A; AP14 on local master, not in a full run; AP18 open |
+| C | AP5 | AP14 | AP18 | AP5 as A; AP14 and AP18 on local master, not in a full run |
 | D | AP6 | AP7 | AP21 | AP6 and AP7 as A; AP21 open |
 | E | AP9 | AP15 | | on local master, not in a full run |
 | F | AP10 | AP11 | AP16 | on local master, not in a full run |
@@ -340,12 +340,12 @@ seen in a run. The design is corrected in each.
 | FA14 | `HS-HELP` is refused for a record that not everyone may see, and withdrawn with its task | School's learning tasks name no organization, and a registered record need be no task | The owner says who may see it, who may answer and when it ends, and the request names its household (AP2) |
 | FA15 | `HA-MEMBER` names five files | `WORK/MaintenanceProcedures.js` has the same list of relationships, a sixth | Added |
 | FA16 | A new report is told to the household's holders of `MAINTENANCE_PLAN` | `triageNotice` (`MaintenanceIntake.js`) and the notice of planned work (`MaintenancePlans.js`) look for user groups. A household's grants are `OrganizationPermission` rows, so nobody would be told | By `Access.js` `heldIn` (AP18) |
-| FA17 | It must be checked that the job reaches a household's plans | It does not: with no user and no household, `MaintenanceAccess.js` `covers` leaves every household out | The job enters each plan's household (AP18) |
+| FA17 | It must be checked that the job reaches a household's plans | It does not: with no user and no household, `MaintenanceAccess.js` `covers` leaves every household out | The job works each plan in the scope of its own organization. It enters no household's mode, which needs a person who is signed in (AP18) |
 | FA18 | The new records get filter rows | `Asset`, `Container`, `Facility`, `Request`, `MaintenanceSchedule` and `MaintenancePolicy` have no household row in `MANTLE_PRIVATE_CONTACT` (`MM/data/10-seed/01OrganizationFilterSets.xml`), so an administrator held to no organization would find them | AP13, before the first row |
 | FA19 | Rooms are under a home that the household owns | A row's own owner is what that filter reads. And a box with no place is found only with `STOCK_MOVE` (`MANTLE_USER_ORG`) | Each room names its owner, each box has a place |
 | FA20 | The map adapter refuses a place without `MAINTENANCE_RESOURCE_VIEW` | `MapPlaces.js` `facilityRead` and `assetRead`, and `get#RecordLinkInfo`, ask for the organization alone. A person with Chores alone would open a thing's files by its link | Both ask for the capability in a household (AP13) |
 | FA21 | Nothing | A work order is a `WetTask` of the household, so Commons' list, a guest's things, invitations and the search for tasks would show it (`HouseholdTasks.js`, `HouseholdGuests.js`, `HouseholdInvited.js`, `HomeSearch.js`) | Left out in AP18, as chores are in AP3 |
-| FA22 | The two topics need `HC-CONTEXT` for their links | The links of BOSS and the titles ("Work order … assigned to you") are the topic's own | Mantle sends a household's words and a link through Today's `openRecord`, as Media's notices do (AP18) |
+| FA22 | The two topics need `HC-CONTEXT` for their links | The links of BOSS and the titles ("Work order … assigned to you") are the topic's own | Three topics of a household's own, with its words and a link through Today's `openRecord` (AP18) |
 | FA23 | A reminder is set by the person it reminds | `MaintenanceWork.js` `remindAssignees` makes one for whoever has planned work | Left out for a household (AP18) |
 | FA24 | PlaceContacts writes `FacilityParty` by its entity's services | They check no capability, and somebody's own contact would be shown to everyone | `store#PlaceContact` (AP15) |
 | FA25 | A chore, thing or repair opens from Today, search and a notice | `RecordRoutes.js` knows kinds as code: people, tasks, events, pages, drives, rooms. An occurrence would open as a task of Commons | AP9, AP17, AP20 |
@@ -393,6 +393,10 @@ seen in a run. The design is corrected in each.
 | FA67 | A map dialog saves against the record it opened | Its version held the point alone, so a save put the old place's point on a thing that was moved meanwhile | A household's version has the place, its parents and the address |
 | FA68 | The line "The warranty is for life" in the notes | It is known only in the language it was written in | `Asset.warrantyForLife` |
 | FA69 | A layer of a map asks for a `viewPermission` ([initial-design §3.9](initial-design.md#39-maps-places-and-geographic-information)) | The framework then reports the layer as missing to everybody else | None, and the layer's service answers nothing without the right |
+| FA70 | Who lives there holds and resumes care (§8.3) | The status flow asks for a user group of a business, so each member was refused before the work had started | A household's grant is asked in its place, and the log names who did it (AP18) |
+| FA71 | Maintenance offers who may do the work | It ranks them by hours, skills, courses and licences at their work, read past the filters | A household gets names alone, of who may do repairs there (AP18) |
+| FA72 | A repair is known by its purpose | Any service of tasks could give a household's task that purpose, and it was gone from every list | Refused in both directions by the rule of the record (`RepairTasks.js`, AP18) |
+| FA73 | Followers are told of a message | The notice of Chatter names only tasks by name ("Request 100123"), and a link needs a `RecordLinkScreen` row: Home & Auto has none for a work order, and a request has none at all | Names and rows (AP19) |
 
 ## 6. Later
 
