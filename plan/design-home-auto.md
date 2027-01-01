@@ -635,7 +635,9 @@ differ, and neither corrects the other.
 - **Scan.** A label of the household's opens the thing or box. A shop's barcode is kept with the item (`HA-BELONGING`)
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box
-  in a box is not supported; use the box and a note.
+  in a box is not supported; use the box and a note. The number is the household's own among its boxes in use, and the
+  next one is offered, after the highest there was. An empty box can be ended and used again; one with things in it is
+  not ended. The box says the place: taking a thing out leaves it where the box stands.
 - **Labels** (`next`): QR labels for things and boxes, in sizes for ordinary label sheets, holding the HOME link. BOSS's
   asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label can be printed first and given to a box later.
 
@@ -646,7 +648,9 @@ differ, and neither corrects the other.
   the household's belongings.
 - **No longer ours**: sold, given away, thrown out, lost or stolen; the date; to whom, optional. The asset goes to
   `AstDelivered`, with `actualEndOfLife` and the reason, through `AstInStorage` as Mantle's status flow requires. It
-  leaves the lists and keeps its history. **Undo** brings it back. A sale offers Money's dialog as money in.
+  leaves the lists and its box and keeps its history. **Undo** brings it back to its place and its box, to where the box
+  is now when that was moved meanwhile. When the box or the place is no longer in use, it comes back without one and the
+  page says so. A sale offers Money's dialog as money in.
 - Open chores, plans and repairs of the thing are listed, and the person ends or keeps each one.
 
 ### 6.5 Screens
@@ -665,7 +669,7 @@ differ, and neither corrects the other.
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
 | `BelongingFind` | find | Search and scan | text, kind, place, box, whose, no longer ours | `scan-input` | — | BOSS Equipment Find |
-| `BelongingList` | list, bulk | The things | photo, name, place, box, kind, warranty end | photo thumbnail | `mantle.product.BelongingServices.find#Belongings` (proposed) over `find#MaintenanceEquipment` | homebox `frontend/pages/items.vue` |
+| `BelongingList` | list, bulk | The things | photo, name, place, box, kind, warranty end | photo thumbnail | `mantle.product.BelongingServices.find#Belongings` | homebox `frontend/pages/items.vue` |
 
 #### AddBelonging
 
@@ -677,7 +681,7 @@ differ, and neither corrects the other.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `QuickAdd` | single | Add one, then the next | photo, name, place, box; under *More*: kind, maker, model, serial, bought when and where, price, warranty end | camera capture; `scan-input` for a barcode or serial; place and box stay chosen | `mantle.product.BelongingServices.store#Belonging` (proposed), over `create#Equipment` | homebox quick create; §6.1 has the fields |
+| `QuickAdd` | single | Add one, then the next | photo, name, place, box; under *More*: kind, maker, model, serial, bought when and where, price, warranty end | camera capture; `scan-input` for a barcode or serial; place and box stay chosen | `mantle.product.BelongingServices.store#Belonging`, over `create#Equipment` | homebox quick create; §6.1 has the fields |
 
 #### BelongingDetail
 
@@ -694,15 +698,15 @@ differ, and neither corrects the other.
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
 | `EditBelonging` | single | Change the details | those of `QuickAdd` and comments | — | `store#Belonging` | homebox item edit |
-| `MoveBelonging` | dialog | Another place or box | place, box | `scan-input` for the box | `move#Belongings` (proposed) | BOSS move equipment |
+| `MoveBelonging` | dialog | Another place or box | place, box | `scan-input` for the box | `move#Belongings` | BOSS move equipment |
 | `Values` | list, editable rows | What it is worth, over time | date, kind (replacement, resale, appraised), amount, note | — | `store#AssetValuation` (proposed) | new |
 | `LendItem` | dialog | Lend it | to whom, since, back by, note | contact lookup or free text | `store#AssetLoan` (proposed) | new |
-| `NoLongerOurs` | dialog | Sold, given away, thrown out, lost | reason, date, to whom | lists what is still open on it | `retire#Belonging` (proposed) | homebox sold fields |
+| `NoLongerOurs` | dialog | Sold, given away, thrown out, lost | reason, date, to whom | lists what is still open on it | `retire#Belonging`, whose `openList` is what is still open | homebox sold fields |
 
 #### BoxDetail, BelongingLabels, Loans, InsuranceList
 
 - **BoxDetail:** name, number, photo, place, and its contents as a list with Take out. Scanning a thing on this page
-  puts it in. Services `store#Box`, `move#Belongings` (proposed). Needs `HA-PLACES`, `HA-MOVE`.
+  puts it in. Services `store#Box`, `find#Boxes`, `move#Belongings`. Needs `HA-PLACES`, `HA-MOVE`.
 - **BelongingLabels:** the chosen things or boxes, code kind and label size, as BOSS's
   [AssetTags](../../mr-boss/screen/Maintenance/Equipment/AssetTags.xml) does with `ec.resource.barcodeSvg`. Needs
   `HA-LABELS`.
@@ -917,13 +921,13 @@ It shows none of Maintenance's other settings: approval, closing, teams, costs, 
 | `MaintenanceWorkOrder`, `MaintenancePolicy` | `mantle.work.maintenance` | Repairs, service done, the household's closing rule | none |
 | `MaintenanceSchedule`, `MaintenanceScheduleTerm`, `MaintenanceOccurrence` | `mantle.work.maintenance` | Care plans | `HA-EITHER`, `HA-METER` |
 | `Facility`, `FacilityLocation`, `FacilityContactMech`, `FacilityParty` | `mantle.facility` | Homes, rooms, shelves, address, contacts | Types (`HA-PLACES`) |
-| `Asset`, `AssetIdentification`, `AssetPartyAssignment`, `Container` | `mantle.product.asset` | Belongings, vehicles, boxes | Fields and classes (`HA-BELONGING`, `HA-PLACES`) |
+| `Asset`, `AssetIdentification`, `AssetPartyAssignment`, `Container` | `mantle.product.asset` | Belongings, vehicles, boxes | Fields and classes (`HA-BELONGING`, `HA-PLACES`), how a thing left and when a box was ended (`HA-RETIRE`, §10.2) |
 | `AssetMeter`, `AssetRegistration` | `mantle.product.maintenance` | Readings; registration, inspection, insurance | `HA-METER`, `HA-PAPERS` |
 | Asset content `AcntPhoto`, `AcntManual`, `AcntCertificate`, `AcntAssetDocument` | `mantle.record.RecordContent` | Photos, manuals, receipts, warranty cards, through RecordFiles | none |
 
 ### 10.2 New records
 
-All are proposed, in Mantle, and usable without HOME. "Own rule" is the organization filter rule on the root record, in
+All are in Mantle and usable without HOME; those of chores are built, and the others are proposed. "Own rule" is the organization filter rule on the root record, in
 both `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG` of
 [OrganizationFilters.xml](../../mr-mantle/data/15-seed-initial/OrganizationFilters.xml), with a row in
 `MANTLE_PRIVATE_CONTACT`, which keeps households out of an administrator's view. `Asset`, `Facility`, `Container`,
@@ -977,6 +981,12 @@ changes the last three.
 asked" means anyone in the household. A question to anyone is shown under *Asked of me* and sends no notice. A question
 still open when the occurrence closes is withdrawn with it.
 
+**Fields on `Asset` and `Container`** (built). `Asset.endReasonEnumId` (type `AssetEndReason`: sold, given away, thrown
+out, lost, stolen) and `endedToName` say how a thing left, on the day `actualEndOfLife`. The reasons are apart from
+Mantle's `AssetDisposalType`, by which Accounting posts a disposal. `Container.thruDate` is when a box was ended: a box
+had no state, and deleting one would take the name from the history of what was in it. All three are empty for a
+business.
+
 **`mantle.product.asset.AssetValuation`** — key `assetId`, `valuationSeqId`; `valuationDate`, `valuationTypeEnumId`
 (replacement, resale, appraised), `amount`, `currencyUomId`, `comments`. Filtered through `Asset`, and read only with
 `HOUSEHOLD_VALUE_VIEW`. A separate record keeps the amounts off the `Asset` row that everyone reads, and keeps the
@@ -1007,9 +1017,9 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | `ask#ChoreQuestion` | Asks for a swap, help or a look by `HelpServices.request#WorkHelp`. The chore's answers to that service: every member may see it, who may answer each kind, that each question ends with the occurrence, and that a look goes on to anyone when the one asked leaves. For a look it takes `doneByPartyId`, `pressedDate` and `isForAnyone` too (§4.6) | The assignee; for a look whoever may say Done |
 | `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; for a look `CHORE_ACCEPT` and no part in the work (§4.6) |
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
-| `mantle.product.BelongingServices.store#Belonging`, `move#Belongings`, `retire#`, `restore#Belonging`, `find#Belongings`, `store#Box` | §6, over `create#Equipment` and the scope checks of [MaintenanceResources.js](../../mr-mantle/service/mantle/product/MaintenanceResources.js). They refuse stock types, `hasQuantity` Y, the depreciation fields and any ledger call | `MAINTENANCE_RESOURCE_EDIT`; `HOUSEHOLD_VALUE_VIEW` to read or write the price |
+| [`mantle.product.BelongingServices`](../../mr-mantle/service/mantle/product/BelongingServices.xml) (built): `store#`, `get#`, `retire#`, `restore#Belonging`, `find#`, `move#Belongings`, `store#Box`, `find#Boxes` | §6, over `create#Equipment`. They refuse stock types, `hasQuantity` Y and the depreciation fields, and make no ledger call. A change of what a thing or box is takes `expectedRevision` and is refused when somebody changed it since. Move, retire and restore change nothing then and say so, with no error (`isStale`); a move is of all that was chosen or of none. Retire answers what is open about the thing (`openList`), each kind for who sees it, and ends none of it | `MAINTENANCE_RESOURCE_VIEW` to read and also `MAINTENANCE_RESOURCE_EDIT` to change, in the household in use, which must be the record's. `HOUSEHOLD_VALUE_VIEW` to read, write or sort by the price: without it a price that is sent is refused, and nothing else of that save is written |
 | `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan`, `store#AssetMeterSetting`, `store#AssetEnergyEntry`, `find#AssetEnergyEntries` | The new asset records | As above |
-| `get#AssetHistory`, `get#FacilityHistory` | One dated list: chores done, repairs, readings, papers, loans, moves, values the reader may see | The reader's own checks for each part |
+| `get#AssetHistory`, `get#FacilityHistory`, in `BelongingServices` too (built) | One dated list, the latest first, of parts that [BelongingHistory.js](../../mr-mantle/service/mantle/product/BelongingHistory.js) names, each with a find and a right of its own. Of a thing: added, moved, no longer ours and back, price corrected, readings, chores done. Of a place and those inside it: chores done there, and the things and boxes that came and went. Repairs, papers, fuel, loans and values are added as parts. An entry has a day and no time, and does not say who moved a thing | `MAINTENANCE_RESOURCE_VIEW`; chores with `CHORE_VIEW`, prices with `HOUSEHOLD_VALUE_VIEW`. Who may not see a part is not told that there is one |
 | `ironstone.home.ChoreServices` (`search#Found` today), `RepairServices`, `HomeAutoServices` | Household wording, combined calls (take a repair, service done), Today sources, search | Over the services above; no authority of their own |
 
 The new services check with `hasIn(permission, the record's organization)` (`HC-SCOPE`), so their answer does not depend
@@ -1200,15 +1210,15 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenanceProcedures.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | Each of these files lists `PrtEmployee` and `PrtAgent` itself. One shared test, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The two notices find the holders by `Access.js` `heldIn`, which knows scoped permissions. The work generation job enters the household of each plan |
 | `HA-PLACES` | Kinds of places and boxes, and who reads them | seed data, data model rule | Mantle | Places, BoxDetail | Facility types home, yard, garage, shed, storage unit; container type box, whose name is `description`. Each kind of a household's is in an enumeration type of its own (`HomeFacilityType`, `HomeContainerType`, `HomeAssetClass`), so no drop-down of a business offers it; the service that writes the record takes both for a household (`Households.js` `kindTypes`). The `RecordLinkType` row for `Container`, which BOSS had for its comments, is Mantle's and has files, for a box's photo. The filter rows of §10.2, and the capability in the map adapters and `get#RecordLinkInfo` (§11) |
 | `HA-BELONGING` | Household fields and kinds of an asset | data model, seed data | Mantle | Belongings, Vehicles | `Asset`: `manufacturerName`, `modelName`, `modelYear`, `itemCount`, `acquiredFromName`; the classes of §6.1 and motorcycle, bicycle, camper, in `HomeAssetClass`; an `AssetIdentification` type for a shop barcode; `BelongingServices` |
-| `HA-MOVE` | Move things and boxes at home | service type | Mantle | BelongingsFind, BoxDetail | `move#Belongings` for assets and containers of the scope with `MAINTENANCE_RESOURCE_EDIT`, both places in the household. Refuses stock |
-| `HA-RETIRE` | No longer ours, and back again | service type | Mantle | BelongingDetail, VehicleDetail | §6.4: status, end date, reason enumeration, to whom. No disposal posting |
+| `HA-MOVE` | Move things and boxes at home | service type | Mantle | BelongingsFind, BoxDetail | `move#Belongings` for assets and containers of the scope with `MAINTENANCE_RESOURCE_EDIT`, both places in the household. Refuses stock, and a box with stock in it. Built |
+| `HA-RETIRE` | No longer ours, and back again | service type | Mantle | BelongingDetail, VehicleDetail | §6.4: status, end date, reason enumeration (`AssetEndReason`), to whom, in `retire#` and `restore#Belonging`. No disposal posting. Built |
 | `HA-VALUE` | What it is worth | data model | Mantle | BelongingDetail, InsuranceList | `AssetValuation` and permission `HOUSEHOLD_VALUE_VIEW`; the asset services leave `acquireCost` out of answers without it |
 | `HA-LOAN` | Lent and borrowed | data model | Mantle | Loans, BelongingDetail | `AssetLoan` |
 | `HA-PAPERS` | Kinds of papers | data model | Mantle | VehicleDetail, HomeAutoHome | `AssetRegistration`: a kind (registration, inspection, insurance, other) and `providerPartyId`; `store#MaintenanceRegistration` takes them, and needs a number only for a registration |
 | `HA-METER` | A meter without a catalog product | data model | Mantle | VehicleDetail, CarePlanDetail | `AssetMeterSetting`; `record#MaintenanceMeter` and care plans accept the asset's own meter type |
 | `HA-EITHER` | Date or distance, whichever is first | data model | Mantle, `MaintenancePlans.js` | CarePlanDetail | A third trigger on `MaintenanceScheduleTerm` with both intervals. Completion restarts both. The due answer says which one came first |
 | `HA-ENERGY` | Fuel and charging | data model | Mantle | VehicleDetail, VehicleCosts | `AssetEnergyEntry`, written with its `AssetMeter` row in one transaction |
-| `HA-HISTORY` | One history of a thing or place | service type | Mantle | Detail pages, HomeAutoHome | `get#AssetHistory` and `get#FacilityHistory`, paged by date, each part under its own check |
+| `HA-HISTORY` | One history of a thing or place | service type | Mantle | Detail pages, HomeAutoHome | `get#AssetHistory` and `get#FacilityHistory`, paged by date, each part under its own check (§10.3). Built, with the parts of later phases open |
 | `HA-MAPS` | Map layers and routes | tool | HOME, with `HC-MAPS` | PlaceDetail, BelongingDetail | `homePlaces` and `homeBelongings` as [initial-design §3.9](initial-design.md#39-maps-places-and-geographic-information) specifies them, and the `MapRoute` rows `facilityDetail` and `assetDetail` |
 | `HA-LABELS` | Labels with the HOME link | tool | HOME | BelongingLabels | `barcodeSvg` with the HOME address; a scan resolver for HOME's links that checks the household |
 | `HA-IMPORT` | CSV import of belongings | tool | HOME, over `store#Belonging` | BelongingImport | Mapping, preview, row errors, import reference |
