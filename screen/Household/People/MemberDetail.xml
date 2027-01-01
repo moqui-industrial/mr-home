@@ -149,7 +149,7 @@ along with this software (see the LICENSE.md file). If not, see
                 const guest = out?.guestList?.[0]
                 guestNotes = refusal ? [refusal] : Array.from(guest?.noteList || [])
                 guestThings = Array.from(guest?.thingList || [], thing => ({...thing, mayText: thing.mayEdit ? ec.l10n.localize('They may change it') : ''}))
-                // an organizer turned Chores off for them, which no chore turns on
+                // an organizer turned Chores off for them, which only the next chore or time given to them turns on
                 const chores = appList.find(row => row.appKey === 'Chores')
                 if (chores && !chores.on && guestThings.some(thing => thing.thingKey.startsWith('chore:')))
                     guestNotes.push(ec.l10n.localize('Chores is off for them, so they do not see the chores that name them.'))

@@ -72,12 +72,14 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
             }).error || ""
         ])
         const closed = opens()
-        // turned off by an organizer, it does not come with the next chore, and who organizes reads that on the guest's page
+        // turned off by an organizer while a chore names them, who reads that on the guest's page, it comes with the next chore
         const off = visit("BOB", go => [
-            go.post("Household/People/MemberDetail/switchApp", {householdMemberId, appKey: "Chores", on: "Y"}).error || "",
+            add(go, "Ivy bench", partyId),
+            go.page("Household/People/MemberDetail", {householdMemberId}).includes("Chores is off for them"),
             go.post("Household/People/MemberDetail/switchApp", {householdMemberId, appKey: "Chores", on: "N"}).error || "",
             go.page("Household/People/MemberDetail", {householdMemberId}).includes("Chores is off for them"),
-            add(go, "Ivy bench", partyId),
+            opens(),
+            add(go, "Fern bench", partyId),
             go.page("Household/People/MemberDetail", {householdMemberId}).includes("Chores is off for them")
         ])
         return {off, offOpens: opens(), errors, review: /with (?:Today|Chores)[^".]*\./.exec(review)?.[0], listed: has(review, "Chore: Juniper hedge"), join: /You can use: [^"]*/.exec(join)?.[0], made, guest, opened, says, place, closed}
@@ -98,8 +100,8 @@ feature("an invitation to a chore opens Chores for the guest, who finds it there
         says == "With it they can: do the chores that name them."
         place[1] == ""
         closed == 0
-        off.join() == ",,false,,true"
-        offOpens == 0
+        off.join() == ",false,,true,0,,false"
+        offOpens == 1
     }
 })
 

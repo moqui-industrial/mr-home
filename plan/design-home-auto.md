@@ -70,8 +70,9 @@ chore for anyone, "Look at the tap"; reports are part of Home & Auto. A guest, s
 can be given Chores alone and sees only chores that name them. The app and `CHORE_DO` come with their first chore and
 end with the last, since a chore reaches Today through its source. A chore that is paused is still theirs, and after a
 Done that ended the last one Chores stays until it cannot be taken back any more. What an organizer switched by hand
-stays: Chores that they turned on does not end with a chore, and Chores that they turned off comes back with none, nor with an
-Undo, until they turn it on; the guest's page says so to them while a chore names the guest. Who may put a guest on a chore or take one off is who has `CHORE_EDIT`; or who may
+stays: Chores that they turned on does not end with a chore, and Chores that they turned off comes back only with
+another one, or with one time that somebody who does chores gives them. An Undo brings it back only where it had ended with the last chore.
+While it is off and a chore names the guest, the guest's page says so to who organizes. Who may put a guest on a chore or take one off is who has `CHORE_EDIT`; or who may
 invite guests, for a chore that they may change themselves, and for no other, also as an invitation is accepted. Who has no
 `CHORE_EDIT` changes a chore when nobody is on it but themself and guests, whoever added it, and one that they added for anyone or
 for guests alone; another member on it closes it to them. Who puts

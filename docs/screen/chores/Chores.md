@@ -62,7 +62,8 @@ guests, and those for anyone that you added.
 Who arranges the chores changes any, gives one to somebody else, and can say who did one. A guest sees only the
 chores that name them, on **My chores**. Who arranges the chores puts a guest on one, and so does who may invite guests,
 on a chore of their own. An invitation can name a chore too: the guest takes turns with who does it then. Chores opens for
-a guest with their first chore and closes after the last, unless an organizer turned it off or on for them.
+a guest with their first chore and closes after the last. One that an organizer turned on stays open, and one that they turned off
+opens again with the next chore or time that the guest is given.
 
 When somebody leaves the household, the others go on with its chores and with whose turn it is. A chore that only they did
 is under **Needs someone** in **Household**, for who adds people. What they did stays in the history.
