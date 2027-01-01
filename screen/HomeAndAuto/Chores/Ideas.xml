@@ -73,8 +73,8 @@ along with this software (see the LICENSE.md file). If not, see
                             <q-item-section><q-item-label>{{ idea.name }}</q-item-label><q-item-label caption>{{ idea.when }}</q-item-label><q-item-label caption v-if="idea.have" class="text-info">{{ idea.have }}</q-item-label></q-item-section>
                         </q-item>
                     </q-expansion-item>
-                    <div class="row items-center justify-end q-gutter-x-md q-py-sm m-touch" style="position:sticky;bottom:var(--m-foot, 0px);z-index:3;background:var(--m-page-bg)">
-                        <span aria-live="polite">{{ formProps.fields.ideaKeys.length ? ${WebUtilities.encodeHtml(JSON.stringify(page.pick.chosenText))}.replace('$' + '{count}', formProps.fields.ideaKeys.length) : ${WebUtilities.encodeHtml(JSON.stringify(page.pick.noneText))} }}</span>
+                    <div class="row items-center justify-end q-py-sm m-touch" style="position:sticky;bottom:var(--m-foot, 0px);z-index:3;background:var(--m-page-bg)">
+                        <span aria-live="polite" class="q-mr-md">{{ formProps.fields.ideaKeys.length ? ${WebUtilities.encodeHtml(JSON.stringify(page.pick.chosenText))}.replace('$' + '{count}', formProps.fields.ideaKeys.length) : ${WebUtilities.encodeHtml(JSON.stringify(page.pick.noneText))} }}</span>
                         <q-btn type="submit" no-caps unelevated color="primary" icon-right="sym_o_arrow_forward" label="${WebUtilities.encodeHtml(page.pick.goText)}"></q-btn>
                     </div>
                 </m-form>]]></text><text type="html"></text><text type="tui" template="false">[]</text></render-mode></widgets>
