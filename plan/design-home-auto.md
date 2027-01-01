@@ -108,7 +108,7 @@ plan, or from **Add** on Home.
 | Quick create (`+`) | Chore; Report a problem; Belonging. Each only for a person whose capabilities allow it |
 | Search and palette | Chores by name, by the rule of `find#Chores`; for a person with Home & Auto also belongings, vehicles, boxes and places by name, serial number, plate or label, and repairs by name |
 | Notification topics | `WorkHelpAsked` and `WorkHelpAnswered` (`HS-HELP`), for a swap, help or a look. Repairs have three of their own: `HouseholdProblemReported` (a new report), `HouseholdRepairGiven` (a repair or care given to you) and `HouseholdCareDue` (planned care). Mantle's `RequestTriage`, `MaintenanceWork` and `MaintenanceDue` are a business's: with a shared topic a household's notice would be in BOSS's list too, and one switch would turn off both. Mantle sends the three in HOME's words, with a link through Today's `openRecord` |
-| Shell record panels | RecordFiles on belongings, boxes, places, vehicles and repairs; on a chore, RecordFiles only. Chatter comes with repairs, once a household's notices say HOME's words with HOME's links, and on things and places with it |
+| Shell record panels | RecordFiles on belongings, boxes, places, vehicles and repairs; on a chore, RecordFiles only. Chatter on repairs, things and places, with notes alone: no message to somebody, activity or log of changes. Its notices name the thing, place or repair by its own name, and only to who may open it |
 
 No topic says that a chore was done, was skipped or is late. Mantle's `WorkItemChanged` would tell everyone assigned to
 the task; for a household's work it leaves out the changes of status (`HP-NOTICE`, built). A reminder is set by the
@@ -148,7 +148,7 @@ a screen needs beyond its root.
 | CarePlanDetail | `HA/Care/CarePlanDetail` | detail | xml | One plan: when, the next date, what was done | `MaintenanceSchedule` | own | `MAINTENANCE_VIEW` | next | `MaintenanceSchedule maintenanceScheduleId` |
 | HomeAutoSettings | `HA/Settings` | settings | xml | Units, warning days, who looks over chores by default | `MaintenancePolicy` and preferences | own | `MAINTENANCE_SETTINGS_EDIT` | first | none |
 | LocalMap | `HA/LocalMap`, `Chores/LocalMap` | dialog | xml | View map and Choose location | the adapter's record | the framework's LocalMap, as [the core file §8.2](design-core-apps.md#82-localmap-under-homes-roots) has it | app | first | adapter key and record key |
-| Chatter, RecordFiles | `HA/Chatter`, `HA/RecordFiles`, and `Chores/RecordFiles` for a chore alone (§1.3) | panel | qvue | Files on a record: things, boxes and places have them now. Messages on it come with repairs (§1.3) | the shell's record | [Chatter](../../mr-boss/screen/Shared/Chatter.xml), [RecordFiles](../../mr-boss/screen/Shared/RecordFiles.xml) (`HC-CONTEXT`) | the record's own check | first | the shell's record |
+| Chatter, RecordFiles | `HA/Chatter`, `HA/RecordFiles`, and `Chores/RecordFiles` for a chore alone (§1.3) | panel | qvue | Files on a record: things, boxes, places and repairs. Messages on a repair, a thing or a place (§1.3) | the shell's record | [Chatter](../../mr-boss/screen/Shared/Chatter.xml), [RecordFiles](../../mr-boss/screen/Shared/RecordFiles.xml) (`HC-CONTEXT`) | the record's own check | first | the shell's record |
 
 ## 3. Which record a job becomes
 
@@ -794,10 +794,10 @@ Renewing a paper adds a new row and leaves the old one. A paper shows in Today 3
 | Report | Says what is wrong, on which place or thing, with a photo. A child can | `mantle.work.MaintenanceServices.report#MaintenanceProblem`: a `Request` of type `RqtMaintenance` with an operation key |
 | Take | Anyone who may do repairs taps **I'll do it**, or gives it to someone or to a contractor | `triage#MaintenanceRequest` with *create*, then approve and assign in one call of HOME's service |
 | Work | **Start**, photos, comments, "waiting for a part" | `transition#MaintenanceWorkOrder`: start; hold with `MhrParts`, `MhrVendor`, `MhrAccess` or `MhrOther`; resume |
-| Done | **Fixed**, **Not fixed** or **Nothing was wrong**, and whether it can be used | start if needed, then complete with `MoutRepaired`, `MoutNotRepaired` or `MoutNoFault`; closed at once under `MclOnComplete`. The disposition is `MdispAvailable`, or `MdispRestricted` for "not working properly", which the thing's page shows until a later repair fixes it. `MdispUnavailable` is never sent, since it opens a downtime record that nobody at home would close |
+| Done | **Fixed**, **Not fixed** or **Nothing was wrong**, and where it is not fixed whether the thing can be used as it is | start if needed, then complete with `MoutRepaired`, `MoutNotRepaired` or `MoutNoFault`; closed at once under `MclOnComplete`. The disposition is `MdispAvailable`, or `MdispRestricted` for "not working properly", which the thing's page shows until a later repair fixes it. `MdispUnavailable` is never sent, since it opens a downtime record that nobody at home would close |
 | Drop | **We won't do this**, with a reason | reject the request, or cancel the work order |
 
-A person who reports a problem and fixes it on the spot can say so: **Report** has "I already fixed it", which runs all
+A person who reports a problem and fixes it on the spot can say so: **Report** has "I already fixed it", for who may do repairs, which runs all
 of it in one transaction.
 
 **No approval step.** Mantle asks a supervisor to approve planned work over a threshold. Holders in §1.1 have both plan
@@ -812,12 +812,18 @@ The people offered are names alone: what they do, can and have free at their wor
 first home is (§5.1).
 
 **Reports from a member.** The reporter sees their own report's state and who has it (`find#MaintenanceRequests`). They
-are told when it is done only if they ask to be.
+are told when it is done only if they ask to be: **Tell me when it is done** follows the repair.
+
+**What is said and added** on a repair is on its report where it has one (`HouseholdRepairs.js` `recordOf`), before and after somebody takes it, so that
+its photo stays and the reporter reads the answers. Who writes is told so on the page: "Sam, who reported it, sees what is written and
+added here too". The reporter of a repair that was given to somebody else reads its state, who has it and what it waits for, and not the work itself.
+
+**A press counts once.** Each carries the revision that its page read. One that comes second writes nothing, and the page says what has happened.
 
 ### 8.2 Contractors, parts, money and big jobs
 
 - **Contractor:** a contact of the household's shared book on the repair, with the role `Contractor`, and a dated
-  appointment as an ordinary calendar event linked to the repair. They need no account. A quote is a file and a note.
+  appointment as an ordinary calendar event linked to the repair, which says who comes and nothing of the repair, since everybody reads it. They need no account, and get no right by it. A quote is a file and a note.
 - **Parts:** **Something to buy** puts a line on a shopping list through Kitchen's `AddToShoppingList` dialog, linked to
   the repair. The repair shows those lines and whether they were bought. Without Kitchen, parts are written in the
   notes. There is no stock, requisition or purchase order.
@@ -831,7 +837,7 @@ are told when it is done only if they ask to be.
 
 Much care is recorded after the fact: "new wipers", "boiler serviced by the installer". **Service done** on a thing,
 vehicle or place asks what, when, by whom, reading, note and files. It makes and closes a work order in one call, so it
-is in the same history as a repair. It never asks for a plan.
+is in the same history as a repair. It never asks for a plan. A thing that does not work properly does so until somebody says there that it works again.
 
 ### 8.4 Care plans (`next`)
 
@@ -863,7 +869,7 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ReportProblem` | single | Say what is wrong | what is wrong, where or on what, photo, how urgent (Now: unsafe or damage; Soon; Some time), I already fixed it | camera; place or thing found by typing or `scan-input` | `report#MaintenanceProblem`, `find#MaintenanceReportTargets`, `resolve#MaintenanceReportScan` | BOSS `Commons/ReportProblem` |
+| `ReportProblem` | single | Say what is wrong | what is wrong, where or on what, photo, how urgent (Now: unsafe or damage; Soon; Some time), I already fixed it (for who may do repairs) | camera; place or thing found by typing or `scan-input`; a photo that is refused refuses the report, and the dialog keeps what was typed | `ironstone.home.RepairServices.report#Problem` over `report#MaintenanceProblem`. The choices and the scan are those of HOME's belongings, since `find#MaintenanceReportTargets` says "(equipment)" and "(facility)" | BOSS `Commons/ReportProblem` |
 
 The notice of a new report (`HouseholdProblemReported`, sent by `notify#RequestTriage`) goes to the household's holders of
 `MAINTENANCE_PLAN`, who are the people the report is addressed to, but not to who reported it; each can turn it off
@@ -874,7 +880,7 @@ shut-off notes and emergency contacts.
 
 | Line | Contents |
 | --- | --- |
-| **Layout** | RepairsFind: one list of open reports and repairs, newest first, Now ones at the top. RepairDetail: detail with a status bar of the state words, Chatter as a tab |
+| **Layout** | RepairsFind: one list of open reports and repairs, newest first, Now ones at the top. RepairDetail: detail with the state as a chip, Chatter as a tab |
 | **Sections and tabs** | RepairDetail: *What's wrong* with photos; *Who and when*; *To buy*; *Money* (what is linked); *Files*; *Messages*; *History* |
 | **Actions** | RepairDetail primary: the next step (I'll do it, Start, Done). Others: wait for something, give to someone, add contractor, record spending, make this a project, drop |
 | **Views** | RepairsFind: list, and a board by state (`next`) |
@@ -884,7 +890,7 @@ shut-off notes and emergency contacts.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `RepairList` | list | Reports and repairs | what, place or thing, state, who, since, waiting for | — | `ironstone.home.RepairServices.find#Repairs` over `find#MaintenanceRequests`, `find#MaintenanceWorkOrders` | odoo maintenance requests |
+| `RepairList` | list | Reports and repairs | what, place or thing, state, who, since, waiting for | — | `ironstone.home.RepairServices.find#Repairs` over Mantle's `HouseholdRepairs.js`, which reads reports and work orders in one list | odoo maintenance requests |
 | `GiveRepair` | dialog | Who does it, and when | me, a person, a contractor; date | contact lookup | `ironstone.home.RepairServices.take#Repair` over `triage#MaintenanceRequest`, `schedule#MaintenanceWorkOrder` | BOSS AssignSchedule |
 | `FinishRepair` | dialog | Say how it went | fixed or not, usable or not, when, reading, note, photo | reading only when the thing has a meter | `finish#Repair` over `transition#MaintenanceWorkOrder` | BOSS CompleteWork |
 | `ServiceDone` | dialog | Record care after the fact | what, when, by whom, reading, note, files | — | `record#ServiceDone` over `create#` and `transition#MaintenanceWorkOrder` | lubelog service record |
