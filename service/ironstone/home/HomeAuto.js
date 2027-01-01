@@ -196,4 +196,54 @@ function putContact({facilityId, comments, partyId}, there) {
     return {facilityPartyId}
 }
 
-;({setUp, findContacts, findShared, storeContact})
+// ===== the + menu, and what is found =====
+const isInside = () => households.inside(households.mode() || {})
+const mayAdd = () =>
+    isInside() && [belongings.VIEW, belongings.EDIT].every(permission => access.hasIn(permission, access.household()))
+// search#Found: as Chores has it, one whose page does not open for the user is not found
+const FOUND = {
+    place: {words: "Place", icon: "sym_o_door_front", route: "page.place", key: "facilityId"},
+    box: {words: "Box", icon: "sym_o_inventory_2", route: "page.box", key: "containerId"},
+    thing: {words: "Belonging", icon: "sym_o_package_2", route: "page.belonging", key: "assetId"}
+}
+function search({text: words, limit}) {
+    const none = {rows: [], hasMore: false}
+    if (!isInside() || !text(words) || !access.hasIn(belongings.VIEW, access.household())) return none
+    const {page} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
+    const asked = {organizationPartyId: access.household(), text: words, limit: Number(limit) || 5}
+    const {foundList, hasMore} =
+        ec.service.sync().name("mantle.product.BelongingServices.search#Belongings").parameters(asked).call() || {}
+    const found = Array.from(foundList || [], ({kind, recordId, name, boxName, placeName}) => ({
+        title: name,
+        subtitle: [L(FOUND[kind].words), boxName, placeName].filter(Boolean).join(" · "),
+        icon: FOUND[kind].icon,
+        url: page(FOUND[kind].route, {[FOUND[kind].key]: recordId})?.url || null
+    })).filter(row => row.url)
+    return {rows: found, hasMore: found.length > 0 && !!hasMore}
+}
+
+// ===== on a map =====
+// What a page says of where a place or a thing is on the map: {isShown, mayChoose, words}, by the answer of Mantle's map adapter, which the dialog asks again.
+// kind: facility or asset. An address alone is no point: the map can show the area of its postal code, and no page calls that the place
+function mapOf(kind, recordKey) {
+    const service = {facility: "FacilityPlace", asset: "AssetPlace"}[kind]
+    const name = "mantle.other.MapPlaceServices.get#" + service
+    const {out} = ec.resource
+        .script("component://framework/service/org/moqui/admin/AdminCalls.js")
+        .read(name, {recordKey}, L("This part cannot be shown now."))
+    if (!out || out.reasonCode) return {isShown: false, mayChoose: false, words: null}
+    const hasAddress = [out.postalCode, out.address1, out.city].some(Boolean)
+    const mayChoose = Array.from(out.permittedActions || []).includes("chooseLocation")
+    return {
+        isShown: !!out.geometry || hasAddress,
+        mayChoose,
+        hasPoint: !!out.geometry,
+        words: out.geometry
+            ? null
+            : hasAddress
+              ? L("The address has no exact point on the map yet, so the map shows the area at most.")
+              : L("It is not on the map yet.")
+    }
+}
+
+;({setUp, findContacts, findShared, storeContact, mayAdd, search, mapOf})

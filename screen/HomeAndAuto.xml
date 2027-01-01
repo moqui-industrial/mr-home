@@ -33,10 +33,15 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Belongings" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Belongings.xml"/>
         <!-- the files of a place, a thing or a box (record-files), hidden from the menu -->
         <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
+        <!-- where a place or a thing is, on a map -->
+        <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>
     </subscreens>
 
-    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider"/>
+    <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <quick-create kind="HomeBelonging" label="Belonging" icon="sym_o_package_2" screen="HomeAndAuto/Belongings/Add" sequence="16" condition-service="ironstone.home.HomeAutoServices.get#BelongingOffer"/>
+        <palette-source group="HomeAndAuto" label="Home &amp; Auto" icon="sym_o_home_repair_service" service="ironstone.home.HomeAutoServices.search#Found" sequence="16"/>
+    </shell-providers>
 
     <widgets><subscreens-panel id="home-auto-panel" type="popup"/></widgets>
 </screen>

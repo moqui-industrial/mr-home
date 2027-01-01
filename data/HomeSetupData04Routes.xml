@@ -62,6 +62,17 @@ along with this software (see the LICENSE.md file). If not, see
             screenLocation="component://mr-home/screen/Chores.xml" description="Chore"
             urlTemplate="/qapps/Chores/ChoreDetail?householdPartyId={householdPartyId}&amp;choreId={choreId}"/>
 
+    <!-- Home & Auto: a place, a thing and a box -->
+    <moqui.maps.MapRoute mapRouteId="HOME_PLACE" routeKey="page.place" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Place"
+            urlTemplate="/qapps/HomeAndAuto/Places/PlaceDetail?householdPartyId={householdPartyId}&amp;facilityId={facilityId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_BELONGING" routeKey="page.belonging" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Belonging"
+            urlTemplate="/qapps/HomeAndAuto/Belongings/BelongingDetail?householdPartyId={householdPartyId}&amp;assetId={assetId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_BOX" routeKey="page.box" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Box"
+            urlTemplate="/qapps/HomeAndAuto/Belongings/BoxDetail?householdPartyId={householdPartyId}&amp;containerId={containerId}"/>
+
     <!-- Media -->
     <moqui.maps.MapRoute mapRouteId="HOME_MEDIA" routeKey="page.media" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/Media.xml" description="Media"
