@@ -18,14 +18,16 @@ If a photo cannot be used, nothing is reported yet and what you typed is still t
 Everybody who plans the repairs is told of a new report. On its page they press:
 
 - **I'll do it**, or **Give it to someone** of the household, or to somebody from outside: a contact that the household shares. Nobody writes to the contact: call them.
-  You can put the day in the household's calendar. It says who comes, and not what for.
+  You can put the day in the household's calendar. It says who comes, and not what for. Give it to them again with another day and the calendar has the new one.
+  When the contact is taken off, or the repair is done, dropped or given to somebody else, a day that is still to come leaves the calendar.
 - **Start**, when you begin.
 - **Wait for something**, such as a part, and **Go on** when it is there.
 - **Done**: fixed, not fixed, or nothing was wrong. If it is not fixed, say whether the thing can be used as it is. If it cannot, its page says
   **Not working properly** until a later repair fixes it.
-- **We won't do this**, with a reason.
+- **Drop it**, with a reason, when you will not do it.
 
-If somebody else was faster, your press changes nothing and the page says so.
+The next step is the solid button. The others are under **More**, and there you can also take a repair from who has it: you are asked first, and they are told.
+If somebody else was faster, your press changes nothing and you read who has it now. What you typed is still there.
 
 ### Who sees what
 
