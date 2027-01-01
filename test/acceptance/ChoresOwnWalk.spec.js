@@ -47,7 +47,7 @@ const act = (go, title, actionKey) => {
     if (!line) return title + " is not on the day"
     const {itemKey, appKey} = line
     const out = go.post("Today/Home/act", {itemKey, itemAppKey: appKey, title: line.title, actionKey, clientRef: "HWO" + ++press})
-    return out.error || out.message
+    return out.error || out.messageInfos?.[0]?.message
 }
 const pressed = (go, name, values) =>
     go.post("Chores/MyChores/" + name, {...values, pageOperationKey: "HWO" + ++press}).error || ""

@@ -43,6 +43,8 @@ const item = choreName => ({
     itemKey: "mantle.work.effort.WorkEffort:" + openOf(choreName)[0].workEffortId,
     ...{itemAppKey: "Chores", actionKey: "done", title: choreName}
 })
+// what the page says of a press
+const pressed = (go, values) => go.post("Today/Home/act", values).messageInfos?.[0]?.message
 // how often each chore is on the day, on the page, in the tray and in the terminal
 const shown = go => {
     const texts = ["Today/Home/day", "Today/Panel/Today/day"].map(path => JSON.stringify(go.json(path)))
@@ -117,8 +119,8 @@ feature(
                 return [
                     go.post("Chores/MyChores/complete", {workEffortId: openOf("Wash up")[0].workEffortId, clientRef: "HWRCARD"})
                         .error || "",
-                    go.post("Today/Home/act", {...item("Feed the cat"), clientRef: "HWRTODAY"}).message,
-                    ...[1, 2].map(() => go.post("Today/Home/act", waited).message)
+                    pressed(go, {...item("Feed the cat"), clientRef: "HWRTODAY"}),
+                    ...[1, 2].map(() => pressed(go, waited))
                 ]
             })
             return {errors, before, onPhone, acts, after: visit("SAM", shown), states: CHORES.map(stateOf)}
@@ -146,7 +148,7 @@ feature("left for five days, each is one thing to do, and has one next time afte
             shown(go),
             go.json("Today/Home/day").groups.find(({key}) => key === "earlier").items
         ])
-        const words = visit("SAM", go => go.post("Today/Home/act", {...item("Wash up"), clientRef: "HWRLATE"}).message)
+        const words = visit("SAM", go => pressed(go, {...item("Wash up"), clientRef: "HWRLATE"}))
         return {
             left,
             late: Array.from(late, row => row.whenText.startsWith("Since ")).join(),
@@ -172,9 +174,7 @@ feature("done late in the evening, and over the change to daylight saving time, 
             // half past nine in the evening in Chicago, which is the next day in UTC
             at(sunday + days * DAY + (days < 0 ? 27.5 : 26.5) * HOUR)
             const here = wall(ec.user.nowTimestamp)
-            const {message} = visit("SAM", go =>
-                go.post("Today/Home/act", {...item("Lock the shed"), clientRef: "HWRSHED" + days})
-            )
+            const message = visit("SAM", go => pressed(go, {...item("Lock the shed"), clientRef: "HWRSHED" + days}))
             return [here, message, stateOf("Lock the shed")].join(" | ")
         })
         return {error, next, due: [-2, -1, 0, 1].map(daysFrom)}
