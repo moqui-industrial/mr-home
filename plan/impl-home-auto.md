@@ -42,7 +42,8 @@ These are Media's rules, applied here as for Media.
 - **Children act on their own.** No phase brings a notice, a count, a list or a log view of a child's chores to an adult.
 - **Budget.** Raised for stage 1 with the user's agreement: mr-mantle to 1,736 s, mr-home to 94.5 s, webroot's client to 85 s. Before it
   mr-home's `test/budget` was full (94 s, 93.3 s measured), and mr-mantle's measured time was over its own (1,694 s) in the last
-  runs. No further raise is agreed. The estimate for the whole app, which stage 1 alone went over in mr-mantle with 42 s, was: mr-mantle 16 s (the chore rule and what a person does 6, help 1,
+  runs. Raised for stage 2: mr-home to 108 s and its client specs to 4.2 s. Raised for stage 3: mr-mantle to 1,766 s, mr-home's
+  client specs to 4.6 s. No further raise is agreed. The estimate for the whole app, which stage 1 alone went over in mr-mantle with 42 s, was: mr-mantle 16 s (the chore rule and what a person does 6, help 1,
   capabilities 1, access and lists 3, belongings 2, Maintenance for a household 3), mr-home 12 s and 2 s of client specs, webroot 1 s of
   client specs. The raise is asked for with the measured share at the end of each stage. Without it the older specs are trimmed first, which
   mr-home's budget file names.

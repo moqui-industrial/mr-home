@@ -21,5 +21,7 @@
 # HouseholdApp.spec.js, measured in a focused run.
 # Dec 31, 2026: raised with the user's agreement for stage 2 of Home & Auto (plan/impl-home-auto.md, AP9 to AP12): server by 13.5 s for HomeChores,
 # HomeChoreWeek, HomeChoreToday and HomeChoreGuests, 13.4 s in a focused run; client to 4.2 s, as all five client specs took 4.1 s (ChoresPage 1.2 s, TodayPage 2.3 s).
+# Jan 1, 2027: client raised with the user's agreement to 4.6 s for stage 3 of Home & Auto (plan/impl-home-auto.md, AP13 to AP17):
+# all client specs took 4.3 to 4.4 s. The server's stays: all of HOME's took 94.7 s in a focused run.
 server = 108
-client = 4.2
+client = 4.6
