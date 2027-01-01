@@ -4,7 +4,7 @@
 //   [key, name, schedule, instructions, note]
 //
 // key: stays as it is, whatever the words become. schedule: one of those below, in the terms of mantle.work.ChoreServices.store#Chore. note: what an adult does where a child has
-// it; no idea asks for a look. Instructions say what is safe: one cleaner at a time and never two together, nothing hot, nothing under power, no ladder without a second person.
+// it; no idea asks for a look. What is done in one part of the year alone says so by growing, and then begins in it. Instructions say what is safe: one cleaner at a time and never two together, nothing hot, nothing under power, no ladder without a second person.
 // CC0 plus patent grant.
 
 // on certain days; one that is no use a day later moves on (moves), and a time of the day only where the day has one
@@ -22,6 +22,9 @@ const after = (intervalQuantity, unit, first) => ({
 const whenever = {scheduleEnumId: "ChsWhenever"}
 // once a year, on this day where spring begins in March, and half a year later where it begins in September
 const yearly = (month, day) => on("FREQ=YEARLY", {month, day})
+
+// the part of the year in which a garden grows: from this day to that one where spring begins in March, and half a year later where it begins in September
+const growing = (schedule, from, thru) => ({...schedule, within: {from, thru}})
 
 const GROUPS = [
     {
@@ -57,7 +60,7 @@ const GROUPS = [
                 "freezer",
                 "Defrost the freezer",
                 whenever,
-                "Switch it off and keep the food in a cool box. Let the ice melt by itself: a knife can break the wall of it."
+                "Pull its plug, keep the food in a cool box and lay towels in front. Let the ice melt by itself: a knife breaks the wall of it, and a hair dryer and water do not go together."
             ],
             [
                 "oven",
@@ -130,7 +133,7 @@ const GROUPS = [
                 "washing",
                 "Do the laundry",
                 after(3, "days", 2),
-                "Empty the pockets, sort light from dark, and look at the labels. Hang it up as soon as it is done."
+                "Empty the pockets, sort light from dark, and look at the labels. Hang it up as soon as it is done. Where it goes into a dryer, take the lint out of the filter after every load."
             ],
             [
                 "folding",
@@ -159,9 +162,10 @@ const GROUPS = [
             ],
             [
                 "lintFilter",
-                "Clean the filter of the dryer",
-                after(1, "weeks", 4),
-                "Take the lint out by hand, after each load too if you can: it burns easily."
+                "Clean the duct of the dryer and the slot of its filter",
+                after(1, "months", 4),
+                "Pull the plug. Take the lint out of the slot, the duct and its opening outside with the vacuum cleaner. The filter itself is emptied after every load, and not once a month: lint burns easily.",
+                "An adult does this, and leaves a gas dryer where it stands."
             ],
             [
                 "washingMachine",
@@ -204,8 +208,15 @@ const GROUPS = [
                 "smokeAlarms",
                 "Test the smoke alarms",
                 after(1, "months", 3),
-                "Press the button on each until it sounds. Where it does not, change the battery the same day.",
+                "Press the button on each until it sounds. Where it does not, change the battery the same day, or the alarm where that does not help.",
                 "An adult reaches those on the ceiling."
+            ],
+            [
+                "gasAlarm",
+                "Test the carbon monoxide alarms",
+                after(1, "months", 3),
+                "Press the button on each until it sounds, and look on its back when it has to be replaced. Its manual says where in the home it belongs. If one sounds by itself, go outside and call for help.",
+                "An adult does this."
             ]
         ]
     },
@@ -227,17 +238,22 @@ const GROUPS = [
             [
                 "lawn",
                 "Mow the lawn",
-                after(1, "weeks", 4),
-                "Pick up sticks and stones first, wear closed shoes, and keep children and pets off the grass. Pause it for the winter.",
+                growing(after(1, "weeks", 4), [4, 1], [10, 31]),
+                "Pick up sticks and stones first, wear closed shoes, and keep children and pets away. Never reach under a mower that can start. Pause it for the winter.",
                 "An adult uses the mower."
             ],
             [
                 "waterGarden",
                 "Water the garden",
-                after(2, "days", 1),
+                growing(after(2, "days", 1), [5, 1], [9, 30]),
                 "Early in the morning or in the evening, at the roots and not over the leaves. Not when it rained."
             ],
-            ["weeds", "Weed the beds", after(2, "weeks", 6), "It is easiest after rain, with the root. Wear gloves."],
+            [
+                "weeds",
+                "Weed the beds",
+                growing(after(2, "weeks", 6), [4, 1], [10, 31]),
+                "It is easiest after rain, with the root. Wear gloves."
+            ],
             ["path", "Sweep the path and the steps", after(2, "weeks", 8), "Leaves and moss are slippery when they are wet."]
         ]
     },
@@ -272,9 +288,16 @@ const GROUPS = [
             ],
             [
                 "cage",
-                "Clean the cage or the tank",
+                "Clean the cage",
                 weekly("SU"),
-                "Put the animal somewhere safe first. Use warm water: many cleaners are poison for small animals."
+                "Put the animal somewhere safe first. Use warm water alone, as many cleaners are poison for small animals, let it dry, and wash your hands after it."
+            ],
+            [
+                "fishTank",
+                "Change part of the water of the fish tank",
+                after(2, "weeks", 3),
+                "Pull the plugs of the heater and the pump first. Take out about a quarter of the water, and fill up with water that is as warm and is treated for fish. Wash nothing out: what lives in the filter and the gravel keeps the water clean.",
+                "An adult sees to the plugs."
             ],
             ["brushPet", "Brush the dog or the cat", weekly("WE"), "Go with the fur, and look for ticks and sore places."]
         ]
@@ -306,7 +329,7 @@ const GROUPS = [
                 "carLights",
                 "Check the lights of the car",
                 after(2, "months", 14),
-                "One person sits inside and switches them on, another walks around: front, back, brakes and turn signals."
+                "The car stands with the engine off. One person sits inside and switches them on, another walks around: front, back, brakes and turn signals."
             ],
             [
                 "bicycles",
@@ -352,9 +375,9 @@ const GROUPS = [
             ],
             [
                 "airConditioner",
-                "Clean the filter of the air conditioner",
+                "Look after the filter of the air conditioner",
                 yearly(5, 5),
-                "Turn off its power first. Wash the filter in lukewarm water, and put it back when it is dry."
+                "Turn off its power first. Wash the filter or put in a new one, as its manual says: not every filter can be washed. One that was washed goes back when it is dry."
             ]
         ]
     },
@@ -367,12 +390,6 @@ const GROUPS = [
                 "Have the heating checked",
                 yearly(9, 8),
                 "Ask for a date early, before everybody else does. Have the chimney looked at too, if you burn anything."
-            ],
-            [
-                "gasAlarm",
-                "Test the carbon monoxide alarm",
-                yearly(9, 22),
-                "Press its button, and look on its back when it has to be replaced. One belongs near everything that burns."
             ],
             [
                 "radiators",

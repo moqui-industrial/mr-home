@@ -32,7 +32,7 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="." parameter-map="{chosen:null, added:added, pressKey:null}"/><error-response url="."/>
     </transition>
 
-    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/ChoreIdeas.js').page({householdPartyId, chosen, added, pressKey})"/></actions>
+    <actions><set field="isBrowser" from="sri.getRenderMode() === 'qvt'"/><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/ChoreIdeas.js').page({householdPartyId, chosen, added, pressKey})"/></actions>
     <widgets>
         <label text="Ideas" type="h5"/>
         <label type="p" condition="!page.mayAdd" text="Somebody of the household adds the chores."/>
@@ -49,11 +49,11 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" text="Tick what your home needs. How each is done is on the next page, and nothing is added before you say so."/>
             <section name="SeasonAsked" condition="page.spring.isAsked &amp;&amp; !page.spring.month"><widgets>
                 <label type="h6" text="When does spring begin where you live?"/>
-                <label type="p" style="m-muted" text="There are ideas for spring and autumn too, and the home's address does not say. It is asked once."/>
+                <label type="p" style="m-muted" text="The address of the home does not say. What belongs to a season, as the lawn and the garden, is in the list once you have said it, and you can change it."/>
                 <container style="row q-gutter-sm q-mb-md">
                     <link url="season" text="In March" link-type="hidden-form" style="m-touch" parameter-map="{month:'3'}"/>
                     <link url="season" text="In September" link-type="hidden-form" style="m-touch" parameter-map="{month:'9'}"/>
-                    <link url="season" text="We have no spring" link-type="hidden-form" style="m-touch" parameter-map="{month:'0'}"/>
+                    <link url="season" text="We have no seasons" link-type="hidden-form" style="m-touch" parameter-map="{month:'0'}"/>
                 </container>
             </widgets></section>
             <section name="SeasonSaid" condition="page.spring.text"><widgets>
@@ -62,7 +62,23 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="season" text="Change" link-type="hidden-form-link" style="m-touch" parameter-map="{month:''}"/>
                 </container>
             </widgets></section>
-            <container style="m-touch"><form-list name="IdeaPick" list="page.ideas" transition="choose" multi="true" paginate="false" header-dialog="false">
+            <!-- in the browser by group, each of which folds, with what was ticked and Go on at the bottom of the window; any other page has the list -->
+            <section name="IdeaGroups" condition="isBrowser"><widgets><render-mode><text type="qvt"><![CDATA[
+                <m-form name="IdeaPick" id="IdeaPick" action="${WebUtilities.encodeHtml(sri.buildUrl('choose').path)}" :fields-initial="${WebUtilities.encodeHtml(JSON.stringify({ideaKeys:[], pressKey:page.pressKey}))}" v-slot:default="formProps">
+                    <q-expansion-item v-for="(group, at) in ${WebUtilities.encodeHtml(JSON.stringify(page.pick.groups))}" :key="group.title" :default-opened="at === 0 || $q.screen.gt.xs" header-class="text-h6 q-px-none">
+                        <template v-slot:header><q-item-section>{{ group.title }}</q-item-section>
+                            <q-item-section side v-if="group.ideas.some((idea) => formProps.fields.ideaKeys.includes(idea.key))"><q-badge color="primary">{{ group.ideas.filter((idea) => formProps.fields.ideaKeys.includes(idea.key)).length }}</q-badge></q-item-section></template>
+                        <q-item v-for="idea in group.ideas" :key="idea.key" tag="label" class="q-px-none" style="min-height:48px">
+                            <q-item-section side><q-checkbox v-model="formProps.fields.ideaKeys" :val="idea.key" :aria-label="idea.name"></q-checkbox></q-item-section>
+                            <q-item-section><q-item-label>{{ idea.name }}</q-item-label><q-item-label caption>{{ idea.when }}</q-item-label><q-item-label caption v-if="idea.have" class="text-info">{{ idea.have }}</q-item-label></q-item-section>
+                        </q-item>
+                    </q-expansion-item>
+                    <div class="row items-center justify-end q-gutter-x-md q-py-sm m-touch" style="position:sticky;bottom:var(--m-foot, 0px);z-index:3;background:var(--m-page-bg)">
+                        <span aria-live="polite">{{ formProps.fields.ideaKeys.length ? ${WebUtilities.encodeHtml(JSON.stringify(page.pick.chosenText))}.replace('$' + '{count}', formProps.fields.ideaKeys.length) : ${WebUtilities.encodeHtml(JSON.stringify(page.pick.noneText))} }}</span>
+                        <q-btn type="submit" no-caps unelevated color="primary" icon-right="sym_o_arrow_forward" label="${WebUtilities.encodeHtml(page.pick.goText)}"></q-btn>
+                    </div>
+                </m-form>]]></text><text type="html"></text><text type="tui" template="false">[]</text></render-mode></widgets>
+            <fail-widgets><container style="m-touch"><form-list name="IdeaPick" list="page.ideas" transition="choose" multi="true" paginate="false" header-dialog="false">
                 <hidden-parameters><parameter name="pressKey" from="page.pressKey"/></hidden-parameters>
                 <field name="ideaKey"><default-field><hidden/></default-field></field>
                 <field name="groupText"><conditional-field condition="groupText" title=""><label type="h6" style="q-mt-md q-mb-none" text="${groupText}"/></conditional-field><default-field><ignored/></default-field></field>
@@ -71,7 +87,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="haveText"><conditional-field condition="haveText" title=""><status-chip text="${haveText}" color="info"/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="submitButton"><default-field title="Go on##Ideas"><submit icon="sym_o_arrow_forward"/></default-field></field>
                 <form-list-column><field-ref name="groupText"/><field-ref name="isChosen"/><field-ref name="whenText"/><field-ref name="haveText"/></form-list-column>
-            </form-list></container>
+            </form-list></container></fail-widgets></section>
         </widgets></section>
         <section name="IdeasChosen" condition="page.chosen.length"><widgets>
             <label type="p" text="These become chores when you add them. You can change each later."/>
