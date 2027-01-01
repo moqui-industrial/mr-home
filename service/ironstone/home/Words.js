@@ -16,6 +16,7 @@ const permissionWords = {
     CHORE_DO: "do chores, and add some for oneself or for anyone",
     CHORE_EDIT: "change any chore and say who does it",
     CHORE_ACCEPT: "look at a chore that somebody else did, where it asks for that",
+    HOUSEHOLD_VALUE_VIEW: "see what belongings cost and are worth",
     HOUSEHOLD_ASSIST_MANAGE: "decide what Child Assist may do, once there is one",
     PARTY_LOCATION_EDIT: "change addresses on the map",
     PERSONAL_FINANCE_MANAGE: "look after the household's money"
