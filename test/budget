@@ -19,5 +19,7 @@
 # HomeCommons (12.2 s), HomeCalendarFiles (10.0 s) and HomeSearch (6.7 s) are the first to look at when they are trimmed.
 # Dec 31, 2026: server raised with the user's agreement by 0.5 s for what stage 1 of Home & Auto (plan/impl-home-auto.md, AP8) added to
 # HouseholdApp.spec.js, measured in a focused run.
-server = 94.5
-client = 2.5
+# Dec 31, 2026: raised with the user's agreement for stage 2 of Home & Auto (plan/impl-home-auto.md, AP9 to AP12): server by 13.5 s for HomeChores,
+# HomeChoreWeek, HomeChoreToday and HomeChoreGuests, 13.4 s in a focused run; client to 4.2 s, as all five client specs took 4.1 s (ChoresPage 1.2 s, TodayPage 2.3 s).
+server = 108
+client = 4.2
