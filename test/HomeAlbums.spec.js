@@ -15,6 +15,16 @@ const change = (go, action, fields = {}, albumId = kept.album) =>
 const inside = (go, base = ALBUM) =>
     Array.from(go.json(base + "photos", {mediaCollectionId: kept.album, from: 0, count: 10}).photoList || [])
 const Access = () => ec.resource.script("component://mr-mantle/service/mantle/Access.js")
+// as somebody does whose clock is that of another zone
+const inZone = (zone, body) => {
+    const {timeZone} = ec.user
+    ec.user.setTimeZone(zone)
+    try {
+        return body()
+    } finally {
+        ec.user.setTimeZone(timeZone)
+    }
+}
 // what the palette of the shell shows for the words, in the household in use
 const found = (who, text, limit = 5) => {
     login(id(who), kit.PASSWORD)
@@ -32,6 +42,9 @@ spec({
     setupSpec() {
         system(() => {
             organization("JONES", true)
+            make("mantle.party.PartySetting", {
+                ...{partyId: HOME, partySettingTypeId: "OrganizationTimeZone", settingValue: "America/Chicago"}
+            })
             for (const name of ["BOB", "CAROL", "DAN"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
@@ -94,22 +107,26 @@ feature("the page that shares says with whom and what it does, before it is done
                     .lineList.join(" ")
             )
             out.error = go.post("Media/Share/Body/share", form).error
-            const {timeZone} = ec.user
-            const {lastDayText} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
-            const wordsUntil = thruDate =>
+            // the household is in Chicago. Bob shares it from Tokyo, until the household's Jul 4, and reads that there and at home
+            const day = "Jul 4, 2049"
+            const shareWords = () =>
                 ec.service
                     .sync()
                     .name("ironstone.home.AlbumServices.get#ShareWords")
-                    .parameters({...form, thruDate})
+                    .parameters({...form, thruDate: "2049-07-04"})
                     .disableAuthz()
                     .call()
                     .lineList.join(" ")
-            out.lastDays = ["Pacific/Honolulu", "Asia/Tokyo"].map(zone => {
-                ec.user.setTimeZone(zone)
-                const end = ec.l10n.parseTimestamp("2049-07-05 00:00", "yyyy-MM-dd HH:mm")
-                return [has(wordsUntil("2049-07-04"), "It ends by itself after Jul 4, 2049."), lastDayText(end)].join(" ")
+            out.lastDays = inZone("Asia/Tokyo", () => {
+                const says = has(shareWords(), `It ends by itself after ${day}.`)
+                go.post("Media/Share/Body/share", {...form, thruDate: "2049-07-04"})
+                const [{thruDate}] = kit
+                    .rows(M + "MediaShare", {...target, userId: id("DAN")})
+                    .filter(row => row.thruDate > Date.now())
+                return [says, new Date(Number(thruDate)).toISOString()]
             })
-            ec.user.setTimeZone(timeZone)
+            const read = () => has(go.page("Media/Share/Body", target), `Until ${day}`)
+            out.lastDays.push(...["Asia/Tokyo", "America/Chicago"].map(zone => inZone(zone, read)))
             out.after = go.json(ALBUM + "thing", target).thing.seenText
             return out
         })
@@ -124,8 +141,8 @@ feature("the page that shares says with whom and what it does, before it is done
             "until you end it"
         ) == "gives them this, and nothing beside it,what is added to it later,do not say where they were taken,until you end it"
         error == undefined
-        // the last day as it was chosen, and not the one after it, whatever the zone
-        lastDays == Array(2).fill("It ends by itself after Jul 4, 2049. Jul 4, 2049")
+        // the last day is the household's, as that of a guest is, whoever chooses or reads it and wherever they are
+        lastDays == ["It ends by itself after Jul 4, 2049.", "2049-07-05T05:00:00.000Z", ...Array(2).fill("Until Jul 4, 2049")]
         after == "What is in it, and what is added later, is seen by DAN Jones (guest)"
     }
 })
@@ -141,9 +158,15 @@ feature("a guest finds what was shared at its one address, with no place, and no
             none: go.json(OPEN + "thing", {mediaLibraryId: "HAX_NONE"}),
             changed: change(go, "update", {collectionName: "Mine"}).error,
             media: go.json(ALBUM + "thing", album).thing,
-            text: go.page(OPEN + "Tui", album)
+            text: inZone("Asia/Tokyo", () => go.page(OPEN + "Tui", album))
         }))
-        return {...asGuest, hits: found("DAN", "HAX"), hers: found("CAROL", "HAX"), his: found("BOB", "Harbor"), blank: found("BOB", "  ")}
+        return {
+            ...asGuest,
+            hits: found("DAN", "HAX"),
+            hers: found("CAROL", "HAX"),
+            his: found("BOB", "Harbor"),
+            blank: found("BOB", "  ")
+        }
     },
     then({shared, photos, place, library, none, changed, media, text, hits, hers, his, blank}) {
         shared == ["HAX Summer"]
@@ -152,7 +175,8 @@ feature("a guest finds what was shared at its one address, with no place, and no
         library.failure != null && library == none
         changed != undefined
         media == undefined
-        has(text, "HAX Summer", "HAX HARBOR", "Stop seeing it") == "HAX Summer,HAX HARBOR,Stop seeing it"
+        const parts = ["HAX Summer", "HAX HARBOR", "Until Jul 4, 2049", "Stop seeing it"]
+        has(text, ...parts) == parts.join()
         hits == ["HAX Summer", "HAX HARBOR", "HAX LANTERN"].map(title => title + " /qapps/Today/MediaOpen")
         hers == []
         his == ["HAX HARBOR /qapps/Media/Photos/View"]
@@ -238,13 +262,32 @@ feature("a search has a few of each kind: artists, music albums, songs, films, s
     when() {
         kit.doing("BOB", () => {
             const library = (name, kind) => {
-                make(M + "MediaLibrary", {mediaLibraryId: id(name), libraryName: name, mediaKindEnumId: "Mlk" + kind, ownerUserId: id("BOB")})
+                make(M + "MediaLibrary", {
+                    mediaLibraryId: id(name),
+                    libraryName: name,
+                    mediaKindEnumId: "Mlk" + kind,
+                    ownerUserId: id("BOB")
+                })
                 return (key, type, title, more = {}) =>
-                    make(M + "MediaItem", {mediaItemId: id(key), mediaLibraryId: id(name), itemTypeEnumId: "Mit" + type, title, sortTitle: title.toLowerCase(), addedByUserId: id("BOB"), ...more})
+                    make(M + "MediaItem", {
+                        mediaItemId: id(key),
+                        mediaLibraryId: id(name),
+                        itemTypeEnumId: "Mit" + type,
+                        title,
+                        sortTitle: title.toLowerCase(),
+                        addedByUserId: id("BOB"),
+                        ...more
+                    })
             }
             const creator = (name, key, itemKeys, roleEnumId) => {
-                const {mediaCreatorId} = make(M + "MediaCreator", {mediaCreatorId: id(key), mediaLibraryId: id(name), creatorName: "Marigold " + key, sortName: "marigold " + key.toLowerCase()})
-                for (const itemKey of itemKeys) make(M + "MediaItemCreator", {mediaItemId: id(itemKey), mediaCreatorId, roleEnumId, sequenceNum: 1})
+                const {mediaCreatorId} = make(M + "MediaCreator", {
+                    mediaCreatorId: id(key),
+                    mediaLibraryId: id(name),
+                    creatorName: "Marigold " + key,
+                    sortName: "marigold " + key.toLowerCase()
+                })
+                for (const itemKey of itemKeys)
+                    make(M + "MediaItemCreator", {mediaItemId: id(itemKey), mediaCreatorId, roleEnumId, sequenceNum: 1})
             }
             const music = library("TUNES", "Music")
             music("RECORD", "MusicAlbum", "Marigold Record")
@@ -255,14 +298,25 @@ feature("a search has a few of each kind: artists, music albums, songs, films, s
             film("FILM", "Video", "Marigold Film", {releaseYear: 1999})
             film("EPISODE", "Video", "Marigold Pilot")
             make(M + "MediaSeries", {mediaSeriesId: id("SHOW"), mediaLibraryId: id("CINEMA"), seriesName: "Marigold Show"})
-            make(M + "MediaItemSeries", {mediaItemId: id("EPISODE"), mediaSeriesId: id("SHOW"), groupText: "1", sequenceText: "1", sequenceNum: 1})
+            make(M + "MediaItemSeries", {
+                mediaItemId: id("EPISODE"),
+                mediaSeriesId: id("SHOW"),
+                groupText: "1",
+                sequenceText: "1",
+                sequenceNum: 1
+            })
             const book = library("NOVELS", "Books")
             book("BOOK", "Book", "Marigold Book")
             creator("NOVELS", "Writer", ["BOOK"], "McroAuthor")
             // Dan hears the music, and has no Media
             make(M + "MediaShare", {mediaLibraryId: id("TUNES"), userId: id("DAN"), permissionEnumId: "MshView", fromDate: 0})
         })
-        return {bob: found("BOB", "Marigold", 50), few: found("BOB", "Marigold", 4), carol: found("CAROL", "Marigold", 50), dan: found("DAN", "Marigold", 50)}
+        return {
+            bob: found("BOB", "Marigold", 50),
+            few: found("BOB", "Marigold", 4),
+            carol: found("CAROL", "Marigold", 50),
+            dan: found("DAN", "Marigold", 50)
+        }
     },
     then({bob, few, carol, dan}) {
         bob ==

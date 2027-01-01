@@ -11,7 +11,6 @@ const {
     say,
     countText,
     dateText,
-    lastDayText,
     withoutMedia,
     withoutMediaText,
     childElsewhereText,
@@ -21,6 +20,7 @@ const {
     mayTextOf,
     takesPlaceOut
 } = home
+const {lastDayText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
 const {listText, guestText, childText, readerNames, mayMake} = home
 const {photoOf, address, inUtc} = ec.resource.script("component://mr-home/service/ironstone/home/Photos.js")
 const books = ec.resource.script("component://mr-home/service/ironstone/home/BookWords.js")
@@ -168,7 +168,7 @@ function shareWords(share) {
     if (!share) return {}
     return {
         fromText: say("Shared by ${name}", {name: share.byName || L("somebody")}),
-        untilText: share.thruDate ? say("Until ${day}", {day: lastDayText(share.thruDate)}) : "",
+        untilText: share.untilDay ? say("Until ${day}", {day: lastDayText(share.untilDay)}) : "",
         // a person ends what is shared with them by name; what is for the whole household is not theirs to end
         shareId: share.userId === ec.user.userId ? share.mediaShareId : null
     }
@@ -389,7 +389,9 @@ function strips() {
                 photoList: thingList.map(row =>
                     asCard(row, {
                         line: [row.kindText, row.fromText].filter(Boolean).join(", "),
-                        icon: row.icon || (row.isMusic ? "sym_o_queue_music" : row.isBooks ? "sym_o_menu_book" : kindIcons[row.kind]),
+                        icon:
+                            row.icon ||
+                            (row.isMusic ? "sym_o_queue_music" : row.isBooks ? "sym_o_menu_book" : kindIcons[row.kind]),
                         path: "MediaOpen?" + row.field + "=" + row.id
                     })
                 )
@@ -497,7 +499,7 @@ function shareDialog(asked) {
                           }[share.via]
                       ),
                 shutText: share.isShut ? L("Does not open for them now") : "",
-                untilText: share.thruDate ? say("Until ${day}", {day: lastDayText(share.thruDate)}) : "",
+                untilText: share.untilDay ? say("Until ${day}", {day: lastDayText(share.untilDay)}) : "",
                 endText: still.length
                     ? say("${what}.", {what: still.join(". ")})
                     : of("They do not see it from their next click on.", "They do not hear it from their next click on."),
@@ -926,7 +928,7 @@ function shareSays({whom, permissionEnumId, mayDownload, showLocation, thruDate,
         const inFiles = stillOpen({userId: isAll ? null : whom, withName}, {shareList: [], driveList, fileShareList})
         return [
             text(thruDate)
-                ? say("It ends by itself after ${day}.", {day: inUtc(text(thruDate).slice(0, 10) + "T00:00:00Z", "MMM d, yyyy")})
+                ? say("It ends by itself after ${day}.", {day: lastDayText(text(thruDate).slice(0, 10))})
                 : L(
                       person?.isByTrust
                           ? "It goes on until you end it, or your household trusts theirs no more."
@@ -953,11 +955,13 @@ function namesIn(households, home) {
     const {partyName} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
     return households.peopleOf(home).map(partyId => partyName(partyId, {stored: true}))
 }
-// share#Thing: as the form has it. thruDate is the last day of it
+// share#Thing: as the form has it. thruDate is the last day of it, one of the household's (mr-mantle MediaLastDay.js)
 function shareThing({whom, permissionEnumId, mayDownload, showLocation, thruDate, ...asked}) {
     const kind = kindOf(asked)
     if (!kind) return
-    const day = text(thruDate).slice(0, 10)
+    const thing = {[FIELDS[kind]]: text(asked[FIELDS[kind]])}
+    const shares = ec.resource.script("component://mr-mantle/service/mantle/media/MediaShares.js")
+    const endDate = shares.endOf(thing, text(thruDate).slice(0, 10))
     // somebody whom a child may ask in as a guest is asked first
     const message =
         whom !== "household" && kind !== "item"
@@ -967,26 +971,19 @@ function shareThing({whom, permissionEnumId, mayDownload, showLocation, thruDate
                   permissionEnumId: text(permissionEnumId) || "MshView",
                   mayDownload: yes(mayDownload),
                   showLocation: yes(showLocation),
-                  thruDate: day ? endOf(day) : null
+                  thruDate: endDate
               })
             : null
     if (message) return {message}
     call(ACCESS + "share#Media", {
-        [FIELDS[kind]]: text(asked[FIELDS[kind]]),
+        ...thing,
         ...(whom === "household" ? {withHousehold: true} : {userId: text(whom) || null}),
         permissionEnumId: text(permissionEnumId) || "MshView",
         mayDownload: yes(mayDownload),
         showLocation: yes(showLocation),
-        thruDate: day ? endOf(day) : null
+        thruDate: endDate
     })
     return {message: L("It is shared")}
-}
-// The end of a day where the person is
-function endOf(day) {
-    const next = new Date(day + "T00:00:00Z")
-    if (!Number.isFinite(next.getTime())) return null
-    next.setUTCDate(next.getUTCDate() + 1)
-    return ec.l10n.parseTimestamp(next.toISOString().slice(0, 10) + " 00:00:00", "yyyy-MM-dd HH:mm:ss")
 }
 
 // ----- search -----
@@ -1043,7 +1040,9 @@ function foundByTitle(search, count) {
             title: row.title,
             subtitle: joined([L("Song"), row.artistName, row.albumTitle]),
             icon: "sym_o_music_note",
-            url: row.albumId ? pageOf("page.mediaMusicAlbum", {mediaItemId: row.albumId}) : pageOf("page.mediaSong", {search: row.title})
+            url: row.albumId
+                ? pageOf("page.mediaMusicAlbum", {mediaItemId: row.albumId})
+                : pageOf("page.mediaSong", {search: row.title})
         }))
     ]
 }
@@ -1072,22 +1071,21 @@ function search({text: asked, limit}) {
     const found = call("mantle.media.MediaSearchServices.search#Media", {text: words, limit: most})
     const byTitle = foundByTitle(words, Math.min(most, MOST_OF_A_KIND))
     const kinds = [
-        Array.from(found.collectionList)
-            .map(row => {
-                const isMusic = row.collectionTypeEnumId === PLAYLIST
-                const isBooks = row.collectionTypeEnumId === SHELF
-                const [mine, theirs] = isMusic
-                    ? ["Your playlist", "Playlist from ${name}"]
-                    : isBooks
-                      ? ["Your bookshelf", "Bookshelf from ${name}"]
-                      : ["Your album", "Album from ${name}"]
-                return {
-                    title: row.collectionName,
-                    subtitle: row.isMine ? L(mine) : say(theirs, {name: row.ownerName || L("somebody")}),
-                    icon: isMusic ? "sym_o_queue_music" : isBooks ? "sym_o_shelves" : ICONS.album,
-                    url: openUrl("collection", row.mediaCollectionId, whatOf({isMusic, isBooks}))
-                }
-            }),
+        Array.from(found.collectionList).map(row => {
+            const isMusic = row.collectionTypeEnumId === PLAYLIST
+            const isBooks = row.collectionTypeEnumId === SHELF
+            const [mine, theirs] = isMusic
+                ? ["Your playlist", "Playlist from ${name}"]
+                : isBooks
+                  ? ["Your bookshelf", "Bookshelf from ${name}"]
+                  : ["Your album", "Album from ${name}"]
+            return {
+                title: row.collectionName,
+                subtitle: row.isMine ? L(mine) : say(theirs, {name: row.ownerName || L("somebody")}),
+                icon: isMusic ? "sym_o_queue_music" : isBooks ? "sym_o_shelves" : ICONS.album,
+                url: openUrl("collection", row.mediaCollectionId, whatOf({isMusic, isBooks}))
+            }
+        }),
         Array.from(found.libraryList, row => ({
             title: row.libraryName,
             subtitle: L("Media library"),

@@ -42,7 +42,8 @@ feature("who looks after the server offers a folder of a disk by its name, and a
                         place: "disk:hmddisk",
                         chosenPath: "films",
                         label: "Video disk",
-                        forHouseholdId: id("JONES")
+                        forHouseholdId: id("JONES"),
+                        untilDay: "2049-07-04"
                     }).error,
                 name === "FAY" ? null : id("JONES")
             )
@@ -114,7 +115,16 @@ feature("who manages a library has its folder and who sees it, who sees it alone
         return {
             homes,
             told: [read("BOB"), read("CAROL")],
-            page: has(page, "HMD films", "Video disk", "Everyone in JONES HMD", "Stop sharing", "hmddisk", "Media/Videos/List?", "Media/Books/List?"),
+            page: has(
+                page,
+                "HMD films",
+                "Video disk",
+                "Everyone in JONES HMD",
+                "Stop sharing",
+                "hmddisk",
+                "Media/Videos/List?",
+                "Media/Books/List?"
+            ),
             list: has(list, "HMD films", "HMD Sam's", "Video disk"),
             guest: visit("GUS", go => go.page("Media/Home")).startsWith("error")
         }
@@ -268,6 +278,7 @@ feature(
                     "Video disk",
                     "JONES HMD",
                     "1 file",
+                    "Jul 4, 2049",
                     "HMD films",
                     "Heat",
                     "spec-home-media",
@@ -286,7 +297,7 @@ feature(
             }
         },
         then({page, folders, count, bob}) {
-            page == "hmddisk,Video disk,JONES HMD,1 file,256.0 MB"
+            page == "hmddisk,Video disk,JONES HMD,1 file,Jul 4, 2049,256.0 MB"
             folders == "films (offered already)"
             count == "1,true"
             bob == ""

@@ -4,7 +4,8 @@
 const {call, denied} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {sizeText} = ec.resource.script("component://mr-boss/service/ironstone/commons/TerminalFile.js")
-const {L, say, countText, lastDayText, helperState} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
+const {lastDayText} = ec.resource.script("component://mr-home/service/ironstone/home/Words.js")
+const {L, say, countText, helperState} = ec.resource.script("component://mr-home/service/ironstone/home/Media.js")
 const MEDIA = "mantle.media.MediaLibraryServices."
 const conf = selector => ec.factory.getConfValue(selector)
 const MB = 1048576
@@ -53,7 +54,7 @@ function offerOf(row) {
                   ? "The household may add files and take them out"
                   : "Read only"
         ),
-        untilText: lastDayText(row.thruDate) || L("No end")
+        untilText: lastDayText(row.untilDay) || L("No end")
     }
 }
 // The store of small pictures: what it holds, as far as it is counted in a moment, and its limit
@@ -82,9 +83,7 @@ const HELPER = {
 }
 function helper() {
     const {state, isOld} = helperState()
-    const [text, color] = isOld
-        ? ["Ready, but too old", "warning"]
-        : HELPER[state] || HELPER.unavailable
+    const [text, color] = isOld ? ["Ready, but too old", "warning"] : HELPER[state] || HELPER.unavailable
     return {isReady: state === "ready", isOld, stateText: L(text), stateColor: color}
 }
 const limitOf = (title, text) => ({title: L(title), text})
@@ -167,9 +166,5 @@ function targetOf(key) {
 }
 // The folders there, for browse of Media.js
 const listing = (key, path) => [MEDIA + "get#StorageFolders", {...targetOf(key), path}]
-// The end of a day (yyyy-MM-dd) that is the last one
-const endOf = day =>
-    ec.l10n.parseTimestamp(day + " 23:59:59.999", "yyyy-MM-dd HH:mm:ss.SSS") || denied("DATE_UNKNOWN", L("Choose a day"))
-
 const operations = {storage}
-;({execute: (name, parameters) => operations[name](parameters), placesOf, targetOf, listing, endOf})
+;({execute: (name, parameters) => operations[name](parameters), placesOf, targetOf, listing})

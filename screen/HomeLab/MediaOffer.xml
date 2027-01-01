@@ -24,7 +24,7 @@ along with this software (see the LICENSE.md file). If not, see
             <set field="target" from="ec.resource.script('component://mr-home/service/ironstone/home/MediaStorage.js').targetOf(place)"/>
             <if condition="!target"><return error="true" message="Choose where the folder is"/></if>
             <service-call name="mantle.media.MediaLibraryServices.offer#MediaSource" in-map="{...target, path:(chosenPath || ''), label:label, organizationPartyId:forHouseholdId,
-                    canWrite:(canWrite === 'Y'), thruDate:(untilDay ? ec.resource.script('component://mr-home/service/ironstone/home/MediaStorage.js').endOf(untilDay) : null)}"/>
+                    canWrite:(canWrite === 'Y'), thruDate:ec.resource.script('component://mr-mantle/service/mantle/media/MediaLastDay.js').endOf(untilDay, {organizationPartyId:forHouseholdId})}"/>
             <if condition="!ec.message.hasError()"><message type="success">It is offered. An organizer of the household can connect it to a library</message></if>
         </actions>
         <default-response url="../MediaStorage" parameter-map="{place:null, path:null}"/><error-response url="."/>

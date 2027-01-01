@@ -43,7 +43,8 @@ along with this software (see the LICENSE.md file). If not, see
                 whose,
                 // who made it, or for one that is not ended here who ends it, and where
                 byText: row.canEnd ? row.byName || (organizes ? L('You') : '') : row.endText,
-                untilText: row.untilDate ? at(row.untilDate) : ''
+                // of a share of Media its last day, and of any other the moment it ends
+                untilText: lastDayText(row.untilDay) || (row.untilDate ? at(row.untilDate) : '')
             })
             const all = Array.from(shared.out?.householdList || [], rowOf(L('The household##Whose')))
                 .concat(Array.from(shared.out?.ownList || [], rowOf(L('Yours'))))
