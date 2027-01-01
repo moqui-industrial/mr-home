@@ -282,7 +282,8 @@ feature("a thing is edited, leaves with the chores that are ticked, and comes ba
         at.edit == ["done", "REVISION_CHANGED"]
         at.edited.assetName == "Mower"
         String(at.edited.acquireCost) == "1250.5"
-        at.edited.comments == "The warranty is for life\nOil it"
+        at.edited.comments == "Oil it"
+        at.edited.warrantyForLife == "Y"
         at.about.map(row => row.valueText) == ["$1,250.50", "For life"]
         at.notes == "Oil it"
         at.left == ["REASON_REQUIRED", "done", "done"]

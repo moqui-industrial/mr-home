@@ -33,23 +33,9 @@ function withoutList(name, read) {
 const numberText = value => (value == null ? "" : String(value))
 const priceText = (amount, uomId) => (amount == null ? null : ec.l10n.formatCurrency(amount, uomId))
 const whereText = ({placeName, boxName}) => [placeName, boxName].filter(Boolean).join(" · ")
-// A warranty for life is no end date and a line of its own in the notes (§6.1)
-const FOR_LIFE = "The warranty is for life"
-const lifeLines = () => unique([FOR_LIFE, L(FOR_LIFE)])
-const isForLife = ({warrantyThruDate, comments}) =>
-    !warrantyThruDate &&
-    text(comments)
-        .split("\n")
-        .some(line => lifeLines().includes(line.trim()))
-const withoutLife = comments =>
-    text(comments)
-        .split("\n")
-        .filter(line => !lifeLines().includes(line.trim()))
-        .join("\n")
-        .trim()
 function warrantyText(row, today) {
     const day = row.warrantyThruDate
-    if (!day) return isForLife(row) ? L("For life") : null
+    if (!day) return row.isWarrantyForLife ? L("For life") : null
     return says(day < today ? "It ended on ${day}##Warranty" : "Until ${day}", {day: Chores().dateText(day, today)})
 }
 const photoText = name => says("Photo of ${name}", {name})
@@ -251,7 +237,7 @@ function aboutOf({thing, seesValue, today}) {
         .filter(([, value]) => isLong(value))
         .map(([words, value]) => ({nameText: L(words), valueText: value}))
 }
-const notesOf = ({thing}) => (isForLife(thing) ? withoutLife(thing.comments) : thing.comments) || null
+const notesOf = ({thing}) => thing.comments || null
 function historyOf(assetId, cursor) {
     const {out, failure} = part(BELONGINGS + "get#AssetHistory", ofPage({assetId, cursor: textOrNull(cursor)}))
     const named = {assetName: thingName(assetId)}
@@ -314,9 +300,9 @@ function valuesOf(sent) {
         fields.acquireCostUomId = amount ? text(sent.acquireCostUomId) : ""
     }
     if (sent.comments !== undefined) {
-        const comments = withoutLife(sent.comments)
-        const isLife = sent.forLife === "Y" && !text(sent.warrantyThruDate)
-        fields.comments = [isLife ? L(FOR_LIFE) : null, comments].filter(Boolean).join("\n")
+        fields.comments = text(sent.comments)
+        // a box that is not ticked is not sent: the notes of the same form say that it was there
+        fields.warrantyForLife = sent.forLife === "Y" ? "Y" : ""
     }
     return fields
 }
@@ -409,7 +395,6 @@ function editForm(assetId) {
     const page = thingOf(assetId)
     if (!page.mayEdit) return {failure: page.failure || L("It is no longer the household's. Bring it back first")}
     const {thing, seesValue, newPriceUomId, parent} = page
-    const isLife = isForLife(thing)
     return {
         ...offered({...thing, seesValue, newPriceUomId}),
         placeOptions: [],
@@ -420,8 +405,8 @@ function editForm(assetId) {
             assetId,
             expectedRevision: thing.revision,
             acquiredDate: thing.acquiredDay || "",
-            forLife: isLife ? "Y" : "",
-            comments: isLife ? withoutLife(thing.comments) : text(thing.comments),
+            forLife: thing.isWarrantyForLife ? "Y" : "",
+            comments: text(thing.comments),
             ...(seesValue
                 ? {
                       acquireCost: thing.acquireCost == null ? "" : ec.l10n.format(thing.acquireCost, "0.00##"),

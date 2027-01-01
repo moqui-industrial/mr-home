@@ -121,9 +121,24 @@ feature("a photo that is refused loses neither the thing nor a word of it, and i
             pages.add({pageOperationKey: "HNBTOLD", assetName: "Vase", photoFile: uploadedFile("papers.txt", "no picture")})
             return Array.from(ec.message.messageInfos, row => row.typeString + ": " + row.message)
         })
+        // said in Spanish, and read in English
+        inAuto("BOB", () => {
+            ec.user.setLocale("es")
+            try {
+                pages.add({pageOperationKey: "HNBSPAN", assetName: "Cazuela", forLife: "Y", comments: "De hierro"})
+            } finally {
+                ec.user.setLocale(null)
+            }
+        })
+        at.spanish = inAuto("CAROL", () => {
+            const page = pages.thingOf(named("Cazuela")[0].assetId)
+            const [warranty] = pages.aboutOf(page).filter(row => row.nameText === "Warranty")
+            return [warranty.valueText, pages.notesOf(page)]
+        })
     },
     then() {
         at.bob.refused.error == ""
+        at.spanish == ["For life", "De hierro"]
         at.told == ["warning: Vase is saved, but without its photo: Choose a picture. Add one where you open it."]
         named("Lamp").map(row => row.comments) == ["Of brass"]
         at.bob.mended.error == ""
@@ -132,7 +147,7 @@ feature("a photo that is refused loses neither the thing nor a word of it, and i
         at.bob.wrong[2].startsWith("That box is at another place") == true
         at.bob.wrong[3] == "VALUE_INVALID"
         named("Kettle").length == 0
-        named("Pan")[0].comments == "The warranty is for life\nIron"
+        named("Pan").map(row => [row.comments, row.warrantyForLife].join()) == ["Iron,Y"]
     }
 })
 
@@ -185,6 +200,6 @@ feature("who added a thing takes it back from the page, and nobody else does", {
         at.sams == "You may not change the household's belongings"
         at.back == ["NOT_TAKEN_BACK", "PERMISSION_DENIED", "", "RECORD_UNAVAILABLE"]
         named("Lamp").length == 0
-        things().length == 6
+        things().length == 7
     }
 })

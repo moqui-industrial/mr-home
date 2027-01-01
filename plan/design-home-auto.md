@@ -602,7 +602,7 @@ insuring, lending or fixing are recorded. Food and supplies are Kitchen's stock,
 | Six dining chairs | `hasQuantity` and quantity on hand, which are stock | An `itemCount` that is only a number on the page (`HA-BELONGING`) |
 | When and where bought, and the price | `acquiredDate`, `acquireCost`, `acquireCostUomId`; no seller | Those, and the seller as text (`HA-BELONGING`) |
 | What it would cost to replace | Nothing | A dated value of its own, never in the books (`HA-VALUE`) |
-| Warranty | `warrantyThruDate`, `warrantyPartyId` | As is, with a "lifetime" choice stored as no end date and a note |
+| Warranty | `warrantyThruDate`, `warrantyPartyId` | As is, with a "lifetime" choice: no end date and `warrantyForLife` |
 | Whose it is | `ownerPartyId`, the owner in law and in the organization filter | Always the household. "Maya's bicycle" is an `AssetPartyAssignment` in the role `Owner`, which grants nothing |
 | Lent to the neighbor | `change#MaintenanceCustody` admits only the organization, its employees and the owner (`HOLDER_UNAVAILABLE`) | A small loan record (`HA-LOAN`) |
 | Which box it is in | `containerId`, with the place kept in step by entity ECAs | As is, with a "Box" container type (`HA-PLACES`) |
