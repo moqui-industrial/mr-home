@@ -277,13 +277,15 @@ const quickDays = today => {
     ]
     return days.filter(([day], at) => days.findIndex(each => each[0] === day) === at).map(([key, words]) => ({key, text: words}))
 }
-// The cards of some times, with what was asked about each and whom each may ask, read once for all
-function cardsOf(times, today) {
+// The cards of some times, with what was asked about each and whom each may ask, read once for all. isToAsk: for who shows no more of the people than whom one may
+// ask for help, as Today does (ChoreToday.js)
+function cardsOf(times, today, {isToAsk = false} = {}) {
     const list = Array.from(times || [])
-    const workEffortIdList = list.filter(row => row.may.swap || row.may.help || row.mayNameDoer).map(row => row.workEffortId)
+    const namesPeople = ({may, mayNameDoer}) => may.help || (!isToAsk && (may.swap || mayNameDoer))
+    const workEffortIdList = list.filter(namesPeople).map(row => row.workEffortId)
     const people = new Map()
     if (workEffortIdList.length)
-        for (const row of Array.from(call(CHORES + "find#ChorePeople", {workEffortIdList}).timeList || []))
+        for (const row of Array.from(call(CHORES + "find#ChorePeople", {workEffortIdList, isToAsk}).timeList || []))
             people.set(row.workEffortId, row)
     const asked = list.length ? questionsHere() : []
     return list.map(time =>

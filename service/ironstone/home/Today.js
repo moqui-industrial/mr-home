@@ -66,8 +66,9 @@ function whoOf(item, isHousehold) {
     return isHousehold ? and(others) : says("with ${names}", {names: and(others)})
 }
 function lineOf(item, isHousehold) {
-    // HOME's own page of it, or none: a day in HOME never leads into the business's apps, for who has both either
-    const url = item.workEffortId ? appPaths.recordRoute({recordEntityName: ENTITY, id: item.workEffortId})?.url : text(item.url)
+    // HOME's own page of it, or none: a day in HOME never leads into the business's apps, for who has both either. An app names the page of what it has
+    const ownUrl = item.source || !item.workEffortId ? text(item.url) : null
+    const url = ownUrl || (item.workEffortId && appPaths.recordRoute({recordEntityName: ENTITY, id: item.workEffortId})?.url)
     const note = [item.record?.recordName, item.note].map(text).filter(Boolean)
     const instance = toMillis(item.instanceStart)
     return {

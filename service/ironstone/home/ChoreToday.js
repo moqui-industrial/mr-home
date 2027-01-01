@@ -2,15 +2,15 @@
 // there does, and how many count on its badge. Everything comes from Mantle's services of chores, as it does for the cards of Chores (Chores.js), and each
 // press goes to the same service as the card's, so it has one answer wherever it is pressed.
 //
-// On it are the chores of the person that are due today or before, those that nobody has and are due, and what others ask of them. Each is there once: a chore
-// of theirs that they are asked about has the answers beside its Done. What they put off is not on it, nor what is ready and waits for somebody else's look.
+// On it are the chores of the person that are due today or before, those due that nobody has and they may take, and what others ask of them. Each is there
+// once: a chore of theirs that they are asked about has the answers beside its Done. What they put off is not on it, nor what is ready and waits for somebody else's look.
 // Nobody is told here of a chore that somebody else has. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const {text, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
-const appPaths = ec.resource.script("component://mr-boss/service/ironstone/shared/AppPaths.js")
+const {page} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 const chores = ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const L = words => ec.l10n.localize(words)
 const says = (words, values) => ec.resource.expand(words, "", values)
@@ -28,7 +28,7 @@ function items() {
     const isDue = ({section, dueDate, isPutOff, isReady}) =>
         ["todo", ANYONE].includes(section) && !!dueDate && dueDate <= today && !isPutOff && !isReady
     const times = Array.from(call(CHORES + "find#MyChores", {daysAhead: 0}).occurrenceList || []).filter(isDue)
-    const cards = chores.cardsOf(times, today)
+    const cards = chores.cardsOf(times, today, {isToAsk: true})
     const asked = chores.askedOfMe(today)
     const isOf = time => question => !question.isLook && question.time.workEffortId === time.workEffortId
     const onDay = question => times.some(time => time.isMine && isOf(time)(question))
@@ -37,7 +37,8 @@ function items() {
         ...times.map((time, at) => choreItem(time, cards[at], {today, zone, question: time.isMine && asked.find(isOf(time))}))
     ]
 }
-const chorePage = choreId => appPaths.recordRoute({recordEntityName: chores.CHORE, id: choreId})?.url || null
+// of a chore that the services gave, so that nobody's right to see it is asked once more for each
+const chorePage = choreId => page("page.chore", {choreId})?.url || null
 const others = time =>
     Array.from(time.personList)
         .filter(row => !row.isMe)
