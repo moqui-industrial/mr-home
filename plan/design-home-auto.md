@@ -806,7 +806,9 @@ and supervise, so HOME's service approves as they take the work, and nobody sees
 
 **People.** Mantle assigns maintenance work only to a person with a current `PrtEmployee` or `PrtAgent` relationship
 (`ASSIGNEE_UNAVAILABLE`). `HA-MEMBER` admits `PrtMember` for a household, and tells the holders of the scoped
-permission. The policy row is written by the app's set-up service, as the
+permission. Of them only who may do repairs there (`MAINTENANCE_EXECUTE`, with `MAINTENANCE_VIEW` or
+`MAINTENANCE_ASSIGNED_VIEW`) is offered or given one; a care plan names nobody, and what it makes waits for somebody to take it.
+The people offered are names alone: what they do, can and have free at their work is not read. The policy row is written by the app's set-up service, as the
 first home is (§5.1).
 
 **Reports from a member.** The reporter sees their own report's state and who has it (`find#MaintenanceRequests`). They
@@ -1125,7 +1127,9 @@ child Assist, which is not built yet, allows household tools. It cannot edit ano
 person's chore, since the services refuse it.
 
 **A repair is a task in Mantle** (`WetTask`, purpose `WepMaintenance`, owned by the household). Commons' household list,
-the tasks of a guest and of an invitation, and the search for tasks leave it out, as they do managed work in a business.
+My tasks, Today's tasks, the calendar, a phone's tasks (CalDAV), the tasks of a guest and of an invitation, and the search for
+tasks leave it out, as they do a chore. So only Maintenance makes a task of this purpose in a household, or gives a repair another
+one: every other service is refused (`RepairTasks.js`).
 
 **A person who also uses BOSS** finds no household chore, belonging or repair in BOSS's Maintenance, Projects or search,
 since a business request leaves households out (`HC-HOUSEHOLD`), and their business permissions do not count in the
