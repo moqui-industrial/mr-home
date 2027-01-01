@@ -180,7 +180,7 @@ const onPage = (row, today) => ({
 // a day is a date there, and a price a number beside its currency
 const inFile = row => ({
     whereText: whereText(row),
-    warrantyText: row.warrantyThruDate,
+    warrantyText: row.warrantyThruDate || (row.isWarrantyForLife ? L("For life") : null),
     goneText: [row.endReasonText, row.endedDay, row.endedToName].filter(Boolean).join(", ")
 })
 

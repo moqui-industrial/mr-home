@@ -259,6 +259,7 @@ feature("a thing is edited, leaves with the chores that are ticked, and comes ba
         const page = pageOf("BOB", at.mower)
         at.about = inAuto("BOB", () => pages.aboutOf(page)).filter(row => ["Warranty", "What it cost"].includes(row.nameText))
         at.notes = pages.notesOf(page)
+        at.lifeFile = visit("BOB", go => go.file(FIND, {words: "mower"}))
         const dialog = inAuto("BOB", () => pages.leaveForm(at.mower))
         const leave = {
             assetId: at.mower,
@@ -288,6 +289,7 @@ feature("a thing is edited, leaves with the chores that are ticked, and comes ba
         at.edited.warrantyForLife == "Y"
         at.about.map(row => row.valueText) == ["$1,250.50", "For life"]
         at.notes == "Oil it"
+        at.lifeFile.includes("For life") == true
         at.left == ["REASON_REQUIRED", "done", "done"]
         at.gone.goneText == "Sold · Today · to Ann"
         at.gone.mayEdit == false
