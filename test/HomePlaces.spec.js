@@ -343,10 +343,12 @@ feature("a child reads and changes nothing, and nobody else opens the app or a p
         at.child.page.showsChores == true
         at.child.page.place.placeName == "Big kitchen"
         at.child.details.noteList.map(row => row.notes) == ["Water: the red tap <left>"]
-        for (const name of ["gus", "pat", "ada"]) {
-            at.others[name][0] == ""
-            at.others[name].includes("done") == false
-        }
+        at.others.gus[0] == ""
+        at.others.gus.includes("done") == false
+        at.others.pat[0] == ""
+        at.others.pat.includes("done") == false
+        at.others.ada[0] == ""
+        at.others.ada.includes("done") == false
         at.carol.page.failure == "That is not available"
         at.carol.posts.includes("done") == false
         at.same == true
