@@ -869,7 +869,8 @@ of a project that nobody has is for the source of Projects.
 finds the owner's registered service and calls it. It holds no rule of its own. What an app brings is described once, by `define#TodayItems`,
 `define#TodayAct` and `define#TodayCount` of `TodayServices.xml`, for the page, the terminal and Assist. Work whose owner requires evidence or a
 look by someone else has no Done in `actions`, so Today cannot go around it; Mantle refuses the generic completion of
-managed work already.
+managed work already. An answer to a thing with a revision has it (`revision`), and the Undo sends it back
+(`expectedRevision`): what somebody else did with the thing since stays then, and the person is told.
 
 ### 5.3 Sources
 

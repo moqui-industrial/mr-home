@@ -173,10 +173,17 @@ function act(p) {
     const source = Array.from(p.sourceServiceNames || []).find(row => row.appKey === appKey)
     if (!source) missing()
     const service = source.service.replace(/\.[^.]+$/, ".act#TodayItem")
-    const given = {itemKey, actionKey, text: p.text, personPartyId: text(p.personPartyId), undo}
+    const given = {
+        itemKey,
+        actionKey,
+        text: p.text,
+        personPartyId: text(p.personPartyId),
+        undo,
+        expectedRevision: text(p.expectedRevision) || null
+    }
     const press = {operationKey: pressOf(p, given), pressedDate: text(p.pressedDate)}
-    const {message, canUndo} = call(service, {...given, ...press, householdPartyId: access.household()}) || {}
-    return {canUndo: !undo && !!canUndo, message: message || null}
+    const {message, canUndo, revision} = call(service, {...given, ...press, householdPartyId: access.household()}) || {}
+    return {canUndo: !undo && !!canUndo, message: message || null, revision: revision ?? null}
 }
 // The key of a press, by which the owning service does it once: the page's own for it (clientRef), or that of the drawing it was pressed in, with what was pressed
 function pressOf({clientRef, pressKey}, given) {

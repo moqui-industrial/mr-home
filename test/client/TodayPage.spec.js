@@ -156,6 +156,7 @@ feature("Ask for help asks whom first, and a chore's Done waits in its row witho
         chores.evaluate(() => press(".q-dialog form button", "Ask for help"))
         const asked = chores.waitFor(() => /You asked BOB Jones for help/.test(bins()?.innerText))
         const stays = chores.waitFor(() => document.activeElement.closest("[data-item]") === bins())
+        const binsId = chores.evaluate(() => bins().dataset.item)
         chores.evaluate(() => {
             Object.defineProperty(navigator, "onLine", {value: false, configurable: true})
             bins().querySelector("[data-first]").click()
@@ -175,9 +176,25 @@ feature("Ask for help asks whom first, and a chore's Done waits in its row witho
                 Array.from(document.querySelectorAll(".q-notification")).filter(each => each.innerText.includes("Done: Put"))
                     .length
         )
-        return {people, asked, stays, waits, goes, count}
+        // taken back and done again elsewhere before the Undo of this one is pressed, which changes nothing then. It is told once, by name, and not as done
+        chores.evaluate(async id => {
+            const workEffortId = id.split(":").pop()
+            for (const verb of ["reopen", "complete"])
+                await moqui.request("/apps/Chores/MyChores/" + verb, {
+                    method: "POST",
+                    params: {workEffortId, clientRef: "HDYAGAIN" + verb}
+                })
+            return press(".q-notification button", "Undo")
+        }, binsId)
+        const older = () =>
+            Array.from(document.querySelectorAll(".q-notification"))
+                .filter(each => each.innerText.includes("This changed meanwhile"))
+                .map(each => [each.innerText.includes("Put the bins out: This"), each.classList.contains("bg-positive")].join())
+                .join(" ")
+        const undone = chores.waitFor(older)
+        return {people, asked, stays, waits, goes, count, undone}
     },
-    then({people, asked, stays, waits, goes, count}) {
+    then({people, asked, stays, waits, goes, count, undone}) {
         people == "Anyone,BOB Jones"
         asked == true
         // what is asked for is there still, and the focus with it
@@ -186,6 +203,7 @@ feature("Ask for help asks whom first, and a chore's Done waits in its row witho
         goes == true
         // told by the page, and not by the queue too
         count == 1
+        undone == "true,false"
     }
 })
 

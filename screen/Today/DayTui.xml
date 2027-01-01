@@ -18,20 +18,21 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Today" default-menu-include="false">
     <parameter name="view"/>
     <!-- what was just done, for its Undo -->
-    <parameter name="doneKey"/><parameter name="doneAppKey"/><parameter name="doneActionKey"/><parameter name="doneText"/>
+    <parameter name="doneKey"/><parameter name="doneAppKey"/><parameter name="doneActionKey"/><parameter name="doneText"/><parameter name="doneRevision"/>
     <!-- an action that asks for a person or a sentence, whose form is above the day then -->
     <parameter name="askKey"/><parameter name="askActionKey"/>
 
     <transition name="act" method="post">
-        <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="title"/><parameter name="undo"/>
+        <parameter name="itemKey"/><parameter name="itemAppKey"/><parameter name="actionKey"/><parameter name="title"/><parameter name="undo"/><parameter name="expectedRevision"/>
         <parameter name="text"/><parameter name="personPartyId"/><parameter name="pressKey"/>
         <actions>
             <script>sources = ec.resource.script('component://mr-home/service/ironstone/home/Today.js').sources(householdContext.apps)</script>
             <service-call name="ironstone.home.TodayServices.act#TodayItem" out-map="acted" in-map="{itemKey:itemKey, appKey:itemAppKey, actionKey:actionKey,
-                    title:title, text:text, personPartyId:personPartyId, pressKey:pressKey, undo:(undo === 'Y'), sourceServiceNames:sources}"/>
+                    title:title, text:text, personPartyId:personPartyId, pressKey:pressKey, undo:(undo === 'Y'), expectedRevision:expectedRevision, sourceServiceNames:sources}"/>
         </actions>
         <default-response url="."><parameter name="view"/><parameter name="doneKey" from="acted.canUndo ? itemKey : null"/><parameter name="doneAppKey" from="acted.canUndo ? itemAppKey : null"/>
             <parameter name="doneActionKey" from="acted.canUndo ? actionKey : null"/><parameter name="doneText" from="acted.message"/>
+            <parameter name="doneRevision" from="acted.canUndo ? acted.revision : null"/>
             <parameter name="askKey" from="null"/><parameter name="askActionKey" from="null"/></default-response>
         <error-response url="."/>
     </transition>
@@ -75,7 +76,7 @@ along with this software (see the LICENSE.md file). If not, see
         <link url="//Household/SetUp" text="Set up a household" link-type="anchor" condition="notice === 'none' &amp;&amp; ec.resource.script('component://mr-mantle/service/mantle/Access.js').serverAdmin()"/>
         <link url="//Today/HouseholdChoice" text="Choose a household to see its day too" link-type="anchor" condition="notice &amp;&amp; notice !== 'none'"/>
         <label type="p" condition="doneText" text="${doneText}"/>
-        <link url="act" text="Undo" link-type="hidden-form-link" condition="doneKey" parameter-map="{itemKey:doneKey, itemAppKey:doneAppKey, actionKey:doneActionKey, undo:'Y', pressKey:ec.user.randomString(24)}"/>
+        <link url="act" text="Undo" link-type="hidden-form-link" condition="doneKey" parameter-map="{itemKey:doneKey, itemAppKey:doneAppKey, actionKey:doneActionKey, undo:'Y', expectedRevision:doneRevision, pressKey:ec.user.randomString(24)}"/>
         <section name="AskFirst" condition="askAction"><widgets>
             <label type="h6" text="${askAction.label}: ${asked.title}"/>
             <form-single name="TodayAsk" transition="act" map="{itemKey:asked.itemKey, itemAppKey:asked.appKey, actionKey:askAction.key, title:asked.title, pressKey:asked.pressKey}">
