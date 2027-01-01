@@ -35,9 +35,10 @@ Press **Add chore**, type what is to do, and save. It is then yours, whenever it
 | Undo | Takes back what you just did, also what you said for somebody else. You can until the end of the next day, or until somebody does something about the next one |
 | Ready to look at | You did the work, and somebody else looks at it |
 
-Done, Start, Skip and Ready to look at also work without a network: they wait in the open page, also in
-**Today**, and go out when there is one again. Leave the page open until then. If somebody else did it meanwhile, the page
-says at the top that yours was not sent, and you can send it again or discard it.
+Done, Start, Skip and Ready to look at also work without a network: they wait in the open page and go out when there is one
+again. **Today** has no Skip, and does the same with the other three. Leave the page open until then. If somebody else did it
+meanwhile, a message says who, and it is not done twice. If yours cannot be taken for another reason, the page says at the
+top that it was not sent, and you can send it again or discard it.
 
 ### Who sees and changes what
 

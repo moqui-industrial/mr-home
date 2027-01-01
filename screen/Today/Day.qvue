@@ -15,7 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
     (Panel/Today.xml), over the JSON transitions of whichever it is in. In order: a line to add something for today, what waits for an answer, the
     items by group with a round button for Done, then the events, beside the items where the page is wide. Done, "I'll do it", "Working on it" and
     "Not today" can be taken back for ten seconds, and the focus goes to the next item. What others see too has the mark of the household. A
-    child has larger rows, and what is late is not red for them. What an app's source says of an action (TodayServices.xml define#TodayItems) decides whether it is
+    child has larger rows, and what is late is not red for them, nor is a chore for anybody. What an app's source says of an action (TodayServices.xml define#TodayItems) decides whether it is
     a button or in the menu, asks for a person or a sentence first, or waits in the page while there is no network, as on a chore's card. "Household" shows what is shared; nobody's own day is shown to another. The
     household it is of is named beside the date, and is the way to another for who is in several. -->
 <template><div class="home-day">
@@ -70,7 +70,7 @@ along with this software (see the LICENSE.md file). If not, see
                             <q-item-section>
                                 <q-item-label lines="3" class="home-day-title"><m-link v-if="item.url" :href="item.url" data-first>{{item.title}}</m-link><span v-else>{{item.title}}</span></q-item-label>
                                 <q-item-label v-if="item.whenText || item.caption || item.stateText" caption lines="2">
-                                    <span v-if="item.whenText" :class="item.isLate && !day.isChild ? 'text-negative' : ''">{{item.whenText}}</span>{{(item.whenText && (item.stateText || item.caption) ? ' · ' : '') + [item.stateText, item.caption].filter((part) => part).join(' · ')}}
+                                    <span v-if="item.whenText" :class="isRed(item) ? 'text-negative' : ''">{{item.whenText}}</span>{{(item.whenText && (item.stateText || item.caption) ? ' · ' : '') + [item.stateText, item.caption].filter((part) => part).join(' · ')}}
                                 </q-item-label>
                                 <div v-for="line in item.detailList" :key="line" class="text-body2 q-mt-xs home-day-line">{{line}}</div>
                                 <div v-if="buttonsOf(item).length" class="row items-center q-mt-xs home-day-buttons">
@@ -195,6 +195,8 @@ module.exports = {
                 await this.load();
             } catch (error) { moqui.handleAjaxError(error); } finally { this.adding = false; }
         },
+        // what is late is said in red to a grown-up, but never of a chore, as in Chores
+        isRed(item) { return item.isLate && item.kind !== 'chore' && !this.day.isChild; },
         actionOf(item, key) { return this.mayWrite && item.actions.find((action) => action.key === key) || null; },
         // the buttons in the row that its app asks for, as a chore's Start before a look and the answers to a question
         buttonsOf(item) { return this.mayWrite ? item.actions.filter((action) => action.isButton && !['done', 'take'].includes(action.key)) : []; },
@@ -228,7 +230,7 @@ module.exports = {
             await this.$nextTick();
             if (next && !this.busy) this.focusOn(next);
         },
-        // what to go to after it, null where it failed
+        // what to go to after it, null where it failed. What is asked leaves the item where it is, with the person on it
         async sendNow(item, action, extra) {
             const order = this.itemGroups.flatMap((group) => group.items).concat(this.day.events).map((row) => row.id);
             const next = order.slice(order.indexOf(item.id) + 1);
@@ -239,7 +241,7 @@ module.exports = {
                 await this.load();
                 if (extra.undo) return [item.id];
                 this.tell(json || {}, () => this.send(item, action, { undo: 'Y' }));
-                return next;
+                return action.needsPerson ? [item.id] : next;
             } catch (error) { moqui.handleAjaxError(error); return null; }
         },
         // the key of a press, by which its app does it once

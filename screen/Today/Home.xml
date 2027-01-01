@@ -38,7 +38,10 @@ along with this software (see the LICENSE.md file). If not, see
             const today = ec.resource.script('component://mr-home/service/ironstone/home/Today.js')
             const out = ec.service.sync().name('ironstone.home.TodayServices.act#TodayItem').parameters({itemKey, appKey: itemAppKey, actionKey, text, personPartyId, title,
                 clientRef, pressedDate, undo: undo === 'Y', sourceServiceNames: today.sources(householdContext.apps)}).call()
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {message: out.message, canUndo: out.canUndo})
+            // messageInfos: for an answer that comes when the page that waited for it is gone. The page's queue tells it then, over any page, so it names the item
+            const {message, canUndo} = out || {}
+            const named = !message || !title || message.includes(title) ? message : title + ': ' + message
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {message, canUndo, messageInfos: named ? [{type: canUndo ? 'success' : 'info', message: named}] : []})
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
