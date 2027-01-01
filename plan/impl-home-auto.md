@@ -383,7 +383,7 @@ seen in a run. The design is corrected in each.
 | FA58 | A Done that waited is answered | Today told nobody when somebody else had done it and another page was open | The answer carries its message, told once on whatever page is open (AP11) |
 | FA59 | `MANTLE_PRIVATE_CONTACT` keeps a household's things | Services that read past the filters showed them: an employer's list of what a person holds, and Maintenance's due plans, compliance and status report | Each leaves out what a household owns (AP13) |
 | FA60 | A filter costs a business nothing | The filter of a place brings an inner join, and a thing without a place was lost to an administrator with no organization | A second, optional member for the filter alone, `FOWN` (AP13) |
-| FA61 | Nothing | Eighteen services name households among the organizations of a business, for an administrator with no organization | A job of its own, outside this plan |
+| FA61 | Nothing | Eighteen services named households among the organizations of a business, for an administrator with no organization | Built beside this plan: sixteen leave out households and what one owns (`Households.js` `ofBusinesses`, `ofBusinessParties`), with `HouseholdChoices` in Mantle and in BOSS. The two `get#MediaStorage` name them as before: they offer storage to households, for who runs the server |
 
 ## 6. Later
 
