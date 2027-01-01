@@ -28,7 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="recordEntity"/><parameter name="recordId"/>
         <actions><script><![CDATA[
             const out = ec.service.sync().name('ironstone.home.TodayServices.create#HomeTask').parameters({title, description, dueDate, audience, assignToPartyId, recordEntity, recordId}).call()
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {workEffortId: out.workEffortId, messageInfos: [{type: 'success', message: ec.resource.expand('Task made: ${title}', '', {title}), link: out.url}]})
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {workEffortId: out.workEffortId, shownOn: ['/apps/Today/Home'], messageInfos: [{type: 'success', message: ec.resource.expand('Task made: ${title}', '', {title}), link: out.url}]})
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
@@ -37,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="recordEntity"/><parameter name="recordId"/>
         <actions><script><![CDATA[
             const out = ec.service.sync().name('ironstone.home.TodayServices.create#HomeEvent').parameters({title, startDate, endDate, allDay, calendarId, attendeePartyIds, recordEntity, recordId}).call()
-            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {workEffortId: out.workEffortId, messageInfos: [{type: 'success', message: out.message, link: out.url}]})
+            ec.web.sendJsonResponse(ec.message.hasError() ? {} : {workEffortId: out.workEffortId, shownOn: ['/apps/Today/Home'], messageInfos: [{type: 'success', message: out.message, link: out.url}]})
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
