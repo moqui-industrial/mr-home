@@ -18,4 +18,6 @@ along with this software (see the LICENSE.md file). If not, see
             docTitle="Chores" docLocation="component://mr-home/docs/screen/chores/Chores.md"/>
     <moqui.screen.ScreenDocument screenLocation="component://mr-home/screen/HomeAndAuto.xml" docIndex="100"
             docTitle="Places" docLocation="component://mr-home/docs/screen/home-auto/Places.md"/>
+    <moqui.screen.ScreenDocument screenLocation="component://mr-home/screen/HomeAndAuto.xml" docIndex="110"
+            docTitle="Belongings" docLocation="component://mr-home/docs/screen/home-auto/Belongings.md"/>
 </entity-facade-xml>

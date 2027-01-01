@@ -255,7 +255,7 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
 
 ## Home & Auto
 
-`/qapps/HomeAndAuto` has the household's places: a start page, the tree of homes and rooms, and one place. Every read and change is Mantle's `PlaceServices` and `BelongingServices`, or
+`/qapps/HomeAndAuto` has the household's places and belongings: a start page, the tree of homes and rooms, one place, the list of belongings and of boxes, and one of each. Every read and change is Mantle's `PlaceServices` and `BelongingServices`, or
 `HomeAutoServices` for the contacts, by `MAINTENANCE_RESOURCE_VIEW` to read and also `FACILITY_EDIT` to change, held in the household of the page, which must be the place's. A place of
 another household is answered like one that is not there.
 
@@ -263,7 +263,15 @@ another household is answered like one that is not there.
   part of the app. Chores alone opens nothing here, and its tab on a place is there for who has Chores.
 - **Who to call.** `store#PlaceContact` takes a contact of the household's shared book and no other: not somebody's own, not a person of the household, and not one of elsewhere. One that the household shares
   no more is left out when the place is read. The choice offers names alone.
-- **Files.** `HomeAndAuto/RecordFiles` answers for a place alone, by the same list of requests as in Chores. Who sees the place reads its files, and who may change it adds and removes them.
+- **Files.** `HomeAndAuto/RecordFiles` answers for a place, a thing and a box alone, by the same list of requests as in Chores. Who sees one reads its files, and who may change it adds and removes them.
+- **Belongings** are changed with `MAINTENANCE_RESOURCE_EDIT`, which a child has only where an organizer gives it, and a guest never. What one cost is read, filtered, exported as CSV and written by who holds `HOUSEHOLD_VALUE_VIEW` alone. For anybody else the
+  services leave it out, its changes in the history too.
+- **Photos.** `HomeAndAuto/Belongings/photo` sends a photo of a thing or a box that the household of the page has, made smaller and as an image, for who sees it. What is uploaded goes the way of every file of a
+  record, and is refused when it is no picture.
+- **Scans and choices.** A code that is scanned or typed is looked up among the household's own things and boxes, and nothing is asked outside. `Belongings/choices` and `Chores/ChoreForm/resources` answer 30 rows
+  at most, and none to who lacks `MAINTENANCE_RESOURCE_VIEW`.
+- **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it.
+- **The place or thing of a chore** is chosen with `MAINTENANCE_RESOURCE_VIEW`, asked in `store#Chore`. With Chores alone a person reads their names on the chore, without their ids, and keeps them.
 - **The set-up.** `setUp#Household` makes the first home and the household's `MaintenancePolicy` row as an organizer's household first has the app. It is for no business, runs only inside the server, and a
   failure of it leaves the app off.
 - **Two people at once.** A change carries the revision that its page read, and is refused when somebody changed the place since.

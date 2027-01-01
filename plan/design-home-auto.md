@@ -633,7 +633,9 @@ differ, and neither corrects the other.
 
 - **Photo first.** AddBelonging asks for a photo; the phone offers its camera (`file` with `accept="image/*"`). A photo
   and a name are enough. The place stays chosen from one item to the next, so a room takes minutes. Everything else can
-  wait.
+  wait. A photo that does not arrive or is refused loses neither the thing nor what was typed, and the page says which.
+- **Take back.** Who added a thing can take it back within a day, which deletes it with its photos, while no chore, plan,
+  work or part names it. After that it is *No longer ours*, which keeps its history.
 - **Scan.** A label of the household's opens the thing or box. A shop's barcode is kept with the item (`HA-BELONGING`)
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box
@@ -691,7 +693,7 @@ differ, and neither corrects the other.
 | Line | Contents |
 | --- | --- |
 | **Layout** | Detail; photos at the top; tabs below |
-| **Sections and tabs** | *About*: details, warranty, where it is, whose; *Care*: chores and plans linked to it, and what is next; *Repairs*; *Files*: manual, receipt, warranty card; *Value* (`HOUSEHOLD_VALUE_VIEW`); *History* |
+| **Sections and tabs** | *About*: details, warranty, where it is, whose; *Chores* of it, for who has Chores, which becomes *Care* with the plans and what is next; *Repairs*; *Files*: manual, receipt, warranty card; *Value* (`HOUSEHOLD_VALUE_VIEW`); *History* |
 | **Actions** | Primary **Report a problem**. Move, Lend (`next`), Record spending, Add chore for this, View map, No longer ours |
 | **Navigation** | From search, a label, a place, a chore, a repair, the map's `assetDetail` key. A vehicle opens VehicleDetail instead |
 | **States** | A chore shows as a link only for a person with Chores |
@@ -701,15 +703,15 @@ differ, and neither corrects the other.
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
 | `EditBelonging` | single | Change the details | those of `QuickAdd` and comments | — | `store#Belonging` | homebox item edit |
-| `MoveBelonging` | dialog | Another place or box | place, box | `scan-input` for the box | `move#Belongings` | BOSS move equipment |
+| `MoveBelonging` | dialog | Another place or box | place, box | the box by its name or number; `scan-input` for it with the labels (`HA-LABELS`) | `move#Belongings` | BOSS move equipment |
 | `Values` | list, editable rows | What it is worth, over time | date, kind (replacement, resale, appraised), amount, note | — | `store#AssetValuation` (proposed) | new |
 | `LendItem` | dialog | Lend it | to whom, since, back by, note | contact lookup or free text | `store#AssetLoan` (proposed) | new |
-| `NoLongerOurs` | dialog | Sold, given away, thrown out, lost | reason, date, to whom | lists what is still open on it | `retire#Belonging`, whose `openList` is what is still open | homebox sold fields |
+| `NoLongerOurs` | dialog | Sold, given away, thrown out, lost | reason, date, to whom | lists what is still open on it, and ends the chores that the person ticks | `retire#Belonging`, whose `openList` is what is still open | homebox sold fields |
 
 #### BoxDetail, BelongingLabels, Loans, InsuranceList
 
 - **BoxDetail:** name, number, photo, place, and its contents as a list with Take out. Scanning a thing on this page
-  puts it in. Services `store#Box`, `find#Boxes`, `move#Belongings`. Needs `HA-PLACES`, `HA-MOVE`.
+  puts it in; before there are labels, by its serial number or shop barcode. Services `store#Box`, `find#Boxes`, `move#Belongings`. Needs `HA-PLACES`, `HA-MOVE`.
 - **BelongingLabels:** the chosen things or boxes, code kind and label size, as BOSS's
   [AssetTags](../../mr-boss/screen/Maintenance/Equipment/AssetTags.xml) does with `ec.resource.barcodeSvg`. Needs
   `HA-LABELS`.
