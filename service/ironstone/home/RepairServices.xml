@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Repairs at home (plan/design-home-auto.md §8); the bodies are Repairs.js, and RepairPages.js for what is read. Who sees a repair is Mantle's work/HouseholdRepairs.js and who may do each step its
+    mantle.work.MaintenanceServices. Each call is one transaction, and the household's row is held through it. A refusal is an error "CODE: message". A press with a revision that is no longer the
+    repair's writes nothing and is told so in words (isChanged, message). -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="report" noun="Problem" allow-remote="false">
+        <description>Something is broken, by who may say so there (MAINTENANCE_REQUEST), a child too. With isFixed it is taken and done in the same transaction, for who may do repairs, and nobody is asked for anything. A picture that is refused refuses the whole report.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="assetId"><description>A thing of the household; this or facilityId</description></parameter>
+            <parameter name="facilityId"><description>A place of the household that is in use</description></parameter>
+            <parameter name="summary" allow-html="any"><description>What is wrong, up to 255 characters, text as written, encoded where it is shown</description></parameter>
+            <parameter name="details" allow-html="any"/>
+            <parameter name="urgency"><description>now, soon (the default) or later</description></parameter>
+            <parameter name="photoFile" type="FileItem"><description>A picture</description></parameter>
+            <parameter name="isFixed"><description>Y: I already fixed it</description></parameter>
+            <parameter name="operationKey"><description>Up to 40 characters: what is sent again with it makes nothing new</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').report(context))</script></actions>
+    </service>
+    <service verb="take" noun="Repair" allow-remote="false">
+        <description>Who does it: the user, somebody of the household who may do repairs, or a contact that the household shares. What was only reported becomes work with that, and what waits for an approval is approved. Who is given it is told. A contact who does it gets no right by it, and no message.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+            <parameter name="who"><description>me (the default), person or contractor</description></parameter>
+            <parameter name="partyId"><description>For a person</description></parameter>
+            <parameter name="contractorPartyId"><description>For a contractor: CONTACT_NOT_SHARED for somebody's own contact</description></parameter>
+            <parameter name="day"><description>When, yyyy-MM-dd, today or later</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').take(context))</script></actions>
+    </service>
+    <service verb="remove" noun="Contractor" allow-remote="false">
+        <description>Takes a contact off a repair.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+            <parameter name="contractorPartyId" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').removeContractor(context))</script></actions>
+    </service>
+    <service verb="start" noun="Repair" allow-remote="false">
+        <description>The work begins. Who starts what nobody has, has it.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').start(context))</script></actions>
+    </service>
+    <service verb="wait" noun="ForSomething" allow-remote="false">
+        <description>The work stops until something comes.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+            <parameter name="holdReasonEnumId"><description>MhrParts, MhrVendor, MhrAccess or MhrOther</description></parameter>
+            <parameter name="note" allow-html="any"><description>Said on the repair, text as written</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').wait(context))</script></actions>
+    </service>
+    <service verb="continue" noun="Repair" allow-remote="false">
+        <description>The work goes on after it waited.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').goOn(context))</script></actions>
+    </service>
+    <service verb="finish" noun="Repair" allow-remote="false">
+        <description>It is done, from wherever it was: taken, started and gone on with where that is still to do. How it went is said on the repair, where who reported it and who follows it read it.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+            <parameter name="outcomeEnumId"><description>MoutRepaired, MoutNotRepaired or MoutNoFault</description></parameter>
+            <parameter name="isUsable"><description>Of a thing: Y, it works; N, it does not work properly, which its page says until a later repair. Empty: N for what was not repaired, else Y</description></parameter>
+            <parameter name="day"><description>When, yyyy-MM-dd, not later than today; empty for now</description></parameter>
+            <parameter name="meterValue"><description>For a thing with a meter, as the user's language writes a number</description></parameter>
+            <parameter name="note" allow-html="any"><description>Text as written</description></parameter>
+            <parameter name="contentFile" type="FileItem"><description>A picture or another file</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').finish(context))</script></actions>
+    </service>
+    <service verb="drop" noun="Repair" allow-remote="false">
+        <description>It is not done: what was reported is turned down, and work is called off.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="requestId"><description>What was reported; this or workEffortId</description></parameter>
+            <parameter name="workEffortId"><description>The work on it</description></parameter>
+            <parameter name="expectedRevision"><description>The revision of the repair that the page read, which is needed</description></parameter>
+            <parameter name="reasonEnumId"><description>Of a report RrWontFix, RrDuplicate, RrCantReproduce or RrRejected; of work McrNotNeeded, McrReplaced, McrDuplicate or McrOther</description></parameter>
+            <parameter name="note" allow-html="any"><description>Text as written</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').drop(context))</script></actions>
+    </service>
+    <service verb="record" noun="ServiceDone" allow-remote="false">
+        <description>Care that was done already, written down afterwards: made and closed in one call, so that it is in the same history as a repair. Nobody is told that they were given it.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="assetId"><description>A thing of the household; this or facilityId</description></parameter>
+            <parameter name="facilityId"><description>A place of the household that is in use</description></parameter>
+            <parameter name="what" allow-html="any"><description>What was done, up to 255 characters, text as written</description></parameter>
+            <parameter name="day"><description>yyyy-MM-dd, not later than today; empty for today</description></parameter>
+            <parameter name="by"><description>me (the default), person or contractor</description></parameter>
+            <parameter name="partyId"><description>For a person who lives there</description></parameter>
+            <parameter name="contractorPartyId"/>
+            <parameter name="meterValue"/>
+            <parameter name="note" allow-html="any"/>
+            <parameter name="contentFile" type="FileItem"/>
+            <parameter name="isWorking"><description>Y: a thing that did not work properly works again</description></parameter>
+            <parameter name="operationKey"><description>Up to 40 characters: what is sent again with it makes nothing new</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"/>
+            <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').serviceDone(context))</script></actions>
+    </service>
+    <service verb="find" noun="Repairs" allow-remote="false" read-only="true">
+        <description>What was reported and what is done about it, each once, in one list. Who may see all repairs (MAINTENANCE_VIEW) has them all; anybody else what they reported and what they were given. The open ones first, those that
+            cannot wait at the top and then the newest; what is done by when it was.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="state"><description>open (the default), done (or dropped) or all</description></parameter>
+            <parameter name="isMine" type="Boolean" default="false"><description>Given to the user, or reported by them</description></parameter>
+            <parameter name="text" allow-html="any"><description>Words of its name</description></parameter>
+            <parameter name="assetId"/>
+            <parameter name="facilityId"><description>A place of the household, with the places in it</description></parameter>
+            <parameter name="pageIndex" type="Integer"/><parameter name="pageSize" type="Integer"/>
+            <parameter name="pageNoLimit"><description>true: all of them on one page, for a file</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="repairList" type="List"><description>{requestId, workEffortId (null until somebody takes it), name, state (toDo, working, waiting, done, skipped), urgency (now, soon, later), since, endedAt, holdReasonEnumId,
+                cancelReasonEnumId, outcomeEnumId, assetId, thingName, facilityId, placeName, assigneeNames, contractorNames, isMine}</description></parameter>
+            <parameter name="repairListCount" type="Integer"/><parameter name="repairListPageIndex" type="Integer"/><parameter name="repairListPageSize" type="Integer"/><parameter name="repairListPageMaxIndex" type="Integer"/>
+            <parameter name="repairListPageRangeLow" type="Integer"/><parameter name="repairListPageRangeHigh" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').find(context))</script></actions>
+    </service>
+</services>

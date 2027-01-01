@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The repairs of a thing or a place that are still to do, as a tab of its page (BelongingDetail and PlaceDetail mount it, and the page has the thing or the place): those of a place are of the places in it
+    too. What was done is under History, and Report a problem is a button of the page itself. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Repairs##Home" default-menu-index="3">
+    <actions><if condition="page &amp;&amp; (page.thing || page.place)">
+        <set field="target" from="page.thing ? {assetId:page.thing.assetId, facilityId:null} : {assetId:null, facilityId:page.place.facilityId}"/>
+        <set field="isInUse" from="page.thing ? !page.thing.isGone : !page.place.isClosed"/>
+        <set field="open" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').openOf(target)"/>
+    </if></actions>
+    <widgets><section name="RepairsHere" condition="open"><widgets>
+        <container style="row q-gutter-sm q-mb-sm">
+            <dynamic-dialog id="ServiceHereDialog" button-text="Service done" icon="sym_o_task_alt" type="default" button-style="m-touch" title="Service done" width="560" transition="//HomeAndAuto/Repairs/ServiceDone" condition="isInUse &amp;&amp; open.maySay" parameter-map="target"/>
+            <link url="//HomeAndAuto/Repairs/Find" text="Done or dropped" icon="sym_o_history" link-type="anchor-button" style="m-touch" parameter-map="{...target, show:'done'}"/>
+        </container>
+        <label type="p" condition="open.failure" text="${open.failure}"/>
+        <label type="p" style="m-muted" condition="!open.failure &amp;&amp; !open.repairList.length" text="No repair is open here."/>
+        <section name="OpenHere" condition="open.repairList.length"><widgets>
+            <form-list name="RepairsHereList" list="open.repairList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Repairs/Find.xml#RepairList"/>
+            <link url="//HomeAndAuto/Repairs/Find" text="${open.moreCount} more" link-type="anchor-button" style="m-touch" condition="open.moreCount" parameter-map="target"/>
+        </widgets></section>
+    </widgets></section></widgets>
+</screen>

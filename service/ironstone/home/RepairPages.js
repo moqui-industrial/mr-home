@@ -1,0 +1,608 @@
+// The pages of repairs as they read (plan/design-home-auto.md §8.5): the report, the list, one repair from the report to the end, and what a button does. Who sees a repair is Mantle's
+// work/HouseholdRepairs.js and what is done about it Repairs.js, at every call again; nothing here decides it. CC0 plus patent grant.
+const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
+const {find: rowsOf, one, ms} = lib
+const {text, textOrNull, rowsIn, unique} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const pages = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
+const {says, call, list, part, ofPage, todayHere, dayText, capabilities} = pages
+const mantle = ec.resource.script("component://mr-mantle/service/mantle/work/HouseholdRepairs.js")
+const acts = ec.resource.script("component://mr-home/service/ironstone/home/Repairs.js")
+const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
+const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
+const belongings = () => ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
+const REPAIRS = "ironstone.home.RepairServices."
+const L = words => ec.l10n.localize(words)
+const here = () => ec.context.get("householdPartyId")
+const tell = (words, type = "success") => ec.message.addMessage(words, type)
+// What a refusal says without its code
+const reasonOf = error => String(error?.message ?? error).replace(/^(?:Error: )*(?:[A-Z]+_[A-Z_]+: )?/, "")
+
+// ===== words =====
+const {HOME_WORDS} = ec.resource.script("component://mr-mantle/service/mantle/work/StatusWords.js")
+const STATES = {
+    toDo: [HOME_WORDS.WeApproved, "grey-7"],
+    working: [HOME_WORDS.WeInProgress, "info"],
+    waiting: [HOME_WORDS.WeOnHold, "warning"],
+    done: [HOME_WORDS.WeComplete, "positive"],
+    skipped: [HOME_WORDS.WeCancelled, "grey-7"]
+}
+const stateWords = state => ({stateText: L(STATES[state][0]), stateColor: STATES[state][1]})
+const WAITS = {
+    MhrParts: "A part or something to buy",
+    MhrVendor: "Somebody who comes to do it",
+    MhrAccess: "A time when one can get at it",
+    MhrOther: "Something else"
+}
+const WAITS_FOR = {
+    MhrParts: "Waits for a part",
+    MhrVendor: "Waits for somebody who comes to do it",
+    MhrAccess: "Waits until one can get at it",
+    MhrOther: "Waits for something"
+}
+const WHY = {
+    ...{
+        McrNotNeeded: "It is not needed any more",
+        McrReplaced: "We get a new one instead",
+        McrDuplicate: "It was reported twice",
+        McrOther: "Another reason"
+    },
+    ...{
+        RrWontFix: "We leave it as it is",
+        RrDuplicate: "It was reported twice",
+        RrCantReproduce: "Nothing is wrong with it",
+        RrRejected: "Another reason"
+    }
+}
+const OUTCOMES = {MoutRepaired: "Fixed", MoutNotRepaired: "Not fixed", MoutNoFault: "Nothing was wrong"}
+const URGENT = {now: "Now: it is not safe, or it does damage", soon: "Soon", later: "Some time"}
+const optionsOf = (words, keys = Object.keys(words)) => keys.map(key => ({key, text: L(words[key])}))
+const named = (words, key) => (key && words[key] ? L(words[key]) : null)
+const dayIn = instant => (instant == null ? null : zones.dayIn(instant, zones.organizationZone(here())))
+const whenText = instant => (instant == null ? "" : dayText(dayIn(instant), todayHere()))
+const joined = parts => parts.filter(Boolean).join(" · ")
+
+// ===== the list =====
+// What to say of a row of Mantle's list
+function rowOf(row) {
+    const isOpen = !["done", "skipped"].includes(row.state)
+    return {
+        requestId: row.requestId,
+        workEffortId: row.workEffortId,
+        // the address of one that was taken is the work's, so that a link to it says no more than it has to
+        ids: row.workEffortId
+            ? {workEffortId: row.workEffortId, requestId: null}
+            : {requestId: row.requestId, workEffortId: null},
+        repairName: row.name || L("Something is broken"),
+        aboutText: joined([row.thingName, row.placeName]),
+        ...stateWords(row.state),
+        urgentText: isOpen && row.urgency === "now" ? L("Now##Repair") : null,
+        whoText: [...row.assigneeNames, ...row.contractorNames].filter(Boolean).join(", ") || (isOpen ? L("Nobody yet") : ""),
+        sinceText: whenText(row.endedAt ?? row.since),
+        waitText: row.state === "waiting" ? named(WAITS_FOR, row.holdReasonEnumId) : null,
+        howText:
+            row.state === "done" && row.outcomeEnumId === "MoutNotRepaired"
+                ? L("Not fixed")
+                : row.state === "skipped"
+                  ? named(WHY, row.cancelReasonEnumId)
+                  : null
+    }
+}
+function listed(asked) {
+    const {out, failure} = part(REPAIRS + "find#Repairs", ofPage(asked))
+    return {failure, count: out?.repairListCount || 0, rows: list(out?.repairList).map(rowOf), out}
+}
+const SHOWN = ["open", "done", "all"]
+function find(asked) {
+    const state = SHOWN.includes(asked.show) ? asked.show : "open"
+    const {failure, rows, out} = listed({
+        state,
+        isMine: asked.isMine === "Y",
+        text: textOrNull(asked.words),
+        assetId: textOrNull(asked.assetId),
+        facilityId: textOrNull(asked.facilityId),
+        pageIndex: asked.pageIndex,
+        pageSize: asked.pageSize,
+        // all of them on one page, for a file
+        pageNoLimit: ec.context.get("pageNoLimit")
+    })
+    const isFiltered =
+        ["words", "assetId", "facilityId"].some(name => text(asked[name])) || asked.isMine === "Y" || state !== "open"
+    return {
+        failure,
+        repairList: rows,
+        ...Object.fromEntries(
+            Object.entries(out || {}).filter(([name]) => name.startsWith("repairListPage") || name === "repairListCount")
+        ),
+        state,
+        isFiltered,
+        filterText: joined([
+            text(asked.assetId) ? belongings().chosen("thing", asked.assetId)[0]?.text : null,
+            text(asked.facilityId) ? belongings().chosen("place", asked.facilityId)[0]?.text : null
+        ]),
+        ...mayHere()
+    }
+}
+// What the buttons above a list need
+function mayHere() {
+    try {
+        const rights = mantle.rightsIn(mantle.home(here()))
+        return {
+            mayReport: rights.report,
+            maySay: acts.maySay(rights),
+            seesAll: rights.view,
+            seesAny: rights.view || rights.report || rights.viewOwn || rights.execute
+        }
+    } catch (error) {
+        if (!lib.reasonCode(error)) throw error
+        return {mayReport: false, maySay: false, seesAll: false, seesAny: false}
+    }
+}
+// Those of a thing or a place that are not done, for its page
+function openOf(target) {
+    const {failure, rows, count} = listed({...target, state: "open", pageSize: 50})
+    return {failure, repairList: rows, moreCount: Math.max(0, count - rows.length), ...mayHere()}
+}
+// The part of Home: a few of them, the urgent ones first
+function atHome() {
+    const may = mayHere()
+    if (!may.seesAny) return {isShown: false}
+    const {failure, rows, count} = listed({state: "open", pageSize: 5})
+    return {
+        failure,
+        repairList: rows,
+        moreCount: Math.max(0, count - rows.length),
+        ...may,
+        isShown: may.mayReport || rows.length > 0 || !!failure
+    }
+}
+// Whether a thing does not work properly since the last repair of it
+const isBroken = assetId => mantle.brokenSince([assetId], here()).has(assetId)
+
+// ===== one repair =====
+function repairOf({requestId, workEffortId}) {
+    let repair
+    try {
+        repair = mantle.read({requestId, workEffortId}, here())
+    } catch (error) {
+        if (!lib.reasonCode(error)) throw error
+        return {failure: reasonOf(error)}
+    }
+    const {request, work, order, rights, assignees, isWhole, isGiven, isReporter} = repair
+    const can = acts.may(repair)
+    const {state, isOpen} = can
+    const about = aboutOf(mantle.aboutOf(repair))
+    const contractors = work ? mantle.assigneesOf([work.workEffortId], mantle.CONTRACTOR) : []
+    const names = lib.partyNames([...assignees, ...contractors].map(row => row.partyId).concat(request?.filedByPartyId || []))
+    const nameOf = partyId => names[partyId] || L("Somebody")
+    const record = mantle.recordOf(repair)
+    const canShare = isWhole || !work
+    const reporter = request?.filedByPartyId
+    return {
+        repair: {
+            requestId: request?.requestId || null,
+            workEffortId: work?.workEffortId || null,
+            revision: mantle.revisionOf(repair),
+            name: (isWhole && work?.workEffortName) || request?.requestName || work?.workEffortName || "",
+            details: request?.description || (isWhole ? work?.description : null) || null
+        },
+        // as the page is asked for, so that it stays at its address
+        ids: {requestId: text(requestId) || null, workEffortId: text(requestId) ? null : text(workEffortId) || null},
+        ...stateWords(state),
+        isOpen,
+        about,
+        isUrgent: isOpen && mantle.urgencyOf(work?.priority ?? request?.priority) === "now",
+        reportedText: request
+            ? says(reporter ? "${name} reported it · ${day}" : "Reported ${day}", {
+                  name: reporter ? nameOf(reporter) : "",
+                  day: whenText(request.requestDate)
+              })
+            : null,
+        whoText: assignees.length
+            ? assignees.map(row => nameOf(row.partyId)).join(", ")
+            : isOpen && !contractors.length
+              ? L("Nobody has it yet")
+              : null,
+        contractorList: contractors.map(row => ({...reachOf(row.partyId), partyId: row.partyId, name: nameOf(row.partyId)})),
+        lines: linesOf(repair, state),
+        photoList: photosOf(record).map(row => ({
+            ...row,
+            photoText: says("Photo of ${name}", {name: request?.requestName || work?.workEffortName || ""})
+        })),
+        record,
+        // who reported it reads what is added, and may be somebody who sees no other repair
+        sharedText:
+            canShare && reporter && reporter !== ec.user.userAccount?.partyId
+                ? says("${name}, who reported it, sees what is written and added here too.", {name: nameOf(reporter)})
+                : null,
+        can,
+        primary: ["take", "start", "goOn", "finish"].find(name => can[name]) || null,
+        mayFollow: isOpen && can.follow && !isGiven && !followed(record),
+        showsHistory: isWhole || !work,
+        historyList: isWhole || !work ? historyOf(repair, nameOf) : [],
+        forms: isOpen ? formsOf(repair, can) : {},
+        isReporter,
+        seesAll: rights.view
+    }
+}
+// What is so beside the state, each as a line; who sees their own report alone is told how it stands and no more
+function linesOf({work, order, request, isWhole}, state) {
+    if (!order) return state === "skipped" ? [named(WHY, request?.requestResolutionEnumId)].filter(Boolean) : []
+    const waits = state === "waiting" ? named(WAITS_FOR, order.holdReasonEnumId) : null
+    if (!isWhole)
+        return [waits, state === "done" && order.outcomeEnumId === "MoutNotRepaired" ? L("It is not fixed") : null].filter(
+            Boolean
+        )
+    const planned = work.estimatedStartDate && ["toDo", "waiting"].includes(state) ? dayIn(work.estimatedStartDate) : null
+    return [
+        waits,
+        planned ? says("Planned for ${day}", {day: Chores().dayText(planned, todayHere())}) : null,
+        state === "working" && work.actualStartDate ? says("Started ${day}", {day: whenText(work.actualStartDate)}) : null,
+        state === "done"
+            ? joined([
+                  named(OUTCOMES, order.outcomeEnumId),
+                  whenText(work.actualCompletionDate),
+                  order.dispositionEnumId === "MdispRestricted" ? L("It does not work properly") : null
+              ])
+            : null,
+        state === "skipped" ? named(WHY, order.cancelReasonEnumId) : null
+    ].filter(Boolean)
+}
+const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
+// What it is of: {name, kind, assetId, facilityId, placeName}; a name alone where it does not open for the user
+function aboutOf(target) {
+    if (!target) return null
+    if (target.entity === mantle.FACILITY) {
+        const row = one(mantle.FACILITY, {facilityId: target.id})
+        return {facilityId: target.id, name: row?.facilityName || "", assetId: null, opens: seesPlaces()}
+    }
+    const row = one(mantle.ASSET, {assetId: target.id})
+    const place = row?.facilityId ? one(mantle.FACILITY, {facilityId: row.facilityId}) : null
+    return {
+        assetId: target.id,
+        name: row?.assetName || "",
+        facilityId: row?.facilityId || null,
+        placeName: place?.facilityName || null,
+        opens: seesPlaces()
+    }
+}
+const seesPlaces = () => capabilities().includes("MAINTENANCE_RESOURCE_VIEW")
+// Of a contact of the household how they are reached, as the page of a place has it
+function reachOf(partyId) {
+    const {phoneNumber, emailAddress} = ec.resource
+        .script("component://mr-home/service/ironstone/home/HomeAuto.js")
+        .reachOf([partyId])(partyId)
+    return {phoneNumber, emailAddress, phoneUrl: phoneNumber ? "tel:" + phoneNumber.replace(/[^\d+]/g, "") : null}
+}
+const followed = ({recordEntityName, recordId}) =>
+    rowsOf("mantle.record.RecordFollower", {recordEntityName, recordId, userId: ec.user.userId}).count() > 0
+
+// ===== its photos =====
+// A task has its files in an entity of its own
+const filesOf = (recordEntityName, recordId) =>
+    recordEntityName === mantle.WORK
+        ? Array.from(
+              rowsOf("mantle.work.effort.WorkEffortContent", {workEffortId: recordId})
+                  .orderBy("contentDate,workEffortContentId")
+                  .list(),
+              row => ({
+                  recordContentId: row.workEffortContentId,
+                  contentLocation: row.contentLocation
+              })
+          )
+        : Array.from(files.findMany(recordEntityName, [recordId]).orderBy("contentDate,recordContentId").list())
+// The pictures among the files of its record, those of the report first
+const photosOf = ({recordEntityName, recordId}) =>
+    filesOf(recordEntityName, recordId)
+        .filter(row => row.contentLocation && acts.PICTURES.includes(acts.extensionOf(row.contentLocation)))
+        .slice(0, 12)
+        .map(({recordContentId, contentLocation}) => ({recordContentId, contentLocation}))
+function sendPhoto({requestId, workEffortId, v, size}) {
+    let row = null
+    try {
+        row = photosOf(mantle.recordOf(mantle.read({requestId, workEffortId}, here()))).find(
+            each => each.recordContentId === text(v)
+        )
+    } catch (error) {
+        if (!lib.reasonCode(error)) throw error
+    }
+    const location =
+        row && ec.resource.script("component://mr-mantle/service/mantle/record/RecordPicture.js").pictureOf(row, size)
+    if (location) ec.web.sendResourceResponse(location, true)
+    else ec.web.sendError(404, L("That is not available"))
+}
+
+// ===== its history =====
+const MOVED = {
+    WeInProgress: "${name} started",
+    WeOnHold: "${name} put it on hold",
+    WeComplete: "${name} finished it",
+    WeCancelled: "${name} dropped it"
+}
+// What happened to it, the latest first: a day, and no time
+function historyOf({request, work}, nameOf) {
+    const found = []
+    const add = (at, words, values = {}) => found.push({at: ms(at), order: found.length, words: says(words, values)})
+    if (request)
+        add(request.requestDate, request.filedByPartyId ? "${name} reported it" : "It was reported", {
+            name: nameOf(request.filedByPartyId)
+        })
+    if (work) {
+        const workEffortId = work.workEffortId
+        const moves = Array.from(
+            rowsOf("moqui.entity.EntityAuditLog", {
+                changedEntityName: mantle.WORK,
+                pkPrimaryValue: workEffortId,
+                changedFieldName: "statusId"
+            })
+                .orderBy("changedDate")
+                .limit(200)
+                .list()
+        )
+        const users = new Map(
+            Array.from(
+                rowsIn("moqui.security.UserAccount", "userId", unique(moves.map(row => row.changedByUserId).filter(Boolean))),
+                row => [row.userId, row.partyId]
+            )
+        )
+        const people = Array.from(
+            rowsOf(mantle.PARTY, {workEffortId})
+                .condition("roleTypeId", "in", [mantle.ASSIGNEE, mantle.CONTRACTOR])
+                .orderBy("fromDate")
+                .useCache(false)
+                .list()
+        )
+        const names = lib.partyNames(people.map(row => row.partyId).concat(Array.from(users.values())))
+        const called = partyId => names[partyId] || L("Somebody")
+        for (const row of people) {
+            add(row.fromDate, "${name} has it", {name: called(row.partyId)})
+            if (row.thruDate && ms(row.thruDate) <= ms(ec.user.nowTimestamp))
+                add(row.thruDate, "${name} no longer has it", {name: called(row.partyId)})
+        }
+        for (const row of moves) {
+            const words =
+                MOVED[row.newValueText] && !(row.oldValueText === "WeOnHold" && row.newValueText === "WeInProgress")
+                    ? MOVED[row.newValueText]
+                    : row.oldValueText === "WeOnHold"
+                      ? "${name} went on with it"
+                      : null
+            if (words) add(row.changedDate, words, {name: called(users.get(row.changedByUserId))})
+        }
+    }
+    return found.sort((a, b) => b.at - a.at || b.order - a.order).map(({at, words}) => ({dayText: whenText(at), whatText: words}))
+}
+
+// ===== the forms =====
+function formsOf(repair, can) {
+    const {rights, assignees, work, order} = repair
+    const values = {expectedRevision: mantle.revisionOf(repair)}
+    const people = can.give ? acts.candidates(repair.here) : []
+    const mine = ec.user.userAccount?.partyId
+    const assetId = order?.assetId || mantle.aboutOf(repair)?.entity === mantle.ASSET
+    return {
+        give: can.give
+            ? {
+                  // who has it already is not offered it again
+                  peopleOptions: people
+                      .filter(({partyId}) => !assignees.some(row => row.partyId === partyId))
+                      .map(({partyId, name}) => ({key: partyId, text: partyId === mine ? says("${name} (you)", {name}) : name})),
+                  whoOptions: [
+                      {key: "person", text: L("Somebody of us")},
+                      {key: "contractor", text: L("Somebody from outside, whom you call")}
+                  ],
+                  hasCalendar: !!calendarOf(),
+                  values: {...values, who: "person", day: work?.estimatedStartDate ? dayIn(work.estimatedStartDate) : ""}
+              }
+            : null,
+        wait: can.wait ? {options: optionsOf(WAITS, acts.HOLDS), values: {...values, holdReasonEnumId: "MhrParts"}} : null,
+        finish: can.finish
+            ? {
+                  outcomeOptions: optionsOf(OUTCOMES),
+                  isThing: !!assetId,
+                  meter: meterOf(order?.assetId || mantle.aboutOf(repair)?.id),
+                  values: {...values, outcomeEnumId: "MoutRepaired", isUsable: "N", day: todayHere()}
+              }
+            : null,
+        drop: can.drop ? {options: optionsOf(WHY, work ? acts.CANCELS : acts.REJECTS), values} : null,
+        mayRemoveContact: can.give && rights.view
+    }
+}
+const meterOf = assetId => {
+    const row = acts.meterOf(assetId)
+    return row ? {lastText: says("The last reading was ${value}", {value: ec.l10n.format(row.meterValue, "#,##0.##")})} : null
+}
+// The calendar of the household, where the user may put an appointment in it
+const calendarOf = () =>
+    ec.resource
+        .script("component://mr-home/service/ironstone/home/Today.js")
+        .calendarChoices()
+        .find(row => row.isHousehold)?.key || null
+
+// ReportProblem
+function reportForm({assetId, facilityId}) {
+    const may = mayHere()
+    if (!may.mayReport) return {failure: L("You may not report a problem in this household")}
+    const rights = mantle.rightsIn(here())
+    return {
+        ...targetsOf({assetId, facilityId}),
+        urgencyOptions: optionsOf(URGENT),
+        mayFix: acts.mayFixAtOnce(rights),
+        ...urgentHelp({assetId, facilityId}),
+        values: {
+            assetId: text(assetId),
+            facilityId: text(assetId) ? "" : text(facilityId),
+            urgency: "soon",
+            operationKey: ec.user.randomString(24)
+        }
+    }
+}
+// What the form opened from, with its name
+const targetsOf = ({assetId, facilityId}) => ({
+    thingOptions: belongings().chosen("thing", assetId),
+    placeOptions: text(assetId) ? [] : belongings().chosen("place", facilityId)
+})
+// What one has to know when it cannot wait: where to turn things off and who to call, of the place and what it is in, or of every home where none is chosen yet
+function urgentHelp({assetId, facilityId}) {
+    const at = text(facilityId) || (text(assetId) && one(mantle.ASSET, {assetId: text(assetId)})?.facilityId)
+    const placeIds = at
+        ? [at]
+        : pages
+              .homes()
+              .placeList.slice(0, 5)
+              .map(row => row.facilityId)
+    const all = placeIds
+        .map(id => pages.placeOf(id))
+        .filter(page => page.place)
+        .map(page => ({page, details: pages.detailsOf(page)}))
+    const notes = all.flatMap(({page, details}) =>
+        details.noteList.map(row => `${row.placeName || page.place.placeName}: ${row.notes}`)
+    )
+    const contacts = all.flatMap(({details}) => details.contactList)
+    return {
+        helpText: [
+            ...notes,
+            ...contacts.map(row =>
+                [[row.name, row.forWhat].filter(Boolean).join(", "), row.phoneNumber].filter(Boolean).join(": ")
+            )
+        ].join("\n"),
+        callList: contacts.filter(row => row.phoneUrl).slice(0, 3)
+    }
+}
+// ServiceDone
+function serviceForm({assetId, facilityId}) {
+    const rights = mayHere()
+    if (!rights.maySay) return {failure: L("You may not write down what was done here")}
+    const mine = ec.user.userAccount?.partyId
+    const names = lib.partyNames(households.peopleOf(here()))
+    return {
+        ...targetsOf({assetId, facilityId}),
+        byOptions: [
+            {key: "me", text: L("I did")},
+            {key: "person", text: L("Somebody of us")},
+            {key: "contractor", text: L("Somebody from outside")}
+        ],
+        peopleOptions: Object.entries(names)
+            .filter(([key]) => key !== mine)
+            .map(([key, name]) => ({key, text: name}))
+            .sort((a, b) => a.text.localeCompare(b.text)),
+        isBroken: !!text(assetId) && isBroken(text(assetId)),
+        meter: meterOf(text(assetId)),
+        values: {
+            assetId: text(assetId),
+            facilityId: text(assetId) ? "" : text(facilityId),
+            by: "me",
+            day: todayHere(),
+            operationKey: ec.user.randomString(24)
+        }
+    }
+}
+// The contacts that the household shares, for who says who does a repair
+function contactChoices({term}) {
+    const rights = mantle.rightsIn(mantle.home(here()))
+    if (!rights.plan && !rights.supervise) return []
+    return ec.resource
+        .script("component://mr-home/service/ironstone/home/HomeAuto.js")
+        .sharedContacts(here(), {term, limit: 30})
+        .map(({partyId, name}) => ({value: partyId, label: name}))
+}
+
+// ===== what a button does =====
+const SAID = {
+    take: "It is yours now",
+    give: "It is given to them",
+    call: "The contact is on it now",
+    remove: "The contact is off it",
+    start: "You are working on it",
+    wait: "It waits now",
+    goOn: "It goes on",
+    finish: "It is done",
+    drop: "It is dropped"
+}
+const SERVICES = {
+    ...{take: "take#Repair", give: "take#Repair", remove: "remove#Contractor", start: "start#Repair", wait: "wait#ForSomething"},
+    ...{goOn: "continue#Repair", finish: "finish#Repair", drop: "drop#Repair"}
+}
+function act(verb, sent) {
+    const out = call(REPAIRS + SERVICES[verb], ofPage(sent))
+    if (ec.message.hasError()) return out
+    if (out.isChanged === false) {
+        tell(out.message, "info")
+        return out
+    }
+    if (verb === "give" && sent.who === "contractor" && sent.inCalendar === "Y") appoint(out, sent)
+    if (!ec.message.hasError())
+        tell(
+            L(
+                SAID[
+                    verb === "give" && sent.who === "contractor"
+                        ? "call"
+                        : verb === "give" && sent.partyId === ec.user.userAccount?.partyId
+                          ? "take"
+                          : verb
+                ]
+            )
+        )
+    return out
+}
+// An appointment in the calendar of the household, which everybody in it reads, a child too: so it says who comes, and not what is broken
+function appoint({workEffortId}, {day, time, contractorPartyId}) {
+    const calendarId = calendarOf()
+    if (!calendarId || !text(day))
+        return tell(L("Choose a day to put it in the calendar. The contact is on it already."), "warning")
+    const at = /^\d{1,2}:\d{2}/.test(text(time)) ? text(time).slice(0, 5) : null
+    const startDate = at
+        ? ec.l10n.parseTimestamp(`${text(day)} ${at}`, "yyyy-MM-dd HH:mm", null, zones.organizationZone(here()))
+        : ec.l10n.parseTimestamp(text(day), "yyyy-MM-dd")
+    ec.resource.script("component://mr-home/service/ironstone/home/Today.js").createEvent({
+        title: says("${name} comes", {name: lib.partyName(text(contractorPartyId))}),
+        startDate,
+        allDay: at ? "N" : "Y",
+        calendarId,
+        recordEntity: mantle.WORK,
+        recordId: workEffortId
+    })
+}
+// The thing of a form: what was scanned, or typed there and not entered, goes before what was chosen
+function thingOf({assetId, scanned, scanText}) {
+    if (text(scanned).startsWith("thing:")) return text(scanned).slice(6)
+    if (!text(scanText)) return textOrNull(assetId)
+    const found = belongings().scanned(scanText, "thing")
+    if (found.length === 1) return found[0].id.slice(6)
+    ec.message.addError(
+        L(
+            found.length
+                ? "More than one thing has that number. Choose the thing instead"
+                : "No thing of the household has that number. Choose the thing instead"
+        )
+    )
+    return null
+}
+function report({scanned, scanText, facilityId, ...sent}) {
+    const assetId = thingOf({...sent, scanned, scanText})
+    if (ec.message.hasError()) return {}
+    const out = call(REPAIRS + "report#Problem", ofPage({...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)}))
+    if (ec.message.hasError()) return {}
+    if (out.isChanged === false) tell(out.message, "info")
+    else tell(sent.isFixed === "Y" ? L("It is reported and done. Thank you.") : L("It is reported"))
+    return out.workEffortId ? {workEffortId: out.workEffortId} : {requestId: out.requestId}
+}
+function serviceDone({facilityId, ...sent}) {
+    const assetId = textOrNull(sent.assetId)
+    const out = call(
+        REPAIRS + "record#ServiceDone",
+        ofPage({...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)})
+    )
+    if (ec.message.hasError()) return {}
+    tell(out.isChanged === false ? out.message : L("It is written down"), out.isChanged === false ? "info" : "success")
+    return {workEffortId: out.workEffortId}
+}
+function follow(ids) {
+    const {recordEntityName, recordId} = mantle.recordOf(mantle.read(ids, here()))
+    call("mantle.party.CommunicationServices.follow#Record", {recordEntityName, recordId})
+    if (!ec.message.hasError()) tell(L("You are told when something is said about it, and when it is done"))
+}
+
+;({
+    ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, contactChoices},
+    ...{act, report, serviceDone, follow}
+})

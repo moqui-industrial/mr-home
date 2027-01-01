@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Care that was done already (plan/design-home-auto.md §8.3): new wipers, the boiler serviced. It is in the history of the thing or the place from then. The pages open it as a dialog, and it is a page of its own
+    in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Service done" default-menu-include="false">
+    <parameter name="assetId"/><parameter name="facilityId"/>
+    <transition name="save" method="post">
+        <parameter name="operationKey"/><parameter name="what" allow-html="any"/><parameter name="day"/><parameter name="by"/><parameter name="partyId"/><parameter name="contractorPartyId"/><parameter name="meterValue"/><parameter name="note" allow-html="any"/><parameter name="contentFile"/><parameter name="isWorking"/>
+        <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').serviceDone({assetId, facilityId, operationKey, what, day, by, partyId, contractorPartyId, meterValue, note, contentFile, isWorking})"/></actions>
+        <default-response url="../RepairDetail/About" parameter-map="{workEffortId:made.workEffortId || null, assetId:null, facilityId:null}"/>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').serviceForm({assetId, facilityId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="ServiceFields" condition="!form.failure"><widgets>
+            <form-single name="ServiceDone" transition="save" map="form.values" focus-field="what">
+                <field name="operationKey"><default-field><hidden/></default-field></field>
+                <field name="what"><default-field title="What was done?" required="true"><text-line maxlength="255"/></default-field></field>
+                <field name="assetId"><default-field title="Which thing?"><drop-down allow-empty="true"><list-options list="form.thingOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'thing', selected:form.values.assetId}"/></drop-down></default-field></field>
+                <field name="facilityId"><default-field title="Or at which place?"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:form.values.facilityId}"/></drop-down></default-field></field>
+                <field name="day"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="by"><default-field title="Who did it?" container-style="m-touch"><radio><list-options list="form.byOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="partyId"><default-field title="Who of us?"><drop-down allow-empty="true"><list-options list="form.peopleOptions" key="${key}" text="${text}"/></drop-down><visible-when field="by" value="person"/></default-field></field>
+                <field name="contractorPartyId"><default-field title="Which contact of the household?"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Repairs/contacts" server-search="true" min-length="0"/></drop-down><visible-when field="by" value="contractor"/></default-field></field>
+                <field name="meterValue"><conditional-field condition="form.meter" title="What does it read now?" tooltip="${form.meter.lastText}"><text-line size="10"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="isWorking"><conditional-field condition="form.isBroken" title="" container-style="m-touch"><check><option key="Y" text="It works properly again"/></check></conditional-field><default-field><ignored/></default-field></field>
+                <field name="note"><default-field title="Note"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
+                <field name="contentFile"><default-field title="Photo or bill"><file/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

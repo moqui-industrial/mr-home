@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- HOME's Home & Auto (plan/design-home-auto.md §1.1, §5): the household's homes and rooms, and what it has. Opened by HOME_AND_AUTO
+<!-- HOME's Home & Auto (plan/design-home-auto.md §1.1, §5): the household's homes and rooms, what it has, and what is broken. Opened by HOME_AND_AUTO
     (data/HomeSetupData01Access.xml), which opens navigation alone: what a person sees and may change is said by Mantle's mantle.facility.PlaceServices and
     mantle.product.BelongingServices. The chores have an app and an address of their own, and a line of this menu leads there. An area comes into the menu
     with its pages: none of it is empty. -->
@@ -31,7 +31,9 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/ChoresLink.xml" menu-include="Array.from(householdContext?.apps || []).includes('Chores')"/>
         <subscreens-item name="Places" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Places.xml"/>
         <subscreens-item name="Belongings" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Belongings.xml"/>
-        <!-- the files of a place, a thing or a box (record-files), hidden from the menu -->
+        <subscreens-item name="Repairs" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Repairs.xml" menu-include="Array.from(capabilities || []).some(id =&gt; ['MAINTENANCE_VIEW', 'MAINTENANCE_REQUEST', 'MAINTENANCE_REQUEST_VIEW_OWN', 'MAINTENANCE_ASSIGNED_VIEW'].includes(id))"/>
+        <!-- the files of a place, a thing, a box or a repair (record-files) and what was said about one (chatter), hidden from the menu -->
+        <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml" menu-include="false"/>
         <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
         <!-- where a place or a thing is, on a map -->
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>

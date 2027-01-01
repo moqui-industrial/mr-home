@@ -59,7 +59,15 @@ const APPS = {
         hide: ["filePicker"] // a chore's files: a copy from a drive, whose files are Commons', and not everybody of Chores has that
     },
     HomeAndAuto: {
-        hide: ["filePicker"] // a place's files, likewise
+        hide: [
+            "filePicker", // a place's files, likewise
+            // Chatter of a repair, a thing or a place: its id; the changes of its fields, as its page has its history in the words of a home; links to other
+            // records, which are of apps that not everybody of this one has; and a chat room of its own beside the messages
+            "taskKeys",
+            "recordChanges",
+            "recordLinks",
+            "recordChat"
+        ]
     },
     HomeCommons: {
         hide: [

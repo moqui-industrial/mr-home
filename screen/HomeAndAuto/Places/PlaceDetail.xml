@@ -30,9 +30,11 @@ along with this software (see the LICENSE.md file). If not, see
     <subscreens default-item="Here">
         <subscreens-item name="Here" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Here.xml"/>
         <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Chores.xml" menu-include="page?.showsChores === true"/>
+        <subscreens-item name="Repairs" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml" menu-include="page?.showsRepairs === true"/>
         <subscreens-item name="Details" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Details.xml"/>
         <subscreens-item name="Files" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Files.xml"/>
-        <subscreens-item name="History" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/History.xml"/>
+        <subscreens-item name="Messages" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Repairs/Messages.xml"/>
+        <subscreens-item name="History" menu-index="7" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/History.xml"/>
     </subscreens>
     <widgets>
         <section name="NoPlace" condition="!place"><widgets>
@@ -48,6 +50,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </container>
                 <container style="col-12 col-sm-auto row q-gutter-sm">
                     <link url="../PlaceDetail/Here" text="${page.aboveList[0]?.placeName}" icon="sym_o_arrow_upward" tooltip="Go to ${page.aboveList[0]?.placeName}, which this is in" link-type="anchor-button" style="m-touch" condition="page.aboveList.length" parameter-map="{facilityId:page.aboveList[0]?.facilityId}"/>
+                    <dynamic-dialog id="ReportThisDialog" button-text="Report a problem" icon="sym_o_report" type="default" button-style="m-touch" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="!place.isClosed &amp;&amp; page.mayReport" parameter-map="{facilityId:facilityId}"/>
                     <dynamic-dialog id="EditPlaceDialog" button-text="Edit place" icon="sym_o_edit" type="default" button-style="m-touch" title="${place.placeName}" width="560" transition="../PlaceForm" condition="page.mayEdit" parameter-map="{facilityId:facilityId}"/>
                     <section name="PlaceMore" condition="page.mayEdit"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
                         <container-dialog id="ClosePlaceDialog" button-text="Close this place" title="Close ${place.placeName}?" width="480">

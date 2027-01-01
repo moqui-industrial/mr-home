@@ -138,6 +138,10 @@ function reachOf(partyIds) {
 function findShared(p) {
     const here = belongings.home(p.organizationPartyId)
     requireEdit(here)
+    return {contactList: sharedContacts(here, p)}
+}
+// The same for who has the right of another form, which asks for it: who comes to repair something (Repairs.js)
+function sharedContacts(here, p) {
     const is = ec.entity.conditionFactory
     const query = find("mantle.party.PartyDetail", {ownerPartyId: here})
     for (const word of text(p.term).split(/\s+/).filter(Boolean)) {
@@ -151,7 +155,7 @@ function findShared(p) {
     const shared = sharedOf(found)
     const ids = found.filter(partyId => shared.has(partyId)).slice(0, Math.min(100, Math.max(1, Number(p.limit) || 30)))
     const names = lib.partyNames(ids)
-    return {contactList: ids.map(partyId => ({partyId, name: names[partyId]}))}
+    return ids.map(partyId => ({partyId, name: names[partyId]}))
 }
 function requireEdit(here) {
     if (!access.hasIn(places.EDIT, here)) refuse("PERMISSION_DENIED", "You may not change the household's places")
@@ -246,4 +250,4 @@ function mapOf(kind, recordKey) {
     }
 }
 
-;({setUp, findContacts, findShared, storeContact, mayAdd, search, mapOf})
+;({setUp, findContacts, findShared, sharedContacts, sharedOf, reachOf, storeContact, mayAdd, search, mapOf})

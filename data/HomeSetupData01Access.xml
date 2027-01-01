@@ -122,11 +122,15 @@ along with this software (see the LICENSE.md file). If not, see
          person with Chores and nothing else would be told of the household's other tasks -->
     <mantle.record.RecordLinkScreen recordEntityName="mantle.work.chore.Chore" screenLocation="component://mr-home/screen/Chores.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Chores"/>
-    <!-- a place, a thing and a box, for their files -->
+    <!-- a place, a thing and a box, for their files and messages -->
     <mantle.record.RecordLinkScreen recordEntityName="mantle.facility.Facility" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
     <mantle.record.RecordLinkScreen recordEntityName="mantle.product.asset.Asset" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
     <mantle.record.RecordLinkScreen recordEntityName="mantle.product.asset.Container" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
+            sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
+    <!-- what was reported as broken, for its messages before and after somebody takes it. The work on it is a task, whose row above stays for Commons alone, as with one of a chore: who has Home & Auto
+         is asked there by its own panel -->
+    <mantle.record.RecordLinkScreen recordEntityName="mantle.request.Request" screenLocation="component://mr-home/screen/HomeAndAuto.xml"
             sequenceNum="30" forHouseholds="Y" ownerText="IronStone HOME Home &amp; Auto"/>
 </entity-facade-xml>

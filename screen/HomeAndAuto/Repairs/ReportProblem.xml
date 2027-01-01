@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Something is broken (plan/design-home-auto.md §8.5 ReportProblem): a photo, what is wrong and with what. The pages open it as a dialog, and it is a page of its own in the terminal. A photo that is refused
+    refuses the report with it, and the dialog keeps what was typed. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Report a problem" default-menu-include="false">
+    <parameter name="assetId"/><parameter name="facilityId"/>
+    <transition name="report" method="post">
+        <parameter name="operationKey"/><parameter name="summary" allow-html="any"/><parameter name="details" allow-html="any"/><parameter name="urgency"/><parameter name="photoFile"/><parameter name="isFixed"/><parameter name="scanned"/><parameter name="scanned_scanText" allow-html="any"/>
+        <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').report({assetId, facilityId, operationKey, summary, details, urgency, photoFile, isFixed, scanned, scanText: scanned_scanText})"/></actions>
+        <default-response url="../RepairDetail/About" parameter-map="{requestId:made.requestId || null, workEffortId:made.workEffortId || null, assetId:null, facilityId:null}"/>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').reportForm({assetId, facilityId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="ReportFields" condition="!form.failure"><widgets>
+            <form-single name="ReportProblem" transition="report" map="form.values" focus-field="summary">
+                <field name="operationKey"><default-field><hidden/></default-field></field>
+                <field name="photoFile"><default-field title="Photo"><file accept="image/*"/></default-field></field>
+                <field name="summary"><default-field title="What is wrong?" required="true"><text-line maxlength="255"/></default-field></field>
+                <field name="assetId"><default-field title="Which thing?"><drop-down allow-empty="true"><list-options list="form.thingOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'thing', selected:form.values.assetId}"/></drop-down></default-field></field>
+                <field name="scanned"><default-field title="Or scan its barcode or number"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#BelongingScan" auto-submit="false" placeholder="Scan or type"><parameter name="kind" value="thing"/></scan-input></default-field></field>
+                <field name="facilityId"><default-field title="Or at which place?"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:form.values.facilityId}"/></drop-down></default-field></field>
+                <field name="urgency"><default-field title="How urgent is it?" container-style="m-touch"><radio><list-options list="form.urgencyOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="helpText"><default-field title="What to do first"><display text="${form.helpText || ec.l10n.localize('Nobody has written where things are turned off, or who to call.')}" style="text-pre-wrap m-wrap-anywhere"/><visible-when field="urgency" value="now"/></default-field></field>
+                <field name="details"><default-field title="More about it"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
+                <field name="isFixed"><conditional-field condition="form.mayFix" title="" container-style="m-touch"><check><option key="Y" text="I already fixed it"/></check></conditional-field><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Report it" container-style="m-touch"><submit icon="sym_o_send"/></default-field></field>
+                <field-layout><field-ref name="photoFile"/><field-ref name="summary"/><field-ref name="assetId"/><field-ref name="facilityId"/><field-ref name="urgency"/><field-ref name="helpText"/><field-ref name="details"/><field-ref name="scanned"/><field-ref name="isFixed"/><field-ref name="submitButton"/></field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

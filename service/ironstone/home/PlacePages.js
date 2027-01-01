@@ -134,8 +134,14 @@ function placeOf(facilityId) {
             : null,
         // the chores have a tab once there is one, for who has Chores
         showsChores: hasApp("Chores") && capabilities().includes("CHORE_VIEW") && chores.length > 0,
+        ...repairsOfPage(),
         closing: closingText(place, out.closingCount, chores)
     }
+}
+// Whether the page of a place or a thing has its repairs, for who sees some of them or may report one
+function repairsOfPage() {
+    const {mayReport, seesAny} = ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js").mayHere()
+    return {mayReport, showsRepairs: seesAny}
 }
 // What closing a place means, before it is done: one line for each thing that stays or goes on
 function closingText({thingCount, boxCount}, closingCount, chores) {
@@ -225,6 +231,7 @@ const hasHouseholdAddress = () => !!part("mantle.party.HouseholdServices.get#Hou
 // ===== History =====
 const atText = at => [at?.boxName, at?.placeName].filter(Boolean).join(" · ") || null
 const nameOf = row => row.assetName || row.boxName || ""
+const doneOf = (words, {of, who}) => [of, words, who ? says("by ${name}##Repair", {name: who}) : null].filter(Boolean).join(" · ")
 // What happened, by its kind. One that is not here is passed over, as later phases add more
 const HAPPENED = {
     added: row => says("${name} was added", {name: nameOf(row)}),
@@ -236,6 +243,13 @@ const HAPPENED = {
         return from ? says("${name} was taken from ${from}", values) : says("${name} was moved", values)
     },
     retired: row => says("${name} is no longer the household's: ${reason}", {name: nameOf(row), reason: row.endReasonText || ""}),
+    repair: row => {
+        const said =
+            {MoutNotRepaired: "${name}: not fixed", MoutNoFault: "${name}: nothing was wrong"}[row.outcomeEnumId] ||
+            "${name}: fixed"
+        return doneOf(says(said, {name: row.repairName}), {of: row.ofName, who: row.doneByName})
+    },
+    care: row => doneOf(row.repairName, {of: row.ofName, who: row.doneByName}),
     restored: row => says("${name} is the household's again", {name: nameOf(row)}),
     chore: row =>
         row.doneByName
@@ -402,5 +416,21 @@ function act(verb, {facilityId, expectedRevision}) {
         tellPoints
     },
     // for the pages of the belongings (BelongingPages.js)
-    ...{says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf, choresOf, happened}
+    ...{
+        says,
+        call,
+        list,
+        hasApp,
+        capabilities,
+        part,
+        ofPage,
+        counted,
+        THINGS,
+        todayHere,
+        dayText,
+        pathOf,
+        choresOf,
+        happened,
+        repairsOfPage
+    }
 })

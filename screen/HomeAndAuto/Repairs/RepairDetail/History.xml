@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What happened to a repair, the latest first: a day, and no time -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="History" default-menu-index="4">
+    <widgets><section name="History" condition="repair"><widgets>
+        <form-list name="RepairHistory" list="page.historyList" skip-form="true" paginate="false">
+            <field name="dayText"><default-field title="Day##Date"><display/></default-field></field>
+            <field name="whatText"><default-field title="What happened"><display style="m-wrap-anywhere"/></default-field></field>
+            <columns type="mobile"><column><field-ref name="whatText"/><field-ref name="dayText"/></column></columns>
+        </form-list>
+    </widgets></section></widgets>
+</screen>

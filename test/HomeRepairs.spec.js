@@ -56,7 +56,7 @@ spec({
     }
 })
 
-feature("a child reports what is broken, and who plans the repairs is led to the thing or the place", {
+feature("a child reports what is broken, and who plans the repairs is led to its page", {
     when() {
         at.request = report("SAM", {assetId: at.oven, summary: 'It hums & "sparks"'})
         const room = report("CAROL", {facilityId: at.attic, summary: "The window is stuck"})
@@ -80,7 +80,7 @@ feature("a child reports what is broken, and who plans the repairs is led to the
         notices.BOB.title == '<i>Sam</i> Jones reported a problem with The <b>old</b> "oven": It hums & "sparks"'
         notices.BOB.link == "/apps/Today/openRecord?recordEntityName=mantle.request.Request&id=" + at.request
         Object.keys(room).join() == "BOB"
-        opens.BOB.startsWith("/qapps/HomeAndAuto/Belongings/BelongingDetail?") && opens.BOB.includes("assetId=" + at.oven)
+        opens.BOB.startsWith("/qapps/HomeAndAuto/Repairs/RepairDetail?") && opens.BOB.includes("requestId=" + at.request)
         opens.CAROL == opens.BOB
         // their own report
         opens.SAM == opens.BOB
@@ -88,7 +88,7 @@ feature("a child reports what is broken, and who plans the repairs is led to the
         opens.GUS == NOT_THERE
         // who has no app of HOME has no page of it either
         without.every(answer => answer.error.includes("is not authorized for"))
-        place.startsWith("/qapps/HomeAndAuto/Places/PlaceDetail?") && place.includes("facilityId=" + at.attic)
+        place.startsWith("/qapps/HomeAndAuto/Repairs/RepairDetail?") && place.includes("requestId=")
         others.every(error => error.includes("PERMISSION_DENIED"))
     }
 })
@@ -123,7 +123,7 @@ feature("each of these notices is turned off where the others of HOME are, and a
     }
 })
 
-feature("a repair that somebody was given leads to what it is of, and is in no list of tasks", {
+feature("a repair that somebody was given leads to its page, and is in no list of tasks", {
     when() {
         const {workEffortId} = asks("CAROL", "triage#MaintenanceRequest", {
             requestId: at.request,
@@ -171,10 +171,10 @@ feature("a repair that somebody was given leads to what it is of, and is in no l
             workEffortId
         }
     },
-    then({search, notices, opens, offered, household, mine, names}) {
+    then({search, notices, opens, offered, household, mine, names, workEffortId}) {
         Object.keys(notices).join() == "BOB"
         notices.BOB.title == 'CAROL Jones gave you this to do: Mend the oven (The <b>old</b> "oven")'
-        opens.startsWith("/qapps/HomeAndAuto/Belongings/BelongingDetail?")
+        opens.startsWith("/qapps/HomeAndAuto/Repairs/RepairDetail?") && opens.includes("workEffortId=" + workEffortId)
         offered == ["Task: Buy an oven glove"]
         search == [1, "Buy an oven glove"]
         names(household.rowList) == "Buy an oven glove"

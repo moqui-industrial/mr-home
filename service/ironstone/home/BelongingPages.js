@@ -212,6 +212,9 @@ function thingOf(assetId) {
         mayAddChore:
             !thing.isGone && seesChores && ec.context.get("experience") !== "guest" && capabilities().includes("CHORE_DO"),
         showsChores: seesChores && chores.length > 0,
+        ...pages.repairsOfPage(),
+        isBroken:
+            !thing.isGone && ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js").isBroken(assetId),
         // what goes on about one that has left, each to its page for who has Chores
         openList: thing.isGone && seesChores ? chores : [],
         today

@@ -41,7 +41,9 @@ along with this software (see the LICENSE.md file). If not, see
     <subscreens default-item="About">
         <subscreens-item name="About" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/About.xml"/>
         <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/Chores.xml" menu-include="page?.showsChores === true"/>
+        <subscreens-item name="Repairs" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml" menu-include="page?.showsRepairs === true"/>
         <subscreens-item name="Files" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/Files.xml"/>
+        <subscreens-item name="Messages" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Repairs/Messages.xml"/>
         <subscreens-item name="History" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/History.xml"/>
     </subscreens>
     <actions><if condition="thing &amp;&amp; page.mayEdit"><set field="leaving" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').leaveForm(assetId)"/></if></actions>
@@ -55,12 +57,14 @@ along with this software (see the LICENSE.md file). If not, see
                 <container style="col-12 col-sm m-wrap-anywhere">
                     <label type="h5" text="${thing.assetName}"/>
                     <label type="div" style="m-muted" text="${page.kindText}" condition="page.kindText"/>
+                    <status-chip text="Not working properly" color="warning" condition="page.isBroken"/>
                     <section name="LeftNote" condition="thing.isGone"><widgets><container>
                         <status-chip text="No longer ours" color="grey-7"/><label type="span" style="m-muted" text="${page.goneText}"/>
                     </container></widgets></section>
                 </container>
                 <container style="col-12 col-sm-auto row q-gutter-sm">
                     <dynamic-dialog id="EditBelongingDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="${thing.assetName}" width="640" transition="../BelongingForm" condition="page.mayEdit" parameter-map="{assetId:assetId}"/>
+                    <dynamic-dialog id="ReportThisDialog" button-text="Report a problem" icon="sym_o_report" type="default" button-style="m-touch" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="!thing.isGone &amp;&amp; page.mayReport" parameter-map="{assetId:assetId}"/>
                     <container-dialog id="MoveBelongingDialog" button-text="Move" icon="sym_o_move_location" type="default" button-style="m-touch" title="Where is it now?" width="480" condition="page.mayEdit">
                         <form-single name="MoveBelonging" transition="move" map="{assetId:assetId, revisions:JSON.stringify({[assetId]:thing.revision}), toFacilityId:null, toContainerId:null}">
                             <field name="assetId"><default-field><hidden/></default-field></field>
