@@ -725,7 +725,7 @@ Self, or ended by an organizer with a reason that the person is shown.
 | What people of the household shared with them by name | Ends, but between two who also work for one business here or are in another household together, and but for a drive, a calendar or a contact book that somebody from outside is on too, who never was of the household, and a contact book of a business. A folder or file of the household's own drive ends for everybody. What they shared with one person stays, and is theirs to end |
 | A live location that its people share with them by name | Ends, with the same exception; of a guest, theirs to its people too |
 | A guest's rooms and events | The rooms that the household's people took them into, and their part in its events and its people's, end, with the same exceptions; its own events end for everybody. A room they made and a conversation of two stay |
-| Open tasks and chores of the household | Unassigned, and listed for the organizers as "Needs someone" |
+| Open tasks and chores of the household | Unassigned, and listed for the organizers as "Needs someone". A chore that people take in turns goes on with the next of them |
 | Their private records that belong to the household's books or plans (a private account, a private goal) | Each app answers what it has through one hook and what the choices are; Money's file decides for accounts. Leaving waits until each is answered, or an organizer ends the membership with the default each app names. The organizer is not told whether there were any |
 | Their account, private notes, files, mail, chats | Stay theirs. With no household left they keep Today, their settings and an export |
 | What they did | Stays in the history with their name |

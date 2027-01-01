@@ -47,7 +47,7 @@ it; `no`: not given to that kind of person.
 | Capability | Allows | Organizer | Member | Child | Guest |
 | --- | --- | --- | --- | --- | --- |
 | `CHORE_VIEW` | See the household's chores and who has them | yes | yes | yes | no |
-| `CHORE_DO` | Take, do, skip, move, ask for help or a swap; add a chore for oneself or for anyone | yes | yes | yes | yes, on chores that name them |
+| `CHORE_DO` | Take, do, skip, move, ask for help or a swap; add a chore for oneself or for anyone. With the right to invite guests, put a guest on one | yes | yes | yes | yes, on chores that name them |
 | `CHORE_EDIT` | Change any chore; name another person on it | yes | yes | no | no |
 | `CHORE_ACCEPT` | Look over the work of a chore that asks for it (§4.6) | yes | yes | no | no |
 | `MAINTENANCE_REQUEST`, `MAINTENANCE_REQUEST_VIEW_OWN` | Report a problem and follow one's own reports | yes | yes | with Home & Auto | no |
@@ -68,7 +68,11 @@ goes off, and what an organizer took away does not come back with it.
 The child bundle has Chores; an organizer can add Home & Auto. Someone with Chores alone who finds a leaking tap adds a
 chore for anyone, "Look at the tap"; reports are part of Home & Auto. A guest, such as a sitter or a visiting relative,
 can be given Chores alone and sees only chores that name them. The app and `CHORE_DO` come with their first chore and
-end with the last, since a chore reaches Today through its source. A person without an account can be named on a chore,
+end with the last, since a chore reaches Today through its source. A chore that is paused is still theirs, and after a
+Done that ended the last one Chores stays until it cannot be taken back any more. What an organizer switched by hand
+stays: Chores that they turned on does not end with a chore, and Chores that they turned off comes back only with
+another one. Who may name a guest on a chore is who has `CHORE_EDIT`, or `CHORE_DO` and the right to invite guests, so that
+nobody gives by it what they do not have. A person without an account can be named on a chore,
 and someone else marks it done for them.
 
 ### 1.2 Menus and landing
@@ -986,6 +990,8 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | Service (proposed unless linked above) | Does | Checks |
 | --- | --- | --- |
 | `mantle.work.ChoreServices.store#Chore`, `store#ChoreParticipants`, `store#ChoreReminder`, `pause#`, `resume#`, `end#Chore` | Definition, people, own reminder; makes or adjusts the first open occurrence | `CHORE_EDIT`, or `CHORE_DO` for a chore of one's own or anyone's |
+| `add#ChoreGuest`, `remove#ChoreGuest` | A guest on a chore, for an invitation and for the guest's page: after those who are on it, in turn with them; on one for anyone they are named and find it | `CHORE_EDIT`, or `CHORE_DO` and the right to invite guests (§1.1) |
+| `search#Chores`, `find#UnassignedChores` | Chores by name for the search and the palette; those that need someone (§11) | As `find#Chores`; `HOUSEHOLD_MEMBER_MANAGE` |
 | `find#Chores`, `find#MyChores`, `find#ChoreOccurrences` | Lists and history | `CHORE_VIEW`; otherwise only chores that name the person |
 | `start#`, `complete#`, `skip#`, `move#`, `take#`, `release#`, `give#`, `reopen#ChoreOccurrence` | The actions of §4.3, each with `operationKey`. Move, take, give, skip and reopen also with `expectedRevision`: when it is given and the occurrence has changed since, nothing changes and the person is told, with no error (`isStale`). The pages send it for move, give, skip and Undo, which would set aside what somebody else did, as a start or a Ready that Undo does not bring back; start and complete ask only whether the occurrence is open and theirs to close, since a page may have kept them. Start, complete and skip take `pressedDate`, and a Skip that waited while the day passed counts as in §4.3. Each answers the occurrence and the next one as `find#ChoreOccurrences` has them, with until when Undo is possible | The table of §4.3 |
 | `find#ChorePeople`, `find#ChoreDates` | Whom the user may put on a chore, ask, name to look, give one to, or say to have done it, by the rules that the acts refuse by; the next days of a schedule, by the rule of §4.2, for the form | As the act or the change it is for; a guest is told only of those on the chore |
@@ -996,7 +1002,7 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | `mantle.product.BelongingServices.store#Belonging`, `move#Belongings`, `retire#`, `restore#Belonging`, `find#Belongings`, `store#Box` | §6, over `create#Equipment` and the scope checks of [MaintenanceResources.js](../../mr-mantle/service/mantle/product/MaintenanceResources.js). They refuse stock types, `hasQuantity` Y, the depreciation fields and any ledger call | `MAINTENANCE_RESOURCE_EDIT`; `HOUSEHOLD_VALUE_VIEW` to read or write the price |
 | `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan`, `store#AssetMeterSetting`, `store#AssetEnergyEntry`, `find#AssetEnergyEntries` | The new asset records | As above |
 | `get#AssetHistory`, `get#FacilityHistory` | One dated list: chores done, repairs, readings, papers, loans, moves, values the reader may see | The reader's own checks for each part |
-| `ironstone.home.ChoreServices`, `RepairServices`, `HomeAutoServices` | Household wording, combined calls (take a repair, service done), Today sources, search | Over the services above; no authority of their own |
+| `ironstone.home.ChoreServices` (`search#Found` today), `RepairServices`, `HomeAutoServices` | Household wording, combined calls (take a repair, service done), Today sources, search | Over the services above; no authority of their own |
 
 The new services check with `hasIn(permission, the record's organization)` (`HC-SCOPE`), so their answer does not depend
 on the page. Every form carries its household (`HC-CARRY`), and the service refuses a record of another one. A guest's
@@ -1065,8 +1071,9 @@ by person. Pressing Done records a time, which only ChoreDetail's history shows,
 private chores: a job someone wants to keep to themselves is a repeating personal task there.
 
 **What a guest gets.** Chores alone, with only the chores that name them, and the place or thing's name without a link.
-An invitation offers the chore, not one occurrence of it, and a repair is not offered at all.
-No household names except those on the same chore.
+An invitation offers the chore, not one occurrence of it, and a repair is not offered at all. A chore that one person did
+alone is done in turns then. *My chores* also lists, for a guest alone, the chores that name them while it is somebody else's
+turn. No household names except those on the same chore.
 
 **What is protected beyond the app:** prices and values (`HOUSEHOLD_VALUE_VIEW`), in the service that answers them, and
 so in search, exports and Assist too; plate, VIN and policy numbers, with `MAINTENANCE_RESOURCE_VIEW`; Money entries, by
@@ -1075,9 +1082,12 @@ and by the service. The ChoreDetail service never returns more than the thing's 
 own, not the manual or receipt on the thing. The map adapters `facility` and `asset` and `get#RecordLinkInfo` go by the
 organization alone today; for a household they ask for `MAINTENANCE_RESOURCE_VIEW` too (`HA-PLACES`).
 
-**Someone who leaves the household** keeps their name in the history. Their turns and reminders end, and their open
-chores and repairs have nobody until someone takes them, which organizers see as "Needs someone" ([core
-§4.6](design-core-apps.md#46-leaving-a-household)). When a person without an account gets one, their turns go with them.
+**Someone who leaves the household** keeps their name in the history. Their turns and reminders end, and the round goes on
+with the next one. Chores that they did alone, chores for anyone that they had taken, and repairs have nobody until someone
+takes them, which organizers see as "Needs someone" ([core §4.6](design-core-apps.md#46-leaving-a-household)). A look that they
+would give goes on to anyone who may. Coming back brings none of it back. When a person without an account gets one, their
+turns, what they look at and what they did go with them, in that household; who was said to have done a chore does not look at it
+under the new account either.
 
 **Assist.** A child's Assist can add, list and finish the child's own chores through these services, if the household's
 child Assist, which is not built yet, allows household tools. It cannot edit another
