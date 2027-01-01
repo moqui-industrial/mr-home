@@ -63,8 +63,8 @@ along with this software (see the LICENSE.md file). If not, see
                     </container></widgets></section>
                 </container>
                 <container style="col-12 col-sm-auto row q-gutter-sm">
+                    <dynamic-dialog id="ReportThisDialog" button-text="Report a problem" icon="sym_o_report" type="default" button-style="m-touch bg-primary text-white" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="!thing.isGone &amp;&amp; page.mayReport" parameter-map="{assetId:assetId}"/>
                     <dynamic-dialog id="EditBelongingDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="${thing.assetName}" width="640" transition="../BelongingForm" condition="page.mayEdit" parameter-map="{assetId:assetId}"/>
-                    <dynamic-dialog id="ReportThisDialog" button-text="Report a problem" icon="sym_o_report" type="default" button-style="m-touch" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="!thing.isGone &amp;&amp; page.mayReport" parameter-map="{assetId:assetId}"/>
                     <container-dialog id="MoveBelongingDialog" button-text="Move" icon="sym_o_move_location" type="default" button-style="m-touch" title="Where is it now?" width="480" condition="page.mayEdit">
                         <form-single name="MoveBelonging" transition="move" map="{assetId:assetId, revisions:JSON.stringify({[assetId]:thing.revision}), toFacilityId:null, toContainerId:null}">
                             <field name="assetId"><default-field><hidden/></default-field></field>
@@ -79,6 +79,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <container-dialog id="NoLongerOursDialog" button-text="No longer ours" title="No longer ours: ${thing.assetName}" width="520">
                             <label type="p" text="It leaves the lists and its box, and keeps its history. You can bring it back."/>
                             <label type="p" condition="leaving.partsText" style="m-wrap-anywhere" text="${leaving.partsText}"/>
+                            <label type="p" condition="leaving.repairsText" style="m-wrap-anywhere" text="${leaving.repairsText}"/>
                             <label type="p" condition="leaving.stayText" style="m-wrap-anywhere" text="${leaving.stayText}"/>
                             <form-single name="NoLongerOurs" transition="leave" map="leaving.values">
                                 <field name="assetId"><default-field><hidden/></default-field></field>
@@ -100,10 +101,16 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="//Chores/ChoreDetail" text="${open.name}" link-type="anchor-button" style="m-touch" parameter-map="{choreId:open.recordId}"/>
                 </widgets></section-iterate></container>
             </widgets></section>
+            <section name="StillBroken" condition="thing.isGone &amp;&amp; page.openRepairs.length"><widgets>
+                <label type="p" style="q-mb-xs" text="These repairs stay open until somebody ends them:"/>
+                <container style="row q-gutter-sm q-mb-md"><section-iterate name="OpenRepairs" list="page.openRepairs" entry="open"><widgets>
+                    <link url="//HomeAndAuto/Repairs/RepairDetail/About" text="${open.name}" link-type="anchor-button" style="m-touch" parameter-map="{...open.ids, assetId:null}"/>
+                </widgets></section-iterate></container>
+            </widgets></section>
             <section name="ThingPhotos" condition="page.photoList.length"><widgets>
                 <container style="row q-gutter-sm q-mb-md">
                     <section-iterate name="PhotoList" list="page.photoList" entry="photo"><widgets>
-                        <link url="../photo" url-type="transition" text="" tooltip="Open the photo" link-type="anchor" target-window="_blank" parameter-map="{assetId:assetId, v:photo.recordContentId, size:1600}">
+                        <link url="../photo" url-type="transition" text="${sri.getRenderMode() === 'tui' ? photo.photoText : ''}" tooltip="Open the photo" link-type="anchor" target-window="_blank" parameter-map="{assetId:assetId, v:photo.recordContentId, size:1600}">
                             <image url="../photo" url-type="transition" height="160" style="m-photo" alt="${photo.photoText}" parameter-map="{assetId:assetId, v:photo.recordContentId, size:400}"/></link>
                     </widgets></section-iterate>
                 </container>

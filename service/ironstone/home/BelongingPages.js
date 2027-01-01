@@ -217,6 +217,12 @@ function thingOf(assetId) {
             !thing.isGone && ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js").isBroken(assetId),
         // what goes on about one that has left, each to its page for who has Chores
         openList: thing.isGone && seesChores ? chores : [],
+        openRepairs: list(out.openList)
+            .filter(({kind}) => ["repair", "report"].includes(kind))
+            .map(({kind, recordId, name}) => ({
+                name,
+                ids: kind === "repair" ? {workEffortId: recordId, requestId: null} : {requestId: recordId, workEffortId: null}
+            })),
         today
     }
 }
@@ -501,6 +507,11 @@ function leaveForm(assetId) {
         choreOptions: chores
             .filter(row => row.mayEdit)
             .map(row => ({key: row.choreId + ":" + row.revision, text: row.choreName})),
+        repairsText: page.openRepairs.length
+            ? says("These repairs stay open until somebody ends them: ${names}", {
+                  names: page.openRepairs.map(row => row.name).join(", ")
+              })
+            : null,
         stayText: (names => (names ? says("These go on until somebody ends them: ${names}", {names}) : null))(
             chores
                 .filter(row => !row.mayEdit)
