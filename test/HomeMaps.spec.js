@@ -106,6 +106,14 @@ spec({
             make("mantle.party.Person", {partyId: id("DENTIST"), firstName: "HMP", lastName: "Dentist"})
             address("HOUSE", id("DENTIST"), "PostalHome")
             address("CAROLS", id("CAROL"), "PostalHome")
+            // Carol sees the places and things of the household, which an app is to give; Sam does not
+            make("mantle.party.OrganizationPermission", {
+                organizationPermissionId: id("RESOURCES"),
+                userId: id("CAROL"),
+                organizationPartyId: HOME,
+                userPermissionId: "MAINTENANCE_RESOURCE_VIEW",
+                fromDate: 0
+            })
             // a cabin of the household's, on the map
             make("moqui.basic.GeoPoint", {geoPointId: id("SPOT"), geoPointTypeEnumId: "GPT_RECORD_LOCATION", latitude: 61.5, longitude: 7.5})
             make("mantle.facility.Facility", {facilityId: id("CABIN"), facilityName: "HMP Cabin", facilityTypeEnumId: "FcTpBuilding", ownerPartyId: HOME, geoPointId: id("SPOT")})
@@ -221,13 +229,14 @@ feature("the page of an event offers its map in HOME, and the dialog's way to Ma
             screenLocation: "component://mr-home/screen/HomeCommons.xml", urlTemplate: "/apps/HomeCommons/Place?id={facilityId}"}))
         return {
             event: page("CAROL", "Calendar/EventDetail", {workEffortId: ids.event}, null, "qvt"),
-            dialog: page("CAROL", "LocalMap", {adapterKey: "asset", recordKey: JSON.stringify({assetId: id("BOAT")})}, null, "tui")
+            dialog: page("CAROL", "LocalMap", {adapterKey: "asset", recordKey: JSON.stringify({assetId: id("BOAT")})}, null, "tui"),
+            without: seen("SAM", "asset", {assetId: id("BOAT")})
         }
     },
     cleanup() {
         system(() => ec.entity.find("moqui.maps.MapRoute").condition("mapRouteId", id("ROUTE")).disableAuthz().deleteAll())
     },
-    then({event, dialog}) {
+    then({event, dialog, without}) {
         event.includes("/HomeCommons/LocalMap") == true
         event.includes("View map") == true
         const [open] = dialog.match(/[^"]*maps\/Browse[^"]*/) || []
@@ -236,6 +245,8 @@ feature("the page of an event offers its map in HOME, and the dialog's way to Ma
         // and its links to the record are HOME's
         dialog.includes("/apps/HomeCommons/Place?id=" + id("CABIN")) == true
         open.includes(id("BOAT")) == false
+        // a thing is for who sees the household's places and things
+        without.error == "RECORD_UNAVAILABLE"
     }
 })
 
