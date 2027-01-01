@@ -1,7 +1,7 @@
 // The chores of a person's day (plan/design-home-auto.md §1.3, §4.4, §4.6; service/ironstone/home/ChoreToday.js): each chore of theirs once and nobody else's, that a
 // press on Today does what the card's does and once, whom one may ask, the look, what one puts off, and what counts on the badge. What the services of a chore
 // allow is mr-mantle's ChoreActs and ChoreLooks. Bob organizes the Jones household and is in the Elder one too, Carol and the child Sam live there, Gus is a guest
-// without Chores, and Pat works for Bob Jones Consulting and is of no household.
+// without Chores at first, Dee comes later and may do none that is not hers, and Pat works for Bob Jones Consulting and is of no household.
 // Run: ./moq test mr-home --spec HomeChoreToday
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HCT", call, login, signedInAgo})
 const {id, make, rows, system, organization, person, joins, doing} = kit
@@ -114,7 +114,7 @@ spec({
             joins("BOB", "ELDER", "Member", "MEMBER")
             at.carol = joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
-            joins("GUS", "JONES", "Guest", "GUEST")
+            at.gus = joins("GUS", "JONES", "Guest", "GUEST")
             make("moqui.security.UserGroupMember", {userGroupId: "BOSS_USERS", userId: id("PAT"), fromDate: 0})
         })
         add("Put the bins out", "SAM", 3)
@@ -377,6 +377,66 @@ feature("what one puts off is off their own day and badge alone, and the chore k
     }
 })
 
+feature(
+    "a guest with Chores has what names them and no word of the rest, who may do no chores is offered none of anybody's, and the badge is told when Chores goes on or off",
+    {
+        when() {
+            const capture = ec.factory.getTool("NotificationCapture")
+            const turn = (householdMemberId, on) =>
+                under(
+                    "BOB",
+                    householdPartyId => {
+                        const given = {householdPartyId, householdMemberId, appKey: "Chores", on}
+                        service("ironstone.home.AccessServices.store#MemberApp", given)
+                    },
+                    "Household"
+                ).error || ""
+            const told = () =>
+                capture
+                    .getMessages("shellCounts")
+                    .map(({userIds, message}) => Array.from(userIds).join() + " " + message.suites.home?.today)
+                    .sort()
+                    .join()
+            const wanted = [id("DEE") + " 0", id("GUS") + " 1"].join()
+            system(() => {
+                person("DEE", true)
+                at.dee = joins("DEE", "JONES", "Member", "MEMBER")
+                const given = {organizationPartyId: id("JONES"), userPermissionId: "CHORE_DO", userId: id("DEE")}
+                rows("mantle.party.OrganizationPermission", given).forEach(row => row.delete())
+            })
+            add("Mow the lawn", "GUS", 1)
+            add("Fold the towels", "DEE")
+            const before = lines(day("DEE"))
+            capture.enable()
+            try {
+                const errors = turn(at.gus, true) + turn(at.dee, false)
+                for (let looks = 0; looks < 150 && told() !== wanted; looks++) sleep(20)
+                return {
+                    before,
+                    errors,
+                    wanted,
+                    told: told(),
+                    guest: all("GUS", () => [day("GUS"), badge("GUS"), lines(day("GUS", "household"))])
+                }
+            } finally {
+                capture.disable()
+                capture.clear()
+            }
+        },
+        then({before, errors, wanted, told, guest}) {
+            // hers is hers to do, and what anyone can do is not for her
+            before == "today: Fold the towels done+start+help"
+            errors == ""
+            told == wanted
+            lines(guest[0]) == "earlier: Mow the lawn done+start+help"
+            // a guest may ask anyone, and is told of nobody by name
+            itemOf(guest[0], "lawn").actions[2].personList.length == 0
+            guest[1] == "1,1"
+            guest[2].includes("porch") == false
+        }
+    }
+)
+
 feature("from the + menu a chore is added and the page under it stays, for who may add one", {
     when() {
         const values = {choreName: "Rinse the cups", who: id("CAROL"), scheduleEnumId: "ChsWhenever", pageOperationKey: "HCTMENU"}
@@ -390,6 +450,7 @@ feature("from the + menu a chore is added and the page under it stays, for who m
     then({made, offer}) {
         made.screenUrl == null
         made.messageInfos[0].message == "Chore added: Rinse the cups"
+        Array.from(made.shownOn).join() == "/apps/Chores/MyChores,/apps/Today/Home"
         made.messageInfos[0].link.endsWith("choreId=" + made.choreId) == true
         offer.join() == "true,false"
     }
@@ -408,7 +469,7 @@ feature(
             const failed = under("CAROL", () => ({
                 list: appCounts([broken, chores]).map(({today, late}) => [today, late].join())
             }))
-            add("Air the beds", "BOB")
+            add("Air the beds", "BOB", 1)
             const bob = ["JONES", "ELDER"].map(
                 home => under("BOB", () => service(T + "get#ShellCounts").counts, "Today", home).today
             )

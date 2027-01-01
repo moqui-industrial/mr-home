@@ -197,11 +197,14 @@ function setUpOnce(row, app) {
     ).some(other => other.householdMemberAppId !== row.householdMemberAppId)
     if (!before) uncheckedCall(app.setUp, {householdPartyId})
 }
-// A row of an app for a member was made, or changed
+// A row of an app for a member was made, or changed: also what counts of the app on their badge (Apps.js count)
 function appChanged(row, made) {
     const member = one(MEMBER, {householdMemberId: row.householdMemberId})
+    const app = appOf(row.appKey)
     if (member) update({partyId: member.partyId})
-    if (made) setUpOnce(row, appOf(row.appKey))
+    if (member && app?.count)
+        uncheckedCall("mantle.party.PartyServices.publish#PartyShellCounts", {partyIdList: [member.partyId]})
+    if (made) setUpOnce(row, app)
 }
 
 // ===== the services =====

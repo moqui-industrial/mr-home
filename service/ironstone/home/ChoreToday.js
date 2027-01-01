@@ -25,8 +25,8 @@ function items() {
     if (!householdPartyId) return []
     const today = chores.todayIn(householdPartyId)
     const zone = zones.organizationZone(householdPartyId)
-    const isDue = ({section, dueDate, isPutOff, isReady}) =>
-        ["todo", ANYONE].includes(section) && !!dueDate && dueDate <= today && !isPutOff && !isReady
+    const isTheirs = ({section, may}) => section === "todo" || (section === ANYONE && may.take)
+    const isDue = time => isTheirs(time) && !!time.dueDate && time.dueDate <= today && !time.isPutOff && !time.isReady
     const times = Array.from(call(CHORES + "find#MyChores", {daysAhead: 0}).occurrenceList || []).filter(isDue)
     const cards = chores.cardsOf(times, today, {isToAsk: true})
     const asked = chores.askedOfMe(today)
