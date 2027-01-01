@@ -329,7 +329,10 @@ feature("Contacts: the household's people with what they share, the contacts it 
             related,
             relations,
             others: [read("CAROL", own.partyId), read("LEE", doctor.partyId), read("GUS", doctor.partyId)].map(record => record?.name || null),
-            atWork: Array.from(atWork("BOB", CONTACTS + "find#ContactRows", {text: "HCO"}).rowList).map(row => row.name),
+            // the search finds HCO within a word too, as in another spec's names
+            atWork: Array.from(atWork("BOB", CONTACTS + "find#ContactRows", {text: "HCO"}).rowList)
+                .map(row => row.name)
+                .filter(name => name.startsWith("HCO ")),
             refused: [
                 run("BOB", COMMONS + "QuickCreateServices.create#Contact", {contactName: "HCO Directory", contactBookId: "DIRECTORY"}),
                 run("BOB", CONTACTS + "store#ContactInfo", {partyId: id("CAROL"), kind: "email", emailAddress: "other@example.com"}),
