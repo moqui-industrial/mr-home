@@ -28,7 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="placeName"><default-field title="Where"><link url="../Places/PlaceDetail/Here" text="${placeName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="facilityId" parameter-map="{facilityId:facilityId}"/></default-field></field>
                     <field name="boxName"><default-field title="Box"><link url="../Belongings/BoxDetail" text="${boxName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="containerId" parameter-map="{containerId:containerId}"/></default-field></field>
                     <field name="addedText"><default-field title="Added"><display/></default-field></field>
-                    <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="addedText"/></column><column><field-ref name="placeName"/><field-ref name="boxName"/></column></columns>
+                    <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="placeName"/></column><column><field-ref name="addedText"/><field-ref name="boxName"/></column></columns>
                 </form-list>
             </box-body-nopad></container-box>
             </widgets></section></widgets>

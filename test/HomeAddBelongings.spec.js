@@ -136,6 +136,42 @@ feature("a photo that is refused loses neither the thing nor a word of it, and i
     }
 })
 
+feature("what somebody else changed since it was added stays when it is sent once more, and is said; a barcode that was taken out again is not kept", {
+    when() {
+        const values = {pageOperationKey: "HNBLOST", assetName: "Radio", facilityId: at.garage, serialNumber: "R-1"}
+        visit("BOB", go => add(go, values))
+        const {assetId} = named("Radio")[0]
+        const {revision} = inAuto("CAROL", () => pages.thingOf(assetId)).thing
+        const change = {assetName: "Grandma's radio", facilityId: at.attic, serialNumber: "GR-7"}
+        store("CAROL", "store#Belonging", {assetId, expectedRevision: revision, ...change})
+        at.told = inAuto("BOB", () => {
+            pages.add({...values, modelName: "Old", photoFile: photo("radio.png")})
+            return Array.from(ec.message.messageInfos, row => row.typeString + ": " + row.message)
+        })
+        at.radio = named("Grandma's radio")[0]
+        // as the page sends a code that was scanned and then taken out of its field
+        const codes = ["4006381333931", ""].map((shopBarcode_scanText, n) => {
+            const assetName = "Clock " + n
+            visit("BOB", go =>
+                add(go, {pageOperationKey: "HNBCODE" + n, assetName, shopBarcode: "4006381333931", shopBarcode_scanText})
+            )
+            return inAuto("BOB", () => pages.thingOf(named(assetName)[0].assetId)).thing.shopBarcode
+        })
+        at.codes = codes
+    },
+    then() {
+        at.told == [
+            "info: Radio was added already, and somebody else has changed it since. It stays as it is now."
+        ]
+        named("Radio").length == 0
+        at.radio.facilityId == at.attic
+        at.radio.serialNumber == "GR-7"
+        at.radio.modelName == null
+        photosOf("Grandma's radio") == 1
+        at.codes == ["4006381333931", null]
+    }
+})
+
 feature("who added a thing takes it back from the page, and nobody else does", {
     when() {
         const {assetId} = named("Lamp")[0]
@@ -149,6 +185,6 @@ feature("who added a thing takes it back from the page, and nobody else does", {
         at.sams == "You may not change the household's belongings"
         at.back == ["NOT_TAKEN_BACK", "PERMISSION_DENIED", "", "RECORD_UNAVAILABLE"]
         named("Lamp").length == 0
-        things().length == 3
+        things().length == 6
     }
 })

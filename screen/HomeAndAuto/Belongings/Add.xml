@@ -24,7 +24,7 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="warrantyThruDate"/><parameter name="forLife"/><parameter name="comments" allow-html="any"/><parameter name="photoFile"/>
         <actions><script><![CDATA[
             keep = ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').add({pageOperationKey, facilityId, containerId, photoFile, assetName, classEnumId, whosePartyId, itemCount, manufacturerName, modelName, modelYear,
-                serialNumber, shopBarcode: shopBarcode_scanText || shopBarcode, parentAssetId, acquiredDate, acquiredFromName, acquireCost, acquireCostUomId, warrantyThruDate, forLife, comments: comments || ''})
+                serialNumber, shopBarcode: shopBarcode_scanText ?? shopBarcode, parentAssetId, acquiredDate, acquiredFromName, acquireCost, acquireCostUomId, warrantyThruDate, forLife, comments: comments || ''})
         ]]></script></actions>
         <default-response url="." parameter-map="{facilityId:keep.facilityId || null, containerId:keep.containerId || null}"/>
         <error-response url="."/>
@@ -82,11 +82,11 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="AddedBefore" condition="form.addedList.length"><widgets>
                 <container-box><box-header title="Added by you"/><box-body-nopad>
                     <form-list name="AddedList" list="form.addedList" skip-form="true" paginate="false">
-                        <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
+                        <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
                         <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                         <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
                         <field name="takeBack"><default-field title=""><link url="takeBack" text="Take back" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" tooltip="Take back ${assetName}" confirmation="Take back ${assetName}? It is deleted, with its photo." parameter-map="{assetId:assetId, facilityId:form.values.facilityId, containerId:form.values.containerId}"/></default-field></field>
-                        <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="assetName"/><field-ref name="whereText"/></column><column><field-ref name="takeBack"/></column></columns>
+                        <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="whereText"/><field-ref name="takeBack"/></column><column><field-ref name="photo"/></column></columns>
                     </form-list>
                 </box-body-nopad></container-box>
             </widgets></section>

@@ -21,6 +21,14 @@ const pagingOf = (out, from, to) =>
             .map(([name, value]) => [name.replace(from, to), value])
     )
 
+// What read() answers, without its list: name and what begins with it are variables of the screen of their own. What an expression of a row reads is made anew for each
+// row, so a list in there made the file of two thousand things take seconds for each thousand
+function withoutList(name, read) {
+    const entries = Object.entries(read(api))
+    ec.context.putAll(Object.fromEntries(entries.filter(([key]) => key.startsWith(name))))
+    return Object.fromEntries(entries.filter(([key]) => !key.startsWith(name)))
+}
+
 // ===== words =====
 const numberText = value => (value == null ? "" : String(value))
 const priceText = (amount, uomId) => (amount == null ? null : ec.l10n.formatCurrency(amount, uomId))
@@ -96,9 +104,10 @@ const CHOICES = {
         })),
     // isOutOf: a box, for what is not in it yet; exceptId: the thing itself
     thing: ({term, exceptId, isOutOf}) =>
-        thingsBy({text: term})
-            .filter(row => row.assetId !== text(exceptId) && (!text(isOutOf) || row.containerId !== isOutOf))
-            .map(row => ({value: row.assetId, label: thingText(row)}))
+        thingsBy({text: term, exceptAssetId: textOrNull(exceptId), exceptContainerId: textOrNull(isOutOf)}).map(row => ({
+            value: row.assetId,
+            label: thingText(row)
+        }))
 }
 // The one that is chosen, for its name: also one that could not be chosen now
 const CHOSEN = {
@@ -152,7 +161,7 @@ function find(asked) {
         ...pagingOf(out, "belongingList", "thingList"),
         thingList: rows.map(row => withPhoto({...row, ...(asked.isFile ? inFile(row) : onPage(row, today))}, row.assetName)),
         // what the page was read as, for what is done to several of them
-        revisions: JSON.stringify(Object.fromEntries(rows.map(row => [row.assetId, row.revision]))),
+        thingListRevisions: JSON.stringify(Object.fromEntries(rows.map(row => [row.assetId, row.revision]))),
         seesValue: out?.seesValue === true,
         mayEdit: out?.mayEdit === true,
         isGrid,
@@ -198,13 +207,10 @@ function thingOf(assetId) {
     const mayEdit = out.mayEdit && !thing.isGone
     const chores = list(out.openList).filter(({kind}) => kind === "chore")
     const seesChores = hasApp("Chores") && capabilities().includes("CHORE_VIEW")
-    const [parent, ...rest] = [out.parent].filter(Boolean)
     return {
         thing,
-        parent: parent || null,
-        partList: list(out.partList)
-            .filter(row => !row.isGone)
-            .concat(rest),
+        parent: out.parent || null,
+        partList: list(out.partList).filter(row => !row.isGone),
         photoList: list(out.photoList)
             .slice(0, 12)
             .map(row => withPhoto({...row, assetId}, thing.assetName)),
@@ -367,7 +373,7 @@ function keepPhoto(parameters, name) {
     return false
 }
 // Adds one. The thing first and its photo after it, so that a picture that is refused takes nothing with it. The key of the page makes one of it however often it is sent: when
-// the answer of the first was lost and something was changed before it was sent again, that is a change of the same thing. {facilityId, containerId} for the next
+// the answer of the first was lost and something was changed before it was sent again, that is a change of the same thing, unless somebody else has changed it since. {facilityId, containerId} for the next
 function add({pageOperationKey, facilityId, containerId, photoFile, ...sent}) {
     const keep = {facilityId: text(facilityId), containerId: text(containerId)}
     checkBox(keep)
@@ -381,13 +387,15 @@ function add({pageOperationKey, facilityId, containerId, photoFile, ...sent}) {
     }
     const {assetId} = made
     let {revision} = made
-    if (made.alreadyApplied)
+    if (made.alreadyApplied && !made.isChangedByOthers)
         revision = call(BELONGINGS + "store#Belonging", ofPage({...fields, assetId, expectedRevision: revision})).revision
     if (ec.message.hasError()) return keep
     const name = text(sent.assetName)
     const hasPhoto = made.alreadyApplied && !!call(BELONGINGS + "get#Belonging", ofPage({assetId})).belonging?.photoContentId
-    if (!photoFile || hasPhoto || keepPhoto({assetId, expectedRevision: revision, photoFile}, name))
-        tell(says("${name} is added##Belonging", {name}))
+    if (photoFile && !hasPhoto && !keepPhoto({assetId, expectedRevision: revision, photoFile}, name)) return keep
+    if (made.isChangedByOthers)
+        tell(says("${name} was added already, and somebody else has changed it since. It stays as it is now.", {name}), "info")
+    else tell(says("${name} is added##Belonging", {name}))
     return keep
 }
 function takeBack(assetId) {
@@ -695,7 +703,8 @@ function warranties() {
     }
 }
 
-;({
+const api = {
+    withoutList,
     ...{
         find,
         choices,
@@ -716,4 +725,5 @@ function warranties() {
         bringBack
     },
     ...{boxes, boxOf, boxForm, saveBox, endBox, takeOut, putIn, scanned, newCode, pageOf, sendPhoto, warranties}
-})
+}
+api

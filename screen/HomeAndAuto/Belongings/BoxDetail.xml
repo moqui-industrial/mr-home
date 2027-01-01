@@ -31,8 +31,7 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').endBox({containerId, expectedRevision, isEnded})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
-    <actions><set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxOf(containerId, {pageIndex})"/><set field="box" from="page.box || null"/>
-        <script>ec.context.putAll(Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('thingList'))))</script></actions>
+    <actions><set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').withoutList('thingList', pages => pages.boxOf(containerId, {pageIndex}))"/><set field="box" from="page.box || null"/></actions>
     <widgets>
         <section name="NoBox" condition="!box"><widgets>
             <label type="p" text="${page.failure}"/>
@@ -64,11 +63,11 @@ along with this software (see the LICENSE.md file). If not, see
                     <label type="p" style="m-muted" condition="!thingList.length" text="It is empty."/>
                     <section name="ThingsInBox" condition="thingList.length"><widgets>
                         <form-list name="BoxThingList" list="thingList" skip-form="true" header-dialog="false">
-                            <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
+                            <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
                             <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                             <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                             <field name="takeOut" hide="!page.mayEdit"><default-field title=""><link url="takeOut" text="Take out" icon="sym_o_output" tooltip="Take out ${assetName}" link-type="hidden-form-link" style="m-touch" parameter-map="{containerId:box.containerId, assetId:assetId, expectedRevision:revision}"/></default-field></field>
-                            <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="assetName"/><field-ref name="kindText"/></column><column><field-ref name="takeOut"/></column></columns>
+                            <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="kindText"/><field-ref name="takeOut"/></column><column><field-ref name="photo"/></column></columns>
                         </form-list>
                     </widgets></section>
                 </box-body>

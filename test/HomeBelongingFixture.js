@@ -1,5 +1,5 @@
 // A household with a home, a garage and an attic, for the specs of the belongings' pages: HomeBelongings, HomeAddBelongings and HomeChorePlaces. Bob organizes the Jones household, Carol is a
-// member of it and organizes the Smiths', Sam is a child with Home & Auto, Leo one with Chores alone, Gus a guest with Chores, and Pat is of no household. CC0.
+// member of it and organizes the Smiths', Sam is a child with Home & Auto, Leo one with Chores alone, Gus a guest with Chores, Pat is of no household, and Ada runs the server. CC0.
 const {inHousehold} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const [ASSET, BOX, FACILITY] = ["mantle.product.asset.Asset", "mantle.product.asset.Container", "mantle.facility.Facility"]
 // a picture of one dot
@@ -43,7 +43,7 @@ function belongings({id, make, rows, system, organization, person, joins, doing,
                 partySettingTypeId: "OrganizationTimeZone",
                 settingValue: "America/Chicago"
             })
-            for (const name of ["BOB", "CAROL", "SAM", "LEO", "GUS", "PAT"]) person(name, true)
+            for (const name of ["BOB", "CAROL", "SAM", "LEO", "GUS", "PAT", "ADA"]) person(name, true)
             joins("BOB", "JONES", "Member", "ORGANIZER")
             joins("CAROL", "JONES", "Member", "MEMBER")
             joins("SAM", "JONES", "Child", "CHILD")
@@ -51,6 +51,7 @@ function belongings({id, make, rows, system, organization, person, joins, doing,
             joins("GUS", "JONES", "Guest", "GUEST")
             joins("CAROL", "SMITH", "Member", "ORGANIZER")
             make("moqui.security.UserGroupMember", {userGroupId: "BOSS_USERS", userId: id("PAT"), fromDate: 0})
+            make("moqui.security.UserGroupMember", {userGroupId: "ADMIN", userId: id("ADA"), fromDate: 0})
         })
         const householdPartyId = id("JONES")
         for (const [name, appKey] of [

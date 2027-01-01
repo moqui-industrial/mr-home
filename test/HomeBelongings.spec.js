@@ -1,7 +1,7 @@
 // The pages of the household's belongings and boxes (plan/design-home-auto.md §6.3 to §6.5, §11; service/ironstone/home/BelongingPages.js, screen/HomeAndAuto/Belongings):
 // the list and its file, one thing with its tabs, its move, its end and the way back, a box with what is in it, and that they open for nobody else. Adding things is in
 // HomeAddBelongings.spec.js, and what the services allow is mr-mantle's Belongings. Bob organizes the Jones household, Carol is a member of it and organizes the Smiths',
-// Sam is a child with the app, Gus a guest with Chores alone, and Pat works for Bob Jones Consulting and is of no household.
+// Sam is a child with the app, Gus a guest with Chores alone, Pat works for Bob Jones Consulting and is of no household, and Ada runs the server and has no organization.
 // Run: ./moq test mr-home --spec HomeBelongings
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HHT", call, login, signedInAgo})
 const {id, rows, system} = kit
@@ -144,6 +144,19 @@ feature("what is chosen is searched for and never all listed, however much there
             elsewhere: ask({choice: "box", term: "", atFacilityId: at.home}).concat(ask({choice: "box", atFacilityId: at.attic})),
             none: ask({choice: "constructor"})
         }
+        // a box that holds more than are offered at once
+        const boxed = value =>
+            system(() =>
+                ec.entity.runSqlStatement(
+                    "transactional",
+                    `UPDATE asset SET container_id = ${value} WHERE asset_id IN (SELECT 'HHT_N' || i FROM generate_series(1, 40) i)`,
+                    1
+                )
+            )
+        boxed(`'${at.winter}'`)
+        const outOf = ask({choice: "thing", term: "number", isOutOf: at.winter})
+        boxed("NULL")
+        at.outOf = [outOf.length, outOf[0]]
         const list = inAuto("BOB", () => pages.find({words: "number", pageIndex: 99}))
         if (list.error) throw new Error(list.error)
         at.paged = [list.thingList.length, list.thingListCount]
@@ -174,6 +187,7 @@ feature("what is chosen is searched for and never all listed, however much there
         at.choices.boxes == ["1 · Winter <clothes> – Garage"]
         at.choices.elsewhere == ["1 · Winter <clothes>"]
         at.choices.none == []
+        at.outOf == [30, "Number 0041 – Garage"]
         at.paged == [20, 2000]
         at.scans == [["thing:" + at.mower], ["thing:" + at.mower], ["box:" + at.winter], [], []]
         at.gus == true
@@ -183,7 +197,7 @@ feature("what is chosen is searched for and never all listed, however much there
 feature("several are moved, put in a box and given a kind at once, all or none, and who was second is told", {
     when() {
         const assetIds = [at.bare, at.blade].join()
-        const revisions = inAuto("BOB", () => pages.find({words: "b"})).revisions
+        const revisions = inAuto("BOB", () => pages.find({words: "b"})).thingListRevisions
         const all = JSON.stringify({
             ...JSON.parse(revisions),
             ...Object.fromEntries([at.bare, at.blade].map(each => [each, pageOf("BOB", each).thing.revision]))
@@ -329,6 +343,29 @@ feature("a box takes things by choice and by scan, moves with them, gives them o
     }
 })
 
+feature("a warranty is told of through its sixtieth day, and a thing that somebody changed is not taken out by a page that is older", {
+    when() {
+        const {today} = pageOf("BOB", at.bare)
+        const day = days => new Date(Date.parse(today + "T00:00:00Z") + 86400000 * days).toISOString().slice(0, 10)
+        const thing = (assetName, more) => store("BOB", "store#Belonging", {assetName, ...more}).assetId
+        for (const days of [-1, 0, 60, 61]) thing("Day " + days, {warrantyThruDate: day(days)})
+        at.ending = inAuto("SAM", () => pages.warranties()).thingList.map(row => row.assetName)
+        const containerId = store("BOB", "store#Box", {boxName: "Tools", facilityId: at.attic}).containerId
+        const assetId = thing("Saw", {containerId})
+        const old = pageOf("BOB", assetId).thing.revision
+        store("CAROL", "store#Belonging", {assetId, expectedRevision: old, assetName: "Fret saw"})
+        const takeOut = revision => {
+            inAuto("BOB", () => pages.takeOut({assetId, containerId, revision}))
+            return one(ASSET, "assetId", assetId).containerId === containerId
+        }
+        at.isIn = [takeOut(old), takeOut(pageOf("BOB", assetId).thing.revision)]
+    },
+    then() {
+        at.ending == ["Day 0", "Day 60"]
+        at.isIn == [true, false]
+    }
+})
+
 feature("a child reads and changes nothing, and nobody else opens a thing, a box, a photo or a file of the household", {
     when() {
         const {revision, photoContentId} = pageOf("SAM", at.mower).thing
@@ -367,12 +404,19 @@ feature("a child reads and changes nothing, and nobody else opens a thing, a box
                 "Winter",
                 "Greenfield"
             )
-        at.others = {
-            gus: visit("GUS", go => [reads(go), type(go), ...changes(go)]),
-            pat: visit("PAT", go => [reads(go), type(go), ...changes(go)], null),
-            // in the household of elsewhere, a thing of this one
-            carol: visit("CAROL", go => [reads(go), type(go), ...changes(go).slice(0, 4)], id("SMITH"))
-        }
+        // the kit has one session for all: what it still has to say of the presses before is on the first page that is read
+        const all = go => ({
+            first: go.text(FIND).length > 0,
+            read: reads(go) + has(go.file(FIND), "Mower", "Fret saw", "Greenfield"),
+            photo: type(go),
+            files: [files(go, ASSET, at.mower), files(go, BOX, at.winter)].filter(text => text.startsWith("true")),
+            changes: changes(go)
+        })
+        at.gus = visit("GUS", all)
+        at.pat = visit("PAT", all, null)
+        at.ada = visit("ADA", all, null)
+        // in the household of elsewhere, a thing of this one
+        at.carol = visit("CAROL", go => ({...all(go), changes: changes(go).slice(0, 4)}), id("SMITH"))
         at.elsewhere = pageOf("CAROL", at.mower, "SMITH").failure
         at.same = before === JSON.stringify(rows(ASSET, {assetId: at.mower}).map(row => row.getMap()))
     },
@@ -381,11 +425,22 @@ feature("a child reads and changes nothing, and nobody else opens a thing, a box
         at.child.photo == true
         at.child.files == ["true,false", "true,false"]
         at.bobs == ["true,true", "true,true", false]
-        for (const name of ["gus", "pat", "carol"]) {
-            at.others[name][0] == ""
-            at.others[name][1] == false
-            at.others[name].includes("done") == false
-        }
+        at.gus.read == ""
+        at.gus.photo == false
+        at.gus.files == []
+        at.gus.changes.includes("done") == false
+        at.pat.read == ""
+        at.pat.photo == false
+        at.pat.files == []
+        at.pat.changes.includes("done") == false
+        at.ada.read == ""
+        at.ada.photo == false
+        at.ada.files == []
+        at.ada.changes.includes("done") == false
+        at.carol.read == ""
+        at.carol.photo == false
+        at.carol.files == []
+        at.carol.changes.includes("done") == false
         at.elsewhere == "That is not available"
         at.same == true
     }

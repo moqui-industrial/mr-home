@@ -16,8 +16,7 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Boxes" default-menu-include="false">
     <parameter name="words"/><parameter name="isEnded"/>
-    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxes({words, isEnded, pageIndex})"/>
-        <script>ec.context.putAll(Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('boxList'))))</script>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').withoutList('boxList', pages => pages.boxes({words, isEnded, pageIndex}))"/>
         <set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/></actions>
     <widgets>
         <container style="row items-center q-col-gutter-sm q-mb-sm">
@@ -38,12 +37,12 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" condition="!page.failure &amp;&amp; !boxList.length &amp;&amp; !words &amp;&amp; isEnded !== 'Y'" text="There are no boxes yet. Write a number on a box, and this says what is in it and where it stands."/>
         <section name="BoxesFound" condition="boxList.length"><widgets>
             <form-list name="BoxList" list="boxList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="boxLabel">
-                <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{boxId:containerId, v:photoContentId, size:160}"/></default-field></field>
+                <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{boxId:containerId, v:photoContentId, size:160}"/></default-field></field>
                 <field name="boxNumber"><default-field title="Number"><display/></default-field></field>
                 <field name="boxLabel"><default-field title="Box"><link url="../BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>
                 <field name="placeName"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
                 <field name="thingsText"><default-field title="What is in it"><display/></default-field></field>
-                <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="boxLabel"/><field-ref name="boxNumber"/></column><column><field-ref name="placeName"/><field-ref name="thingsText"/></column></columns>
+                <columns type="mobile"><column><field-ref name="boxLabel"/><field-ref name="placeName"/><field-ref name="thingsText"/></column><column><field-ref name="photo"/><field-ref name="boxNumber"/></column></columns>
             </form-list>
         </widgets></section>
     </widgets>

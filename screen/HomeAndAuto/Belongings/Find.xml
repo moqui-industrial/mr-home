@@ -38,8 +38,8 @@ along with this software (see the LICENSE.md file). If not, see
     <actions>
         <set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/>
         <set field="isFile" from="!['qvt', 'html', 'tui'].includes(sri.getRenderMode())"/>
-        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').find({words, classEnumId, facilityId, containerId, whosePartyId, isGone, view, orderByField, pageIndex, pageSize, isFile})"/>
-        <script>ec.context.putAll(Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('thingList'))))</script>
+        <!-- without the list: what the expressions of a row read is made for each row -->
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').withoutList('thingList', pages => pages.find({words, classEnumId, facilityId, containerId, whosePartyId, isGone, view, orderByField, pageIndex, pageSize, isFile}))"/>
         <set field="filters" from="({words:words || null, classEnumId:classEnumId || null, facilityId:facilityId || null, containerId:containerId || null, whosePartyId:whosePartyId || null, isGone:isGone || null})"/>
     </actions>
     <widgets>
@@ -91,26 +91,26 @@ along with this software (see the LICENSE.md file). If not, see
             <form-list name="BelongingList" list="thingList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="assetName">
                 <row-selection id-field="assetId" parameter="assetIds" list-mode="true" condition="page.mayEdit &amp;&amp; isGone !== 'Y'">
                     <action><dialog button-text="Move" button-icon="sym_o_move_location" title="Move what is ticked"/>
-                        <form-single name="MoveThings" transition="move" map="{revisions:page.revisions, toFacilityId:null}">
+                        <form-single name="MoveThings" transition="move" map="{revisions:thingListRevisions, toFacilityId:null}">
                             <field name="revisions"><default-field><hidden/></default-field></field>
                             <field name="toFacilityId"><default-field title="To which place?" required="true"><drop-down><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place'}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Move" container-style="m-touch"><submit/></default-field></field>
                         </form-single></action>
                     <action><dialog button-text="Put in a box" button-icon="sym_o_inventory_2" title="Put what is ticked in a box"/>
-                        <form-single name="BoxThings" transition="move" map="{revisions:page.revisions, toContainerId:null}">
+                        <form-single name="BoxThings" transition="move" map="{revisions:thingListRevisions, toContainerId:null}">
                             <field name="revisions"><default-field><hidden/></default-field></field>
                             <field name="toContainerId"><default-field title="In which box?" required="true"><drop-down><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'box'}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Put in the box" container-style="m-touch"><submit/></default-field></field>
                         </form-single></action>
                     <action><dialog button-text="Set the kind" button-icon="sym_o_category" title="The kind of what is ticked"/>
-                        <form-single name="KindOfThings" transition="setKind" map="{revisions:page.revisions, toClassEnumId:null}">
+                        <form-single name="KindOfThings" transition="setKind" map="{revisions:thingListRevisions, toClassEnumId:null}">
                             <field name="revisions"><default-field><hidden/></default-field></field>
-                            <field name="toClassEnumId"><default-field title="Kind" required="true"><drop-down><list-options list="page.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                            <field name="toClassEnumId"><default-field title="Kind" required="true"><drop-down allow-empty="true"><list-options list="page.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Set the kind" container-style="m-touch"><submit/></default-field></field>
                         </form-single></action>
                 </row-selection>
                 <field name="assetId"><default-field><hidden/></default-field></field>
-                <field name="photo" hide="!isPicture"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
+                <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
                 <field name="assetName"><header-field show-order-by="true"/><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                 <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
                 <field name="kindText"><default-field title="Kind"><display/></default-field></field>
@@ -125,7 +125,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="acquiredFromName" hide="!isFile"><default-field title="Bought from"><display/></default-field></field>
                 <field name="acquireCost" hide="!isFile || !page.seesValue"><default-field title="What it cost"><display/></default-field></field>
                 <field name="acquireCostUomId" hide="!isFile || !page.seesValue"><default-field title="Currency"><display/></default-field></field>
-                <columns type="mobile"><column><field-ref name="photo"/></column><column><field-ref name="assetName"/><field-ref name="whereText"/><field-ref name="goneText"/></column></columns>
+                <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="whereText"/><field-ref name="goneText"/></column><column><field-ref name="photo"/></column></columns>
             </form-list>
         </widgets></section>
         <section name="BelongingPhotos" condition="thingList.length &amp;&amp; page.isGrid"><widgets>
