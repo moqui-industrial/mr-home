@@ -102,16 +102,19 @@ feature("loaded again, it is the same household, who left stays away, and its ta
         login("john.doe")
         const jane = members().find(row => row.partyId === "HOME_DEMO_JANE")
         const profile = () => JSON.stringify(rows("mantle.party.HouseholdProfile", {organizationPartyId: HOME})[0].getMap())
+        const tasks = () => rows(WORK, {ownerPartyId: HOME}).map(row => row.workEffortId)
+        // a chore counts once, however many times the job that goes on with chores has made of it
+        const choreOf = workEffortId => rows("mantle.work.chore.ChoreOccurrence", {workEffortId})[0]?.choreId
         const counts = () => [
             members().length,
-            rows(WORK, {ownerPartyId: HOME}).length,
+            new Set(tasks().map(workEffortId => choreOf(workEffortId) || workEffortId)).size,
             rows("mantle.work.chore.Chore", {organizationPartyId: HOME}).length,
             rows(WORK + "Party", {workEffortId: "HOME_DEMO_DENTIST"}).length,
             rows("mantle.work.calendar.CalendarWorkEffort", {workEffortId: "HOME_DEMO_DINNER"}).length,
             rows("mantle.facility.Facility", {ownerPartyId: HOME}).length,
             rows("mantle.product.asset.Asset", {ownerPartyId: HOME}).length
         ]
-        const before = {profile: profile(), counts: counts()}
+        const before = {profile: profile(), counts: counts(), tasks: tasks().sort()}
         const change = (entity, values) => ec.service.sync().name("update#" + entity).parameters(values).disableAuthz().call()
         change("mantle.party.HouseholdMember", {householdMemberId: jane.householdMemberId, thruDate: ec.user.nowTimestamp})
         change(WORK, {workEffortId: "HOME_DEMO_RECYCLING", statusId: "WeComplete"})
@@ -121,16 +124,17 @@ feature("loaded again, it is the same household, who left stays away, and its ta
         return {
             organizationPartyId,
             before,
-            after: {profile: profile(), counts: counts()},
+            after: {profile: profile(), counts: counts(), tasks: tasks().sort()},
             left,
             statusId: rows(WORK, {workEffortId: "HOME_DEMO_RECYCLING"})[0].statusId
         }
     },
     then({organizationPartyId, before, after, left, statusId}) {
         organizationPartyId == HOME
-        // its tasks, and the first time of each of its chores, its places and its belongings
+        // its tasks with its repairs, its chores, its places and its belongings
         before.counts == [3, 13, 7, 1, 1, 8, 13]
         after.counts == before.counts
+        after.tasks == before.tasks
         after.profile == before.profile
         left == 0
         statusId == "WeInPlanning"
