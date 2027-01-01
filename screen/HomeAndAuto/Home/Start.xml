@@ -19,13 +19,13 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="HomeStart" condition="homes.isBare || homes.isEmpty"><widgets>
             <container-box><box-header title="Start with the rooms"/><box-body>
                 <section name="BareHome" condition="homes.isBare"><widgets>
-                    <label type="p" text="${homes.home.placeName} is here already. Add its rooms and the places around it, so that everybody finds where things are." condition="homes.mayEdit"/>
-                    <label type="p" text="${homes.home.placeName} is here already, with no rooms yet. Who organizes the household adds them." condition="!homes.mayEdit"/>
+                    <label type="p" text="Your home is here already. Add its rooms and the places around it, so that everybody finds where things are." condition="homes.mayEdit"/>
+                    <label type="p" text="Your home is here already, with no rooms yet. Who organizes the household adds them." condition="!homes.mayEdit"/>
                     <label type="p" text="Under Details you can say where the water and the power are turned off, and who to call." condition="homes.mayEdit"/>
                     <container style="row q-gutter-sm">
-                        <dynamic-dialog id="StartRoomsDialog" button-text="Add rooms" icon="sym_o_add" type="primary" button-style="m-touch" title="Rooms of ${homes.home.placeName}" width="480"
+                        <dynamic-dialog id="StartRoomsDialog" button-text="Add rooms" icon="sym_o_add" type="primary" button-style="m-touch" title="Add rooms" width="480"
                                 transition="../Places/RoomsForm" parameter-map="{facilityId:homes.home.facilityId}" condition="homes.mayEdit"/>
-                        <link url="../Places/PlaceDetail/Details" text="Open ${homes.home.placeName}" icon="sym_o_home" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:homes.home.facilityId}"/>
+                        <link url="../Places/PlaceDetail/Details" text="Open it" icon="sym_o_home" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:homes.home.facilityId}"/>
                     </container>
                 </widgets></section>
                 <section name="NoHome" condition="homes.isEmpty"><widgets>

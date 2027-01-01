@@ -28,7 +28,7 @@ sees the place would read them. Share a contact with the household in Commons fi
 
 ### When you leave a place
 
-**Close this place** deletes nothing. The place leaves the lists, the places in it are closed with it, and nothing new is put there.
+**Close this place**, under **More**, deletes nothing. The place leaves the lists, the places in it are closed with it, and nothing new is put there.
 Things that are still there stay listed there until somebody moves them, and its chores go on until somebody ends them. You
 are told how many there are before you close it. **Show closed places** brings it back in the tree, and **Open it again** on its
 page undoes it.

@@ -44,8 +44,11 @@ const todayHere = () => Chores().todayIn(ec.context.get("householdPartyId"))
 const dayText = (day, today) => (day ? Chores().pastText(day, today) : "")
 
 // ===== the tree =====
+// A place named as its kind, such as Home or Garage, says it once
+const kindBeside = ({placeName, kindText}) => (text(kindText).toLowerCase() === text(placeName).toLowerCase() ? null : kindText)
 const rowOf = (row, names) => ({
     ...row,
+    kindText: kindBeside(row),
     inText: names.get(row.parentFacilityId) || null,
     thingsText: countsText(row),
     stateText: row.isClosed ? L("Closed##Place") : null
@@ -74,7 +77,13 @@ const treeLevel = ({parentFacilityId, withClosed}) =>
 function homes() {
     const {failure, placeList, mayEdit} = tree()
     const top = placeList.filter(row => !row.depth)
-    const isBare = !failure && top.length === 1 && !top[0].childCount && !top[0].thingCount && !top[0].boxCount
+    const isBare =
+        !failure &&
+        top.length === 1 &&
+        top[0].kindEnumId === "FcTpHome" &&
+        !top[0].childCount &&
+        !top[0].thingCount &&
+        !top[0].boxCount
     return {
         failure,
         placeList: top.map(row => ({...row, roomsText: counted(row.childCount, ROOMS)})),
@@ -106,7 +115,7 @@ function placeOf(facilityId) {
         place,
         aboveList,
         whereText: [
-            place.kindText,
+            kindBeside(place),
             aboveList.length ? says("in ${place}", {place: aboveList.map(row => row.placeName).join(", ")}) : null
         ]
             .filter(Boolean)

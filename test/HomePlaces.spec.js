@@ -106,8 +106,15 @@ feature("a household with an empty home is told what to begin with, and its room
         at.sam = inAuto("SAM", () => words.homes())
     },
     then() {
-        has(at.bob.start, "Home & Auto", "Start with the rooms", "Add rooms", "Recently added", "Add a place") ==
-            "Home & Auto,Start with the rooms,Add rooms,Add a place"
+        has(
+            at.bob.start,
+            "Home & Auto",
+            "Start with the rooms",
+            "Your home is here already",
+            "Add rooms",
+            "Recently added",
+            "Add a place"
+        ) == "Home & Auto,Start with the rooms,Your home is here already,Add rooms,Add a place"
         has(at.bob.form, "Bathroom", "Yard", "##") == "Bathroom,Yard"
         at.bob.added == ","
         at.bob.late == ""
@@ -163,13 +170,75 @@ feature("the tree, a place and its tabs say what is there, whom to call, what is
         at.bob.noted == ""
         has(at.bob.find, "Attic", "Kitchen", "Room of Sam", "2 things") == "Attic,Kitchen,Room of Sam,2 things"
         at.bob.level == "Attic,Garage,Kitchen,Room of Sam"
-        has(at.bob.here, "Kitchen", "Fridge", "Ladder", "Close this place") == "Kitchen,Fridge,Ladder,Close this place"
+        has(at.bob.here, "Kitchen", "Fridge", "Ladder", "Edit place", "More", "Close this place") ==
+            "Kitchen,Fridge,Ladder,Edit place,More,Close this place"
         has(at.bob.chores, "Clean the fridge", "Whenever it needs it") == "Clean the fridge,Whenever it needs it"
-        has(at.bob.details, "In Home", "the red tap <left>", "America/Chicago", "Nobody yet.") ==
-            "In Home,the red tap <left>,America/Chicago,Nobody yet."
+        has(at.bob.details, "In Home", "the red tap <left>", "America/Chicago", "Nobody yet.", "Edit the notes") ==
+            "In Home,the red tap <left>,America/Chicago,Nobody yet.,Edit the notes"
         at.bob.files.startsWith("error") == false
         has(at.bob.history, "Fridge was added", "Ladder was added") == "Fridge was added,Ladder was added"
         has(at.bob.form, "Kitchen", "Storage unit", "In no other place") == "Kitchen,Storage unit,In no other place"
+        // the time zone is for a place in no other
+        at.bob.form.includes('"operator":"empty"') == true
+        // one that is named as its kind says it once
+        pageOf("BOB", at.home).whereText == ""
+        pageOf("BOB", idOf("Kitchen")).whereText == "Room · in Home"
+    }
+})
+
+feature("who may change a place adds and removes its files, who sees it reads them, and no other record's are shown", {
+    when() {
+        const kitchen = idOf("Kitchen")
+        const panel = "HomeAndAuto/RecordFiles/"
+        const of = {recordEntity: FACILITY, recordId: kitchen}
+        const upload = (go, more = of) =>
+            code(go.post(panel + "upload", {...more, contentFile: uploadedFile("plan.txt", "The sink is at the window")}).error)
+        const read = (go, more = of) => {
+            const {error, visible, canUpload, fileList} = go.json(panel + "filesData", more)
+            return error
+                ? code(error)
+                : {visible, canUpload, files: Array.from(fileList || [], ({contentKey, canRemove}) => ({contentKey, canRemove}))}
+        }
+        const added = visit("BOB", go => upload(go))
+        const bob = visit("BOB", go => read(go))
+        const [{contentKey}] = bob.files
+        const others = ["CAROL", "SAM"].map(name =>
+            visit(name, go => {
+                const {visible, canUpload, files} = read(go)
+                const refused = [upload(go), code(go.post(panel + "remove", {...of, contentKey}).error)].filter(Boolean).length
+                return [visible, canUpload, files.length, files[0]?.canRemove, refused].join()
+            })
+        )
+        const strange = [
+            {recordEntity: "mantle.party.Party", recordId: id("BOB")},
+            {
+                recordEntity: "mantle.work.chore.Chore",
+                recordId: rows("mantle.work.chore.Chore", {organizationPartyId: id("JONES")})[0].choreId
+            },
+            {
+                recordEntity: "mantle.product.asset.Asset",
+                recordId: rows("mantle.product.asset.Asset", {ownerPartyId: id("JONES")})[0].assetId
+            }
+        ]
+        const beyond = visit("BOB", go =>
+            strange
+                .flatMap(record => [read(go, record), upload(go, record)])
+                .concat(go.json(panel + "pickerData", of).error)
+                .map(code)
+        )
+        const left = visit("BOB", go => read(go)).files.length
+        const removed = visit("BOB", go =>
+            [go.post(panel + "remove", {...of, contentKey}).error || "", read(go).files.length].join()
+        )
+        return {added, bob: [bob.canUpload, bob.files.length, bob.files[0].canRemove].join(), others, beyond, left, removed}
+    },
+    then({added, bob, others, beyond, left, removed}) {
+        added == ""
+        bob == "true,1,true"
+        others == Array(2).fill("true,false,1,false,2")
+        beyond == Array(7).fill("RECORD_PANEL_UNAVAILABLE")
+        left == 1
+        removed == ",0"
     }
 })
 
