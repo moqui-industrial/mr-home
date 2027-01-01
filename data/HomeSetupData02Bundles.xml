@@ -39,6 +39,8 @@ along with this software (see the LICENSE.md file). If not, see
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="CHORE_DO" appKey="Chores" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="CHORE_EDIT" appKey="Chores" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="CHORE_ACCEPT" appKey="Chores" isOptional="N"/>
+    <!-- comes with Home and Auto; no child or guest may have it, so their bundles have no row -->
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_ORGANIZER" userPermissionId="HOUSEHOLD_VALUE_VIEW" appKey="HomeAndAuto" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="HomeLab" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_ORGANIZER" appKey="Household" isOptional="N"/>
 
@@ -64,6 +66,7 @@ along with this software (see the LICENSE.md file). If not, see
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="CHORE_DO" appKey="Chores" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="CHORE_EDIT" appKey="Chores" isOptional="N"/>
     <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="CHORE_ACCEPT" appKey="Chores" isOptional="N"/>
+    <mantle.party.HouseholdBundlePermission householdBundleId="HOME_MEMBER" userPermissionId="HOUSEHOLD_VALUE_VIEW" appKey="HomeAndAuto" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="HomeLab" isOptional="N"/>
     <mantle.party.HouseholdBundleApp householdBundleId="HOME_MEMBER" appKey="Household" isOptional="N"/>
 
