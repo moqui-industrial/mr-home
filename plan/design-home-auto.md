@@ -107,7 +107,7 @@ plan, or from **Add** on Home.
 | Calendar | Two layers, off until chosen (`HK-CALENDAR`, `next`): **Chores** (due dates of the person's chores, or the household's) and **House & car** (repairs with a date, care due, papers ending). Read only |
 | Quick create (`+`) | Chore; Report a problem; Belonging. Each only for a person whose capabilities allow it |
 | Search and palette | Chores by name, by the rule of `find#Chores`; for a person with Home & Auto also belongings, vehicles, boxes and places by name, serial number, plate or label, and repairs by name |
-| Notification topics | `WorkHelpAsked` and `WorkHelpAnswered` (`HS-HELP`), for a swap, help or a look. Repairs use Mantle's `MaintenanceWork` (work given to you) and `RequestTriage` (a new report). BOSS sets the links of those two to its own pages and their titles say "Work order", so for a household's repair Mantle sends HOME's words and a link through Today's `openRecord` |
+| Notification topics | `WorkHelpAsked` and `WorkHelpAnswered` (`HS-HELP`), for a swap, help or a look. Repairs have three of their own: `HouseholdProblemReported` (a new report), `HouseholdRepairGiven` (a repair or care given to you) and `HouseholdCareDue` (planned care). Mantle's `RequestTriage`, `MaintenanceWork` and `MaintenanceDue` are a business's: with a shared topic a household's notice would be in BOSS's list too, and one switch would turn off both. Mantle sends the three in HOME's words, with a link through Today's `openRecord` |
 | Shell record panels | RecordFiles on belongings, boxes, places, vehicles and repairs; on a chore, RecordFiles only. Chatter comes with repairs, once a household's notices say HOME's words with HOME's links, and on things and places with it |
 
 No topic says that a chore was done, was skipped or is late. Mantle's `WorkItemChanged` would tell everyone assigned to
@@ -805,8 +805,8 @@ and supervise, so HOME's service approves as they take the work, and nobody sees
 `MaintenancePolicy` sets completion to close the work.
 
 **People.** Mantle assigns maintenance work only to a person with a current `PrtEmployee` or `PrtAgent` relationship
-(`ASSIGNEE_UNAVAILABLE`), so no household member can take a repair today. `HA-MEMBER` admits `PrtMember` for a
-household, and tells the holders of the scoped permission. The policy row is written by the app's set-up service, as the
+(`ASSIGNEE_UNAVAILABLE`). `HA-MEMBER` admits `PrtMember` for a household, and tells the holders of the scoped
+permission. The policy row is written by the app's set-up service, as the
 first home is (§5.1).
 
 **Reports from a member.** The reporter sees their own report's state and who has it (`find#MaintenanceRequests`). They
@@ -838,9 +838,9 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
 `store#MaintenanceSchedule`, active at once, without a procedure.
 
 - The job `generate_MaintenanceWorkOrders` makes the work when it comes due within the lead days. Mantle seeds it
-  paused; Home Lab's readiness list shows it when a household has a plan. The job runs with no user and outside household
-  mode, where every household is left out (`MaintenanceAccess.js` `covers`), so today each plan of a household fails
-  there. It must enter the household of the plan (`HA-MEMBER`).
+  paused; Home Lab's readiness list shows it when a household has a plan. The job runs with no user, and a household's
+  mode needs one who is in it. So it enters none: it works each plan in the scope of the plan's own organization alone
+  (`HA-MEMBER`). One that fails is logged by name and the next go on.
 - The work is a repair-like card: To do, take it, Done, with the reading. It keeps one open work order per plan.
 - Mantle reminds whoever has the work of a plan a day before. For a household it leaves this out: a reminder is set by the
   person it reminds, as in §4.5.
@@ -863,9 +863,9 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
 | --- | --- | --- | --- | --- | --- | --- |
 | `ReportProblem` | single | Say what is wrong | what is wrong, where or on what, photo, how urgent (Now: unsafe or damage; Soon; Some time), I already fixed it | camera; place or thing found by typing or `scan-input` | `report#MaintenanceProblem`, `find#MaintenanceReportTargets`, `resolve#MaintenanceReportScan` | BOSS `Commons/ReportProblem` |
 
-Mantle's notice of a new report (`notify#RequestTriage`) goes to the household's holders of `MAINTENANCE_PLAN`, who are
-the people the report is addressed to; each can turn it off. Today it looks for that permission in user groups alone and
-would tell nobody of a household (`HA-MEMBER`). When "Now" is chosen, the dialog also shows the home's
+The notice of a new report (`HouseholdProblemReported`, sent by `notify#RequestTriage`) goes to the household's holders of
+`MAINTENANCE_PLAN`, who are the people the report is addressed to, but not to who reported it; each can turn it off
+(`HA-MEMBER`). When "Now" is chosen, the dialog also shows the home's
 shut-off notes and emergency contacts.
 
 #### RepairsFind and RepairDetail
@@ -1217,7 +1217,7 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | `HA-CHORE-DAV` | Finishing, deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: Completed and Cancelled call `complete#` and `skip#ChoreOccurrence` with the time of COMPLETED, which `put#DavObject` reads today and passes to nobody; `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, but only ends it for a helper and for a finished one; and a reopen calls `reopen#ChoreOccurrence`, refused when it is too late for Undo (§4.4 says with what answer). Moving the to-do to another day is Move. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
 | `HA-IDEAS` | Chore and seasonal care ideas | list | HOME | ChoreIdeas | HOME's own list as data of its service (`service/ironstone/home/ChoreIdeaList.js`), not as rows: group, name, schedule, season, instructions, translated as the texts of a page are |
 | `HA-TODAY` | Chores and repairs in Today | shell item | HOME, over `HC-TODAY` | MyChores, HomeAutoHome | Two sources and their action service, with the item fields of [core §5.2](design-core-apps.md#52-the-item). A chore offers Done, I'll do it and Needs help; Undo after Done; a chore that asks for a look offers Start and Ready to look at, never Done. Today sends *snooze* of any item to Mantle, so the source leaves out what was put off. An action can ask for a sentence and for a person, as Needs help does, of a list that the source gives. Done, Start and Ready to look at wait for a network in Today's page too (`HK-PAGEQUEUE`). Chores given to the person that are due are on Today's badge, by a count of the app's own |
-| `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenanceProcedures.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | Each of these files lists `PrtEmployee` and `PrtAgent` itself. One shared test, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The two notices find the holders by `Access.js` `heldIn`, which knows scoped permissions. The work generation job enters the household of each plan |
+| `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenanceProcedures.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | One shared test (`MaintenanceAccess.js` `peopleOf`) in place of a list of `PrtEmployee` and `PrtAgent` in each of these files, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The notices of a report and of planned care find the holders by `Access.js` `heldIn`, which knows scoped permissions. The work generation job works each plan in the scope of its household |
 | `HA-PLACES` | Kinds of places and boxes, and who reads them | seed data, data model rule | Mantle | Places, BoxDetail | Facility types home, yard, garage, shed, storage unit; container type box, whose name is `description`. Each kind of a household's is in an enumeration type of its own (`HomeFacilityType`, `HomeContainerType`, `HomeAssetClass`), so no drop-down of a business offers it; the service that writes the record takes both for a household (`Households.js` `kindTypes`). The `RecordLinkType` row for `Container`, which BOSS had for its comments, is Mantle's and has files, for a box's photo. The filter rows of §10.2, and the capability in the map adapters and `get#RecordLinkInfo` (§11) |
 | `HA-BELONGING` | Household fields and kinds of an asset | data model, seed data | Mantle | Belongings, Vehicles | `Asset`: `manufacturerName`, `modelName`, `modelYear`, `itemCount`, `acquiredFromName`; the classes of §6.1 and motorcycle, bicycle, camper, in `HomeAssetClass`; an `AssetIdentification` type for a shop barcode; `BelongingServices` |
 | `HA-MOVE` | Move things and boxes at home | service type | Mantle | BelongingsFind, BoxDetail | `move#Belongings` for assets and containers of the scope with `MAINTENANCE_RESOURCE_EDIT`, both places in the household. Refuses stock, and a box with stock in it. Built |
