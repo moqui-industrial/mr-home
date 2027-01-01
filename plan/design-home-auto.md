@@ -636,8 +636,9 @@ differ, and neither corrects the other.
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box
   in a box is not supported; use the box and a note. The number is the household's own among its boxes in use, and the
-  next one is offered, after the highest there was. An empty box can be ended and used again; one with things in it is
-  not ended. The box says the place: taking a thing out leaves it where the box stands.
+  next one is offered, after the highest there was. It takes no number from a business's containers, nor they from it
+  (`beside` in HouseholdResources.js). An empty box can be ended and used again; one with things in it is not ended. The
+  box says the place: taking a thing out leaves it where the box stands.
 - **Labels** (`next`): QR labels for things and boxes, in sizes for ordinary label sheets, holding the HOME link. BOSS's
   asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label can be printed first and given to a box later.
 
@@ -984,8 +985,9 @@ still open when the occurrence closes is withdrawn with it.
 **Fields on `Asset` and `Container`** (built). `Asset.endReasonEnumId` (type `AssetEndReason`: sold, given away, thrown
 out, lost, stolen) and `endedToName` say how a thing left, on the day `actualEndOfLife`. The reasons are apart from
 Mantle's `AssetDisposalType`, by which Accounting posts a disposal. `Container.thruDate` is when a box was ended: a box
-had no state, and deleting one would take the name from the history of what was in it. All three are empty for a
-business.
+had no state, and deleting one would take the name from the history of what was in it. `operationKey` on both is the key
+of a create, so that one sent again makes no second. All are empty for a business. `actualEndOfLife` is audit logged
+now, for a business too.
 
 **`mantle.product.asset.AssetValuation`** — key `assetId`, `valuationSeqId`; `valuationDate`, `valuationTypeEnumId`
 (replacement, resale, appraised), `amount`, `currencyUomId`, `comments`. Filtered through `Asset`, and read only with
@@ -1019,7 +1021,7 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
 | [`mantle.product.BelongingServices`](../../mr-mantle/service/mantle/product/BelongingServices.xml) (built): `store#`, `get#`, `retire#`, `restore#Belonging`, `find#`, `move#Belongings`, `store#Box`, `find#Boxes` | §6, over `create#Equipment`. They refuse stock types, `hasQuantity` Y and the depreciation fields, and make no ledger call. A change of what a thing or box is takes `expectedRevision` and is refused when somebody changed it since. Move, retire and restore change nothing then and say so, with no error (`isStale`); a move is of all that was chosen or of none. Retire answers what is open about the thing (`openList`), each kind for who sees it, and ends none of it | `MAINTENANCE_RESOURCE_VIEW` to read and also `MAINTENANCE_RESOURCE_EDIT` to change, in the household in use, which must be the record's. `HOUSEHOLD_VALUE_VIEW` to read, write or sort by the price: without it a price that is sent is refused, and nothing else of that save is written |
 | `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan`, `store#AssetMeterSetting`, `store#AssetEnergyEntry`, `find#AssetEnergyEntries` | The new asset records | As above |
-| `get#AssetHistory`, `get#FacilityHistory`, in `BelongingServices` too (built) | One dated list, the latest first, of parts that [BelongingHistory.js](../../mr-mantle/service/mantle/product/BelongingHistory.js) names, each with a find and a right of its own. Of a thing: added, moved, no longer ours and back, price corrected, readings, chores done. Of a place and those inside it: chores done there, and the things and boxes that came and went. Repairs, papers, fuel, loans and values are added as parts. An entry has a day and no time, and does not say who moved a thing | `MAINTENANCE_RESOURCE_VIEW`; chores with `CHORE_VIEW`, prices with `HOUSEHOLD_VALUE_VIEW`. Who may not see a part is not told that there is one |
+| `get#AssetHistory`, `get#FacilityHistory`, in `BelongingServices` too (built) | One dated list, the latest first, of parts that [BelongingHistory.js](../../mr-mantle/service/mantle/product/BelongingHistory.js) names, each with a find and a right of its own. Of a thing: added, moved, no longer ours and back with the day that was given, the price at first and as it was corrected, readings, chores done. Of a place and those inside it: chores done there, the things and boxes that came and went, and what was sold or thrown out there. Repairs, papers, fuel, loans and values are added as parts. An entry has a day and no time, and does not say who moved a thing | `MAINTENANCE_RESOURCE_VIEW`; chores with `CHORE_VIEW`, prices with `HOUSEHOLD_VALUE_VIEW`. Who may not see a part is not told that there is one |
 | `ironstone.home.ChoreServices` (`search#Found` today), `RepairServices`, `HomeAutoServices` | Household wording, combined calls (take a repair, service done), Today sources, search | Over the services above; no authority of their own |
 
 The new services check with `hasIn(permission, the record's organization)` (`HC-SCOPE`), so their answer does not depend
