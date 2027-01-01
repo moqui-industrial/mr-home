@@ -4,7 +4,7 @@
 
 IronStone HOME 0.1.0 is the first release of the suite of household apps on the capabilities of IronStone BOSS, released with
 [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). It is being built: it has Today,
-Household, Commons, Comms, Home Lab, Maps, Media and Chores, and the other apps are designs.
+Household, Commons, Comms, Home Lab, Maps, Media, Chores and the places and belongings of Home & Auto, and the other apps are designs.
 
 It is for you to customize, with no institution behind it and no assurance that it is fit or safe for your use ([Read
 this first](https://github.com/moqui/mr-moqui#read-this-first)).
@@ -42,6 +42,8 @@ What this release includes:
 - Chores: what is to do in the house, for one person, for anyone, or in turns, whenever it needs it, on certain days, or some time after it was last done. A card has one main button, and Done, Start and Skip wait in the page
   where there is no network. Somebody can take one, move it, swap, ask for help or say "I can't this time", and nobody is told of what was done, skipped or is late. A chore can ask that somebody looks at the work, with the reason
   said before it starts. Each has its instructions, history, files and one's own reminder. A guest does the chores that name them.
+- Home & Auto: the homes of a household, their rooms, storage and yards, with where the water and the power are turned off and who to call. Belongings are added one after the other on a phone, with a photo and a name; they are found by word, number or
+  barcode, moved, put in numbered boxes, and kept in the history once they are no longer there. It shows warranties that end soon, and where things are on a map once somebody chose the place. What something cost is seen only by who may see it. Repairs and vehicles are not built yet.
 - Trusted households: an organizer names another household, a grandparent's, say, whose people may share with the children here and see what is a child's own once it is shared with them.
 - Media's Music: albums, artists, songs and playlists of all the libraries one has, to find by words, library, genre and favorites. Music goes on from page to page, with Now playing for its cover and queue. What the files say of an album or of
   many songs is corrected in the catalog, with Undo. Playlists are put in order by hand or by keys, and come from and go to M3U8 files. The terminal has the lists.

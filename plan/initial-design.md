@@ -619,7 +619,7 @@ optional profile, which it hands to `get#EffectiveConfig` and carries on **Open 
 BOSS: a key resolves to the HOME screen the user may open, preferring the host app's routes, and a record with no HOME
 screen gets no link. HOME does not reuse BOSS's `MapLinks.js`, whose fallback is BOSS's palette.
 
-HOME's launcher entry for Maps is the framework's Browse with HOME's profile (`/qapps/maps/Browse?profileId=HOME`),
+HOME's launcher entry for Maps is the framework's Browse with HOME's profile (`/qapps/maps/Browse?profileId=HOME&routeApp=home`),
 not a second map app. The HOME bundles that include Maps add their people to the framework's `MAPS_USERS` group, which
 holds `MAPS_APP` and `MAPS_APP_SERVICES`, never by way of `BOSS_USERS`. HOME grants no Maps artifact group to a group
 of its own: `MAPS_ADMIN` denies `MAPS_USERS` alone, and any other holder of `MAPS_APP` would reach Configuration
@@ -635,8 +635,9 @@ to HOME's groups and each service checking the caller itself:
 | `homeBelongings` (`HOME_BELONGINGS`), with H2a | Home & Auto's belongings and vehicles that have a point of their own | Layer only; the dialog is Mantle's `asset` adapter |
 | `homePhotos` (`HOME_PHOTOS`), with H1b | Media photos with location metadata | Dialog and layer, read only (no store service): photos the viewer may view in Media, and another person's photo location only where its owner disclosed it in the share (§3.2). Nothing is written to an original |
 
-The layers are in HOME's `HOME` map profile, each with a `viewPermission` of HOME's, so only household members see
-them listed. Each applies the household scope in its query on every viewport, bounded by `maps@max-features`: the
+The layers are in HOME's `HOME` map profile. Those of places and belongings have no `viewPermission`, with which the
+framework reports a layer as missing to everybody else: they are listed with the profile, and their services answer
+nothing without the right. Each applies the household scope in its query on every viewport, bounded by `maps@max-features`: the
 household organizations among the viewer's `userOrgIds`, whatever the active organization. They do not go through
 `filterOrgIds`, which Mantle's `get#PartyOrganizationInfo` narrows to the shared active organization. A narrowing that
 Mantle's facility and stock scope lacks is added in Mantle, never filtered after the bound. School adds no adapter: a

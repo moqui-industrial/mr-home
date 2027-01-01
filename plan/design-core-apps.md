@@ -50,7 +50,7 @@ everyone.
 | Commons | `HomeCommons` | `HOME_COMMONS` | on | on | on | on | `HomeCommons/Calendar` | §6 |
 | Comms | `HomeComms` | `HOME_COMMS` | on | on | on | on | `HomeComms/Chat` | §7 |
 | Media | `Media` | `HOME_MEDIA` | on | on | on | no | `Media/Home` | [Media](design-media.md) |
-| Maps | the framework's `maps/Browse?profileId=HOME` | the framework's `MAPS_USERS` | on | on | on | can | Browse | §8 |
+| Maps | the framework's `maps/Browse?profileId=HOME&routeApp=home` | the framework's `MAPS_USERS` | on | on | on | can | Browse | §8 |
 | Projects | `HomeProjects` | `HOME_PROJECTS` | on | on | on | can | its file | [Projects](design-projects.md) |
 | School | `School` | `HOME_SCHOOL` | can | can | can | can | its file | [School](design-school.md) |
 | Home & Auto | `HomeAndAuto` | `HOME_AND_AUTO` | on | on | can | no | its file | [Home & Auto](design-home-auto.md) |
@@ -264,7 +264,7 @@ differs.
 | ChildAssist | `Household/ChildAssist` | settings | xml | The Child Assist policy, off | `AgentUserPolicy` (proposed) | own | organizer | later | child |
 | JoinHousehold | top-level `screen/JoinHousehold.xml` at `/h/<token>` | wizard | xml | Accept an invitation | `HouseholdInvitation` | own; BOSS `AcceptInvitation.xml` is the precedent | by token | first | none |
 | LocalMap | `<App>/LocalMap` | dialog | xml | Where a record is | adapter's | framework `Maps/LocalMap` | the host's | next | adapter key |
-| MapsBrowse | `/qapps/maps/Browse?profileId=HOME` | landing | qvue | The full map | places, overlays | framework | `MAPS_USERS` | next | profile |
+| MapsBrowse | `/qapps/maps/Browse?profileId=HOME&routeApp=home` | landing | qvue | The full map | places, overlays | framework | `MAPS_USERS` | next | profile |
 | OfflineMaps, MyLocationShares | `/qapps/maps/Offline`, `/qapps/maps/MyShares` | list | framework's | Own offline maps; where I share my location | packages, `LocationShare` | framework, unchanged | `MAPS_USERS`; every account | next | own |
 | Media | `Media/...` | | | Photos, music, videos, ebooks, audiobooks: [its file](design-media.md#2-screens) | | | Media | | |
 | Devices | `HomeLab/Devices` | landing | xml | Set up a phone, tablet or computer | `UserAppPassword`, device keys | BOSS `Commons/Settings/Sync`, plus own | Home Lab | first | own |
@@ -1193,7 +1193,7 @@ the framework guide says how each part works.
 
 ### 8.3 Browse in the launcher
 
-The launcher entry opens `/qapps/maps/Browse?profileId=HOME`, among HOME's apps. Who has a business's apps too has the plain entry beside
+The launcher entry opens `/qapps/maps/Browse?profileId=HOME&routeApp=home`, among HOME's apps. Who has a business's apps too has the plain entry beside
 it (`screen/Shared/Launcher.js`); the drawer lists the framework's. HOME adds its people to the framework's `MAPS_USERS`, one
 of the groups in HOME's fixed list (§3.5). It never grants the Maps app to a group of its own: the framework denies
 `MAPS_ADMIN` to `MAPS_USERS`, and a grant of the app's root to another group would be inheritable, which the framework's

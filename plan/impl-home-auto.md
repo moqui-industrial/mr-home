@@ -82,7 +82,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | AP14 | `mantle.product.BelongingServices` (§6, §10.3): `store#`, `find#`, `retire#`, `restore#Belonging`, `store#Box`; `HA-MOVE`, `HA-RETIRE`. A box is refused without a place. `HA-HISTORY`, with chores, readings and moves; AP19 adds repairs, AP21 papers and fuel, AP25 loans and values, each under its own check. The price is read and written with `HOUSEHOLD_VALUE_VIEW` alone. Its spec shows that nothing reaches the ledger (§6.2) | built, reviewed twice. Also `get#Belonging` and `find#Boxes`; an ended box has a `thruDate`. History is in parts (`BelongingHistory.js` `PARTS`), each with its own permission and find: AP19, AP21 and AP25 add theirs. Forms send `expectedRevision`, moves `expectedRevisionMap`, and what makes a record `operationKey`. What becomes of a thing is shown by the keys `##Belonging`. A household's box numbers and serial numbers are no business's |
 | AP15 | The app Home & Auto: root, group, artifact group, bundles, the capabilities of §1.1 tied to it, menu. Its set-up service makes the first home and the household's `MaintenancePolicy` row (§5.1, §8.1). HomeAutoHome, to which each later phase adds its part; PlacesFind and PlaceDetail with `store#PlaceContact` | built, reviewed twice. Places are written by Mantle's `PlaceServices`, not by `store#Facility`. HomeAutoHome is in parts: one file in `Home/` and one line for each. Closing a place closes the open ones in it, and opening it again brings those back. A home may have no time zone where its household has none, which AP23 and the care plans must ask for. AP18 tries names with markup in mail and notices |
 | AP16 | BelongingsFind, AddBelonging, BelongingDetail, BoxDetail (§6.5), with the panel RecordFiles; the list as CSV; warranties that end soon on HomeAutoHome; demo belongings The *Place or thing* of AddChore and EditChore (design §4.8), for who holds `MAINTENANCE_RESOURCE_VIEW` | built, reviewed twice. *Take back* deletes a thing for who added it, within a day, while nothing names it and nobody else has changed it or added a file. An addition that is sent again changes the thing only where nobody else has since. The panel Chatter comes with AP19, whose repairs need it too, once AP18 has a household's notices say HOME's words. A box is scanned in Move once there are labels (AP26). Photos are read anew at each view, so that nobody reads one from the browser's store who has lost access. Not done: an idea linked to a place or thing |
-| AP17 | `HA-MAPS` with the LocalMap panel; places, things and boxes in search and `RecordRoutes.js`; quick create's Belonging | |
+| AP17 | `HA-MAPS` with the LocalMap panel; places, things and boxes in search and `RecordRoutes.js`; quick create's Belonging | built, reviewed twice. The layers have no `viewPermission`: they are listed for everybody who has HOME's map profile, and are empty without the right. A thing or place with no point is shown where the nearest place around it is. What moves a thing or a place, or gives a home another address, ends the points that were chosen, and says so; *Remove from the map* takes one away. An estimate by postal code is never saved. Search has places, things and boxes by name, number and serial number, not what is gone. No demo point, as an invented one may be a real home. Vehicles must add their plates to `SOUGHT` in `BelongingFinds.js` and lead `assetDetail` to VehicleDetail (AP21, AP22) |
 
 ### Stage 4: repairs
 
@@ -245,7 +245,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | E | AP9 | AP15 | | on local master, not in a full run |
 | F | AP10 | AP11 | AP16 | on local master, not in a full run |
 | G | AP12 | AP19 | | AP12 on local master, not in a full run; AP19 open |
-| H | AP17 | AP23 | | |
+| H | AP17 | AP23 | | AP17 on local master, not in a full run; AP23 open |
 | I | AP20 | AP26 | | |
 | J | AP22 | | | the first release is complete |
 | K | AP24, then AP25 | AP27 | | |
@@ -389,6 +389,9 @@ seen in a run. The design is corrected in each.
 | FA64 | The log says who changed a thing | It has no row of the first value of most fields, so a serial number that somebody else filled in was written over by a resend and gone with Take back | `store#Belonging` compares the thing before and after, and notes what the log left out |
 | FA65 | A list may read the page's values in its rows | Each row that reads a value which holds the whole list makes an export's time grow with the square of its rows: 13 s at 2,000 | The list and its revisions are values of their own: 0.2 s |
 | FA66 | A chore's thing is a belonging | `store#Chore` took stock and things that were sold | Refused; one that a chore has already stays |
+| FA67 | A map dialog saves against the record it opened | Its version held the point alone, so a save put the old place's point on a thing that was moved meanwhile | A household's version has the place, its parents and the address |
+| FA68 | The line "The warranty is for life" in the notes | It is known only in the language it was written in | `Asset.warrantyForLife` |
+| FA69 | A layer of a map asks for a `viewPermission` ([initial-design §3.9](initial-design.md#39-maps-places-and-geographic-information)) | The framework then reports the layer as missing to everybody else | None, and the layer's service answers nothing without the right |
 
 ## 6. Later
 
