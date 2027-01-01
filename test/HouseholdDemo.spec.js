@@ -83,6 +83,20 @@ feature("it has a dozen things, some in two boxes, one with a warranty that ends
     }
 })
 
+feature("something is broken in it: one that nobody has taken, one that waits for a part and one that is done", {
+    when() {
+        const requests = rows("mantle.request.Request", {organizationPartyId: HOME, requestTypeEnumId: "RqtMaintenance"})
+        const stateOf = requestId => {
+            const [link] = rows("mantle.request.RequestWorkEffort", {requestId})
+            return link ? rows(WORK, {workEffortId: link.workEffortId})[0].statusId : "nobody"
+        }
+        return {repairs: requests.map(({requestId, requestName}) => requestName + ": " + stateOf(requestId)).sort()}
+    },
+    then({repairs}) {
+        repairs == ["It does not start: WeClosed", "The back tire is flat: WeOnHold", "The tap drips: nobody"]
+    }
+})
+
 feature("loaded again, it is the same household, who left stays away, and its tasks are as they were", {
     when() {
         login("john.doe")
@@ -115,7 +129,7 @@ feature("loaded again, it is the same household, who left stays away, and its ta
     then({organizationPartyId, before, after, left, statusId}) {
         organizationPartyId == HOME
         // its tasks, and the first time of each of its chores, its places and its belongings
-        before.counts == [3, 11, 7, 1, 1, 8, 13]
+        before.counts == [3, 13, 7, 1, 1, 8, 13]
         after.counts == before.counts
         after.profile == before.profile
         left == 0

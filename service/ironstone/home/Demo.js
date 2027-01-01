@@ -281,6 +281,24 @@ function storeChores() {
     })
 }
 
+// ===== its repairs =====
+// By the presses of the pages, as john.doe in the household, so that each has its history: one that nobody has taken, one that waits for a part and one that is done. Once, while there is none
+const REPAIRS = "ironstone.home.RepairServices."
+function storeRepairs() {
+    if (rows("mantle.request.Request", {organizationPartyId: HOME, requestTypeEnumId: "RqtMaintenance"}).length) return
+    const press = (name, values) => uncheckedCall(REPAIRS + name, {organizationPartyId: HOME, ...values})
+    const report = (summary, values) => press("report#Problem", {summary, ...values})
+    // each press by the revision that the one before it left
+    const after = ({requestId, revision}, name, values = {}) => press(name, {requestId, expectedRevision: revision, ...values})
+    access.inHousehold(HOME, () => {
+        report("The tap drips", {facilityId: placeIdOf("Kitchen"), details: "It is worse when the water is hot."})
+        const tire = after(report("The back tire is flat", {assetId: thingIdOf("Sam's bicycle")}), "take#Repair")
+        after(after(tire, "start#Repair"), "wait#ForSomething", {holdReasonEnumId: "MhrParts", note: "A new tube, 24 inches."})
+        const mower = after(report("It does not start", {assetId: thingIdOf("Lawn mower")}), "take#Repair")
+        after(after(mower, "start#Repair"), "finish#Repair", {outcomeEnumId: "MoutRepaired", note: "It has a new spark plug."})
+    })
+}
+
 function load() {
     if (one("moqui.security.UserAccount", {userId: JOHN})?.partyId !== JOHN) {
         ec.logger.warn("The demo household needs john.doe with the party EX_JOHN_DOE (mr-mantle's demo data); nothing loaded")
@@ -298,6 +316,7 @@ function load() {
         each([{id: "its rooms"}], storePlaces)
         each([{id: "its belongings"}], storeBelongings)
         storeChores()
+        each([{id: "its repairs"}], storeRepairs)
         return {organizationPartyId: HOME}
     })
 }
