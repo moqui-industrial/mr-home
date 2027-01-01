@@ -261,6 +261,12 @@ another household is answered like one that is not there.
 
 - **A child** who has the app sees places, belongings, the notes on where the water and the power are turned off and who to call. `FACILITY_EDIT` is not to be had by a child or a guest, and a guest has no
   part of the app. Chores alone opens nothing here, and its tab on a place is there for who has Chores.
+- **The map.** `HomeAndAuto/LocalMap` answers for a place or a thing, as in Chores, and only for who holds `MAINTENANCE_RESOURCE_VIEW` here. Where a place is, is chosen with `FACILITY_EDIT`, and a thing with
+  `MAINTENANCE_RESOURCE_EDIT`; Mantle's adapters ask again at each save, with the household held. The area of a postal code is shown as that and refused as the place. The layers Places and Belongings of Maps are listed for everybody
+  who has HOME's map profile and have for each person what their households have there, nothing for a guest and nothing of a business. Nothing is asked outside by any of it.
+- **Found by words.** `search#Found`, for the palette and Search, has the names of places, boxes and things, and serial and box numbers, of the household in use for who has the app and `MAINTENANCE_RESOURCE_VIEW` there. It says nothing of a
+  price or a note, and looks for no word in them. What has left, a closed place and a box that has ended are not found there. The index of records gives a household's to nobody.
+- **Links.** A place, a thing and a box open from a stored link, a notice or the map in the household they are of, for who sees them there; for anybody else there is no link.
 - **Who to call.** `store#PlaceContact` takes a contact of the household's shared book and no other: not somebody's own, not a person of the household, and not one of elsewhere. One that the household shares
   no more is left out when the place is read. The choice offers names alone.
 - **Files.** `HomeAndAuto/RecordFiles` answers for a place, a thing and a box alone, by the same list of requests as in Chores. Who sees one reads its files, and who may change it adds and removes them.

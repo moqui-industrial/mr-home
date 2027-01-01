@@ -5,7 +5,7 @@ can wait until somebody has the manual or the receipt in hand.
 
 ### Adding things
 
-Press **Add**. Take a photo, say what it is, and press **Save and next**. The place and the box stay chosen for the next thing, so
+Press **Add**, or **+** at the top of any page and **Belonging**. Take a photo, say what it is, and press **Save and next**. The place and the box stay chosen for the next thing, so
 you can walk through a room. What you added last is below: open it to write more, or **Take back** one that was a mistake, within a
 day and as long as nobody else has changed it or added a file. **More** has the kind, the maker, the serial number, when it was bought, the warranty and notes.
 
@@ -19,11 +19,15 @@ Type a part of the name, the maker, the serial number or the notes. **More ways 
 everything in it, the box, and what you no longer have. **Photos** shows them as pictures. Scan a serial number or a barcode of a
 shop to open what has it. Nothing is looked up outside the household.
 
+**Search** at the top of every page finds belongings by name and serial number, boxes by name and number, and places by name. What you no
+longer have is found in the list here alone.
+
 Tick several to move them, put them in a box or set their kind together.
 
 ### One thing
 
-- **About**: where it is, whose, the details and the warranty, and what it is a part of.
+- **About**: where it is, whose, the details and the warranty, and what it is a part of. **View map** shows it where its place is, or at a point
+  of its own, such as a boat at the harbor: choose it there. Once it is moved to another place, it is shown where that is.
 - **Chores**: the chores for it, for who uses Chores. **Add a chore for this** makes one.
 - **Files**: its photos, the manual, the receipt.
 - **History**: where it was, what was changed and the chores that were done, by day.
