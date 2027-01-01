@@ -209,22 +209,23 @@ function answer({undo, isAgreed, workHelpRequestId, text: answerText, ...press})
     if (yes(undo)) {
         const question = lib.one(HELP, {workHelpRequestId})
         if (question?.recordEntityName !== TASK || question.helpKindEnumId !== "WhkReview") missing()
-        const {message} = chores.press("reopen", {...press, workEffortId: question.recordId})
-        return {message: message || null, canUndo: false}
+        const out = chores.press("reopen", {...press, workEffortId: question.recordId})
+        return {message: out.message || null, subject: titleOf(out), canUndo: false}
     }
     const out = chores.answer({...press, workHelpRequestId, isAgreed: isAgreed ? "Y" : "N", answerText})
     if (ec.message.hasError()) return {}
+    // the item's title is the question
     const title = titleOf(out)
     if (out.helpKindEnumId === "WhkReview")
         return isAgreed
-            ? {message: says("Done: ${title}", {title}), canUndo: !!out.occurrence?.may.undo, revision: revisionOf(out)}
-            : {message: says("One more thing: ${text}", {text: answerText}), canUndo: false}
+            ? {message: says("Done: ${title}", {title}), subject: title, canUndo: !!out.occurrence?.may.undo, revision: revisionOf(out)}
+            : {message: says("One more thing for ${title}: ${text}", {title, text: answerText}), subject: title, canUndo: false}
     const words = !isAgreed
         ? "Not this time: ${title}"
         : out.helpKindEnumId === "WhkSwap"
           ? "You do ${title}"
           : "You help with ${title}"
-    return {message: says(words, {title}), canUndo: false}
+    return {message: says(words, {title}), subject: title, canUndo: false}
 }
 
 // ===== the badge, and the + menu =====

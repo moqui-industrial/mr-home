@@ -173,12 +173,12 @@ feature("ready, it waits for somebody else, comes back with one more thing, and 
         question.line.detailList[0] == REASON
         question.keys == "yes,no"
         question.nothing == true
-        question.more == question.line.title + ": One more thing: Rinse the downpipe"
+        question.more == "One more thing for Clean the gutters: Rinse the downpipe"
         back.keys == "ready,help"
         back.says == true
         back.own == true
         back.ready == "Ready to look at: Clean the gutters"
-        good == question.line.title + ": Done: Clean the gutters"
+        good == "Done: Clean the gutters"
         outcome == ["ChoDone", id("SAM"), id("CAROL")].join()
         times == 2
         left == true
@@ -196,15 +196,14 @@ feature("who may look at the work of others does not look at their own", {
         return {
             own,
             refused: isRefused(refused),
-            asked: question.title,
             good: visit("CAROL", go => act(go, question, "yes")),
             times: timesOf(ALARM).length
         }
     },
-    then({own, refused, asked, good, times}) {
+    then({own, refused, good, times}) {
         own == null
         refused == true
-        good == asked + ": Done: Test the smoke alarm"
+        good == "Done: Test the smoke alarm"
         times == 2
     }
 })

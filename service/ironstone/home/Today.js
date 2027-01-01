@@ -182,8 +182,8 @@ function act(p) {
         expectedRevision: text(p.expectedRevision) || null
     }
     const press = {operationKey: pressOf(p, given), pressedDate: text(p.pressedDate)}
-    const {message, canUndo, revision} = call(service, {...given, ...press, householdPartyId: access.household()}) || {}
-    return {canUndo: !undo && !!canUndo, message: message || null, revision: revision ?? null}
+    const {message, subject, canUndo, revision} = call(service, {...given, ...press, householdPartyId: access.household()}) || {}
+    return {canUndo: !undo && !!canUndo, message: message || null, subject: subject || null, revision: revision ?? null}
 }
 // The key of a press, by which the owning service does it once: the page's own for it (clientRef), or that of the drawing it was pressed in, with what was pressed
 function pressOf({clientRef, pressKey}, given) {

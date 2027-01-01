@@ -324,7 +324,7 @@ feature(
             String([look.kind, keysOf(look), look.actions[1].needsText, look.detailList[0]]) ==
                 "waiting,yes+no,true,Have an adult check the ladder"
             own != ""
-            more[0] == "One more thing: Rinse the pipe,false"
+            more[0] == "One more thing for Clean the gutters: Rinse the pipe,false"
             more[1].detailList.includes("One more thing: Rinse the pipe") == true
             more[2] == "2,0"
             String([taken[0].error || "", taken[1], taken[2] == null]) == ",ready+help,true"

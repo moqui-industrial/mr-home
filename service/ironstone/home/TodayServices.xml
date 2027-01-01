@@ -87,6 +87,8 @@ along with this software (see the LICENSE.md file). If not, see
         </in-parameters>
         <out-parameters>
             <parameter name="message"><description>What became of it, also where somebody else did it already; empty for nothing to say</description></parameter>
+            <parameter name="subject"><description>The name of the thing, for an item whose title says more, as one that asks something: a page names the message by it where
+                the message does not</description></parameter>
             <parameter name="canUndo" type="Boolean"/>
             <parameter name="revision"><description>Of the thing after it, for an item that has one: the Undo sends it as expectedRevision</description></parameter>
         </out-parameters>
@@ -119,7 +121,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="sourceServiceNames" type="List"><description>As get#TodayView's, from the page's shell and never from a
                 request</description></parameter>
         </in-parameters>
-        <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/><parameter name="revision"/></out-parameters>
+        <out-parameters><parameter name="message"/><parameter name="subject"/><parameter name="canUndo" type="Boolean"/><parameter name="revision"/></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').act(context))</script></actions>
     </service>
     <service verb="add" noun="TodayTask" allow-remote="false">
