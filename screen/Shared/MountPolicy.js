@@ -62,12 +62,25 @@ const APPS = {
         hide: [
             "filePicker", // a place's files, likewise
             // Chatter of a repair, a thing or a place: its id; the changes of its fields, as its page has its history in the words of a home; links to other
-            // records, which are of apps that not everybody of this one has; and a chat room of its own beside the messages
+            // records, which are of apps that not everybody of this one has; a chat room of its own beside what is written there; and messages to somebody, calls and meetings,
+            // which are of other apps
             "taskKeys",
             "recordChanges",
             "recordLinks",
-            "recordChat"
-        ]
+            "recordChat",
+            "recordMessages"
+        ],
+        // Chatter: what people at home write beside a repair, a thing or a place
+        words: {
+            chatterTitle: "Messages##Home",
+            chatterNotes: "Messages##Home",
+            chatterNote: "Message##Home",
+            chatterHint: "Write something… @ to name somebody",
+            chatterSend: "Send##Home",
+            chatterSeenBy: "Everybody who sees this page reads it",
+            chatterSaid: "It is written there now",
+            chatterSearch: "Search what is written here"
+        }
     },
     HomeCommons: {
         hide: [
