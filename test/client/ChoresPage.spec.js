@@ -99,3 +99,37 @@ feature("the menu's Skip asks why, closes, and the card is another", {
         closed == true
     }
 })
+
+feature("Everyone stays filtered after a press, and ideas that are ticked go on to who does them", {
+    when() {
+        const open = path => page.evaluate(to => moqui.webrootVue.setUrl(to), path)
+        open("/apps/Chores/Everyone?who=HCH_SAM")
+        page.waitFor(() => document.body.innerText.includes("What is to do is shown by person") && !!cardOf("Make the bed"))
+        const before = page.evaluate(() => {
+            window.cardId = name => cardOf(name)?.closest("[id^=Chore_]").id
+            return cardId("Make the bed")
+        })
+        page.evaluate(() => pressIn(cardOf("Make the bed"), "Done"))
+        const again = page.waitFor(id => !!cardOf("Make the bed") && cardId("Make the bed") !== id, before)
+        const filtered = page.evaluate(
+            () => location.search.includes("who=HCH_SAM") && !document.body.innerText.includes("SAM Jones did it")
+        )
+        open("/apps/Chores/Ideas")
+        page.waitFor(() => document.querySelectorAll(".q-checkbox").length > 40)
+        const height = page.evaluate(() => {
+            for (const name of ["Dust the shelves", "Clean the toilet"])
+                Array.from(document.querySelectorAll(".q-checkbox"))
+                    .find(each => each.innerText.trim() === name)
+                    .click()
+            return pressIn(document, "Go on")
+        })
+        const asks = page.waitFor(() => /Who does them\?[^]*Clean the toilet[^]*Dust the shelves/.test(document.body.innerText))
+        return {again, filtered, height, asks}
+    },
+    then({again, filtered, height, asks}) {
+        again == true
+        filtered == true
+        height >= 48
+        asks == true
+    }
+})

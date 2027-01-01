@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Ideas (plan/design-home-auto.md §4.8 ChoreIdeas): HOME's own list of common chores and care of the season, to tick several of and add as ordinary chores. First what, then,
+    where the household is more than one, who: for all of them, or for one apart. Nothing is chosen or added beforehand (service/ironstone/home/ChoreIdeas.js). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Ideas" default-menu-index="4" menu-image="sym_o_lightbulb" menu-image-type="icon">
+    <parameter name="chosen"/><parameter name="added"/><parameter name="pressKey"/>
+    <transition name="season" method="post">
+        <parameter name="month"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/ChoreIdeas.js').keepSpring(householdPartyId, month)</script></actions>
+        <default-response url="." parameter-map="{chosen:null, added:null, pressKey:null}"/><error-response url="."/>
+    </transition>
+    <transition name="choose" method="post">
+        <actions><set field="chosen" from="ec.resource.script('component://mr-home/service/ironstone/home/ChoreIdeas.js').choose()"/></actions>
+        <default-response url="." parameter-map="{chosen:chosen, added:null, pressKey:pressKey}"/><error-response url="."/>
+    </transition>
+    <transition name="add" method="post">
+        <parameter name="pressKey"/>
+        <actions><set field="added" from="ec.resource.script('component://mr-home/service/ironstone/home/ChoreIdeas.js').add({householdPartyId, pressKey})"/></actions>
+        <default-response url="." parameter-map="{chosen:null, added:added, pressKey:null}"/><error-response url="."/>
+    </transition>
+
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/ChoreIdeas.js').page({householdPartyId, chosen, added, pressKey})"/></actions>
+    <widgets>
+        <label text="Ideas" type="h5"/>
+        <label type="p" condition="!page.mayAdd" text="Somebody of the household adds the chores."/>
+        <section name="IdeasAdded" condition="page.added.length"><widgets>
+            <label type="p" text="These are chores now. Open one to change its days, or anything else of it."/>
+            <container style="row q-gutter-sm q-mb-md">
+                <section-iterate name="AddedChores" list="page.added" entry="chore"><widgets>
+                    <link url="../ChoreDetail" text="${chore.choreName}" link-type="anchor-button" style="m-touch" parameter-map="{choreId:chore.choreId}"/>
+                </widgets></section-iterate>
+            </container>
+            <link url="." text="More ideas" icon="sym_o_lightbulb" link-type="anchor-button" style="m-touch" parameter-map="{chosen:null, added:null, pressKey:null}"/>
+        </widgets></section>
+        <section name="IdeasToChoose" condition="page.ideas.length"><widgets>
+            <label type="p" text="Tick what your home needs. How each is done is on the next page, and nothing is added before you say so."/>
+            <section name="SeasonAsked" condition="page.spring.isAsked &amp;&amp; !page.spring.month"><widgets>
+                <label type="h6" text="When does spring begin where you live?"/>
+                <label type="p" style="m-muted" text="There are ideas for spring and autumn too, and the home's address does not say. It is asked once."/>
+                <container style="row q-gutter-sm q-mb-md">
+                    <link url="season" text="In March" link-type="hidden-form" style="m-touch" parameter-map="{month:'3'}"/>
+                    <link url="season" text="In September" link-type="hidden-form" style="m-touch" parameter-map="{month:'9'}"/>
+                    <link url="season" text="We have no spring" link-type="hidden-form" style="m-touch" parameter-map="{month:'0'}"/>
+                </container>
+            </widgets></section>
+            <section name="SeasonSaid" condition="page.spring.text"><widgets>
+                <container style="row items-center q-gutter-sm q-mb-sm">
+                    <label type="span" style="m-muted" text="${page.spring.text}"/>
+                    <link url="season" text="Change" link-type="hidden-form-link" style="m-touch" parameter-map="{month:''}"/>
+                </container>
+            </widgets></section>
+            <container style="m-touch"><form-list name="IdeaPick" list="page.ideas" transition="choose" multi="true" paginate="false" header-dialog="false">
+                <hidden-parameters><parameter name="pressKey" from="page.pressKey"/></hidden-parameters>
+                <field name="ideaKey"><default-field><hidden/></default-field></field>
+                <field name="groupText"><conditional-field condition="groupText" title=""><label type="h6" style="q-mt-md q-mb-none" text="${groupText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="isChosen"><default-field title=""><check><option key="Y" text="${name}"/></check></default-field></field>
+                <field name="whenText"><default-field title="Chore and when"><label type="div" style="m-muted" text="${whenText}"/></default-field></field>
+                <field name="haveText"><conditional-field condition="haveText" title=""><status-chip text="${haveText}" color="info"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Go on##Ideas"><submit icon="sym_o_arrow_forward"/></default-field></field>
+                <form-list-column><field-ref name="groupText"/><field-ref name="isChosen"/><field-ref name="whenText"/><field-ref name="haveText"/></form-list-column>
+            </form-list></container>
+        </widgets></section>
+        <section name="IdeasChosen" condition="page.chosen.length"><widgets>
+            <label type="p" text="These become chores when you add them. You can change each later."/>
+            <container style="m-touch"><form-list name="IdeaWho" list="page.chosen" transition="add" multi="true" paginate="false" header-dialog="false">
+                <hidden-parameters><parameter name="pressKey" from="page.pressKey"/><parameter name="chosen" from="chosen"/></hidden-parameters>
+                <field name="ideaKey"><default-field><hidden/></default-field></field>
+                <field name="name"><default-field title="Chore"><label type="div" style="text-weight-medium" text="${name}"/></default-field></field>
+                <field name="haveText"><conditional-field condition="haveText" title=""><status-chip text="${haveText}" color="info"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="whenText"><conditional-field condition="whenText" title=""><label type="div" style="m-muted" text="${whenText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="firstText"><conditional-field condition="firstText" title=""><label type="div" style="m-muted" text="${firstText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="instructions"><conditional-field condition="instructions" title=""><label type="div" text="${instructions}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="noteText"><conditional-field condition="noteText" title=""><label type="div" text="${noteText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="who"><conditional-field condition="page.hasWho" title="Who##Chore"><drop-down><list-options list="whoOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><hidden/></default-field></field>
+                <field name="submitButton"><default-field title="Add these chores"><submit icon="sym_o_add"/></default-field></field>
+                <form-list-column><field-ref name="name"/><field-ref name="haveText"/><field-ref name="whenText"/><field-ref name="firstText"/><field-ref name="instructions"/><field-ref name="noteText"/><field-ref name="who"/></form-list-column>
+            </form-list></container>
+            <link url="." text="Back to the ideas" link-type="anchor-button" style="m-touch q-mt-sm" parameter-map="{chosen:null, added:null, pressKey:null}"/>
+        </widgets></section>
+    </widgets>
+</screen>

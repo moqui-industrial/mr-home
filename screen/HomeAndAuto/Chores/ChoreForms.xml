@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The forms of the dialogs of a chore's card (plan/design-home-auto.md §4.8): MoveChore, AskSomeone, and what is still to do for who looked at the work. They post to the
+<!-- The forms of the dialogs of a chore's card (plan/design-home-auto.md §4.8): MoveChore, GiveChore, AskSomeone, and what is still to do for who looked at the work. They post to the
     transitions of ChoreCard.xml, which the page has by transition-include, and take the `card` of service/ironstone/home/Chores.js; MoveChore the `quickDays`
     beside it too, and AskSomeone a helpKindEnumId. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
@@ -32,6 +32,16 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="submitButton"><default-field container-style="m-touch" title="Move"><submit/></default-field></field>
             </form-single>
             <label type="p" style="text-caption m-muted q-mb-none" text="This time only. The schedule stays as it is."/>
+        </widgets></section>
+        <section name="GiveChore"><widgets>
+            <form-single name="GiveForm_${card.workEffortId}" transition="give" map="{workEffortId:card.workEffortId, choreId:card.choreId, pageOperationKey:card.pageOperationKey}">
+                <field name="workEffortId"><default-field><hidden/></default-field></field>
+                <field name="choreId"><default-field><hidden/></default-field></field>
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="toPartyId"><default-field title="Who does it this time?" required="true"><radio><list-options list="card.giveList" key="${partyId}" text="${name}"/></radio></default-field></field>
+                <field name="submitButton"><default-field container-style="m-touch" title="Give"><submit/></default-field></field>
+            </form-single>
+            <label type="p" style="text-caption m-muted q-mb-none" text="This time only. The turns and the schedule stay as they are."/>
         </widgets></section>
         <section name="AskSomeone"><widgets>
             <form-single name="AskForm_${helpKindEnumId}_${card.workEffortId}" transition="ask" map="{workEffortId:card.workEffortId, choreId:card.choreId, helpKindEnumId:helpKindEnumId, askedPartyId:'anyone', pageOperationKey:card.pageOperationKey}">

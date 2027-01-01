@@ -56,6 +56,12 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('release', {workEffortId, pageOperationKey})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <!-- to somebody else, this time; Everyone alone offers it (card.mayGive) -->
+    <transition name="give" method="post">
+        <parameter name="workEffortId"/><parameter name="toPartyId"/><parameter name="pageOperationKey"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('give', {workEffortId, toPartyId, pageOperationKey})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
     <transition name="reopen" method="post">
         <parameter name="workEffortId"/><parameter name="pageOperationKey"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').act('reopen', {workEffortId, pageOperationKey})</script></actions>
@@ -151,6 +157,9 @@ along with this software (see the LICENSE.md file). If not, see
                     </widgets></section>
                     <container-dialog id="MoveDialog_${card.workEffortId}" button-text="Move to…" button-style="m-btn-flat m-touch" icon="sym_o_event" title="Move to another day" width="440" condition="card.mayMove">
                         <section-include name="MoveChore" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
+                    </container-dialog>
+                    <container-dialog id="GiveDialog_${card.workEffortId}" button-text="Give it to someone else" button-style="m-btn-flat m-touch" icon="sym_o_person_add" title="Give it to someone else" width="440" condition="card.mayGive">
+                        <section-include name="GiveChore" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForms.xml"/>
                     </container-dialog>
                     <container-dialog id="SwapDialog_${card.workEffortId}" button-text="Ask someone to swap" button-style="m-btn-flat m-touch" icon="sym_o_swap_horiz" title="Ask someone to swap" width="440" condition="card.maySwap">
                         <label type="p" style="m-muted" text="It stays yours until somebody says yes."/>

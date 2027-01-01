@@ -35,9 +35,22 @@ Done, Start, Skip and Ready to look at also work without a network: they wait in
 one again. Leave the page open until then. If somebody else did it meanwhile, **My chores** says at the top that yours was
 not sent, and you can send it again or discard it.
 
+### Everyone, All chores and Ideas
+
+- **Everyone** is this week of the household, by day: what still waits, each day to come, what anyone can do, and what was
+  done. Who did it is said, and no time of day. Nothing is counted, and everybody sees the same. **Filter** shows one
+  person, one place or one state; by person it shows what is to do, and not what was done. Who arranges the chores can
+  give one to somebody else there, this time only.
+- **All chores** is the list of them, with when each was last done and comes next. Those that are paused or have ended
+  are there by the state. **Export** makes a CSV file of what the list shows.
+- **Ideas** are common chores and care for spring and autumn. Tick some, press **Go on**, say who does them, for all or for
+  each, and add them. They are chores like any other then. One that the household has by that name says so. Spring comes in
+  March or in September by the country of the home's address; without one you are asked, once.
+
 ### Who sees and changes what
 
 Everyone of the household sees its chores. You change those that only you are on, and those for anyone that you added.
-Who arranges the chores changes any, and can say who did one. A guest sees only the chores that name them. Your reminder
+Who arranges the chores changes any, gives one to somebody else, and can say who did one. A guest sees only the
+chores that name them, on **My chores**. Your reminder
 of a chore is yours alone, and nobody else sees that you have one: at a time of the day it is due, or some time before,
 for a chore that has a time. One with no date has none.

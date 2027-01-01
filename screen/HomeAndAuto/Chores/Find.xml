@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- All chores (plan/design-home-auto.md §4.8 ChoresFind): every chore with its schedule in words, who does it, when it was last done and comes next; those that are paused or have
+    ended by the filter. Its file (CSV) has the same rows and columns, by the same service, and so nothing of who did what. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="All chores" default-menu-index="3" menu-image="sym_o_list_alt" menu-image-type="icon">
+    <parameter name="words"/><parameter name="state"/><parameter name="pageIndex"/><parameter name="pageSize"/>
+
+    <actions>
+        <script><![CDATA[
+            const {all, listStates} = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js')
+            stateOptions = listStates()
+            const isFile = !['qvt', 'html', 'tui'].includes(sri.getRenderMode())
+            ec.context.putAll(all({householdPartyId, words, state, isFile, pageIndex, pageSize, pageNoLimit: context.get('pageNoLimit')}))
+        ]]></script>
+    </actions>
+    <widgets>
+        <label text="All chores" type="h5"/>
+        <form-single name="ChoreFilter" transition="." map="{words:words, state:state || 'ChoreActive'}">
+            <field name="words"><default-field title="Find"><text-line/></default-field></field>
+            <field name="state"><default-field title="State"><drop-down submit-on-select="true"><list-options list="stateOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+            <field name="showButton"><default-field container-style="m-touch" title="Show"><submit/></default-field></field>
+            <field-layout><field-row><field-ref name="words"/><field-ref name="state"/></field-row><field-ref name="showButton"/></field-layout>
+        </form-single>
+        <label type="p" condition="!choreList.length" text="No chores like that."/>
+        <section name="ChoresFound" condition="choreList.length"><widgets>
+            <form-list name="ChoreList" list="choreList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="choreName">
+                <field name="choreName"><default-field title="Chore"><link url="../ChoreDetail" text="${choreName}" link-type="anchor" style="m-wrap-anywhere" parameter-map="{choreId:choreId}"/></default-field></field>
+                <field name="whenText"><default-field title="When"><display/></default-field></field>
+                <field name="whoText"><default-field title="Who##Chore"><display/></default-field></field>
+                <field name="lastDoneText"><default-field title="Last done"><display/></default-field></field>
+                <field name="nextText"><default-field title="Next##Chore"><display/></default-field></field>
+                <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="choreName"/><field-ref name="whenText"/><field-ref name="whoText"/></column>
+                    <column><field-ref name="nextText"/><field-ref name="lastDoneText"/><field-ref name="stateText"/></column>
+                </columns>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

@@ -255,6 +255,7 @@ function cardOf(time, {today, questions = [], people = null}) {
         dueTime: time.dueTime,
         askList,
         doerList: Array.from(people?.doerList || []),
+        giveList: Array.from(people?.giveList || []),
         // of this drawing of the page: pressOf makes the key of each press of it
         pageOperationKey: ec.user.randomString(24)
     }
@@ -266,7 +267,18 @@ function cardOf(time, {today, questions = [], people = null}) {
     card.hasButtons = card.hasMenu || !!main || card.mayTake || card.mayUndo
     return card
 }
-const MENU = ["mayStart", "mayTell", "maySkip", "mayMove", "maySwap", "mayHelp", "mayOpenLook", "mayUnready", "mayRelease"]
+const MENU = [
+    "mayStart",
+    "mayTell",
+    "maySkip",
+    "mayMove",
+    "mayGive",
+    "maySwap",
+    "mayHelp",
+    "mayOpenLook",
+    "mayUnready",
+    "mayRelease"
+]
 const quickDays = today => {
     const tomorrow = lib.addDays(today, 1)
     const saturday = lib.addDays(tomorrow, (12 - WEEKDAYS.indexOf(weekdayOf(tomorrow))) % 7)
@@ -280,7 +292,9 @@ const quickDays = today => {
 // The cards of some times, with what was asked about each and whom each may ask, read once for all
 function cardsOf(times, today) {
     const list = Array.from(times || [])
-    const workEffortIdList = list.filter(row => row.may.swap || row.may.help || row.mayNameDoer).map(row => row.workEffortId)
+    const workEffortIdList = list
+        .filter(({may, mayNameDoer}) => may.swap || may.help || may.give || mayNameDoer)
+        .map(row => row.workEffortId)
     const people = new Map()
     if (workEffortIdList.length)
         for (const row of Array.from(call(CHORES + "find#ChorePeople", {workEffortIdList}).timeList || []))
@@ -735,6 +749,7 @@ const ACTS = {
     move: ["dueDate", "dueTime"],
     take: [],
     release: [],
+    give: ["toPartyId"],
     reopen: [],
     correct: ["doneByPartyId", "expectedRevision"]
 }
@@ -754,6 +769,8 @@ function tell(verb, {message, occurrence, next}) {
             "success"
         )
     if (verb === "release") ec.message.addMessage(L("Anyone can do it now"), "success")
+    if (verb === "give" && occurrence)
+        ec.message.addMessage(says("${name} has it now, this time", {name: joined(namesOf(occurrence.personList))}), "success")
 }
 // Asks somebody or anyone for help or a swap, or says that the work is ready to look at
 function ask(p) {
@@ -789,6 +806,130 @@ function storePerson({choreId, expectedRevision, partyId, move, awayThruDate, is
     const participantList = chore.mayEdit ? people : [own]
     return call(CHORES + "store#ChoreParticipants", {choreId, expectedRevision, participantList})
 }
+
+// ===== Everyone, and All chores =====
+// The household's week, from Monday to Sunday, by day: {parts: [{key, title, cards}], filters, isFiltered, ...}. What still waits from before comes first, what is
+// for anyone is a group of its own, and what was done is on the day it was done, the last days at the end. The same for whoever sees it, and with no count of
+// anything. The filters are made of what the page shows without them. What was done is not shown by person: that would be a record of what somebody did
+const EVERY_STATE = "all"
+function everyone({householdPartyId, who, place, state}) {
+    const today = todayIn(householdPartyId)
+    const monday = lib.addDays(today, -WEEKDAYS.indexOf(weekdayOf(today)))
+    const sunday = lib.addDays(monday, 6)
+    const found = p => Array.from(call(CHORES + "find#ChoreOccurrences", {...p, pageNoLimit: true}).occurrenceList || [])
+    const times = [
+        ...found({isOpen: true}).filter(({dueDate}) => !dueDate || dueDate <= sunday),
+        ...found({doneFromDate: monday, doneThruDate: sunday})
+    ]
+    const isOpen = time => ["todo", "started"].includes(time.state)
+    const stateKey = time => (time.isReady ? "ready" : time.state)
+    const [whoKey, placeKey, stateText] = [text(who), text(place), text(state)]
+    const isBy = {
+        who: time =>
+            isOpen(time) &&
+            (whoKey === ANYONE ? time.isForAnyone : Array.from(time.personList).some(row => row.partyId === whoKey)),
+        place: time => time.placeName === placeKey,
+        state: time => stateKey(time) === stateText
+    }
+    const shown = times.filter(
+        time => (!whoKey || isBy.who(time)) && (!placeKey || isBy.place(time)) && (!stateText || isBy.state(time))
+    )
+    const keyOf = time =>
+        !isOpen(time)
+            ? time.doneDay
+            : time.isForAnyone
+              ? ANYONE
+              : !time.dueDate
+                ? "anytime"
+                : time.isLate
+                  ? "before"
+                  : time.dueDate
+    const days = Array.from({length: 7}, (_, at) => lib.addDays(monday, at))
+    const titles = [
+        ["before", L("Still to do")],
+        ...days.filter(day => day >= today).map(day => [day, dayText(day, today)]),
+        [ANYONE, L("Anyone can do")],
+        ["anytime", L("Any time")],
+        ...days
+            .filter(day => day < today)
+            .reverse()
+            .map(day => [day, dayText(day, today)])
+    ]
+    const arranges = capabilitiesHere().includes("CHORE_EDIT")
+    const cards = cardsOf(shown, today).map((card, at) => {
+        // a tablet on the wall is signed in as one person: who else did it is said there by who arranges the chores alone
+        card.mayNameDoer = card.mayNameDoer && arranges
+        if (isOpen(shown[at]) && !shown[at].isForAnyone) card.peopleText = joined(namesOf(shown[at].personList))
+        card.mayGive = shown[at].may.give && card.giveList.length > 0
+        card.hasMenu = MENU.some(name => card[name])
+        card.hasButtons = card.hasButtons || card.hasMenu
+        return card
+    })
+    const people = new Map(times.filter(isOpen).flatMap(time => Array.from(time.personList, row => [row.partyId, row])))
+    const byName = (a, b) => a.text.localeCompare(b.text)
+    const persons = Array.from(people.values())
+    const filters = {
+        who: [
+            ...persons.filter(row => row.isMe).map(row => ({key: row.partyId, text: L("Me")})),
+            ...persons
+                .filter(row => !row.isMe)
+                .map(row => ({key: row.partyId, text: row.name}))
+                .sort(byName),
+            ...(times.some(time => isOpen(time) && time.isForAnyone) ? options([[ANYONE, "Anyone"]]) : [])
+        ],
+        place: Array.from(new Set(times.map(time => time.placeName).filter(Boolean)), name => ({key: name, text: name})).sort(
+            byName
+        ),
+        state: Object.keys(STATES)
+            .filter(key => times.some(time => stateKey(time) === key))
+            .map(key => ({key, text: L(STATES[key][0])}))
+    }
+    const isFiltered = !!(whoKey || placeKey || stateText)
+    const chosen = {who: whoKey, place: placeKey, state: stateText}
+    return {
+        filterText: Object.entries(chosen)
+            .map(([name, value]) => filters[name].find(({key}) => key === value)?.text)
+            .filter(Boolean)
+            .join(", "),
+        parts: titles
+            .map(([key, title]) => ({key, title, cards: cards.filter((_, at) => keyOf(shown[at]) === key)}))
+            .filter(part => part.cards.length),
+        filters,
+        // a choice of one is none
+        hasFilters: isFiltered || filters.who.length > 1 || filters.place.length > 0 || filters.state.length > 1,
+        isFiltered,
+        isByPerson: !!whoKey,
+        isEmpty: !shown.length,
+        quickDays: quickDays(today)
+    }
+}
+const ANYONE = "anyone"
+// All chores, a page of them, as the list and its file have them. isFile: the days as dates and every person by name, as it is read on another day and by others
+function all({householdPartyId, words, state, isFile, ...paging}) {
+    const today = todayIn(householdPartyId)
+    const chosen = text(state) || "ChoreActive"
+    const statusId = chosen === EVERY_STATE ? null : chosen
+    const found = call(CHORES + "find#Chores", {...paging, text: text(words), statusId})
+    const personsOf = row => Array.from(row.personList, ({name, isMe}) => ({name, isMe: isMe && !isFile}))
+    return {
+        ...found,
+        choreList: Array.from(found.choreList || [], row => {
+            const {next, lastDoneDay} = row
+            return {
+                choreId: row.choreId,
+                choreName: row.choreName,
+                whenText: scheduleText(row),
+                whoText: whoText({assignmentEnumId: row.assignmentEnumId, personList: personsOf(row)}),
+                lastDoneText: isFile ? lastDoneDay : lastDoneDay && dayText(lastDoneDay, today),
+                nextText: !next ? null : isFile ? next.dueDate : dueText(next, today) || L("Any time"),
+                ...listState(row.statusId)
+            }
+        })
+    }
+}
+const LIST_STATES = {ChoreActive: ["Active", "positive"], ChorePaused: ["Paused", "warning"], ChoreEnded: ["Ended", "grey-7"]}
+const listState = statusId => ({stateText: L(LIST_STATES[statusId][0]), stateColor: LIST_STATES[statusId][1]})
+const listStates = () => options([...Object.entries(LIST_STATES).map(([key, [words]]) => [key, words]), [EVERY_STATE, "All"]])
 
 // ===== the root's panels =====
 // What Chores answers of the panels that each root of HOME has: the requests for a chore's own files, and the map of a place or a thing for who may see those.
@@ -833,6 +974,10 @@ function holdPanels(root) {
     todayIn,
     askedOfMe,
     mine,
+    everyone,
+    all,
+    listStates,
+    pressOf,
     detail,
     choreOf,
     formOf,

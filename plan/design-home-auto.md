@@ -464,9 +464,9 @@ others see the name on a chore that has one and can keep it.
 | Line | Contents |
 | --- | --- |
 | **Layout** | Board. First as a list grouped by day, this week; `next` as a grid of people by days, scrolling sideways on a phone |
-| **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. *Anyone* is its own group |
+| **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. By person it shows what is to do, and not what was done. *Anyone* is its own group; what waits from before the week comes first, and what was done stands on the day it was done |
 | **Forms** | `WeekChores`, list: name, due, whose turn, state, who did it; service `find#ChoreOccurrences` (proposed) |
-| **Actions** | Row: Done or I did it, I'll do it. With `CHORE_EDIT`: give it to someone else, move, skip |
+| **Actions** | Row: Done or I did it, I'll do it. With `CHORE_EDIT`: give it to someone else (`give#ChoreOccurrence`, this time alone), move, skip |
 | **States** | A finished chore shows who did it, without a time of day. There is no count, share or comparison between people |
 | **Devices** | Phone and wall tablet. A shared tablet signed in as one person records that person, so it offers "Who did it?" only with `CHORE_EDIT` |
 | **Source** | new |
@@ -496,14 +496,15 @@ the next one, and the form says which.
 
 #### ChoreIdeas
 
-Common chores and seasonal care in groups: Kitchen, Bathroom, Laundry, Outside, Pets, Car, Spring, Autumn. Each has a
-name, a schedule and short instructions of HOME's own (`HA-IDEAS`). The person ticks some, picks who, and adds them as
-ordinary chores that they can change. Seasonal ones ask for the hemisphere once, from the home's country when it is
-known. A person with Home & Auto can link one to a place or thing on the way in. Nothing is added by default.
+Common chores and seasonal care in groups: Kitchen, Bathroom, Laundry, Living room and bedrooms, Outside, Pets, Car,
+Spring, Autumn. Each has a name, a schedule and short instructions of HOME's own (`HA-IDEAS`). The person ticks some,
+picks who, and adds them as ordinary chores that they can change. Seasonal ones go by the hemisphere of the home's
+country; where that is not known, each person is asked once, and it is kept as their own preference. A person with Home
+& Auto can link one to a place or thing on the way in. Nothing is added by default.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `IdeaPick` | list, bulk | Choose several ideas | group, name, when, who | tick boxes; one "who" for all, changeable per row | `store#Chore`, once per row | Homechart templates |
+| `IdeaPick` | list, bulk | Choose several ideas | group, name, when, who | tick boxes; then, on a second step with the instructions, one "who" for all, changeable per row | `store#Chore`, once per row | Homechart templates |
 
 ## 5. Home and places
 
@@ -1170,7 +1171,7 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | `HA-CHORE` | Chore records, services, status flow, job | data model, service type, seed data | Mantle, new package `mantle.work.chore` | All chores screens | §4.1–§4.3, §10.2–§10.4. A service ECA on `update#mantle.work.effort.WorkEffort` and a job every 15 minutes, which leaves closed households alone. Purpose `WepChore`, in the group `EngTaskOwnService`; the enumerations of §10.2; a `RecordLinkType` row for `Chore` whose visible and edit services are those of ChoreDetail, for its files |
 | `HA-CHORE-LOOK` | A chore that asks for a look | seed data | Mantle | MyChores, ChoreDetail | Policy value `WppChoreLook`, whose rows guard execution; the Chore services write the task themselves, past the generic services, by their own pass (`own()` in `ChoreAccess.js`; `asManagedOwner` is for an owner that calls those). `get#TaskAccess` refuses a household's managed task with the policy's own words, and no address until a chore's time has a page, and a business's with Maintenance's address as before; Commons' `check#TaskUpdate` has the policy's words too |
 | `HA-CHORE-DAV` | Finishing, deleting and reopening a chore on a phone | protocol server | Mantle, `CalendarDavServices.xml` | Tasks collection | For a work effort with a `ChoreOccurrence`: Completed and Cancelled call `complete#` and `skip#ChoreOccurrence` with the time of COMPLETED, which `put#DavObject` reads today and passes to nobody; `delete#DavObject` calls `release#ChoreOccurrence` instead of ending the assignment itself, but only ends it for a helper and for a finished one; and a reopen calls `reopen#ChoreOccurrence`, refused when it is too late for Undo (§4.4 says with what answer). Moving the to-do to another day is Move. The Tasks collection leaves out cancelled tasks, so a phone that takes back its Skipped makes a new personal task today; `put#DavObject` must first look for the occurrence by its name |
-| `HA-IDEAS` | Chore and seasonal care ideas | seed data | HOME | ChoreIdeas | HOME's own list in a data file: group, name, schedule, season, instructions, translatable |
+| `HA-IDEAS` | Chore and seasonal care ideas | list | HOME | ChoreIdeas | HOME's own list as data of its service (`service/ironstone/home/ChoreIdeaList.js`), not as rows: group, name, schedule, season, instructions, translated as the texts of a page are |
 | `HA-TODAY` | Chores and repairs in Today | shell item | HOME, over `HC-TODAY` | MyChores, HomeAutoHome | Two sources and their action service, with the item fields of [core §5.2](design-core-apps.md#52-the-item). A chore offers Done, I'll do it and Needs help; Undo after Done; a chore that asks for a look offers Start and Ready to look at, never Done. Today sends *snooze* of any item to Mantle, so the source leaves out what was put off. An action can ask for a sentence today, and gains a choice of a person for Needs help. Chores given to the person that are due are on Today's badge, by a count of the app's own |
 | `HA-MEMBER` | A household's members in Maintenance | data model rule | Mantle, `MaintenanceAccess.js`, `MaintenanceIntake.js`, `MaintenanceDispatch.js`, `MaintenanceProcedures.js`, `MaintenancePlans.js`, `MaintenanceSettings.js` | RepairDetail, ReportProblem, CarePlanDetail | Each of these files lists `PrtEmployee` and `PrtAgent` itself. One shared test, which `requireMember`, the triage notice and the others call, admits a current `PrtMember` when the organization has the role `OrgHousehold`. The two notices find the holders by `Access.js` `heldIn`, which knows scoped permissions. The work generation job enters the household of each plan |
 | `HA-PLACES` | Kinds of places and boxes, and who reads them | seed data, data model rule | Mantle | Places, BoxDetail | Facility types home, yard, garage, shed, storage unit; container type box, whose name is `description`, and a `RecordLinkType` row for `Container`, which has none, for a box's photo. The filter rows of §10.2, and the capability in the map adapters and `get#RecordLinkInfo` (§11) |

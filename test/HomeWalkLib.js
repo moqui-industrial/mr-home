@@ -32,6 +32,7 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
     //   go.page(path, values)  what the page says, as a terminal has it, or "error: " and the refusal
     //   go.json(path, values)  what a transition answers to a page that asks it, or {error}
     //   go.text(path, values)  what one answers in plain text
+    //   go.file(path, values)  the page's lists as a CSV file
     //   go.headers(path, values, ...names)  these headers of what it answers
     //   go.post(path, values)  the same of one that changes something; {} where it leads on to a page
     function visit(name, steps, householdPartyId = home) {
@@ -61,6 +62,10 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
                 post: (path, values) => answer(ask(path, values, "post")),
                 text(path, values) {
                     const {output, error} = ask(path, values, "post")
+                    return error ? "error: " + error : output
+                },
+                file(path, values) {
+                    const {output, error} = ask(path, {pageNoLimit: "true", ...values}, "get", "csv")
                     return error ? "error: " + error : output
                 },
                 headers(path, values, ...names) {

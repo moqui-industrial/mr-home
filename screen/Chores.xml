@@ -28,6 +28,10 @@ along with this software (see the LICENSE.md file). If not, see
 
     <subscreens default-item="MyChores" always-use-full-path="true">
         <subscreens-item name="MyChores" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Chores/MyChores.xml"/>
+        <!-- a guest has the chores that name them, on My chores, and adds none -->
+        <subscreens-item name="Everyone" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Chores/Everyone.xml" menu-include="Array.from(capabilities || []).includes('CHORE_VIEW')"/>
+        <subscreens-item name="Find" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Chores/Find.xml" menu-include="Array.from(capabilities || []).includes('CHORE_VIEW')"/>
+        <subscreens-item name="Ideas" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Chores/Ideas.xml" menu-include="experience !== 'guest' &amp;&amp; Array.from(capabilities || []).includes('CHORE_DO')"/>
         <subscreens-item name="ChoreDetail" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreDetail.xml" menu-include="false"/>
         <subscreens-item name="ChoreForm" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreForm.xml" menu-include="false"/>
         <!-- a chore's files (record-files), hidden from the menu -->

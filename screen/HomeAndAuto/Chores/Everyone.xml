@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Everyone (plan/design-home-auto.md §4.8): the household's week as a list by day, with what anyone can do as a group of its own. Whoever sees it sees the same: a chore that is
+    done says who did it, with no time of day, and nothing here counts or compares. The filters are made of what the page shows without them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Everyone" default-menu-index="2" menu-image="sym_o_calendar_view_week" menu-image-type="icon">
+    <parameter name="who"/><parameter name="place"/><parameter name="state"/>
+    <transition-include name="start" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="complete" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="skip" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="ready" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="move" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="take" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="give" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="release" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="reopen" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="ask" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="answer" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition-include name="withdraw" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+
+    <actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').everyone({householdPartyId, who, place, state})"/>
+        <set field="quickDays" from="page.quickDays"/>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col">
+                <label text="Everyone" type="h5"/>
+                <label type="div" style="m-muted" text="The chores of this week, from Monday to Sunday."/>
+            </container>
+            <container style="col-auto">
+                <container-dialog id="WeekFilterDialog" button-text="Filter" icon="sym_o_filter_list" button-style="m-touch" title="Filter" width="440" condition="page.hasFilters">
+                    <form-single name="WeekFilter" transition="." map="{who:who, place:place, state:state}">
+                        <field name="who"><conditional-field condition="who || page.filters.who.length &gt; 1" title="Who##Chore"><drop-down><option key="" text="Everyone"/><list-options list="page.filters.who" key="${key}" text="${text}"/></drop-down></conditional-field>
+                            <default-field><ignored/></default-field></field>
+                        <field name="place"><conditional-field condition="place || page.filters.place.length" title="Where"><drop-down><option key="" text="Everywhere"/><list-options list="page.filters.place" key="${key}" text="${text}"/></drop-down></conditional-field>
+                            <default-field><ignored/></default-field></field>
+                        <field name="state"><conditional-field condition="state || page.filters.state.length &gt; 1" title="State"><drop-down><option key="" text="Any##State"/><list-options list="page.filters.state" key="${key}" text="${text}"/></drop-down></conditional-field>
+                            <default-field><ignored/></default-field></field>
+                        <field name="showButton"><default-field container-style="m-touch" title="Show"><submit/></default-field></field>
+                    </form-single>
+                </container-dialog>
+            </container>
+        </container>
+        <!-- what was pressed for a chore that is not here any more, as somebody else did it, and was refused or still waits -->
+        <render-mode><text type="qvt"><![CDATA[<m-queued-rest class="m-touch" by="home.chores"></m-queued-rest>]]></text><text type="tui" template="false">[]</text></render-mode>
+        <section name="WeekFiltered" condition="page.isFiltered"><widgets>
+            <container style="row items-center q-gutter-sm q-mb-sm">
+                <label type="span" text="${page.filterText}"/>
+                <link url="." text="Show all" link-type="anchor-button" style="m-touch" parameter-map="{who:null, place:null, state:null}"/>
+            </container>
+            <label type="p" style="m-muted" condition="page.isByPerson" text="What is to do is shown by person, and not what was done."/>
+            <label type="p" condition="page.isEmpty" text="Nothing like that this week."/>
+        </widgets></section>
+        <label type="p" condition="page.isEmpty &amp;&amp; !page.isFiltered" text="Nothing this week."/>
+        <section-iterate name="WeekDays" list="page.parts" entry="part"><widgets>
+            <label type="h6" text="${part.title}"/>
+            <section-include name="ChoreCards" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCards.xml"/>
+        </widgets></section-iterate>
+    </widgets>
+</screen>
