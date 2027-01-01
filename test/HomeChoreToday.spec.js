@@ -5,9 +5,8 @@
 // Run: ./moq test mr-home --spec HomeChoreToday
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HCT", call, login, signedInAgo})
 const {id, make, rows, system, organization, person, joins, doing} = kit
-const {visit} = ec.resource
-    .script("component://mr-home/test/HomeWalkLib.js")
-    .walk({...kit, login, logout, call, home: id("JONES")})
+const {walk} = ec.resource.script("component://mr-home/test/HomeWalkLib.js")
+const {visit} = walk({...kit, login, logout, call, home: id("JONES")})
 const words = ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const {appOf} = ec.resource.script("component://mr-home/service/ironstone/home/Apps.js")
 const [TASK, TIME, CHORE] = ["mantle.work.effort.WorkEffort", "mantle.work.chore.ChoreOccurrence", "mantle.work.chore.Chore"]
@@ -438,6 +437,48 @@ feature(
         }
     }
 )
+
+feature("an Undo on Today that is older than what somebody did with the chore since changes nothing, and says so", {
+    when() {
+        add("Wind the clock", "BOB")
+        const workEffortId = openOf("Wind the clock")
+        const press = {itemKey: TASK + ":" + workEffortId, itemAppKey: "Chores", actionKey: "done", title: "Wind the clock"}
+        const post = more =>
+            visit("BOB", go => go.post("Today/Home/act", {...press, clientRef: ec.user.randomString(24), ...more}))
+        const isDoneBy = () => [statusOf(workEffortId), rows(TIME, {workEffortId})[0].doneByPartyId].join()
+        const {canUndo, revision} = post()
+        const undo = {undo: "Y", expectedRevision: revision}
+        for (const verb of ["reopen", "complete"])
+            under("CAROL", () => words.act(verb, {workEffortId, clientRef: "HCTCLOCK" + verb}), "Chores")
+        const older = [post(undo), isDoneBy()]
+        // that of the terminal, and one of the page as it is now
+        const done = {
+            doneKey: press.itemKey,
+            doneAppKey: "Chores",
+            doneActionKey: "done",
+            doneText: "Done",
+            doneRevision: revision
+        }
+        const terminal = visit("BOB", go => [
+            /expectedRevision=(\d+)/.exec(go.page("Today/DayTui", done))?.[1],
+            go.post("Today/DayTui/act", {...press, ...undo, pressKey: "HCTCLOCK"}).screenParameters?.doneText
+        ])
+        const now = String(rows(TIME, {workEffortId})[0].revision)
+        const newer = [post({...undo, expectedRevision: now}), isDoneBy()]
+        // as it was for the features after this
+        under("BOB", () => words.act("complete", {workEffortId, clientRef: "HCTCLOCKEND"}), "Chores")
+        return {canUndo, revision, older, terminal, newer}
+    },
+    then({canUndo, revision, older, terminal, newer}) {
+        canUndo == true
+        older[0].messageInfos.map(({type, message}) => type + ": " + message).join() ==
+            "info: Wind the clock: This changed meanwhile. Look at it again"
+        older[1] == "WeComplete," + id("CAROL")
+        terminal == [String(revision), "This changed meanwhile. Look at it again"]
+        newer[0].messageInfos.length == 0
+        newer[1].startsWith("WeInPlanning") == true
+    }
+})
 
 feature("from the + menu a chore is added and the page under it stays, for who may add one", {
     when() {

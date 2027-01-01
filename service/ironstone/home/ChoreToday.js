@@ -127,7 +127,7 @@ const missing = () => lib.denied("ITEM_UNAVAILABLE", L("This is not available an
 const timeOf = workEffortId =>
     Array.from(call(CHORES + "find#ChoreOccurrences", {workEffortIdList: [workEffortId]}).occurrenceList || [])[0] || missing()
 // Each act: what it does, what the person is told, and what takes it back; one with no undo is changed on the chore's page. p: what the press brings, a key
-// of its own as clientRef
+// of its own as clientRef. Taking a Done back says the revision that its answer had, as the card's Undo does: what somebody did with the chore since stays then
 const ACTS = {
     done: {
         run: p => chores.press("complete", p),
@@ -179,7 +179,10 @@ function ownHelp(workEffortId) {
 function act(p) {
     const [entity, id] = text(p.itemKey).split(/:(.*)/s)
     const [actionKey, questionId] = text(p.actionKey).split(/:(.*)/s)
-    const press = {clientRef: text(p.operationKey), pressedDate: p.pressedDate, text: p.text, personPartyId: p.personPartyId}
+    const press = {
+        ...{clientRef: text(p.operationKey), pressedDate: p.pressedDate, text: p.text, personPartyId: p.personPartyId},
+        expectedRevision: p.expectedRevision
+    }
     const isAnswer = [YES, NO].includes(actionKey)
     if (!id || ![TASK, HELP].includes(entity) || (entity === HELP && !isAnswer)) missing()
     if (isAnswer)
@@ -196,8 +199,9 @@ function act(p) {
     const out = run({...press, workEffortId: id})
     if (ec.message.hasError()) return {}
     if (!out.isChanged) return {message: out.message || null, canUndo: false}
-    return {message: told(titleOf(out), out), canUndo: mayUndo(out)}
+    return {message: told(titleOf(out), out), canUndo: mayUndo(out), revision: revisionOf(out)}
 }
+const revisionOf = ({occurrence}) => occurrence?.revision ?? null
 const titleOf = ({occurrence}) => occurrence?.choreName || L("Chore")
 // The answer to a question of somebody else. Looks good is the Done of the chore, and is taken back as that
 function answer({undo, isAgreed, workHelpRequestId, text: answerText, ...press}) {
@@ -213,7 +217,7 @@ function answer({undo, isAgreed, workHelpRequestId, text: answerText, ...press})
     const title = titleOf(out)
     if (out.helpKindEnumId === "WhkReview")
         return isAgreed
-            ? {message: says("Done: ${title}", {title}), canUndo: !!out.occurrence?.may.undo}
+            ? {message: says("Done: ${title}", {title}), canUndo: !!out.occurrence?.may.undo, revision: revisionOf(out)}
             : {message: says("One more thing: ${text}", {text: answerText}), canUndo: false}
     const words = !isAgreed
         ? "Not this time: ${title}"

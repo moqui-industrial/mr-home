@@ -239,8 +239,8 @@ module.exports = {
                 if (action.mayWait && !extra.undo) return (await this.queued(item, action, params)) === 'arrived' ? next : [item.id];
                 const { json } = await moqui.request(this.path + '/act', { method: 'POST', params: { ...params, clientRef: this.newRef() } });
                 await this.load();
+                this.tell(json, item, action);
                 if (extra.undo) return [item.id];
-                this.tell(json || {}, () => this.send(item, action, { undo: 'Y' }));
                 return action.needsPerson ? [item.id] : next;
             } catch (error) { moqui.handleAjaxError(error); return null; }
         },
@@ -263,17 +263,21 @@ module.exports = {
             this.leaveQueue = moqui.pageQueue.register(this.queueName, {
                 answered: ({ record, values }, json) => {
                     // json is null where another tab of the browser sent it
-                    if (json && values) this.tell(json, () => this.send({ id: record, itemKey: record, appKey: values.itemAppKey, title: values.title }, { key: values.actionKey }, { undo: 'Y' }));
+                    if (json && values) this.tell(json, { id: record, itemKey: record, appKey: values.itemAppKey, title: values.title }, { key: values.actionKey });
                     this.loaded = this.load();
                     return true;
                 },
                 refused: () => { this.loaded = this.load(); return false; }
             });
         },
-        tell({ message, canUndo }, undo) {
-            if (!message) return;
-            this.$q.notify({ type: 'positive', message, timeout: canUndo ? UNDO_MS : 4000, group: false,
-                actions: canUndo ? [{ label: this.t('Undo'), noCaps: true, handler: undo }] : [] });
+        // what the answer has to say (messageInfos), as the page's queue tells it on any other page. What can be taken back has an Undo beside it, which says the revision
+        // that it takes back: what somebody did since stays then, and the person is told
+        tell(json, item, action) {
+            const { canUndo, revision, messageInfos = [] } = json || {};
+            if (!canUndo || !messageInfos.length) return moqui.notifyMessages(messageInfos);
+            const undo = { undo: 'Y', ...(revision == null ? {} : { expectedRevision: revision }) };
+            this.$q.notify({ type: 'positive', message: messageInfos[0].message, timeout: UNDO_MS, group: false,
+                actions: [{ label: this.t('Undo'), noCaps: true, handler: () => this.send(item, action, undo) }] });
         },
         // the first of the items that is still there, else the line to add one
         focusOn(ids) {

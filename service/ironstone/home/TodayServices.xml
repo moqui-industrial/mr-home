@@ -82,11 +82,13 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="operationKey"><description>Of this press: sent again, it is done once and has the answer it had</description></parameter>
             <parameter name="pressedDate"><description>When it was pressed, in milliseconds by the person's clock, for one that waited; held within what is possible</description></parameter>
             <parameter name="undo" type="Boolean"><description>Takes back what the action did, as a press of its own</description></parameter>
+            <parameter name="expectedRevision"><description>With undo, the revision that the answer to the action had: where somebody changed the thing since, nothing is taken back and message says so</description></parameter>
             <parameter name="householdPartyId"/>
         </in-parameters>
         <out-parameters>
             <parameter name="message"><description>What became of it, also where somebody else did it already; empty for nothing to say</description></parameter>
             <parameter name="canUndo" type="Boolean"/>
+            <parameter name="revision"><description>Of the thing after it, for an item that has one: the Undo sends it as expectedRevision</description></parameter>
         </out-parameters>
     </service>
     <service verb="define" noun="TodayCount" type="interface">
@@ -113,10 +115,11 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="pressedDate"/>
             <parameter name="title"><description>As the page shows it, for the answer</description></parameter>
             <parameter name="undo" type="Boolean" default="false"/>
+            <parameter name="expectedRevision"><description>As of define#TodayAct</description></parameter>
             <parameter name="sourceServiceNames" type="List"><description>As get#TodayView's, from the page's shell and never from a
                 request</description></parameter>
         </in-parameters>
-        <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/></out-parameters>
+        <out-parameters><parameter name="message"/><parameter name="canUndo" type="Boolean"/><parameter name="revision"/></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').act(context))</script></actions>
     </service>
     <service verb="add" noun="TodayTask" allow-remote="false">
