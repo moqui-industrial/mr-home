@@ -88,14 +88,14 @@ along with this software (see the LICENSE.md file). If not, see
                                 <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
                             </form-single>
                     </container-dialog>
-                    <container-dialog id="DropDialog" button-text="Drop it" icon="sym_o_block" type="default" button-style="m-touch" title="Drop this repair" width="480" condition="page.forms.drop">
+                    <container-dialog id="DropDialog" button-text="Drop it##Repair" icon="sym_o_block" type="default" button-style="m-touch" title="Drop this repair" width="480" condition="page.forms.drop">
                         <form-single name="DropRepair" transition="drop" map="{...page.ids, ...page.forms.drop.values}">
                                 <field name="requestId"><default-field><hidden/></default-field></field>
                                 <field name="workEffortId"><default-field><hidden/></default-field></field>
                                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                                 <field name="reasonEnumId"><default-field title="Why?" required="true" container-style="m-touch"><radio><list-options list="page.forms.drop.options" key="${key}" text="${text}"/></radio></default-field></field>
                                 <field name="note"><default-field title="Note"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
-                                <field name="submitButton"><default-field title="Drop it" container-style="m-touch"><submit/></default-field></field>
+                                <field name="submitButton"><default-field title="Drop it##Repair" container-style="m-touch"><submit/></default-field></field>
                             </form-single>
                     </container-dialog>
                     </button-menu></container></widgets></section>

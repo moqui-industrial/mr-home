@@ -314,8 +314,8 @@ The plan's own:
 - **Capabilities follow the app** (§1.1), because Mantle asks for a capability on many paths and for the app on none. It is a rule of Mantle's
   bundles and not of HOME's `Apps.js`, since a person starts, joins, changes kind and gets an account in Mantle.
 - **A household's row is kept from administrators before the first one is written.** So AP13 comes before every screen of stage 3.
-- **Reports, given work and planned work keep Mantle's topics.** A household's message differs in its words and its link alone, so a person has
-  one switch for each.
+- **Reports, given work and planned work have topics of a household's own** (AP18). The plan was to keep Mantle's, but a notice of home would
+  then show in BOSS's list too, and one switch would turn off both.
 
 ## 5. Findings
 
