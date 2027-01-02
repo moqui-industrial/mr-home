@@ -4,7 +4,7 @@ const {text, textOrNull} = ec.resource.script("component://framework/service/org
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
 const things = ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
 const {says, call, list, part, ofPage, capabilities, todayHere} = pages
-const {L, lib, revisionFor, NEW, CHANGE, RENEWAL, idFor} = ec.resource.script(
+const {L, lib, revisionFor, NEW, CHANGE, RENEWAL, idsFor} = ec.resource.script(
     "component://mr-home/service/ironstone/home/VehicleWords.js"
 )
 const settings = ec.resource.script("component://mr-home/service/ironstone/home/HomeAutoSettings.js")
@@ -230,8 +230,10 @@ function savePaper({
     removeContentId,
     ...sent
 }) {
-    const renewsId = idFor(RENEWAL, formFor, oldId)
-    const paperId = renewsId ? "" : idFor(CHANGE, formFor, itsId)
+    const ids = idsFor(formFor, {[CHANGE]: itsId, [RENEWAL]: oldId})
+    if (!ids) return
+    const renewsId = ids[RENEWAL]
+    const paperId = renewsId ? "" : ids[CHANGE]
     const fields = Object.fromEntries(FIELDS.map(name => [name, text(sent[name])]))
     // with none nobody would be told before the new one ends, and it was left open
     if (text(renewsId) && !fields.thruDay) return ec.message.addError(L("Say the last day of the new one"))

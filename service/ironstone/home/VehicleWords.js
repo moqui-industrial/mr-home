@@ -44,8 +44,16 @@ function revisionFor(key, sent, now, nowText) {
 }
 
 // What a form was opened for (its field formFor): something new, a change of the record whose id it has, or a renewal of a paper. Its id comes with it, and an address may bring another: what was
-// opened to add something is never a change of what is there. A caller that says nothing of it is taken by the ids it sends
+// opened to add something is never a change of what is there, and a change or a renewal that has lost its id is refused, never added as something new. A caller that says nothing of it is
+// taken by the ids it sends. ids is {change, renewal} as they were sent; the answer has the same, each empty where it does not count, or is null where it was refused
 const [NEW, CHANGE, RENEWAL] = ["new", "change", "renewal"]
-const idFor = (purpose, formFor, sentId) => (!text(formFor) || text(formFor) === purpose ? text(sentId) : "")
+function idsFor(formFor, ids) {
+    const purpose = text(formFor)
+    if (purpose && purpose !== NEW && !text(ids[purpose])) {
+        ec.message.addError(L("Open the page again first"))
+        return null
+    }
+    return Object.fromEntries(Object.entries(ids).map(([key, id]) => [key, !purpose || key === purpose ? text(id) : ""]))
+}
 
-;({L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor, NEW, CHANGE, RENEWAL, idFor})
+;({L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor, NEW, CHANGE, RENEWAL, idsFor})

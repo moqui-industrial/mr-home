@@ -10,7 +10,7 @@ const settings = ec.resource.script("component://mr-home/service/ironstone/home/
 const energy = ec.resource.script("component://mr-mantle/service/mantle/product/EnergyUse.js")
 const {typed} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const {says, call, list, part, ofPage, todayHere, dayText} = pages
-const {L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor, CHANGE, idFor} = words
+const {L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor, CHANGE, idsFor} = words
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const BELONGINGS = "mantle.product.BelongingServices."
 const {ELECTRIC} = energy
@@ -145,7 +145,9 @@ function fuelForm({assetId, entryId}) {
 }
 function saveFuel(sent) {
     const {assetId, energyTypeEnumId} = sent
-    const entryId = textOrNull(idFor(CHANGE, sent.formFor, sent.entryId))
+    const ids = idsFor(sent.formFor, {[CHANGE]: sent.entryId})
+    if (!ids) return
+    const entryId = textOrNull(ids[CHANGE])
     const isElectric = text(energyTypeEnumId) === ELECTRIC
     const reading = vehicles.readingSent({...sent, readingId: entryId ? sent.readingId : "", isWithFuel: "Y"})
     const quantity = typed(sent.quantity)

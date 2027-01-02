@@ -261,10 +261,21 @@ feature(
                         ...{quantity: "10", quantityUomId: "VLIQ_L", meterValue: "800"}
                     })
                 ].map(errorOf)
-                return {old, reading, fuel, read, found, purposes, errors}
+                // one that has lost its id, or says a purpose that there is not, adds nothing either
+                const lost = {assetId: at.van, asks: "none", pageOperationKey: "hvd-lost"}
+                const paperLost = {...lost, registrationTypeEnumId: "ArtOther", description: "Lost permit", thruDay: day(220)}
+                const fuelLost = {...lost, energyTypeEnumId: "AenGasoline", quantity: "11", quantityUomId: "VLIQ_L"}
+                const refused = [
+                    go.post(P + "save", {...paperLost, formFor: "renewal"}),
+                    go.post(P + "save", {...paperLost, formFor: "change", renewsId: old}),
+                    go.post(P + "save", {...paperLost, formFor: "other", paperId: old}),
+                    go.post(V + "ReadingForm/save", {...lost, formFor: "change", meterValue: "900"}),
+                    go.post(V + "FuelForm/save", {...fuelLost, formFor: "change"})
+                ].map(errorOf)
+                return {old, reading, fuel, read, found, purposes, errors, refused}
             })
         },
-        then({old, reading, fuel, read, found, purposes, errors}) {
+        then({old, reading, fuel, read, found, purposes, errors, refused}) {
             found[0] == "AddChoreForThis,AddFuelDialog,AddReadingDialog,ReportThisDialog"
             found[1] == "AddPaperDialog"
             found[2] == "AddReadingDialog"
@@ -272,7 +283,9 @@ feature(
             purposes.join() == "new,change,renewal,new,change,new,change"
             !!read.paper && !!read.reading && !!read.fuel
             errors.join("") == ""
+            refused.every(said => said.includes("Open the page again first"))
             const papers = papersOf(at.van)
+            !papers.some(row => row.description === "Lost permit")
             papers.find(row => row.assetRegSeqId === old).description == "Van permit"
             papers.find(row => row.description === "Another permit").renewsAssetRegSeqId == null
             const meter = assetMeterId => Number(String(rows(METER, {assetMeterId})[0].meterValue))

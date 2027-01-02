@@ -6,7 +6,7 @@ const pages = ec.resource.script("component://mr-home/service/ironstone/home/Pla
 const things = ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
 const words = ec.resource.script("component://mr-home/service/ironstone/home/VehicleWords.js")
 const {says, call, list, part, ofPage, capabilities, hasApp, todayHere, dayText} = pages
-const {L, lib, numberText, amountText, revisionFor, NEW, CHANGE, idFor} = words
+const {L, lib, numberText, amountText, revisionFor, NEW, CHANGE, idsFor} = words
 const {typed, plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const papers = () => ec.resource.script("component://mr-home/service/ironstone/home/VehiclePapers.js")
@@ -273,7 +273,8 @@ function readingSent(sent) {
     return {meterValue, reason, isBeforeReset}
 }
 function record(sent) {
-    const readingId = idFor(CHANGE, sent.formFor, sent.readingId)
+    const readingId = idsFor(sent.formFor, {[CHANGE]: sent.readingId})?.[CHANGE]
+    if (readingId == null) return
     const reading = readingSent({...sent, readingId})
     if (!reading) return
     const {assetId} = sent
