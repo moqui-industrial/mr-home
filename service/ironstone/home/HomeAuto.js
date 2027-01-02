@@ -70,14 +70,7 @@ function giveAddress(facilityId, householdPartyId) {
 }
 
 // ===== who to call about a place =====
-// Those that the household shares now: one that was deleted, or became somebody's own or a person of the household, is shown no more
-function sharedOf(partyIds) {
-    const parties = Array.from(rowsIn("mantle.party.Party", "partyId", Array.from(new Set(partyIds)))).filter(
-        party => party.disabled !== "Y"
-    )
-    const kinds = contacts.kindsOf(parties)
-    return new Set(parties.map(party => party.partyId).filter(partyId => kinds.get(partyId) === "household"))
-}
+const {sharedOf} = contacts
 const revisionOf = row => belongings.revisionOf(row)
 // find#PlaceContacts
 function findContacts(p) {
