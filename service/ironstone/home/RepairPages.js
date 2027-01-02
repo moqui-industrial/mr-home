@@ -89,6 +89,13 @@ function rowOf(row) {
                   : null
     }
 }
+// Of a row of search#Repairs: what it is, how it stands and what it is of
+function foundOf(row) {
+    const {ids, repairName, aboutText, stateText} = rowOf({...row, assigneeNames: [], contractorNames: []})
+    const isWritten = row.isService && row.state === "done"
+    const kindText = L(isWritten ? "Service done" : row.isService ? "Care##Home" : "Repair##Home")
+    return {ids, title: repairName, subtitle: joined([kindText, isWritten ? null : stateText, aboutText])}
+}
 function listed(asked) {
     const {out, failure} = part(REPAIRS + "find#Repairs", ofPage(asked))
     return {
@@ -669,14 +676,20 @@ function thingOf({assetId, scanned, scanText}) {
     )
     return null
 }
+// what it says is told by who asked: the page that comes next, or the one under the + menu, which stays
 function report({scanned, scanText, facilityId, ...sent}) {
     const assetId = thingOf({...sent, scanned, scanText})
     if (ec.message.hasError()) return {}
     const out = call(REPAIRS + "report#Problem", ofPage({...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)}))
     if (ec.message.hasError()) return {}
-    if (out.isChanged === false) tell(out.message, "info")
-    else tell(sent.isFixed === "Y" ? L("It is reported and done. Thank you.") : L("It is reported"))
-    return out.workEffortId ? {workEffortId: out.workEffortId} : {requestId: out.requestId}
+    const isNew = out.isChanged !== false
+    const message = !isNew ? out.message : L(sent.isFixed === "Y" ? "It is reported and done. Thank you." : "It is reported")
+    return {
+        ids: out.workEffortId
+            ? {workEffortId: out.workEffortId, requestId: null}
+            : {requestId: out.requestId, workEffortId: null},
+        told: {type: isNew ? "success" : "info", message}
+    }
 }
 function serviceDone({facilityId, ...sent}) {
     const assetId = textOrNull(sent.assetId)
@@ -698,5 +711,6 @@ function follow(ids) {
 
 ;({
     ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, contactChoices},
-    ...{act, report, serviceDone, follow, isLower}
+    ...{act, report, serviceDone, follow, isLower, tell},
+    ...{foundOf, careOf, joined, WAITS_FOR}
 })

@@ -29,8 +29,8 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>offer = ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').mayAdd()</script></actions>
     </service>
     <service verb="search" noun="Found" allow-remote="false" read-only="true">
-        <description>The places, boxes and things with these words in their name or number, for Search and the palette of the household in use: what Mantle's search#Belongings answers the user, and nothing for who has no
-            Home &amp; Auto there.</description>
+        <description>The places, boxes and things with these words in their name or number, and the repairs with them in what is wrong, in their thing or place or as their number, for Search and the palette of the household in use: what
+            Mantle's search#Belongings and ironstone.home.RepairServices.search#Repairs answer the user, and nothing for who has no Home &amp; Auto there.</description>
         <in-parameters><parameter name="text"/><parameter name="limit" type="Integer"/></in-parameters>
         <out-parameters>
             <parameter name="rows" type="List"><description>{title, subtitle, icon, url}</description></parameter>

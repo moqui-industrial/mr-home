@@ -210,18 +210,58 @@ const FOUND = {
     box: {words: "Box##Home", icon: "sym_o_inventory_2", route: "page.box", key: "containerId"},
     thing: {words: "Belonging", icon: "sym_o_package_2", route: "page.belonging", key: "assetId"}
 }
+const NONE = {rows: [], hasMore: false}
+const pageOf = (route, ids) =>
+    ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js").page(route, ids)?.url || null
+// What is somewhere, and then the repairs, which have half of the room where both find more than there is
 function search({text: words, limit}) {
-    const none = {rows: [], hasMore: false}
-    if (!isInside() || !text(words) || !access.hasIn(belongings.VIEW, access.household())) return none
-    const {page} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
-    const asked = {organizationPartyId: access.household(), text: words, limit: Number(limit) || 5}
+    if (!isInside() || !text(words)) return NONE
+    const size = Number(limit) || 5
+    const asked = {organizationPartyId: access.household(), text: words, limit: size}
+    const [things, repairs] = [searchThings, searchRepairs].map(each => attempt(each, asked))
+    const room = Math.max(size - things.rows.length, Math.floor(size / 2))
+    const repairRows = repairs.rows.slice(0, room)
+    const thingRows = things.rows.slice(0, size - repairRows.length)
+    return {
+        rows: [...thingRows, ...repairRows],
+        hasMore:
+            things.hasMore || repairs.hasMore || thingRows.length < things.rows.length || repairRows.length < repairs.rows.length
+    }
+}
+// One of the two that fails says so in the log, and the other is there
+function attempt(read, asked) {
+    ec.message.pushErrors()
+    try {
+        const out = read(asked)
+        if (ec.message.hasError()) throw new Error(ec.message.getErrorsString())
+        return out
+    } catch (error) {
+        ec.logger.error(`The search of Home & Auto goes on without ${read.name}: ${error?.message ?? error}`)
+        return NONE
+    } finally {
+        ec.message.clearErrors()
+        ec.message.popErrors()
+    }
+}
+// Who sees no repair but their own finds these, also without a right to see the things
+function searchRepairs(asked) {
+    const out = ec.service.sync().name("ironstone.home.RepairServices.search#Repairs").parameters(asked).call() || {}
+    const {foundOf} = ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js")
+    const rows = Array.from(out.repairList || [], row => {
+        const {title, subtitle, ids} = foundOf(row)
+        return {title, subtitle, icon: "sym_o_build", url: pageOf("page.repair", ids)}
+    }).filter(row => row.url)
+    return {rows, hasMore: rows.length > 0 && !!out.hasMore}
+}
+function searchThings(asked) {
+    if (!access.hasIn(belongings.VIEW, access.household())) return NONE
     const {foundList, hasMore} =
         ec.service.sync().name("mantle.product.BelongingServices.search#Belongings").parameters(asked).call() || {}
     const found = Array.from(foundList || [], ({kind, recordId, name, boxName, placeName}) => ({
         title: name,
         subtitle: [L(FOUND[kind].words), boxName, placeName].filter(Boolean).join(" · "),
         icon: FOUND[kind].icon,
-        url: page(FOUND[kind].route, {[FOUND[kind].key]: recordId})?.url || null
+        url: pageOf(FOUND[kind].route, {[FOUND[kind].key]: recordId})
     })).filter(row => row.url)
     return {rows: found, hasMore: found.length > 0 && !!hasMore}
 }
