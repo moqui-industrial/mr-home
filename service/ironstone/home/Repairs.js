@@ -3,7 +3,7 @@
 // their steps, in one transaction, so that nobody at home meets an approval or a work order.
 //
 // A press carries the revision of the repair that its page read. One that comes second, as somebody else or the same finger was there first, writes nothing: it answers isChanged false and
-// says in message how things are now. A refusal is an error "CODE: message".
+// says in message how things are now, and in mayAgain whether the user may still do it, with the revision that it answers. A refusal is an error "CODE: message".
 //
 // One person of the household has a repair, or a contact from outside comes for it, whom that person may look after. Who gets it next has it instead: a contact who was to come does not
 // come any more, and the day of their visit leaves the calendar if it is still to come. CC0 plus patent grant.
@@ -84,14 +84,17 @@ const namesOf = partyIds => {
     const names = lib.partyNames(partyIds)
     return partyIds.map(partyId => names[partyId] || L("Somebody")).join(", ")
 }
-function nowWords(repair) {
+function nowWords(repair, right) {
     const state = repairs.stateOfRepair(repair)
     if (state === "done") return L("This is done already. Nothing was changed.")
     if (state === "skipped") return L("This was dropped already. Nothing was changed.")
     const others = holders(repair).filter(partyId => partyId !== me())
-    if (repair.isGiven && !others.length) return L("You have this already. Nothing was changed.")
-    if (others.length) return L("${names} has this now. Nothing was changed.", {names: namesOf(others)})
-    return L("Somebody changed this in the meantime. Nothing was changed. Look at it again first.")
+    if (repair.isGiven && !others.length && right === "take") return L("You have this already. Nothing was changed.")
+    const how = {working: L("It is started."), waiting: L("It waits for something.")}[state]
+    const who = others.length
+        ? L("${names} has this now.", {names: namesOf(others)})
+        : L("Somebody changed this in the meantime.")
+    return [who, how, L("Nothing was changed.")].filter(Boolean).join(" ")
 }
 const answer = (repair, more = {}) => ({
     requestId: repair.request?.requestId || null,
@@ -111,7 +114,8 @@ function press(p, right, words, body) {
         const isSeen = repair.isWhole || !repair.work
         return answer(repair, {
             isChanged: false,
-            message: isSeen ? nowWords(repair) : L("Somebody has this already. Nothing was changed.")
+            mayAgain: !!isSeen && can.isOpen && !!can[right],
+            message: isSeen ? nowWords(repair, right) : L("Somebody has this already. Nothing was changed.")
         })
     }
     if (!can[right]) wrong(words)
@@ -233,9 +237,9 @@ function take(p) {
         const before = repair.assignees.map(row => row.partyId)
         const workEffortId = workOf(repair)
         const partyId = who === "me" ? me() : text(p.partyId)
+        const gone = takeOff(workEffortId, contactsOf(repair), here)
         if (rights.plan || rights.supervise) assign(workEffortId, [partyId], day, here)
         else call("take#MaintenanceWorkOrder", {workEffortId})
-        const gone = takeOff(workEffortId, contactsOf(repair), here)
         const lost = before.filter(each => each !== partyId)
         if (lost.length) tellPassedOn(workEffortId, lost, partyId, here)
         return gone
@@ -247,6 +251,11 @@ function callContact({here, ...repair}, p, day) {
     const time = timeOf(p.time)
     const isListed = yes(p.inCalendar)
     const visit = repair.work && visitsToCome(repair.work.workEffortId, here)[0]
+    // somebody may have changed it in the calendar since the page read it, which changes nothing of the repair
+    if (text(p.expectedVisit) !== visitRevision(visit)) {
+        const message = L("Somebody changed the day of the visit in the calendar. Nothing was changed.")
+        return {isChanged: false, mayAgain: true, visit: "changed", message}
+    }
     const isSame = contactsOf(repair).some(row => row.partyId === partyId)
     if (!day && (isListed || time)) refuse("DATE_REQUIRED", "Choose the day too, to put it in the calendar")
     if (time && !isListed && !(visit && isSame))
@@ -255,7 +264,11 @@ function callContact({here, ...repair}, p, day) {
     const others = contactsOf(repair).filter(row => row.partyId !== partyId)
     const gone = takeOff(workEffortId, others, here)
     if (!isSame) uncheckedCall("create#" + PARTY, {workEffortId, partyId, roleTypeId: CONTRACTOR, fromDate: ec.user.nowTimestamp})
-    if (day) assign(workEffortId, null, day, here)
+    if (day) {
+        const isPlanned = plannedDay(workEffortId, here) === day
+        assign(workEffortId, null, day, here)
+        if (!isPlanned) markDay(workEffortId, partyId, day)
+    }
     touch(workEffortId)
     if (day && visit && isSame) return {visit: moveVisit(visit, day, time, here)}
     if (isListed) return {visit: addVisit(workEffortId, partyId, day, time, here)}
@@ -277,17 +290,24 @@ function tellPassedOn(workEffortId, partyIds, newPartyId, here) {
 // Everybody in the household reads it, a child too: so it says who comes, and not what is broken. It is known by this mark, as somebody may put another event on the repair
 const VISIT = "HomeRepairVisit"
 const LINK = "mantle.work.effort.WorkEffortRecord"
-const visitsOf = workEffortId =>
-    Array.from(
-        rowsIn(
-            WORK,
-            "workEffortId",
-            Array.from(
-                rowsOf(LINK, {recordEntityName: WORK, recordId: workEffortId}).useCache(false).list(),
-                row => row.workEffortId
-            )
-        )
-    ).filter(row => row.sourceReferenceId === VISIT && row.statusId !== "WeCancelled")
+// Those of these events that are in the household's own calendar now. One that somebody moved into another is theirs, as if it had never been a visit
+function inOwnCalendar(ids, here) {
+    const calendarId = one("mantle.party.HouseholdProfile", {organizationPartyId: here})?.calendarId
+    if (!calendarId || !ids.length) return []
+    return Array.from(rowsIn("mantle.work.calendar.CalendarWorkEffort", "workEffortId", ids))
+        .filter(row => row.calendarId === calendarId && row.viewOnly !== "Y")
+        .map(row => row.workEffortId)
+}
+const eventsIn = (ids, here) =>
+    Array.from(rowsIn(WORK, "workEffortId", inOwnCalendar(ids, here))).filter(row => row.statusId !== "WeCancelled")
+const visitsOf = (workEffortId, here) =>
+    eventsIn(
+        Array.from(
+            rowsOf(LINK, {recordEntityName: WORK, recordId: workEffortId}).useCache(false).list(),
+            row => row.workEffortId
+        ),
+        here
+    ).filter(row => row.sourceReferenceId === VISIT)
 // When it is: {day, time (null for all day), isToCome}
 function whenOf(visit, here) {
     const zone = zones.organizationZone(here)
@@ -302,7 +322,18 @@ function whenOf(visit, here) {
         isToCome: ms(at) > ms(ec.user.nowTimestamp)
     }
 }
-const visitsToCome = (workEffortId, here) => visitsOf(workEffortId).filter(row => whenOf(row, here).isToCome)
+const visitsToCome = (workEffortId, here) => visitsOf(workEffortId, here).filter(row => whenOf(row, here).isToCome)
+// When it was as a page read it, for the form of that page: a digest, as the form is also of who may not see the event
+function visitRevision(visit) {
+    if (!visit) return ""
+    const {workEffortId, actualStartDate, estimatedStartDate, estimatedCompletionDate, allDayStart, allDayEnd} = visit
+    const when = [actualStartDate ?? estimatedStartDate, estimatedCompletionDate].map(at => String(ms(at) ?? ""))
+    const days = [allDayStart, allDayEnd].map(day => (day == null ? "" : lib.calendarDateText(day)))
+    let hash = 0x811c9dc5
+    for (const sign of [workEffortId, ...when, ...days].join(" ")) hash = Math.imul(hash ^ sign.charCodeAt(0), 0x01000193) >>> 0
+    return hash.toString(16)
+}
+const visitRevisionOf = (workEffortId, here) => visitRevision(workEffortId ? visitsToCome(workEffortId, here)[0] : null)
 function timeOf(value) {
     const time = text(value)
     if (!time) return null
@@ -359,15 +390,64 @@ function moveVisit(visit, day, time, here) {
     })
     return "moved"
 }
+// What is still to come of it leaves the calendar, and what was stays. Of one that repeats, these are its later days
 function endVisits(workEffortId, here) {
-    const visits = visitsToCome(workEffortId, here)
-    for (const visit of visits) onEvent("cancel#EventOccurrence", () => ({workEffortId: visit.workEffortId}))
-    return {visit: visits.length ? "ended" : null}
+    const ended = visitsOf(workEffortId, here).filter(visit => {
+        if (!whenOf(visit, here).isToCome) return endLaterDays(visit, here)
+        onEvent("cancel#EventOccurrence", () => ({workEffortId: visit.workEffortId}))
+        return true
+    })
+    return {visit: ended.length ? "ended" : null}
+}
+const SERIES = "mantle.work.effort.WorkEffortRecurrence"
+const LATER_DAYS = 5 * 366
+function endLaterDays(visit, here) {
+    const {workEffortId} = visit
+    if (!one(SERIES, {workEffortId})?.rrule) return false
+    const now = Number(ms(ec.user.nowTimestamp))
+    const today = todayAt(here)
+    const later = ec.artifactExecution.runAsSystem(() =>
+        Array.from(
+            run("mantle.work.EventServices.get#EventInstances", {
+                workEffortList: [visit.getMap()],
+                rangeStart: new Date(now),
+                rangeEnd: new Date(now + LATER_DAYS * 86400000)
+            }).instanceList
+        ).filter(row => (row.allDay ? row.startDay > today : Number(row.start) > now))
+    )
+    // its rule ends now, and only where there is a later day: a series that is over keeps its own end
+    if (later.some(row => row.workEffortId === workEffortId))
+        onEvent("cancel#EventOccurrence", () => {
+            const isAllDay = whenOf(visit, here).time == null
+            const instanceStart = isAllDay ? lib.addDays(today, 1) : ec.l10n.format(new Date(now + 60000), "yyyy-MM-dd HH:mm")
+            return {workEffortId, scope: "following", instanceStart}
+        })
+    // one of its days that somebody moved is an event of its own, maybe out of the days that the rule has now
+    const moved = eventsIn(
+        later.map(row => row.workEffortId).filter(id => id !== workEffortId),
+        here
+    )
+    for (const row of moved) onEvent("cancel#EventOccurrence", () => ({workEffortId: row.workEffortId, scope: "this"}))
+    return later.length > 0
+}
+const plannedDay = (workEffortId, here) => {
+    const at = rowsOf(WORK, {workEffortId}).useCache(false).one()?.estimatedStartDate
+    return at == null ? null : zones.dayIn(at, zones.organizationZone(here))
+}
+// On the row of a contact: the day that the repair is planned for is when they come, and nobody had planned it before
+const DAY = "HomeRepairDay "
+function markDay(workEffortId, partyId, day) {
+    for (const {workEffortPartyId} of repairs.assigneesOf([workEffortId], CONTRACTOR).filter(row => row.partyId === partyId))
+        uncheckedCall("update#" + PARTY, {workEffortPartyId, comments: DAY + day})
 }
 // These contacts do not come any more
 function takeOff(workEffortId, rows, here) {
     if (!rows.length) return {}
     for (const {workEffortPartyId} of rows) uncheckedCall("update#" + PARTY, {workEffortPartyId, thruDate: ec.user.nowTimestamp})
+    // the day that it was planned for goes with the contact whose day it was
+    const planned = plannedDay(workEffortId, here)
+    if (planned && rows.some(row => row.comments === DAY + planned))
+        uncheckedCall("update#" + WORK, {workEffortId, estimatedStartDate: null})
     touch(workEffortId)
     return endVisits(workEffortId, here)
 }
@@ -588,6 +668,6 @@ function find(p) {
 
 ;({
     ...{find, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
-    ...{may, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, whenOf, calendarOf, meterOf},
+    ...{may, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, visitRevisionOf, whenOf, calendarOf, meterOf},
     ...{HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
 })

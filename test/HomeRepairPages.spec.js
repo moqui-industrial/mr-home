@@ -21,6 +21,7 @@ function posted(go, path, values) {
     }
 }
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js")
+const acts = ec.resource.script("component://mr-home/service/ironstone/home/Repairs.js")
 const mantle = ec.resource.script("component://mr-mantle/service/mantle/work/HouseholdRepairs.js")
 const {inHousehold} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 // one press with the revision that the page has now: a terminal's text is of the tab alone, without the buttons above it
@@ -127,7 +128,15 @@ feature(
                 go.page(DETAIL, ids)
                 const taken = press(go, "take", ids)
                 const given = press(go, "give", ids, {...comes, time: "09:30"})
-                const own = press(go, "give", ids, {who: "contractor", contractorPartyId: id("OWN")})
+                const {workEffortId} = inHousehold(id("JONES"), () => mantle.read(ids).work)
+                const expectedVisit = inHousehold(id("JONES"), () => acts.visitRevisionOf(workEffortId, id("JONES")))
+                const own = press(go, "give", ids, {who: "contractor", contractorPartyId: id("OWN"), expectedVisit})
+                const unread = go.post(DETAIL + "/give", {
+                    ...ids,
+                    ...comes,
+                    day: "2031-05-09",
+                    expectedRevision: revisionOf(ids)
+                }).error
                 // a dialog that was open all the while keeps what was typed, as an error does, and says who has it
                 const late = [
                     ["give", {who: "person", partyId: id("CAROL")}],
@@ -145,7 +154,7 @@ feature(
                 at.secret = {requestId: secret.to.requestId}
                 press(go, "give", at.secret, comes)
                 const page = go.page(DETAIL, ids)
-                return {contacts, given, own, late, lateTake, taken, page, history: go.page(DETAIL + "/History", ids)}
+                return {contacts, given, own, unread, late, lateTake, taken, page, history: go.page(DETAIL + "/History", ids)}
             })
             const sam = inCalendar("SAM", "2031-05-06", "2031-05-07")
             const dropped = visit("BOB", go => {
@@ -154,13 +163,17 @@ feature(
             })
             return {...bobs, sam, dropped, left: inCalendar("SAM", "2031-05-06", "2031-05-07").titles}
         },
-        then({contacts, given, own, late, lateTake, taken, page, history, sam, dropped, left}) {
+        then({contacts, given, own, unread, late, lateTake, taken, page, history, sam, dropped, left}) {
             contacts == ['Ann Pipe & "Sons"']
             taken.says == "It is yours now"
             given.error == "" && given.says == "The contact is on it now. The calendar of the household says when they come"
             own.error == "CONTACT_NOT_SHARED"
+            has(unread, "changed the day of the visit", "In the calendar: May", "· 09:30.", "send it once more") ==
+                "changed the day of the visit,In the calendar: May,· 09:30.,send it once more"
             late.length == 4
-            late.every(said => String(said).includes('Ann Pipe & "Sons" has this now. Nothing was changed.')) == true
+            late.every(said =>
+                String(said).includes('Ann Pipe & "Sons" has this now. Nothing was changed. What you typed is still there.')
+            ) == true
             lateTake.error == ""
             lateTake.says.includes("Nothing was changed") == true
             sam.titles == Array(2).fill('Ann Pipe & "Sons" comes')

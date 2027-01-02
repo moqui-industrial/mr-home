@@ -40,6 +40,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="requestId"><default-field><hidden/></default-field></field>
                 <field name="workEffortId"><default-field><hidden/></default-field></field>
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="expectedVisit"><default-field><hidden/></default-field></field>
                 <field name="who"><default-field title="Who does it?" container-style="m-touch"><radio><list-options list="page.forms.give.whoOptions" key="${key}" text="${text}"/></radio></default-field></field>
                 <field name="partyId"><default-field title="Who of us?" tooltip="Those who may do repairs here"><drop-down allow-empty="true"><list-options list="page.forms.give.peopleOptions" key="${key}" text="${text}"/></drop-down><visible-when field="who" value="person"/></default-field></field>
                 <field name="contractorPartyId"><default-field title="Which contact of the household?"><drop-down allow-empty="true"><list-options list="page.forms.give.contactOptions" key="${key}" text="${text}"/><dynamic-options transition="//HomeAndAuto/Repairs/contacts" server-search="true" min-length="0"/></drop-down><visible-when field="who" value="contractor"/></default-field></field>

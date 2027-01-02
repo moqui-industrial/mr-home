@@ -823,20 +823,24 @@ the contact who was to come does not any more, and who had it is told (`RepairNo
 link if they still see it, and else with neither.
 
 **A press counts once.** Each carries the revision that its page read. One that comes second writes nothing, and the page says what has happened. From a
-dialog it is an error that names who has it now, and the dialog keeps its note and its files.
+dialog it is an error that says what is so now, and the page behind the dialog shows it. Where the person may still do it, the dialog keeps its note and its
+files and has the revision of now, so that the same form is sent again knowingly; where not, it says so, and what was typed can be copied. So the dialogs of
+**Give it to someone** and **Done** have one place in the page, wherever their buttons are.
 
 **What is written.** The title and the details of a report, and what was done, are text without `<` and `>`, as Mantle's services for a business refuse
 them: HOME says so in one sentence, and the dialog stays as it is. The names of things, places and people may have them, and are shown as text.
 
 **A day and a reading.** Done on a day more than a month before the report is refused in words, as it is the wrong day. A reading that is less than
-the last is taken once the person ticks that it is right. Service done takes any past day.
+the last is taken once the person ticks that it is right, which is asked only after such a reading. Service done takes any past day.
 
 ### 8.2 Contractors, parts, money and big jobs
 
 - **Contractor:** a contact of the household's shared book on the repair, with the role `Contractor`, and a dated
   appointment as an ordinary calendar event linked to the repair, which says who comes and nothing of the repair, since everybody reads it. They need no account, and get no right by it. A quote is a file and a note.
   There is one appointment for a repair: another day moves it, and it is cancelled, if it is still to come, when the contact is taken off, somebody else
-  gets the repair, or it is done or dropped. The repair's page shows it with its link, to who may see it in the calendar.
+  gets the repair, or it is done or dropped. Of one that somebody made repeat, the days that were stay and the later ones end. The repair's page shows it with its link, to who may see it in the calendar.
+  It is the household's: an event that somebody moved into another calendar is theirs, and HOME neither shows, moves nor ends it. The form has the event's time as it
+  was read, so a change made in the calendar meanwhile is not undone: the form says so, and can be sent again. The day that the repair is planned for goes with the contact whose day it was.
 - **Parts:** **Something to buy** puts a line on a shopping list through Kitchen's `AddToShoppingList` dialog, linked to
   the repair. The repair shows those lines and whether they were bought. Without Kitchen, parts are written in the
   notes. There is no stock, requisition or purchase order.
@@ -850,7 +854,7 @@ the last is taken once the person ticks that it is right. Service done takes any
 
 Much care is recorded after the fact: "new wipers", "boiler serviced by the installer". **Service done** on a thing,
 vehicle or place asks what, when, by whom, reading, note and files. It makes and closes a work order in one call, so it
-is in the same history as a repair. Its page says what was done, when and by whom, in words of its own. It never asks for a plan. A thing that does not work properly does so until somebody says there that it works again.
+is in the same history as a repair. Sent again after an answer that was lost, it opens the record that it made. Its page says what was done, when and by whom, in words of its own. It never asks for a plan. A thing that does not work properly does so until somebody says there that it works again.
 
 ### 8.4 Care plans (`next`)
 

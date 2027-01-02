@@ -51,6 +51,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="day"><description>When, yyyy-MM-dd, today or later</description></parameter>
             <parameter name="inCalendar"><description>Y, for a contractor: the household's calendar says on that day who comes. A later press with another day moves it</description></parameter>
             <parameter name="time"><description>When on that day, HH:mm in the household's time zone; empty for all day</description></parameter>
+            <parameter name="expectedVisit"><description>For a contractor: when the visit in the calendar was as the page read it (Repairs.js visitRevisionOf), empty for none. Where somebody has changed it since, nothing is written</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="requestId"/>
@@ -58,7 +59,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
-            <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
+            <parameter name="mayAgain" type="Boolean"><description>Where isChanged is false: the user may still do it as things are now, with this revision</description></parameter>
+            <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing. changed: isChanged is false, as it is not as expectedVisit says</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').take(context))</script></actions>
     </service>
@@ -114,6 +116,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="mayAgain" type="Boolean"><description>Where isChanged is false: the user may still do it as things are now, with this revision</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').wait(context))</script></actions>
     </service>
@@ -155,6 +158,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="mayAgain" type="Boolean"><description>Where isChanged is false: the user may still do it as things are now, with this revision</description></parameter>
             <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').finish(context))</script></actions>
@@ -175,6 +179,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="revision"/>
             <parameter name="isChanged" type="Boolean"><description>False: somebody was there first, and nothing was written</description></parameter>
             <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="mayAgain" type="Boolean"><description>Where isChanged is false: the user may still do it as things are now, with this revision</description></parameter>
             <parameter name="visit"><description>What became of the day of a contact in the calendar: added, moved or ended (it was still to come); empty for nothing</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').drop(context))</script></actions>

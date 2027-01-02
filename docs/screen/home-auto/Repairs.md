@@ -19,7 +19,8 @@ Everybody who plans the repairs is told of a new report. On its page they press:
 
 - **I'll do it**, or **Give it to someone** of the household, or to somebody from outside: a contact that the household shares. Nobody writes to the contact: call them.
   You can put the day in the household's calendar. It says who comes, and not what for. Give it to them again with another day and the calendar has the new one.
-  When the contact is taken off, or the repair is done, dropped or given to somebody else, a day that is still to come leaves the calendar.
+  When the contact is taken off, or the repair is done, dropped or given to somebody else, a day that is still to come leaves the calendar. Of a visit that repeats, all later days do.
+  If somebody moves the visit into a calendar of their own, it is theirs: change it there.
 - **Start**, when you begin.
 - **Wait for something**, such as a part, and **Go on** when it is there.
 - **Done**: fixed, not fixed, or nothing was wrong. If it is not fixed, say whether the thing can be used as it is. If it cannot, its page says
@@ -27,7 +28,8 @@ Everybody who plans the repairs is told of a new report. On its page they press:
 - **Drop it**, with a reason, when you will not do it.
 
 The next step is the solid button. The others are under **More**, and there you can also take a repair from who has it: you are asked first, and they are told.
-If somebody else was faster, your press changes nothing and you read who has it now. What you typed is still there.
+If somebody else was faster, your press changes nothing and you read what is so now. What you typed is still there, and so is a photo: look at the page again, and press once more if it is
+still right. So it is when somebody changed the day of a visit in the calendar. If nothing more can be done about the repair, copy what you typed, and write it under **Messages** if the others should know it.
 
 ### Who sees what
 

@@ -243,6 +243,8 @@ function repairOf({requestId, workEffortId}) {
         primary,
         at,
         hasMore: Object.values(at).includes("more") || can.wait || can.drop,
+        // in a terminal, which has the buttons of the larger forms beside the others
+        hasMoreThere: ["take", "start", "goOn"].some(name => at[name] === "more") || can.wait || can.drop,
         // for who takes it from whoever has it
         holderText: holderText ? says("It is with ${names} now.", {names: holderText}) : null,
         insteadText: says("I'll do it instead of ${names}", {names: holderText}),
@@ -276,7 +278,7 @@ function buttonsOf(can, isGiven, isContacts) {
 }
 // The day of a contact in the calendar, for who reads that there
 function visitOf(workEffortId) {
-    const event = acts.visitsOf(workEffortId).pop()
+    const event = acts.visitsOf(workEffortId, here()).pop()
     if (!event) return null
     const {canView} = call("mantle.work.EventServices.check#EventAccess", {workEffortId: event.workEffortId, permission: "none"})
     if (!canView) return null
@@ -468,7 +470,9 @@ function formsOf(repair, can, visit, contractors, nameOf) {
                       contractorPartyId: contractors[0]?.partyId || "",
                       day: visit?.day || (work?.estimatedStartDate ? dayIn(work.estimatedStartDate) : ""),
                       time: visit?.time || "",
-                      inCalendar: visit ? "Y" : ""
+                      inCalendar: visit ? "Y" : "",
+                      // so that a change made in the calendar meanwhile is not undone without a word
+                      expectedVisit: acts.visitRevisionOf(work?.workEffortId, repair.here)
                   }
               }
             : null,
@@ -489,22 +493,22 @@ const meterOf = assetId => {
     const row = acts.meterOf(assetId)
     return row
         ? {
+              last: String(row.meterValue),
               asksText: says("What does it read now? The last time it was ${value}", {
                   value: ec.l10n.format(row.meterValue, "#,##0.##")
               })
           }
-              last: String(row.meterValue),
         : null
 }
+
+// Whether what is typed is less than the last reading, which the page shows beside it: Y or N, and then the form asks whether it is right
+const isLower = ({meterValue, last}) =>
+    text(meterValue) && Number(String(ec.l10n.parseNumber(text(meterValue)) ?? "none")) < Number(text(last)) ? "Y" : "N"
 
 // ReportProblem
 function reportForm({assetId, facilityId}) {
     const may = mayHere()
     if (!may.mayReport) return {failure: L("You may not report a problem in this household")}
-// Whether what is typed is less than the last reading, which the page shows beside it: Y or N, and then the form asks whether it is right
-const isLower = ({meterValue, last}) =>
-    text(meterValue) && Number(String(ec.l10n.parseNumber(text(meterValue)) ?? "none")) < Number(text(last)) ? "Y" : "N"
-
     const rights = mantle.rightsIn(here())
     return {
         ...targetsOf({assetId, facilityId}),
@@ -575,11 +579,11 @@ function serviceForm({assetId, facilityId}) {
             facilityId: text(assetId) ? "" : text(facilityId),
             by: "me",
             day: todayHere(),
+            isLower: "",
             operationKey: ec.user.randomString(24)
         }
     }
 }
-            isLower: "",
 // The contacts that the household shares, for who says who does a repair
 function contactChoices({term}) {
     const rights = mantle.rightsIn(mantle.home(here()))
@@ -614,11 +618,34 @@ const VISITS = {
 }
 // Those with a form, which stays as it was typed when somebody was faster; the others are one press, and the page that comes back says how it is now
 const WITH_FORM = ["give", "wait", "finish", "drop"]
+// A form that came second: what is so now and what to do, as an error. The page behind it is drawn again with that (shownOn), and the form, which stays where the press is still possible, has
+// its revision from there: so it is sent again only by who was told
+const DETAIL = "/apps/HomeAndAuto/Repairs/RepairDetail"
+function cameSecond({message, mayAgain, visit, workEffortId}, {reasonEnumId}) {
+    const words = [message]
+    if (visit === "changed") {
+        const now = visitOf(workEffortId)
+        if (now) words.push(now.visitText + ".")
+        else if (!acts.visitsOf(workEffortId, here()).length) words.push(L("It is not in the calendar any more."))
+    }
+    words.push(
+        L(
+            mayAgain
+                ? "What you typed is still there. Look at it again, and send it once more if it is still right."
+                : "What you typed is not saved. If the others should know it, write it under Messages."
+        )
+    )
+    // work that somebody has taken is dropped for other reasons than a report
+    if (mayAgain && workEffortId && acts.REJECTS.includes(reasonEnumId)) words.push(L("Choose the reason again."))
+    ec.message.addError(words.join(" "))
+    // a page without the script of the client comes again with the error
+    if (!String(ec.web?.request?.getHeader("Accept") ?? "").includes("text/html")) ec.web?.sendJsonResponse({shownOn: [DETAIL]})
+}
 function act(verb, sent) {
     const out = call(REPAIRS + SERVICES[verb], ofPage(sent))
     if (ec.message.hasError()) return out
     if (out.isChanged === false) {
-        if (WITH_FORM.includes(verb)) ec.message.addError(out.message)
+        if (WITH_FORM.includes(verb)) cameSecond(out, sent)
         else tell(out.message, "info")
         return out
     }
