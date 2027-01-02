@@ -34,6 +34,7 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
     //   go.text(path, values)  what one answers in plain text
     //   go.file(path, values)  the page's lists as a CSV file
     //   go.headers(path, values, ...names)  these headers of what it answers
+    //   go.inSuite(name)       the shell's own requests from now on are of a page of this suite, as the browser says it of them
     //   go.post(path, values)  the same of one that changes something; {} where it leads on to a page
     function visit(name, steps, householdPartyId = home) {
         login(id(name), PASSWORD)
@@ -54,6 +55,7 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
         const answer = ({output, error}) => (error ? {error} : isJson(output) ? JSON.parse(output) : {})
         try {
             return steps({
+                inSuite: name => void test.header("X-Moqui-Suite", name),
                 page(path, values) {
                     const {output, error} = ask(path, values, "get", "tui")
                     return error ? "error: " + error : output
