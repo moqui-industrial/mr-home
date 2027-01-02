@@ -160,17 +160,29 @@ feature("a day long before the report, and a reading that is less than the last,
         const early = ends({day: "2020-02-03"})
         const less = ends({meterValue: "120"})
         const right = ends({meterValue: "120", isLess: "Y", day: dayFromNow(-3)})
+        // a car that got another odometer today: what is read as it is repaired is what that one says
+        const car = store("BOB", "store#Belonging", {assetName: "Van", classEnumId: "AsClsTruck"}).assetId
+        for (const more of [
+            {meterValue: "40000", readingDay: dayFromNow(-9)},
+            {meterValue: "50000", reason: "A used one"}
+        ])
+            store("BOB", "record#AssetReading", {assetId: car, ...more})
+        const brakes = reported("BOB", "The brakes squeal", {assetId: car})
+        const swapped = presses("BOB", "finish#Repair", brakes, {outcomeEnumId: "MoutRepaired", meterValue: "50010"}).error
+        const counts = store("BOB", "find#AssetReadings", {assetId: car}).readingList.map(row => Number(String(row.meterValue)))
         const service = asks("BOB", "record#ServiceDone", {assetId: at.oven, what: "Cleaned", day: "2020-02-03"})
         const page = pageOf("CAROL", {workEffortId: service.workEffortId})
-        return {form, asked, early, less, right, service, page}
+        return {form, asked, early, less, right, swapped, counts, service, page}
     },
-    then({form, asked, early, less, right, service, page}) {
+    then({form, asked, early, less, right, swapped, counts, service, page}) {
         form.asksText == "What does it read now? The last time it was 1,200"
         asked == "Y,N,N,N,N"
         code(early.error) == "DATES_INVALID"
         code(less.error) == "READING_LOWER"
         less.error.includes("1,200") == true
         right.error == undefined
+        swapped == undefined
+        counts == [50010, 50000, 40000]
         // care is no repair: who did what, and when
         service.error == undefined
         page.aboutTitle == "What was done"
