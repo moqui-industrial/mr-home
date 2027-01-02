@@ -30,8 +30,9 @@ const atWork = name =>
                 ["Maintenance/WorkOrders/Find", {}],
                 ["Maintenance/Requests/Find", {organizationPartyId: JONES}],
                 ["Maintenance/Home", {}],
-                ["Commons/Today", {}],
-                ["Commons/Tasks/MyTasks", {}],
+                ["Commons/Home", {}],
+                ["Commons/Panel/Today", {}],
+                ["Commons/Tasks/List", {}],
                 ["Commons/Search", {q: "teal"}]
             ].map(([path, values]) => go.page(path, values))
             const ids = {requestId: at.requestId}
@@ -39,8 +40,12 @@ const atWork = name =>
                 search: search("teal"),
                 number: search(at.requestId),
                 pages: pages.join(" "),
+                failed: pages.filter(page => page.startsWith("error: ")).join(),
                 own: pages[0].includes("The copier jams"),
-                counts: JSON.stringify(go.json("/shellCounts") || {}),
+                // as the shell of the page has it: of the apps of its suite, and of those of none
+                offer: Array.from(go.json("/shellData").apps || [])
+                    .filter(app => !app.suite || app.suite === "business")
+                    .some(app => JSON.stringify(app).includes("Repairs/ReportProblem")),
                 home: [go.page(DETAIL, ids), go.page("HomeAndAuto/Belongings/BelongingDetail", {assetId: at.assetId})].join(" ")
             }
         },
@@ -128,10 +133,16 @@ feature("nobody finds any of it at the business, neither Fay nor Bob", {
     then({fay, bob}) {
         fay.own == true
         bob.own == true
+        // each of these pages is there for them, so what it does not say counts
+        fay.failed == ""
+        bob.failed == ""
         fay.search + fay.number == ""
         bob.search + bob.number == ""
         names(fay.pages) == false
         names(bob.pages) == false
+        // their + menu has no report for a home
+        fay.offer == false
+        bob.offer == false
         // her link to them opens nothing
         names(fay.home) == false
     }
