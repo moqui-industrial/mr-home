@@ -44,15 +44,16 @@ along with this software (see the LICENSE.md file). If not, see
             if (holds.includes('HOUSEHOLD_MEMBER_MANAGE')) {
                 const {path} = ec.resource.script('component://mr-boss/service/ironstone/shared/AppPaths.js')
                 const {page} = ec.resource.script('component://mr-mantle/service/mantle/record/RecordRoutes.js')
+                const {asking} = ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js')
                 const found = (name, list, row) => Array.from(ec.service.sync().name(name).parameters({organizationPartyId: householdPartyId}).call()?.[list] || [], row)
                 // a chore as a whole, and not the time of it that is open
                 needs = found('mantle.work.ChoreServices.find#UnassignedChores', 'choreList', ({choreId, choreName, formerName}) =>
                         ({needName: choreName, formerName, needUrl: page('page.chore', {choreId})?.url || null}))
                     .concat(found('mantle.party.HouseholdServices.find#UnassignedTasks', 'taskList', ({workEffortId, workEffortName, formerName}) =>
                         ({needName: workEffortName, formerName, needUrl: path('task', {workEffortId})})))
-                    .concat(found('ironstone.home.RepairServices.find#UnassignedRepairs', 'repairList', ({workEffortId, name: needName, formerName}) => {
+                    .concat(found('ironstone.home.RepairServices.find#UnassignedRepairs', 'repairList', ({workEffortId, name: needName, formerName, revision}) => {
                         const needUrl = page('page.repair', {workEffortId})?.url || null
-                        return {needName, formerName, needUrl, giveUrl: needUrl ? needUrl + '&_openDialog=GiveDialog' : null}
+                        return {needName, formerName, needUrl, giveUrl: asking(needUrl, 'give', revision)}
                     }))
             }
             if (isOrganizer) unmade = Array.from(ec.service.sync().name('mantle.party.HouseholdServices.get#Household')

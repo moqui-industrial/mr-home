@@ -97,6 +97,12 @@ function nowWords(repair, right) {
         : L("Somebody changed this in the meantime.")
     return [who, how, L("Nothing was changed.")].filter(Boolean).join(" ")
 }
+// What is so of a repair for a press of right that read another revision, as an address may carry one; null where that is the one of now
+const turned = (repair, right, expectedRevision) =>
+    text(expectedRevision) === repairs.revisionOf(repair) ? null : secondWords(repair, right)
+const isSeen = repair => repair.isWhole || !repair.work
+const secondWords = (repair, right) =>
+    isSeen(repair) ? nowWords(repair, right) : L("Somebody has this already. Nothing was changed.")
 const answer = (repair, more = {}) => ({
     requestId: repair.request?.requestId || null,
     workEffortId: repair.work?.workEffortId || null,
@@ -112,11 +118,10 @@ function press(p, right, words, body) {
     if (!given) refuse("REVISION_REQUIRED", "Open the page again first")
     const can = may(repair)
     if (given !== repairs.revisionOf(repair) || !can.isOpen) {
-        const isSeen = repair.isWhole || !repair.work
         return answer(repair, {
             isChanged: false,
-            mayAgain: !!isSeen && can.isOpen && !!can[right],
-            message: isSeen ? nowWords(repair, right) : L("Somebody has this already. Nothing was changed.")
+            mayAgain: !!isSeen(repair) && can.isOpen && !!can[right],
+            message: secondWords(repair, right)
         })
     }
     if (!can[right]) wrong(words)
@@ -242,7 +247,7 @@ function take(p) {
         if (rights.plan || rights.supervise) assign(workEffortId, [partyId], day, here)
         else call("take#MaintenanceWorkOrder", {workEffortId})
         const lost = before.filter(each => each !== partyId)
-        if (lost.length) tellPassedOn(workEffortId, lost, partyId, here)
+        if (lost.length) tellHolders("passedOn", workEffortId, lost, here, [partyId])
         return gone
     })
 }
@@ -275,7 +280,8 @@ function callContact({here, ...repair}, p, day) {
     if (isListed) return {visit: addVisit(workEffortId, partyId, day, time, here)}
     return gone
 }
-function tellPassedOn(workEffortId, partyIds, newPartyId, here) {
+// by: of RepairNotices.js, a call with the work, the name of what it is of, and these people
+function tellHolders(verb, workEffortId, partyIds, here, more = []) {
     const about = repairs.aboutOf(repairs.read({workEffortId}, here))
     const name =
         about &&
@@ -284,7 +290,7 @@ function tellPassedOn(workEffortId, partyIds, newPartyId, here) {
             : one(FACILITY, {facilityId: about.id})?.facilityName)
     ec.resource
         .script("component://mr-mantle/service/mantle/work/RepairNotices.js")
-        .passedOn(one(WORK, {workEffortId}), name || "", partyIds, newPartyId)
+        [verb](one(WORK, {workEffortId}), name || "", partyIds, ...more)
 }
 
 // ===== the visit of a contact: an event in the calendar of the household, one for a repair =====
@@ -508,6 +514,8 @@ function settle(repair, p) {
     const about = {requestId: request?.requestId, workEffortId}
     addFile(about, p.contentFile, false)
     say(about, [L(OUTCOME_WORDS[outcomeEnumId]), text(p.note)])
+    const others = repair.assignees.map(row => row.partyId).filter(partyId => partyId !== me())
+    if (others.length) tellHolders("finished", workEffortId, others, here)
     return endVisits(workEffortId, here)
 }
 // Some fix a thing first and report it some days later, and nobody a year later: then it is the wrong day
@@ -641,8 +649,10 @@ function findUnassigned({organizationPartyId}) {
     if (!rights.view || !(rights.plan || rights.supervise)) return {repairList: []}
     const left = repairs
         .leftBehind(here)
-        .filter(({workEffortId}) => may(repairs.read({workEffortId}, here)).give)
+        .map(row => ({row, repair: repairs.read({workEffortId: row.workEffortId}, here)}))
+        .filter(({repair}) => may(repair).give)
         .slice(0, LISTED)
+        .map(({row, repair}) => ({...row, revision: repairs.revisionOf(repair)}))
     return {
         repairList: left.map(({formerPartyId, ...row}) => ({...row, formerName: lib.partyName(formerPartyId, {stored: true})}))
     }
@@ -680,6 +690,6 @@ function find(p) {
 
 ;({
     ...{find, search, findUnassigned, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
-    ...{may, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, visitRevisionOf, whenOf, calendarOf, meterOf},
+    ...{may, turned, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, visitRevisionOf, whenOf, calendarOf, meterOf},
     ...{HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
 })

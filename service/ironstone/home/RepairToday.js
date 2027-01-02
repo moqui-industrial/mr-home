@@ -49,7 +49,7 @@ function items() {
         .filter(({row, stands, isFree}) => !row.isPutOff && (isFree || stands))
         .flatMap(entry => itemOf(entry, day))
 }
-// One that cannot be read says which it is in the log, and is on the day by its name alone; the others are as they are
+// One that cannot be read says which it is in the log, and the others are as they are: what the person was given is there by its name alone, and what nobody has is left out, as nothing says that they may see it
 function itemOf({row, stands, isFree}, day) {
     const ids = row.workEffortId ? {workEffortId: row.workEffortId} : {requestId: row.requestId}
     try {
@@ -60,7 +60,8 @@ function itemOf({row, stands, isFree}, day) {
     } catch (error) {
         // what is not theirs to see is not named
         if (lib.reasonCode(error)) return []
-        ec.logger.error(`Today has the repair ${ids.workEffortId || ids.requestId} by its name alone: ${error?.message ?? error}`)
+        const how = isFree ? "leaves out the repair that nobody has" : "has by its name alone the repair"
+        ec.logger.error(`Today ${how} ${ids.workEffortId || ids.requestId}: ${error?.message ?? error}`)
         return isFree ? [] : [{...keyed(ids), title: row.workEffortName, url: urlOf(ids), group: stands.group}]
     }
 }
@@ -69,10 +70,7 @@ const keyed = ({workEffortId, requestId}) => ({
     workEffortId: workEffortId || null,
     kind: "repair"
 })
-const urlOf = (ids, dialog = null) => {
-    const url = page("page.repair", ids)?.url
-    return url && dialog ? url + (url.includes("?") ? "&" : "?") + "_openDialog=" + dialog : url || null
-}
+const urlOf = ids => page("page.repair", ids)?.url || null
 function described(ids, repair, can, stands, day) {
     const {request, work, order, assignees} = repair
     const names = lib.partyNames([...assignees, ...acts.contactsOf(repair)].map(row => row.partyId))
@@ -122,7 +120,7 @@ function actionsOf(ids, repair, can) {
     if (can.isFree && can.take && !repair.isGiven) return [{key: "take", label: L("I'll do it"), revision}]
     if (!repair.isGiven) return []
     const done = asksMore(repair)
-        ? {key: "finish", label: L("Done"), isButton: true, url: urlOf(ids, "FinishDialog")}
+        ? {key: "finish", label: L("Done"), isButton: true, url: words.asking(urlOf(ids), "finish", revision)}
         : {key: "done", label: L("Done"), revision}
     return [
         can.goOn && {key: "goOn", label: L("Go on"), isButton: true, revision},

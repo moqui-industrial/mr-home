@@ -251,7 +251,7 @@ along with this software (see the LICENSE.md file). If not, see
         <description>The repairs that somebody had who does not live in the household any more and nobody has now, for who manages its people (HOUSEHOLD_MEMBER_MANAGE) and may give a repair to somebody. What a contact still comes for
             is not among them, as they have it.</description>
         <in-parameters><parameter name="organizationPartyId"/></in-parameters>
-        <out-parameters><parameter name="repairList" type="List"><description>{workEffortId, name, formerName}, 50 at most</description></parameter></out-parameters>
+        <out-parameters><parameter name="repairList" type="List"><description>{workEffortId, name, formerName, revision}, 50 at most</description></parameter></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').findUnassigned(context))</script></actions>
     </service>
 </services>

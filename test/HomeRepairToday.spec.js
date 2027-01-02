@@ -195,14 +195,15 @@ feature(
             const started = [act("BOB", mine, "start"), act("BOB", mine, "start")]
             const working = itemOf(day("BOB"), "Water runs out")
             const finish = Array.from(working.actions)[0]
+            const readAs = revisionOf("BOB", working.itemKey.split(":")[1])
             const care = itemOf(day("CAROL"), "Change the oil")
             const done = [act("CAROL", care, "done"), act("CAROL", care, "done")]
             return {
-                ...{taken, second, started, working, finish, done},
+                ...{taken, second, started, working, finish, readAs, done},
                 oil: statusOf(at.oil),
                 // what a page would not send: how it went is not left out, a revision is, somebody else's, and what is no action
                 forced: [
-                    act("BOB", working, "done", {expectedRevision: revisionOf("BOB", working.itemKey.split(":")[1])}),
+                    act("BOB", working, "done", {expectedRevision: readAs}),
                     act("SAM", working, "start", {expectedRevision: "w1"}),
                     act("BOB", working, "start", {expectedRevision: null}),
                     act("BOB", working, "drop"),
@@ -219,7 +220,7 @@ feature(
                 ].map(said)
             }
         },
-        then({taken, second, started, working, finish, done, oil, forced}) {
+        then({taken, second, started, working, finish, readAs, done, oil, forced}) {
             said(taken) == "You do Water runs out"
             taken.canUndo == false
             said(second) == "BOB Jones has this now. Nothing was changed."
@@ -228,7 +229,7 @@ feature(
             keysOf(working) == "finish"
             working.stateText == "Working on it"
             finish.url.includes("HomeAndAuto/Repairs/RepairDetail") == true
-            finish.url.endsWith("&_openDialog=FinishDialog") == true
+            finish.url.endsWith("&asOf=" + readAs + "&_openDialog=FinishDialog") == true
             said(done[0]) == "Done: Change the oil"
             said(done[1]) == "This is done already. Nothing was changed."
             oil == "WeClosed"
@@ -262,14 +263,18 @@ feature(
             const acts = ec.resource.script("component://mr-home/service/ironstone/home/Repairs.js")
             const {may} = acts
             acts.may = repair => {
-                if (repair.work?.workEffortId === at.shelf.workEffortId) throw new Error("This one is broken")
+                if ([at.shelf, at.filter].some(each => each.workEffortId === repair.work?.workEffortId))
+                    throw new Error("This one is broken")
                 return may(repair)
             }
-            let odd
-            try {
-                odd = inDay("CAROL", () => ({
+            const itemsFor = name =>
+                inDay(name, () => ({
                     items: ec.resource.script("component://mr-home/service/ironstone/home/RepairToday.js").items()
                 })).items
+            let [odd, free] = [null, null]
+            try {
+                odd = itemsFor("CAROL")
+                free = itemsFor("BOB")
             } finally {
                 acts.may = may
             }
@@ -282,9 +287,9 @@ feature(
                     on: false
                 }
             })
-            return {waiting, before, off, rest, odd, withoutApp: badge("SAM")}
+            return {waiting, before, off, rest, odd, free, withoutApp: badge("SAM")}
         },
-        then({waiting, before, off, rest, odd, withoutApp}) {
+        then({waiting, before, off, rest, odd, free, withoutApp}) {
             waiting.stateText == "Waits for a part"
             keysOf(waiting) == "goOn"
             before == "2,1"
@@ -299,6 +304,8 @@ feature(
             keysOf(broken) == ""
             broken.url.includes("workEffortId=" + at.shelf.workEffortId) == true
             odd.filter(item => item.actions?.length).length == odd.length - 1
+            // what nobody has is left out, as nothing says that he may see it
+            free.map(item => item.title).join() == "Water runs out"
             withoutApp == "0,0"
         }
     }

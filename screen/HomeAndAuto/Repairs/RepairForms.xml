@@ -17,7 +17,10 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-include="false">
     <widgets>
+        <!-- a dialog covers the page on a phone, so it says which repair it is -->
         <section name="FinishForm" condition="page.forms.finish"><widgets>
+            <label type="p" style="text-subtitle1 q-mb-xs m-wrap-anywhere" text="${repair.name}" condition="repair.name"/>
+            <label type="p" style="m-wrap-anywhere" text="${page.holderText}" condition="page.holderText &amp;&amp; !page.isMine"/>
             <form-single name="FinishRepair" transition="finish" map="{...page.ids, ...page.forms.finish.values}">
                 <field name="requestId"><default-field><hidden/></default-field></field>
                 <field name="workEffortId"><default-field><hidden/></default-field></field>
@@ -35,6 +38,7 @@ along with this software (see the LICENSE.md file). If not, see
             </form-single>
         </widgets></section>
         <section name="GiveForm" condition="page.forms.give"><widgets>
+            <label type="p" style="text-subtitle1 q-mb-xs m-wrap-anywhere" text="${repair.name}" condition="repair.name"/>
             <label type="p" style="m-wrap-anywhere" text="${page.holderText}" condition="page.holderText"/>
             <form-single name="GiveRepair" transition="give" map="{...page.ids, ...page.forms.give.values}">
                 <field name="requestId"><default-field><hidden/></default-field></field>

@@ -2,6 +2,9 @@
 // day of a contact in the calendar, which moves and ends with the repair, a wrong day and a wrong reading, and two who press at the same moment. Run: ./moq test mr-home --spec HomeRepairTurns
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HRV", call, login, signedInAgo})
 const {id, make, rows, system, PASSWORD} = kit
+const {visit} = ec.resource
+    .script("component://mr-home/test/HomeWalkLib.js")
+    .walk({...kit, login, logout, call, home: id("JONES")})
 const {people, inAuto, store, code} = ec.resource.script("component://mr-home/test/HomeBelongingFixture.js").belongings(kit)
 const [WORK, METER] = ["mantle.work.effort.WorkEffort", "mantle.product.maintenance.AssetMeter"]
 const lib = () => ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
@@ -29,6 +32,12 @@ const presses = (name, service, ids, more = {}) => {
     const expectedVisit = forms?.give?.values.expectedVisit
     return asks(name, service, {...ids, expectedRevision: repair?.revision || "r0", expectedVisit, ...more})
 }
+// what they were told of who has a repair, in the order of nothing
+const toldOf = name =>
+    rows("moqui.security.user.NotificationMessageUser", {userId: id(name)})
+        .map(row => rows("moqui.security.user.NotificationMessage", {notificationMessageId: row.notificationMessageId})[0])
+        .filter(row => row.topic === "HouseholdRepairGiven")
+        .map(({messageJson, titleText, linkText}) => ({all: [messageJson, titleText, linkText].join(" "), titleText}))
 const calls = (ids, more) => presses("BOB", "take#Repair", ids, {who: "contractor", contractorPartyId: id("PLUMBER"), ...more})
 // where each step of the page is, those that are somewhere
 const stepsOf = page =>
@@ -99,15 +108,7 @@ feature(
             const sam = pageOf("SAM", ids)
             presses("BOB", "take#Repair", ids)
             assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
-            const told = name =>
-                rows("moqui.security.user.NotificationMessageUser", {userId: id(name)})
-                    .map(
-                        row =>
-                            rows("moqui.security.user.NotificationMessage", {notificationMessageId: row.notificationMessageId})[0]
-                    )
-                    .filter(row => row.topic === "HouseholdRepairGiven")
-                    .map(({messageJson, titleText, linkText}) => ({all: [messageJson, titleText, linkText].join(" "), titleText}))
-            return {free, carol, bob, over, sam, toCarol: told("CAROL"), toSam: told("SAM")}
+            return {free, carol, bob, over, sam, toCarol: toldOf("CAROL"), toSam: toldOf("SAM")}
         },
         then({free, carol, bob, over, sam, toCarol, toSam}) {
             stepsOf(free) == "take:main,give:more,finish:more"
@@ -124,6 +125,59 @@ feature(
             toSam.some(row => row.titleText === "BOB Jones gave you this to do: It hums (Oven)") == true
             toSam.filter(row => row.titleText === "Somebody else has a repair now that was given to you").length == 1
             toSam.some(row => row.titleText.startsWith("Somebody") && /It hums|Oven|BOB|openRecord/.test(row.all)) == false
+        }
+    }
+)
+
+feature(
+    "an address that opens a dialog is for the repair as it was read, and who has it is told when somebody else finishes it",
+    {
+        when() {
+            const taken = presses("BOB", "take#Repair", reported("BOB", "It rattles"))
+            const ids = {workEffortId: taken.workEffortId}
+            const asOf = taken.revision
+            // as the page opens by the address of Done on Today, and as it is drawn again behind the dialog
+            const opens = () => inAuto("BOB", () => pages().repairOf({...ids, asOf, asked: "FinishDialog"}))
+            const draws = () => inAuto("BOB", () => pages().repairOf({...ids, asOf}))
+            const shown = () =>
+                visit("BOB", go =>
+                    go.page("HomeAndAuto/Repairs/RepairDetail/About", {
+                        ...ids,
+                        asOf,
+                        lastStandalone: "2",
+                        _openDialog: "FinishDialog"
+                    })
+                )
+            const [fresh, freshPage] = [opens(), shown()]
+            presses("CAROL", "take#Repair", ids)
+            const [old, oldPage, again] = [opens(), shown(), draws()]
+            const finished = presses("BOB", "finish#Repair", ids, {outcomeEnumId: "MoutRepaired"})
+            const own = presses("BOB", "take#Repair", reported("BOB", "It clicks"))
+            presses("BOB", "finish#Repair", {workEffortId: own.workEffortId}, {outcomeEnumId: "MoutRepaired"})
+            assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
+            const titles = name => toldOf(name).map(row => row.titleText)
+            return {
+                ids: [fresh, old, again].map(page => [page.turnedText, page.dialogIds.finish, page.dialogIds.give].join()),
+                pages: [freshPage, oldPage].map(
+                    page =>
+                        ["CAROL Jones has this now. Nothing was changed.", "It is with CAROL Jones now."].filter(text =>
+                            page.includes(text)
+                        ).length
+                ),
+                error: finished.error || "",
+                toCarol: titles("CAROL").filter(title => title.includes("rattles")),
+                toBob: titles("BOB").filter(title => title.includes("finished"))
+            }
+        },
+        then({ids, pages, error, toCarol, toBob}) {
+            ids[0] == ",FinishDialog,GiveDialog"
+            // the address asks for a dialog that is not there under that name, and its button opens it
+            ids[1] == "CAROL Jones has this now. Nothing was changed.,FinishDialogNow,GiveDialog"
+            ids[2] == ids[0]
+            pages == [0, 2]
+            error == ""
+            toCarol == ["BOB Jones finished this for you: It rattles (Oven)"]
+            toBob == []
         }
     }
 )

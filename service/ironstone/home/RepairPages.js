@@ -181,7 +181,18 @@ function atHome() {
 const isBroken = assetId => mantle.brokenSince([assetId], here()).has(assetId)
 
 // ===== one repair =====
-function repairOf({requestId, workEffortId}) {
+// An address that opens a dialog of the page, for what a page or a list read at this revision. Where the repair is another by then the page opens without it and says what is so
+const DIALOGS = {finish: "FinishDialog", give: "GiveDialog"}
+const asking = (url, verb, revision) =>
+    url && `${url}${url.includes("?") ? "&" : "?"}asOf=${encodeURIComponent(revision)}&_openDialog=${DIALOGS[verb]}`
+// The dialogs by their ids, and what to say first. asked is the dialog of the address, which the page has as it opens and not as it is drawn again: that of a repair that turned has another id
+// then, so that it is there for its button and does not open
+function dialogsOf(repair, {asOf, asked}) {
+    const verb = Object.keys(DIALOGS).find(name => DIALOGS[name] === asked)
+    const turnedText = verb && text(asOf) ? acts.turned(repair, verb, asOf) : null
+    return {turnedText, dialogIds: {...DIALOGS, ...(turnedText ? {[verb]: DIALOGS[verb] + "Now"} : {})}}
+}
+function repairOf({requestId, workEffortId, asOf, asked}) {
     let repair
     try {
         repair = mantle.read({requestId, workEffortId}, here())
@@ -214,6 +225,7 @@ function repairOf({requestId, workEffortId}) {
         },
         // as the page is asked for, so that it stays at its address
         ids: {requestId: text(requestId) || null, workEffortId: text(requestId) ? null : text(workEffortId) || null},
+        ...dialogsOf(repair, {asOf, asked}),
         ...stateWords(state),
         isOpen,
         about,
@@ -252,7 +264,7 @@ function repairOf({requestId, workEffortId}) {
         hasMore: Object.values(at).includes("more") || can.wait || can.drop,
         // in a terminal, which has the buttons of the larger forms beside the others
         hasMoreThere: ["take", "start", "goOn"].some(name => at[name] === "more") || can.wait || can.drop,
-        // for who takes it from whoever has it
+        // in a dialog that gives it or ends it, which covers the page
         holderText: holderText ? says("It is with ${names} now.", {names: holderText}) : null,
         insteadText: says("I'll do it instead of ${names}", {names: holderText}),
         insteadAsks: joinedWords([
@@ -265,6 +277,7 @@ function repairOf({requestId, workEffortId}) {
         historyList: isWhole || !work ? historyOf(repair, nameOf, care) : [],
         forms: isOpen ? formsOf(repair, can, visit, contractors, nameOf) : {},
         isReporter,
+        isMine: isGiven,
         seesAll: rights.view
     }
 }
@@ -712,5 +725,5 @@ function follow(ids) {
 ;({
     ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, contactChoices},
     ...{act, report, serviceDone, follow, isLower, tell},
-    ...{foundOf, careOf, joined, WAITS_FOR}
+    ...{asking, foundOf, careOf, joined, WAITS_FOR}
 })
