@@ -98,7 +98,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | AP21 | `HA-METER`, `HA-PAPERS`, `HA-ENERGY`: the records and their services (§7.1 to §7.3), with a `RecordLinkType` row for `AssetEnergyEntry`, which Money's button needs | built, reviewed. Specs in Mantle: EnergyUse, BelongingMeters, BelongingVehicles, BelongingPapers, BelongingEnergy, VehicleAccess, VehicleLocks; in BOSS: HomeThingsApart. Care plans do not take a thing's own meter yet (AP23). Not in a full run |
-| AP22 | VehiclesFind, VehicleDetail, HomeAutoSettings; fuel and readings as CSV; papers that end soon in Today and on HomeAutoHome. Walk: `ChoresOnlyWalk`, which needs every kind of record there is | built. A vehicle's page shares BelongingDetail's parts (`ThingParts.xml`), and its address as a belonging leads to it. The forms of a reading and of fuel ask `check#AssetReading` what they need. `ironstone.home.HomeAutoSettings` has what the household set, and its numbers are used on Today, the start page, Vehicles and in a chore's form. Specs in HOME: HomeVehicles, HomeVehicleReadings, HomeVehiclePapers, HomeAutoSettings, and VehicleForms in the browser; in Mantle: more in BelongingMeters, BelongingVehicles and VehicleAccess. The walk passes. Without Money nothing says what fuel cost. Not in a full run |
+| AP22 | VehiclesFind, VehicleDetail, HomeAutoSettings; fuel and readings as CSV; papers that end soon in Today and on HomeAutoHome. Walk: `ChoresOnlyWalk`, which needs every kind of record there is | built, reviewed. A vehicle's page shares BelongingDetail's parts (`ThingParts.xml`), and its address as a belonging leads to it. The forms of a reading and of fuel ask `check#AssetReading` what they need. `ironstone.home.HomeAutoSettings` has what the household set, and its numbers are used on Today, the start page, Vehicles and in a chore's form. Specs in HOME: HomeVehicles, HomeVehicleReadings, HomeVehiclePapers, HomeAutoSettings, and VehicleForms in the browser; in Mantle: more in BelongingMeters, BelongingVehicles and VehicleAccess. The walk passes. Without Money nothing says what fuel cost. Not in a full run |
 
 With AP22 the slices A to E of §14 are complete: what the design calls the first release.
 
@@ -249,7 +249,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | G | AP12 | AP19 | | on local master, not in a full run |
 | H | AP17 | AP23 | | AP17 on local master, not in a full run; AP23 open |
 | I | AP20 | AP26 | | AP20 on local master, not in a full run; AP26 open |
-| J | AP22 | | | the first release is complete |
+| J | AP22 | | | on local master, not in a full run; the first release is complete |
 | K | AP24, then AP25 | AP27 | | |
 | L | AP28 | | | with the full run |
 | M | AP29 | | | after PP5 of Projects |
