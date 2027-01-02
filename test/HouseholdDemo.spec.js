@@ -87,7 +87,8 @@ feature("its car, which John drives, has readings, fuel and two papers, one of w
     when() {
         const [{assetId, classEnumId}] = rows("mantle.product.asset.Asset", {ownerPartyId: HOME, assetName: "Family car"})
         const of = entity => rows("mantle.product.maintenance." + entity, {assetId})
-        const days = of("AssetRegistration").map(row => (Number(row.thruDate) - Date.now()) / 86400000)
+        const {calendarDateText} = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
+        const days = of("AssetRegistration").map(row => (Date.parse(calendarDateText(row.thruDay)) - Date.now()) / 86400000)
         return {
             classEnumId,
             counts: [of("AssetMeter").length, of("AssetEnergyEntry").length, days.length],

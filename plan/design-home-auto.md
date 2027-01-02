@@ -731,11 +731,11 @@ but the pages. It also has:
 | Part | Record | Notes |
 | --- | --- | --- |
 | Plate and VIN | `AssetIdentification`, `AitLicensePlate` and `AitVin` | `licensePlate` and `vin` of `store#Belonging`; the search finds a vehicle by either |
-| Odometer or engine hours | `AssetMeterSetting`; `AssetMeter`, written by `record#AssetReading` over `MaintenanceResourceServices.record#MaintenanceMeter` | The thing says itself what it counts in (`HA-METER`): `meterUomId` of `store#Belonging`, miles or kilometers of an odometer or the hours of an engine. A car, a truck, a motorcycle and a camper begin with an odometer in the household's unit, a boat and a tractor with hours, a trailer and a bicycle with none. The unit stays once there is a reading. A reading has a day, and one that is less than the one before needs a reason |
-| Registration, inspection, insurance | `AssetRegistration`, with a kind | `store#AssetPaper` (`HA-PAPERS`). A number is needed for a registration alone. With whom it is: a contact that the household shares |
+| Odometer or engine hours | `AssetMeterSetting`; `AssetMeter`, written by `record#AssetReading` over `MaintenanceResourceServices.record#MaintenanceMeter` | The thing says itself what it counts in (`HA-METER`): `meterUomId` of `store#Belonging`, miles or kilometers of an odometer or the hours of an engine. A car, a truck, a motorcycle and a camper begin with an odometer in the household's unit, a boat and a tractor with hours, a trailer and a bicycle with none. The unit stays once there is a reading. A reading has a day, and one that is less than the one before needs a reason. A reason starts the meter anew, also where the new one says more. On the day of a new meter what the old one read last goes before that; where both would do, it is asked (`isBeforeReset`) |
+| Registration, inspection, insurance | `AssetRegistration`, with a kind | `store#AssetPaper` (`HA-PAPERS`). A number is needed for a registration alone. With whom it is: a contact that the household shares. Its days are days (`fromDay`, `thruDay`), as a chore's are: no time zone moves them |
 | Service done | A repair or care work order, or **Service done** (§8.3) | One history |
 | Fuel or charging | `AssetEnergyEntry` | No price in it: the amount goes to Money (`HA-ENERGY`) |
-| Who drives it | `AssetPartyAssignment`, role `Operator` | `operatorPartyId` of `store#Belonging`: one person who lives there, for who hears about its papers. It gives them nothing, is no log of who drove when, and ends as they leave or become a guest |
+| Who drives it | `AssetPartyAssignment`, role `Operator` | `operatorPartyId` of `store#Belonging`: one person who lives there, for who hears about its papers. It gives them nothing, is no log of who drove when, and ends as they leave or become a guest. At work it is nothing: no employer's list of what they hold, count or offboarding has it, nor a repair they have at home |
 
 Trips, live location and driver behavior are not recorded.
 
@@ -786,9 +786,14 @@ date from the last two readings, marked as an estimate.
 | `Papers` | list, editable rows | Registration, inspection, insurance | kind, number, name, with whom, from, until, file | — | `mantle.product.BelongingServices.store#AssetPaper`, `end#`, `delete#AssetPaper` | odoo `fleet_vehicle_log_contract.py` |
 | `FuelList` | list, read | Entries and consumption | date, reading, amount, consumption | a small line chart, with the numbers as a list for `tui` | `find#AssetEnergyEntries` | lubelog fuel report |
 
-Renewing a paper adds a new row, which names the old one (`renewsAssetRegSeqId`) and leaves it as it is. A paper shows in Today 30 days
-before it ends, and for as long after, to the vehicle's `Operator`, or to holders of `MAINTENANCE_RESOURCE_EDIT` when it has none or they do not
-see belongings: `find#AssetPapers` with `endsWithinDays` and `isForMe`. One that was renewed, or that somebody ended, shows to nobody.
+Renewing a paper adds a new row of the same kind, which names the old one (`renewsAssetRegSeqId`) and leaves it as it is. A paper shows in
+Today 30 days before it ends to the vehicle's `Operator`, or to holders of `MAINTENANCE_RESOURCE_EDIT` when it has none: `find#AssetPapers`
+with `endsWithinDays` and `isForMe`. One that was renewed, or that somebody ended, shows to nobody. Two things decided as it was built:
+
+- A paper that ended and that nobody renewed or ended is listed for 30 days after its last day too, as over, and then no more. An insurance that
+  ran out is what most needs somebody, and one that nobody cares about does not stay for good.
+- When who drives the vehicle does not see belongings, those who may change them hear of it instead. A reminder to somebody who cannot open it
+  would reach nobody.
 
 ## 8. Repairs and care
 
@@ -1042,7 +1047,8 @@ has a catalog product with meters, those hold.
 
 **`mantle.product.maintenance.AssetRegistration`** (built) gets `registrationTypeEnumId` (type `AssetRegistrationType`), `providerPartyId`,
 `description` (what another paper is called), `renewsAssetRegSeqId`, `isEnded` and `operationKey`. All are empty for a business, and a row with no kind is a
-registration. `thruDate` is the end of the last day where the household lives. Its key has two fields, so it can hold no file of its own:
+registration. A paper's days are in `fromDay` and `thruDay`, which are dates: 30 June stays 30 June when the household changes its time zone. `fromDate` and
+`thruDate` are moments, for a business; a household's paper leaves them empty, and one that has them alone is read by the day they are in where the household lives. Its key has two fields, so it can hold no file of its own:
 **`AssetRegistrationContent`** — key `assetId`, `assetRegSeqId`, `recordContentId` — says which files of the thing are of which paper. So who
 sees the thing reads them, which is who sees its papers.
 
