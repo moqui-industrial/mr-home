@@ -90,7 +90,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | AP18 | `HA-MEMBER` (§8.1, §15): one test of who belongs to an organization, for the six files of Maintenance; the notices of a report, of given work and of planned work find a household's people by `Access.js` `heldIn`, and say it in HOME's words with HOME's link; the generation job enters the household of a plan; no reminder of Mantle's own for a household's planned work. Work orders of a household left out of the lists of tasks (§11) | built, reviewed twice. Somebody who lives in a household is its `PrtMember`, in `MaintenanceAccess.js` `peopleOf`. Three topics of a household's own, since shared ones would show in BOSS too and have one switch for both. A notice opens the thing or the place until AP19 has the repair's page. The job works each plan in its organization's scope, with no mode, and what it makes is given to nobody. A repair is given to who may do repairs and see them, and who loses that right keeps what they have. The candidates of a household are names only, as what somebody does at work is not told at home. No task becomes a repair, or a repair a task, but by Maintenance (`RepairTasks.js`). Plans name no team at home. Repairs are in no list of tasks; those of somebody who left are listed nowhere until AP20 |
-| AP19 | ReportProblem, RepairsFind, RepairDetail, service done (§8.1 to §8.3), over `ironstone.home.RepairServices`; the panel Chatter on repairs, things and places | |
+| AP19 | ReportProblem, RepairsFind, RepairDetail, service done (§8.1 to §8.3), over `ironstone.home.RepairServices`; the panel Chatter on repairs, things and places | built, reviewed twice. `HouseholdRepairs.js` (Mantle) reads a report and its work as one, at one address. Files and messages stay on the report, which the page says to who writes. One solid button, for whose turn it is; taking over asks first and is told. A press on a page that is old is refused, keeps the form, and can be sent again (`shownOn` of the framework). One contact and one visit for a repair, the visit an event in the household's own calendar, and one moved into another calendar is left alone. Narrower than the design, and corrected there: whether a thing can be used is asked only when it is not fixed, Messages has notes alone, four photos on the page, no `<` or `>` in titles and details. No shopping, spending or project until those apps are there. The terminal was tried, but no repair was finished in it |
 | AP20 | Around repairs: `HA-TODAY`, the source of Home & Auto; repairs in search and `RecordRoutes.js`; quick create's Report a problem; repairs of somebody who left under "Needs someone". Walks: `RepairKeepsHistoryWalk` without its spending, `TwoOrganizationsWalk` | |
 
 ### Stage 5: vehicles, and the first release
@@ -245,7 +245,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | D | AP6 | AP7 | AP21 | AP6 and AP7 as A; AP21 open |
 | E | AP9 | AP15 | | on local master, not in a full run |
 | F | AP10 | AP11 | AP16 | on local master, not in a full run |
-| G | AP12 | AP19 | | AP12 on local master, not in a full run; AP19 open |
+| G | AP12 | AP19 | | on local master, not in a full run |
 | H | AP17 | AP23 | | AP17 on local master, not in a full run; AP23 open |
 | I | AP20 | AP26 | | |
 | J | AP22 | | | the first release is complete |
@@ -397,6 +397,9 @@ seen in a run. The design is corrected in each.
 | FA71 | Maintenance offers who may do the work | It ranks them by hours, skills, courses and licences at their work, read past the filters | A household gets names alone, of who may do repairs there (AP18) |
 | FA72 | A repair is known by its purpose | Any service of tasks could give a household's task that purpose, and it was gone from every list | Refused in both directions by the rule of the record (`RepairTasks.js`, AP18) |
 | FA73 | Followers are told of a message | The notice of Chatter names only tasks by name ("Request 100123"), and a link needs a `RecordLinkScreen` row: Home & Auto has none for a work order, and a request has none at all | Names and rows (AP19) |
+| FA74 | Followers are told by Chatter | Mantle's data feed also told the reporter "Request Updated 100011", with a link to My Account | Not sent for a household's request (AP19) |
+| FA75 | A notice says the note | Tags were stripped and entities left, so it read `&amp;`; for businesses too | Decoded once, and escaped where it is shown (AP19) |
+| FA76 | The visit of a contact is an event linked to the repair | Who gave another day moved an event that somebody had taken into a private calendar | Only what is in the household's calendar counts, and a change made there meanwhile is not undone (AP19) |
 
 ## 6. Later
 
