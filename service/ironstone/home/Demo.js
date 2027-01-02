@@ -230,6 +230,49 @@ function storeBelongings() {
     })
 }
 
+// The family's car, which John drives, with what its odometer read, its fuel and two papers, one of which ends within a month. Once, while it is not
+// there; the bicycle is with the belongings
+const CAR = "Family car"
+function storeCar() {
+    if (rows(ASSET, {ownerPartyId: HOME, assetName: CAR}).length) return
+    const today = zones.dayIn(ec.user.nowTimestamp, ZONE)
+    const day = days => lib.addDays(today, days)
+    access.inHousehold(HOME, () => {
+        const ask = (name, values) => uncheckedCall(BELONGINGS + name, {organizationPartyId: HOME, ...values})
+        const {assetId} = ask("store#Belonging", {
+            ...{assetName: CAR, classEnumId: "AsClsPassengerVeh", facilityId: placeIdOf("Garage"), operatorPartyId: JOHN},
+            ...{
+                manufacturerName: "Halden",
+                modelName: "Tourer",
+                modelYear: "2021",
+                licensePlate: "DEMO 418",
+                vin: "DEMO0000000000418"
+            },
+            ...{acquiredDate: day(-900), acquiredFromName: "Springfield Motors", meterUomId: "LEN_mi"}
+        })
+        ask("record#AssetReading", {assetId, meterValue: 41180, readingDay: day(-75)})
+        for (const [days, quantity, meterValue, isFull] of [
+            [-60, "11.2", 41480, "Y"],
+            [-41, "10.8", 41790, "Y"],
+            [-30, "5", null, "N"],
+            [-20, "6.1", 42110, "Y"],
+            [-6, "11", 42420, "Y"]
+        ])
+            ask("store#AssetEnergyEntry", {
+                ...{assetId, entryDay: day(days), energyTypeEnumId: "AenGasoline", quantity, quantityUomId: "VLIQ_galUS", isFull},
+                ...(meterValue ? {meterValue} : {})
+            })
+        ask("record#AssetReading", {assetId, meterValue: 42505, readingDay: day(-1)})
+        const paper = (kind, registrationNumber, from, thru) =>
+            ask("store#AssetPaper", {
+                ...{assetId, registrationTypeEnumId: "Art" + kind, registrationNumber},
+                ...{fromDay: day(from), thruDay: day(thru)}
+            })
+        paper("Registration", "IL-DEMO-418", -343, 22)
+        paper("Insurance", "HC-2044-118", -160, 205)
+    })
+}
+
 // ===== its chores =====
 // Made by the chores' own service, as john.doe in the household, so that each has its first time; one that is there by its name stays as it is
 function storeChores() {
@@ -315,6 +358,7 @@ function load() {
         ec.artifactExecution.runAsSystem(() => storeWorkOfDay(calendarId))
         each([{id: "its rooms"}], storePlaces)
         each([{id: "its belongings"}], storeBelongings)
+        each([{id: "its car"}], storeCar)
         storeChores()
         each([{id: "its repairs"}], storeRepairs)
         return {organizationPartyId: HOME}

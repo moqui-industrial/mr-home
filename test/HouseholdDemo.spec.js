@@ -74,12 +74,32 @@ feature("it has a dozen things, some in two boxes, one with a warranty that ends
         }
     },
     then({had, gone, boxes, noPlace, endsSoon, forOven}) {
-        had == 12
+        had == 13
         gone == "Crib,AerGivenAway"
         boxes == "1: 2; 2: 1"
         noPlace == ""
         endsSoon == true
         forOven == "Clean the oven"
+    }
+})
+
+feature("its car, which John drives, has readings, fuel and two papers, one of which ends within a month", {
+    when() {
+        const [{assetId, classEnumId}] = rows("mantle.product.asset.Asset", {ownerPartyId: HOME, assetName: "Family car"})
+        const of = entity => rows("mantle.product.maintenance." + entity, {assetId})
+        const days = of("AssetRegistration").map(row => (Number(row.thruDate) - Date.now()) / 86400000)
+        return {
+            classEnumId,
+            counts: [of("AssetMeter").length, of("AssetEnergyEntry").length, days.length],
+            soon: days.filter(each => each > 0 && each < 30).length,
+            driver: rows("mantle.product.asset.AssetPartyAssignment", {assetId, roleTypeId: "Operator"}).map(row => row.partyId).join()
+        }
+    },
+    then({classEnumId, counts, soon, driver}) {
+        classEnumId == "AsClsPassengerVeh"
+        counts == [6, 5, 2]
+        soon == 1
+        driver == JOHN
     }
 })
 
@@ -132,7 +152,7 @@ feature("loaded again, it is the same household, who left stays away, and its ta
     then({organizationPartyId, before, after, left, statusId}) {
         organizationPartyId == HOME
         // its tasks with its repairs, its chores, its places and its belongings
-        before.counts == [3, 13, 7, 1, 1, 8, 13]
+        before.counts == [3, 13, 7, 1, 1, 8, 14]
         after.counts == before.counts
         after.tasks == before.tasks
         after.profile == before.profile
