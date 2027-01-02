@@ -1,6 +1,6 @@
 // What becomes of the repairs of somebody who leaves the household or stays in it as a guest (plan/design-home-auto.md §11; Mantle's party/HouseholdLeaving.js, work/HouseholdRepairs.js leftBehind,
 // service/ironstone/home/Repairs.js findUnassigned): nobody has them, a page that was open says so, what they reported stays to read, and "Needs someone" has them for who may give them.
-// Bob organizes the Jones household, Carol is a member of it and organizes the Smiths', Dan, Eve and Fay live there too, Sam is a child, Gus a guest. Run: ./moq test mr-home --spec HomeRepairLeaving
+// Bob organizes the Jones household, Carol is a member of it and organizes the Smiths', Dan, Eve, Fay, Ida and Max live there too, Sam is a child, Gus a guest. Run: ./moq test mr-home --spec HomeRepairLeaving
 const kit = ec.resource.script("component://mr-home/test/HomeSpecLib.js").lib({prefix: "HLV", call, login, signedInAgo})
 const {id, make, rows, system, person, joins, memberId} = kit
 const {visit} = ec.resource
@@ -8,6 +8,7 @@ const {visit} = ec.resource
     .walk({...kit, login, logout, call, home: id("JONES")})
 const {people, inAuto, code} = ec.resource.script("component://mr-home/test/HomeBelongingFixture.js").belongings(kit)
 const R = "ironstone.home.RepairServices."
+const FOLLOWER = "mantle.record.RecordFollower"
 const PARTY = "mantle.work.effort.WorkEffortParty"
 const at = {}
 const asks = (name, service, parameters, home) =>
@@ -45,6 +46,17 @@ const ends = name =>
     kit.as("BOB", "ironstone.home.PeopleServices.end#Person", {
         ...{householdPartyId: id("JONES"), householdMemberId: memberId(name, "JONES"), endReason: "They moved"}
     })
+// by themself, as the button of a page does
+const follows = (name, ...records) =>
+    system(() => {
+        for (const [recordEntityName, recordId] of records)
+            make(FOLLOWER, {recordEntityName, recordId, userId: id(name), notifyChanges: "Y", fromDate: ec.user.nowTimestamp})
+    })
+const followed = name =>
+    rows(FOLLOWER, {userId: id(name)})
+        .map(row => row.recordId)
+        .sort()
+        .join()
 const isOn = ({workEffortId}, name) =>
     rows(PARTY, {workEffortId, partyId: id(name), roleTypeId: "Assignee"}).some(
         row => !row.thruDate || Number(row.thruDate) > Date.now()
@@ -55,7 +67,7 @@ spec({
     setupSpec() {
         Object.assign(at, people())
         system(() => {
-            for (const name of ["DAN", "EVE", "FAY"]) {
+            for (const name of ["DAN", "EVE", "FAY", "IDA", "MAX"]) {
                 person(name, true)
                 joins(name, "JONES", "Member", "MEMBER")
             }
@@ -79,6 +91,77 @@ spec({
         at.attic = done("EVE", "report#Problem", {facilityId: at.attic, summary: "A mouse in the attic"})
     }
 })
+
+feature(
+    "who leaves is told nothing more of what they follow there, of any kind, and who stays as a guest of what they may open",
+    {
+        when() {
+            const [REQUEST, WORK, PLACE] = ["mantle.request.Request", "mantle.work.effort.WorkEffort", "mantle.facility.Facility"]
+            const task = name =>
+                system(() => {
+                    const {workEffortId} = call("mantle.work.TaskServices.create#Task", {
+                        ...{workEffortName: "Task of " + name, ownerPartyId: id("JONES")}
+                    })
+                    make(PARTY, {workEffortId, partyId: id(name), roleTypeId: "Assignee", fromDate: ec.user.nowTimestamp})
+                    return workEffortId
+                })
+            const [hers, his] = [task("MAX"), task("IDA")]
+            const report = [REQUEST, at.attic.requestId]
+            const own = id("OWN")
+            system(() => make("mantle.party.Party", {partyId: own, partyTypeEnumId: "PtyPerson"}))
+            const all = [report, [WORK, hers], [WORK, his], [PLACE, at.garage], ["mantle.party.Party", own]]
+            for (const name of ["IDA", "MAX", "CAROL"]) follows(name, ...all)
+            const errors = [
+                ends("IDA").error || "",
+                kit.as("BOB", "mantle.party.HouseholdServices.change#MemberKind", {
+                    ...{organizationPartyId: id("JONES"), householdMemberId: memberId("MAX", "JONES")},
+                    ...{memberKindEnumId: "HmkGuest", householdBundleId: "HOME_GUEST"}
+                }).error || ""
+            ]
+            const after = ["IDA", "MAX", "CAROL"].map(followed)
+            // one that stayed for whatever reason: the notice leaves them out, as it does who has the app no more
+            follows("IDA", report)
+            follows("MAX", report)
+            const note = visit(
+                "BOB",
+                go =>
+                    go.post("HomeAndAuto/Chatter/logNote", {
+                        recordEntity: REQUEST,
+                        recordId: report[1],
+                        body: "<p>Two of them</p>"
+                    }).error || ""
+            )
+            assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
+            const told = name =>
+                rows("moqui.security.user.NotificationMessageByUser", {userId: id(name)})
+                    .filter(row => row.topic.startsWith("RecordFollow"))
+                    .map(row => row.topic + ": " + row.titleText)
+            return {
+                errors,
+                after,
+                kept: {
+                    own,
+                    hers,
+                    everything: all
+                        .map(row => row[1])
+                        .sort()
+                        .join()
+                },
+                note,
+                told: ["IDA", "MAX", "CAROL"].map(told)
+            }
+        },
+        then({errors, after, kept, note, told}) {
+            errors == ["", ""]
+            after[0] == kept.own
+            after[1].split(",") == [kept.hers, kept.own].sort()
+            after[2] == kept.everything
+            note == ""
+            told.slice(0, 2) == [[], []]
+            told[2] == ["RecordFollow: HLV_BOB on A mouse in the attic: Two of them"]
+        }
+    }
+)
 
 feature("who leaves has no repair any more, a page that was open says so, and what they reported is read as before", {
     when() {

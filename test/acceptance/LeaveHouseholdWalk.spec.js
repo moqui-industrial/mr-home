@@ -168,12 +168,12 @@ feature("Carol reads what leaving does, says what becomes of the file she shares
         has(
             page,
             "Your account, private notes, files, mail and chats stay yours.",
-            "Your open tasks there need someone else.",
+            "Your open tasks and repairs there need someone else.",
             "Carol's soup.txt",
             "Leave a copy in the household's files",
             "poem"
         ) ==
-            "Your account, private notes, files, mail and chats stay yours.,Your open tasks there need someone else.,Carol's soup.txt,Leave a copy in the household's files"
+            "Your account, private notes, files, mail and chats stay yours.,Your open tasks and repairs there need someone else.,Carol's soup.txt,Leave a copy in the household's files"
         unanswered.includes("ANSWERS_REQUIRED") == true
         left == ""
         still == false

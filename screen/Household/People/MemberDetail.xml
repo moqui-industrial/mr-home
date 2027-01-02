@@ -224,7 +224,7 @@ along with this software (see the LICENSE.md file). If not, see
                             </form-single>
                         </container-dialog>
                         <container-dialog id="EndPlaceDialog" button-text="End their place" icon="sym_o_person_remove" title="End ${person.name}'s place in ${householdName}" width="480" condition="person.canEnd">
-                            <label type="p" text="Everything of the household closes for them now. Their account and their private things stay theirs. Open tasks of theirs need someone."/>
+                            <label type="p" text="Everything of the household closes for them now. Their account and their private things stay theirs. Open tasks and repairs of theirs need someone."/>
                             <label type="p" condition="!isGuest" text="A folder of their own that is connected to a media library of the household goes with them. To keep what is in it, have copies added to the library first. What it was to the library is kept for 30 days."/>
                             <label type="p" text="What they shared with one person by name stays until they end it, in Today under Settings. What people here shared with them by name ends, but between two who are in another household or at work together: that stays until who shared it ends it."/>
                             <label type="p" text="An album of this household that somebody shared with them by name closes for them in any case."/>
