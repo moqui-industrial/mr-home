@@ -23,5 +23,7 @@
 # HomeChoreWeek, HomeChoreToday and HomeChoreGuests, 13.4 s in a focused run; client to 4.2 s, as all five client specs took 4.1 s (ChoresPage 1.2 s, TodayPage 2.3 s).
 # Jan 1, 2027: client raised with the user's agreement to 4.6 s for stage 3 of Home & Auto (plan/impl-home-auto.md, AP13 to AP17):
 # all client specs took 4.3 to 4.4 s. The server's stays: all of HOME's took 94.7 s in a focused run.
-server = 108
-client = 4.6
+# Jan 1, 2027: raised with the user's agreement for stage 4 of Home & Auto (plan/impl-home-auto.md, AP18 to AP20): server to 134 s, as all of
+# HOME's took 133.2 s on a quiet machine, the nine specs of repairs 40.9 s of it; client to 6.3 s, as all client specs took 6.1 to 6.2 s (Repairs 1.4 s).
+server = 134
+client = 6.3
