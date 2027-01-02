@@ -4,7 +4,9 @@ const {text, textOrNull} = ec.resource.script("component://framework/service/org
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
 const things = ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
 const {says, call, list, part, ofPage, capabilities, todayHere} = pages
-const {L, lib, revisionFor} = ec.resource.script("component://mr-home/service/ironstone/home/VehicleWords.js")
+const {L, lib, revisionFor, NEW, CHANGE, RENEWAL, idFor} = ec.resource.script(
+    "component://mr-home/service/ironstone/home/VehicleWords.js"
+)
 const settings = ec.resource.script("component://mr-home/service/ironstone/home/HomeAutoSettings.js")
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const BELONGINGS = "mantle.product.BelongingServices."
@@ -175,6 +177,7 @@ function paperForm({assetId, paperId: itsId, renewsId, asOf}) {
         fileOptions: paperId && was ? list(was.fileList).map(file => ({key: file.recordContentId, text: file.fileName})) : [],
         values: {
             ...{assetId, paperId: text(paperId), renewsId: isRenewal ? was.assetRegSeqId : ""},
+            formFor: isRenewal ? RENEWAL : was ? CHANGE : NEW,
             expectedRevision: text(paperId) ? was.revision : "",
             pageOperationKey: ec.user.randomString(24),
             registrationTypeEnumId: was?.registrationTypeEnumId || "",
@@ -216,8 +219,19 @@ function changing({assetId, paperId, expectedRevision}) {
     return null
 }
 const FIELDS = ["registrationTypeEnumId", "description", "registrationNumber", "providerPartyId", "fromDay", "thruDay"]
-function savePaper({assetId, paperId: itsId, renewsId, expectedRevision, pageOperationKey, paperFile, removeContentId, ...sent}) {
-    const paperId = text(renewsId) ? "" : text(itsId)
+function savePaper({
+    assetId,
+    paperId: itsId,
+    renewsId: oldId,
+    formFor,
+    expectedRevision,
+    pageOperationKey,
+    paperFile,
+    removeContentId,
+    ...sent
+}) {
+    const renewsId = idFor(RENEWAL, formFor, oldId)
+    const paperId = renewsId ? "" : idFor(CHANGE, formFor, itsId)
     const fields = Object.fromEntries(FIELDS.map(name => [name, text(sent[name])]))
     // with none nobody would be told before the new one ends, and it was left open
     if (text(renewsId) && !fields.thruDay) return ec.message.addError(L("Say the last day of the new one"))

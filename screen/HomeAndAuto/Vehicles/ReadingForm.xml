@@ -18,9 +18,9 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Reading" default-menu-include="false">
     <parameter name="assetId"/><parameter name="readingId"/>
     <transition name="save" method="post">
-        <parameter name="expectedRevision"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="reason" allow-html="any"/><parameter name="isBeforeReset"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').record({assetId, readingId, expectedRevision, productMeterTypeId, meterValue, readingDay, isNewMeter, asks, reason, isBeforeReset})</script></actions>
-        <conditional-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"><condition><expression>readingId</expression></condition></conditional-response>
+        <parameter name="formFor"/><parameter name="expectedRevision"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="reason" allow-html="any"/><parameter name="isBeforeReset"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').record({assetId, readingId, formFor, expectedRevision, productMeterTypeId, meterValue, readingDay, isNewMeter, asks, reason, isBeforeReset})</script></actions>
+        <conditional-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"><condition><expression>formFor === 'change'</expression></condition></conditional-response>
         <default-response url="../VehicleDetail/Now" parameter-map="{assetId:assetId}"/>
         <error-response url="."/>
     </transition>
@@ -36,6 +36,7 @@ along with this software (see the LICENSE.md file). If not, see
             <form-single name="AddReading" transition="save" map="form.values" focus-field="meterValue">
                 <field name="assetId"><default-field><hidden/></default-field></field>
                 <field name="readingId"><default-field><hidden/></default-field></field>
+                <field name="formFor"><default-field><hidden/></default-field></field>
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                 <field name="productMeterTypeId"><conditional-field condition="form.hasMeters" title="Which meter?" container-style="m-touch"><radio><list-options list="form.meterOptions" key="${key}" text="${text}"/></radio></conditional-field><default-field><hidden/></default-field></field>
                 <field name="lastReading"><conditional-field condition="form.lastText" title=""><label type="div" text="${form.lastText}"/></conditional-field><default-field><ignored/></default-field></field>

@@ -2,6 +2,7 @@
 // was open. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {says} = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
+const {text} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const L = words => ec.l10n.localize(words)
 // Signs of units, which are the same in every language
 const SIGNS = {LEN_mi: "mi", LEN_km: "km", TF_hr: "h", VLIQ_galUS: "gal", VLIQ_galUK: "gal (UK)", VLIQ_L: "L", EN_kw_h: "kWh"}
@@ -42,4 +43,9 @@ function revisionFor(key, sent, now, nowText) {
     return null
 }
 
-;({L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor})
+// What a form was opened for (its field formFor): something new, a change of the record whose id it has, or a renewal of a paper. Its id comes with it, and an address may bring another: what was
+// opened to add something is never a change of what is there. A caller that says nothing of it is taken by the ids it sends
+const [NEW, CHANGE, RENEWAL] = ["new", "change", "renewal"]
+const idFor = (purpose, formFor, sentId) => (!text(formFor) || text(formFor) === purpose ? text(sentId) : "")
+
+;({L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor, NEW, CHANGE, RENEWAL, idFor})

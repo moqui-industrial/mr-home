@@ -9,6 +9,8 @@ const {people, inAuto, store, photo} = ec.resource.script("component://mr-home/t
 const V = "HomeAndAuto/Vehicles/"
 const P = V + "PaperForm/"
 const PAPER = "mantle.product.maintenance.AssetRegistration"
+const METER = "mantle.product.maintenance.AssetMeter"
+const ENTRY = "mantle.product.maintenance.AssetEnergyEntry"
 const T = "ironstone.home.TodayServices."
 const SOURCES = [{service: "ironstone.home.RepairTodayServices.get#TodayItems", label: "Home & Auto", appKey: "HomeAndAuto"}]
 const at = {}
@@ -79,6 +81,7 @@ spec({
         })
         at.car = thing("Red car", {operatorPartyId: id("CAROL")})
         at.van = thing("Van")
+        at.chair = thing("Chair", {classEnumId: "AsClsFurniture"})
         at.moped = thing("Moped", {operatorPartyId: id("SAM"), classEnumId: "AsClsMotorcycle"})
     }
 })
@@ -194,6 +197,94 @@ feature(
 )
 
 feature(
+    "a dialog that adds something has no id of the page that it is opened from, and what it sends is never a change of what an address names",
+    {
+        when() {
+            const old = paper(at.van, "Van permit", 200)
+            const reading = store("BOB", "record#AssetReading", {assetId: at.van, meterValue: "500"}).assetMeterId
+            const fuel = store("BOB", "store#AssetEnergyEntry", {
+                ...{assetId: at.van, energyTypeEnumId: "AenGasoline", quantity: "40", quantityUomId: "VLIQ_L", meterValue: "600"},
+                operationKey: "hvd-fuel"
+            }).assetEnergyEntryId
+            // all that the address of a page may have
+            const all = {
+                ...{assetId: at.van, paperId: old, renewsId: old, asOf: "1", readingId: reading, entryId: fuel},
+                ...{choreId: "HVDCHORE", facilityId: at.garage, fromMenu: "Y"}
+            }
+            const KEYS = ["assetId", "forAssetId", "householdPartyId"]
+            const PAGES = [
+                [V + "VehicleDetail", {lastStandalone: "-2"}],
+                [V + "VehicleDetail/Papers", {}],
+                [V + "Readings", {}],
+                ["HomeAndAuto/Belongings/BelongingDetail", {lastStandalone: "-2", assetId: at.chair}]
+            ]
+            const dialogs = page =>
+                Array.from(
+                    page.matchAll(/"id":"((?:Add|ReportThis)\w*)","t":"dynamicDialog"[^{}]*?"url":"[^"?]*\?([^"]*)"/g),
+                    ([, id, query]) =>
+                        [id, ...query.split("&").map(pair => pair.split("=")[0])].filter(name => !KEYS.includes(name)).join("+")
+                )
+            return visit("BOB", go => {
+                const found = PAGES.map(([path, more]) =>
+                    dialogs(go.page(path, {...all, ...more}))
+                        .sort()
+                        .join()
+                )
+                const revision = name => hidden(go.page(V + name, all), "expectedRevision")
+                const purpose = (name, ids) => hidden(go.page(V + name, {assetId: at.van, ...ids}), "formFor")
+                const purposes = [
+                    purpose("PaperForm", {}),
+                    purpose("PaperForm", {paperId: old}),
+                    purpose("PaperForm", {renewsId: old}),
+                    purpose("ReadingForm", {}),
+                    purpose("ReadingForm", {readingId: reading}),
+                    purpose("FuelForm", {}),
+                    purpose("FuelForm", {entryId: fuel})
+                ]
+                // each as the form that adds sends it, with the newest revision, from an address with every id
+                const read = {paper: null, reading: revision("ReadingForm"), fuel: revision("FuelForm")}
+                read.paper = hidden(go.page(V + "PaperForm", {assetId: at.van, paperId: old}), "expectedRevision")
+                const sent = {...all, formFor: "new", asks: "none"}
+                const errors = [
+                    go.post(P + "save", {
+                        ...{
+                            ...sent,
+                            expectedRevision: read.paper,
+                            pageOperationKey: "hvd-new",
+                            registrationTypeEnumId: "ArtOther"
+                        },
+                        ...{description: "Another permit", thruDay: day(210)}
+                    }),
+                    go.post(V + "ReadingForm/save", {...sent, expectedRevision: read.reading, meterValue: "700"}),
+                    go.post(V + "FuelForm/save", {
+                        ...{...sent, expectedRevision: read.fuel, pageOperationKey: "hvd-fuel2", energyTypeEnumId: "AenGasoline"},
+                        ...{quantity: "10", quantityUomId: "VLIQ_L", meterValue: "800"}
+                    })
+                ].map(errorOf)
+                return {old, reading, fuel, read, found, purposes, errors}
+            })
+        },
+        then({old, reading, fuel, read, found, purposes, errors}) {
+            found[0] == "AddChoreForThis,AddFuelDialog,AddReadingDialog,ReportThisDialog"
+            found[1] == "AddPaperDialog"
+            found[2] == "AddReadingDialog"
+            found[3] == "AddChoreForThis,ReportThisDialog"
+            purposes.join() == "new,change,renewal,new,change,new,change"
+            !!read.paper && !!read.reading && !!read.fuel
+            errors.join("") == ""
+            const papers = papersOf(at.van)
+            papers.find(row => row.assetRegSeqId === old).description == "Van permit"
+            papers.find(row => row.description === "Another permit").renewsAssetRegSeqId == null
+            const meter = assetMeterId => Number(String(rows(METER, {assetMeterId})[0].meterValue))
+            meter(reading) == 500
+            rows(METER, {assetId: at.van}).length == 4
+            Number(String(rows(ENTRY, {assetEnergyEntryId: fuel})[0].quantity)) == 40
+            rows(ENTRY, {assetId: at.van}).length == 2
+        }
+    }
+)
+
+feature(
     "the driver is told before a paper ends, and of a vehicle that nobody drives who may change it; what is renewed or ended is told no more, and a child has no Renew",
     {
         when() {
@@ -259,5 +350,31 @@ feature("whose belongings somebody may no more see is told of none, and who driv
         carols == ""
         was.length > 0
         now == ""
+    }
+})
+
+feature("what is over stands on the card of a vehicle beside what comes next, for thirty days and no longer", {
+    when() {
+        const [late, both, none] = ["Long over", "Just over", "Over alone"].map(name => thing(name))
+        const long = paper(late, "Old permit", -31)
+        paper(late, "New permit", 210)
+        paper(both, "Permit A", -30)
+        paper(both, "Permit B", 50)
+        paper(both, "Permit C", 90)
+        paper(none, "Permit D", -2)
+        return visit("BOB", go => {
+            const cards = ec.resource.script("component://mr-home/service/ironstone/home/VehiclePages.js")
+            const page = go.page(V + "Find")
+            const list = inCards => inCards.vehicleList.map(row => [row.assetName, row.datesText].join("= "))
+            return {page, long, rows: inAuto("BOB", () => ({list: list(cards.find({}))})).list}
+        })
+    },
+    then({page, rows}) {
+        const of = name => Array.from(rows).find(text => text.startsWith(name + "= ")) || ""
+        has(of("Long over"), "Old permit", "New permit: It ends on") == "New permit: It ends on"
+        has(of("Just over"), "Permit A: It ended on", " · Permit B: It ends on", "Permit C") ==
+            "Permit A: It ended on, · Permit B: It ends on"
+        has(of("Over alone"), "Permit D: It ended on", " · ") == "Permit D: It ended on"
+        has(page, "Old permit", "Permit A", "Permit D") == "Permit A,Permit D"
     }
 })

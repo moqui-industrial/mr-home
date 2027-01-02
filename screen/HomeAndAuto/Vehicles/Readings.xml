@@ -25,7 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
             <set field="read" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').readings({assetId, pageIndex, isFile})"/>
             <script>ec.context.putAll(read.listPage)</script>
             <!-- the rows read no map that has all of them -->
-            <set field="mayEdit" from="read.mayEdit"/><set field="hasMeters" from="read.hasMeters"/>
+            <set field="mayEdit" from="page.mayEdit &amp;&amp; read.mayEdit"/><set field="hasMeters" from="read.hasMeters"/>
         </if>
     </actions>
     <widgets>
@@ -33,7 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="ReadingsOfThing" condition="thing"><widgets>
             <container style="row items-center q-col-gutter-sm q-mb-sm">
                 <container style="col-12 col-sm m-wrap-anywhere"><label type="h5" text="Readings"/><link url="../VehicleDetail/Now" text="${thing.assetName}" icon="sym_o_directions_car" link-type="anchor" style="m-touch" parameter-map="{assetId:assetId}"/></container>
-                <container style="col-auto"><dynamic-dialog id="AddReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch bg-primary text-white" title="What does it read now?" width="420" transition="../ReadingForm" condition="page.mayRead" parameter-map="{assetId:assetId}"/></container>
+                <container style="col-auto"><dynamic-dialog id="AddReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch bg-primary text-white" title="What does it read now?" width="420" transition="../ReadingForm" condition="page.mayRead" parameter-map="{assetId:assetId, readingId:null}"/></container>
             </container>
             <label type="p" condition="read.failure" text="${read.failure}"/>
             <label type="p" style="m-muted" condition="!read.failure &amp;&amp; !readingList.length" text="It was not read yet"/>

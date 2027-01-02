@@ -110,7 +110,8 @@ feature(
                 sams: visit("SAM", go => ({
                     value: go.page(D + "Value", {assetId: at.car}),
                     papers: go.page(D + "Papers", {assetId: at.car}),
-                    service: go.page(D + "Service", {assetId: at.car})
+                    service: go.page(D + "Service", {assetId: at.car}),
+                    head: go.page(V + "VehicleDetail", {assetId: at.car, lastStandalone: "-2"})
                 }))
             }
         },
@@ -129,6 +130,8 @@ feature(
             has(bobs.past, "Gasoline: 40 L · Full", "Odometer: 24,680 km", "Insurance was written down · HVCPOLICY") ==
                 "Gasoline: 40 L · Full,Odometer: 24,680 km,Insurance was written down · HVCPOLICY"
             !sams.value.includes("18,500")
+            // a child changes no vehicle and adds a chore for it
+            has(sams.head, "Add a chore for this", "No longer ours", "Edit", "Add reading") == "Add a chore for this"
             has(sams.papers, "HVCPOLICY", "policy.png", "Renew", "Take away", "Add a paper") == "HVCPOLICY,policy.png"
         }
     }

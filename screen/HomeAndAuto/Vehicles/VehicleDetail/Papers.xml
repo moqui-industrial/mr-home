@@ -20,12 +20,13 @@ along with this software (see the LICENSE.md file). If not, see
     <actions><if condition="thing"><set field="papers" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').papersOf(page, {paperId, asOf})"/></if></actions>
     <widgets><section name="PapersHere" condition="thing"><widgets>
         <label type="p" style="text-warning text-weight-medium m-wrap-anywhere" text="${papers.turnedText}" condition="papers.turnedText"/>
+        <!-- each dialog says each id of the form, null for none: what it leaves out it has from the address of this page -->
         <!-- a dialog in a row of the list has an id of that row, which no address can name -->
         <section name="PaperAsked" condition="papers.asked"><widgets><container style="row items-center q-gutter-sm q-mb-sm m-wrap-anywhere">
             <label type="span" style="text-weight-medium" text="${papers.asked.whatText}"/><label type="span" text="${papers.asked.whenText}"/>
-            <dynamic-dialog id="RenewAskedDialog" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch bg-primary text-white" title="Renew: ${papers.asked.whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" parameter-map="{assetId:assetId, renewsId:papers.asked.paperId, asOf:papers.asked.readAt}"/>
+            <dynamic-dialog id="RenewAskedDialog" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch bg-primary text-white" title="Renew: ${papers.asked.whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" parameter-map="{assetId:assetId, renewsId:papers.asked.paperId, paperId:null, asOf:papers.asked.readAt}"/>
         </container></widgets></section>
-        <container style="row q-gutter-sm q-mb-sm"><dynamic-dialog id="AddPaperDialog" button-text="Add a paper" icon="sym_o_add" type="default" button-style="m-touch" title="Add a paper" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="papers.mayEdit" parameter-map="{assetId:assetId}"/></container>
+        <container style="row q-gutter-sm q-mb-sm"><dynamic-dialog id="AddPaperDialog" button-text="Add a paper" icon="sym_o_add" type="default" button-style="m-touch" title="Add a paper" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="papers.mayEdit" parameter-map="{assetId:assetId, paperId:null, renewsId:null, asOf:null}"/></container>
         <label type="p" condition="papers.failure" text="${papers.failure}"/>
         <label type="p" style="m-muted" condition="!papers.failure &amp;&amp; !papers.paperList.length" text="No paper is written down yet: the registration, an inspection, the insurance. Before one ends you are told on Today."/>
         <section name="PapersFound" condition="papers.paperList.length"><widgets>
@@ -40,8 +41,8 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="//HomeAndAuto/RecordFiles/download" url-type="transition" text="${file.fileName}" icon="sym_o_description" link-type="anchor" style="m-touch m-wrap-anywhere" target-window="_blank" parameter-map="{recordEntity:'mantle.product.asset.Asset', recordId:assetId, contentKey:file.contentKey, inline:'true'}"/>
                 </widgets></section-iterate></default-field></field>
                 <field name="change"><default-field title="">
-                    <dynamic-dialog id="RenewPaper_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, asOf:revision}"/>
-                    <dynamic-dialog id="ChangePaper_${paperId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayEdit" parameter-map="{assetId:assetId, paperId:paperId, asOf:readAt}"/>
+                    <dynamic-dialog id="RenewPaper_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, paperId:null, asOf:revision}"/>
+                    <dynamic-dialog id="ChangePaper_${paperId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayEdit" parameter-map="{assetId:assetId, paperId:paperId, renewsId:null, asOf:readAt}"/>
                     <container-dialog id="EndPaper_${paperId}" button-text="End##Paper" type="default" button-style="m-touch text-primary" title="End: ${whatText}" width="480" condition="mayEnd">
                         <label type="p" text="It is over and is not renewed, as an insurance that was given up. It stays in the list, and nobody is told of it any more."/>
                         <form-single name="EndPaperForm_${paperId}" transition="//HomeAndAuto/Vehicles/PaperForm/end" map="{assetId:assetId, paperId:paperId, expectedRevision:revision, endedDay:page.today}">

@@ -18,8 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Vehicles" default-menu-index="5" menu-image="sym_o_directions_car" menu-image-type="icon">
     <!-- as somebody types a reading: none, reason or isBeforeReset, which the form then asks for -->
     <transition name="asks" method="post" read-only="true">
-        <parameter name="assetId"/><parameter name="readingId"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/>
-        <actions><script>ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').asks({assetId, readingId, productMeterTypeId, meterValue, readingDay, isNewMeter}))</script></actions>
+        <parameter name="assetId"/><parameter name="readingId"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/><parameter name="isWithFuel"/>
+        <actions><script>ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').asks({assetId, readingId, productMeterTypeId, meterValue, readingDay, isNewMeter, isWithFuel}))</script></actions>
         <default-response type="none"/>
     </transition>
     <transition name="contacts" method="get" read-only="true">

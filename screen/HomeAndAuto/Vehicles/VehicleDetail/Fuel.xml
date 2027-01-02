@@ -49,7 +49,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="useText"><default-field title="It used"><display style="text-weight-medium"/></default-field></field>
                 <field name="useUnit" hide="!isFile"><default-field title="Unit of what it used"><display/></default-field></field>
                 <field name="notesText" hide="isFile"><default-field title="More about it"><display style="m-wrap-anywhere"/></default-field></field>
-                <field name="fullText" hide="!isFile"><default-field title="Full"><display/></default-field></field>
+                <field name="fullText" hide="!isFile"><default-field title="Full##Fuel"><display/></default-field></field>
                 <field name="missedText" hide="!isFile"><default-field title="One before it was missed"><display/></default-field></field>
                 <field name="chargeBefore" hide="!isFile"><default-field title="Charge before, in percent"><display/></default-field></field>
                 <field name="chargeAfter" hide="!isFile"><default-field title="Charge after, in percent"><display/></default-field></field>

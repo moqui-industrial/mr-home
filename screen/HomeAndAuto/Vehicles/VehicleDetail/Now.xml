@@ -29,7 +29,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="whatText"><conditional-field condition="choreId" title="What##Due"><link url="//Chores/ChoreDetail" text="${whatText}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{choreId:choreId}"/></conditional-field>
                         <default-field title="What##Due"><link url="../Papers" text="${whatText}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                     <field name="whenText"><default-field title="When"><display style="${isLate ? 'text-negative' : ''}"/></default-field></field>
-                    <field name="renew"><default-field title=""><dynamic-dialog id="RenewPaper_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, asOf:revision}"/></default-field></field>
+                    <field name="renew"><default-field title=""><dynamic-dialog id="RenewPaper_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, paperId:null, asOf:revision}"/></default-field></field>
                     <columns type="mobile"><column><field-ref name="whatText"/></column><column><field-ref name="whenText"/><field-ref name="renew"/></column></columns>
                 </form-list>
             </box-body-nopad></container-box>

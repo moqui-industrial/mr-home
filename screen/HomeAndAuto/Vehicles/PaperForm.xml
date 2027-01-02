@@ -18,8 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
         default-menu-title="Paper" default-menu-include="false">
     <parameter name="assetId"/><parameter name="paperId"/><parameter name="renewsId"/><parameter name="asOf"/>
     <transition name="save" method="post">
-        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="registrationTypeEnumId"/><parameter name="description" allow-html="any"/><parameter name="registrationNumber" allow-html="any"/><parameter name="providerPartyId"/><parameter name="fromDay"/><parameter name="thruDay"/><parameter name="paperFile"/><parameter name="removeContentId"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').savePaper({assetId, paperId, renewsId, expectedRevision, pageOperationKey, registrationTypeEnumId, description, registrationNumber, providerPartyId, fromDay, thruDay, paperFile, removeContentId})</script></actions>
+        <parameter name="formFor"/><parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="registrationTypeEnumId"/><parameter name="description" allow-html="any"/><parameter name="registrationNumber" allow-html="any"/><parameter name="providerPartyId"/><parameter name="fromDay"/><parameter name="thruDay"/><parameter name="paperFile"/><parameter name="removeContentId"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').savePaper({assetId, paperId, renewsId, formFor, expectedRevision, pageOperationKey, registrationTypeEnumId, description, registrationNumber, providerPartyId, fromDay, thruDay, paperFile, removeContentId})</script></actions>
         <default-response url="../VehicleDetail/Papers" parameter-map="{assetId:assetId, paperId:null, renewsId:null, asOf:null}"/>
         <error-response url="."/>
     </transition>
@@ -43,10 +43,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="assetId"><default-field><hidden/></default-field></field>
                 <field name="paperId"><default-field><hidden/></default-field></field>
                 <field name="renewsId"><default-field><hidden/></default-field></field>
+                <field name="formFor"><default-field><hidden/></default-field></field>
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                 <field name="pageOperationKey"><default-field><hidden/></default-field></field>
                 <field name="registrationTypeEnumId"><default-field title="What is it?" required="true"><drop-down allow-empty="${form.isNew}"><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
-                <field name="thruDay"><conditional-field condition="form.isRenewal" title="Its last day"><date-time type="date" format="yyyy-MM-dd"/></conditional-field><default-field title="Its last day, if it has one"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="thruDay"><default-field title="Its last day"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="openEnd"><conditional-field condition="!form.isRenewal" title=""><label type="div" style="text-caption m-muted" text="If it has no last day, leave that empty."/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="fromDay"><default-field title="Its first day"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
                 <field name="registrationNumber"><default-field title="Number" tooltip="A registration needs one. Who sees the belongings of the household reads it"><text-line maxlength="255"/></default-field></field>
                 <field name="description"><default-field title="What you call it, if its kind is not enough"><text-line maxlength="255"/></default-field></field>
@@ -55,7 +57,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="removeContentId"><conditional-field condition="form.fileOptions.length" title="Take a file away"><drop-down allow-empty="true"><list-options list="form.fileOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
                 <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
                 <field-layout>
-                    <field-ref name="registrationTypeEnumId"/><field-row><field-ref name="fromDay"/><field-ref name="thruDay"/></field-row><field-ref name="registrationNumber"/><field-ref name="providerPartyId"/><field-ref name="description"/><field-ref name="paperFile"/><field-ref name="removeContentId"/><field-ref name="submitButton"/>
+                    <field-ref name="registrationTypeEnumId"/><field-row><field-ref name="fromDay"/><field-ref name="thruDay"/></field-row><field-ref name="openEnd"/><field-ref name="registrationNumber"/><field-ref name="providerPartyId"/><field-ref name="description"/><field-ref name="paperFile"/><field-ref name="removeContentId"/><field-ref name="submitButton"/>
                 </field-layout>
             </form-single>
         </widgets></section>

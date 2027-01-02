@@ -39,7 +39,8 @@ along with this software (see the LICENSE.md file). If not, see
                         <label type="div" style="m-muted" text="${each.kindText}"/>
                         <label type="div" text="${each.meterText}" condition="each.meterText"/>
                         <label type="div" style="m-muted" text="Not read yet" condition="each.hasMeter &amp;&amp; !each.meterText"/>
-                        <label type="div" style="${each.isLate ? 'text-negative' : ''}" text="${each.nextText}" condition="each.nextText"/>
+                        <label type="div" style="text-negative" text="${each.overText}" condition="each.overText"/>
+                        <label type="div" text="${each.nextText}" condition="each.nextText"/>
                     </container>
                 </container>
             </container></container></widgets></section-iterate>
@@ -49,7 +50,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="assetName"><default-field title="Vehicle"><link url="../VehicleDetail/Now" text="${assetName}" link-type="anchor" parameter-map="{assetId:assetId}"/></default-field></field>
                 <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                 <field name="meterText"><default-field title="The last reading"><display/></default-field></field>
-                <field name="nextText"><default-field title="Next##Vehicle"><display/></default-field></field>
+                <field name="datesText"><default-field title="Next##Vehicle"><display/></default-field></field>
             </form-list>
         </widgets></section>
         <section name="MoreVehicles" condition="page.vehicleListPageMaxIndex"><widgets><container style="row q-gutter-sm q-mt-md">

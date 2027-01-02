@@ -6,7 +6,7 @@ const pages = ec.resource.script("component://mr-home/service/ironstone/home/Pla
 const things = ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
 const words = ec.resource.script("component://mr-home/service/ironstone/home/VehicleWords.js")
 const {says, call, list, part, ofPage, capabilities, hasApp, todayHere, dayText} = pages
-const {L, lib, numberText, amountText, revisionFor} = words
+const {L, lib, numberText, amountText, revisionFor, NEW, CHANGE, idFor} = words
 const {typed, plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const papers = () => ec.resource.script("component://mr-home/service/ironstone/home/VehiclePapers.js")
@@ -40,25 +40,35 @@ function find({pageIndex}) {
             kindText: [pages.kindText(row), row.licensePlate].filter(Boolean).join(" · "),
             hasMeter: list(row.meterList).length > 0,
             meterText: meterText(list(row.meterList)[0] || {}, today),
-            ...(next.get(row.assetId) || {nextText: null, isLate: false})
+            ...(next.get(row.assetId) || {overText: null, nextText: null, datesText: ""})
         }))
     }
 }
-// The next date of each, a Map of assetId to {nextText, isLate}: when a paper ends or a chore is due, whichever is first
+// The dates of each, a Map of assetId to {overText, nextText, datesText}: when a paper ends or a chore is due. What comes first is nextText, and what is over already stands beside it
+// (overText, a paper before a chore) and hides it from nobody
 function nextDates(today) {
     const dates = papers()
         .ahead()
-        .map(row => ({assetId: row.assetId, day: row.thruDay, isLate: row.isOver, words: row.whatText + ": " + row.whenText}))
-        .concat(
-            choresDue().map(({assetId, choreName, next}) => ({
-                ...{assetId, day: next.dueDate, isLate: !!next.isLate},
-                words: choreName + ": " + Chores().dueText(next, today)
-            }))
-        )
+        .map(row => ({assetId: row.assetId, day: row.thruDay, isOver: row.isOver, words: row.whatText + ": " + row.whenText}))
         .sort((a, b) => a.day.localeCompare(b.day))
-    const first = new Map()
-    for (const row of dates) if (!first.has(row.assetId)) first.set(row.assetId, {nextText: row.words, isLate: row.isLate})
-    return first
+        .concat(
+            choresDue()
+                .map(({assetId, choreName, next}) => ({
+                    ...{assetId, day: next.dueDate, isOver: !!next.isLate},
+                    words: choreName + ": " + Chores().dueText(next, today)
+                }))
+                .sort((a, b) => a.day.localeCompare(b.day))
+        )
+    const byThing = new Map()
+    for (const row of dates) byThing.set(row.assetId, (byThing.get(row.assetId) || []).concat(row))
+    return new Map(
+        Array.from(byThing, ([assetId, rows]) => {
+            const overText = rows.find(row => row.isOver)?.words || null
+            const coming = rows.filter(row => !row.isOver).sort((a, b) => a.day.localeCompare(b.day))
+            const nextText = coming[0]?.words || null
+            return [assetId, {overText, nextText, datesText: [overText, nextText].filter(Boolean).join(" · ")}]
+        })
+    )
 }
 // The chores of things with a day, for who has Chores and sees them all
 function choresDue(assetId = null) {
@@ -186,6 +196,7 @@ function readingFields({meterList}, today, was = null) {
             meterValue: was?.meterValue == null ? "" : numberText(was.meterValue, "0.###"),
             readingDay: was?.readingDay || today,
             readingId: was?.assetMeterId || "",
+            formFor: was ? CHANGE : NEW,
             ...{asks: "none", isNewMeter: "N", reason: "", isBeforeReset: ""}
         }
     }
@@ -221,18 +232,18 @@ const readingsOf = (assetId, more) => part(BELONGINGS + "find#AssetReadings", of
 const readingOf = (assetId, readingId) =>
     list(readingsOf(assetId, {pageNoLimit: "true"}).out?.readingList).find(row => row.assetMeterId === text(readingId)) || null
 // What the form asks as somebody types: none, reason or isBeforeReset
-function asks({assetId, readingId, productMeterTypeId, meterValue, readingDay, isNewMeter}) {
+function asks({assetId, readingId, productMeterTypeId, meterValue, readingDay, isNewMeter, isWithFuel}) {
     const value = plain(meterValue)
     if (text(isNewMeter) === "Y") return "reason"
     if (!value) return "none"
-    return checked({assetId, readingId, productMeterTypeId, meterValue: value, readingDay}).asks || "none"
+    return checked({assetId, readingId, productMeterTypeId, meterValue: value, readingDay, isWithFuel}).asks || "none"
 }
-function checked({assetId, readingId, productMeterTypeId, meterValue, readingDay, reason, isBeforeReset}) {
+function checked({assetId, readingId, productMeterTypeId, meterValue, readingDay, reason, isBeforeReset, isWithFuel}) {
     const {out} = part(
         BELONGINGS + "check#AssetReading",
         ofPage({
             ...{assetId, assetMeterId: textOrNull(readingId), productMeterTypeId: textOrNull(productMeterTypeId)},
-            ...{meterValue, readingDay: textOrNull(readingDay), reason, isBeforeReset}
+            ...{meterValue, readingDay: textOrNull(readingDay), reason, isBeforeReset, isWithFuel}
         })
     )
     return out || {}
@@ -262,10 +273,11 @@ function readingSent(sent) {
     return {meterValue, reason, isBeforeReset}
 }
 function record(sent) {
-    const reading = readingSent(sent)
+    const readingId = idFor(CHANGE, sent.formFor, sent.readingId)
+    const reading = readingSent({...sent, readingId})
     if (!reading) return
     const {assetId} = sent
-    const assetMeterId = textOrNull(sent.readingId)
+    const assetMeterId = textOrNull(readingId)
     const which = assetMeterId ? {assetMeterId} : {productMeterTypeId: textOrNull(sent.productMeterTypeId)}
     if (assetMeterId) {
         const now = readingOf(assetId, assetMeterId)

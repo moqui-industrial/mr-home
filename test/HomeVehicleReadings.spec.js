@@ -277,3 +277,22 @@ feature("the files have the household's units with a date for a day, whatever ea
         fuel.includes(day(-2) + ",Diesel,2.642,gal,621.371,mi,,,Yes,No,,")
     }
 })
+
+feature("the readings of a vehicle that was sold are there to be read, and nobody changes one", {
+    when() {
+        const assetId = thing("Sold car", "AsClsPassengerVeh")
+        store("BOB", "record#AssetReading", {assetId, meterValue: "900"})
+        const list = () =>
+            visit("BOB", go => has(go.page(V + "Readings", {assetId}), "900 ", "Change", "Take away", "Add reading"))
+        const before = list()
+        const {revision} = inAuto("BOB", () =>
+            ec.service.sync().name("mantle.product.BelongingServices.get#Belonging").parameters({assetId}).call()
+        ).belonging
+        store("BOB", "retire#Belonging", {assetId, endReasonEnumId: "AerSold", expectedRevision: revision})
+        return {before, after: list()}
+    },
+    then({before, after}) {
+        before == "900 ,Change,Take away,Add reading"
+        after == "900 "
+    }
+})

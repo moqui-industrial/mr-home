@@ -10,7 +10,7 @@ const settings = ec.resource.script("component://mr-home/service/ironstone/home/
 const energy = ec.resource.script("component://mr-mantle/service/mantle/product/EnergyUse.js")
 const {typed} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const {says, call, list, part, ofPage, todayHere, dayText} = pages
-const {L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor} = words
+const {L, lib, SIGNS, numberText, amountText, unitOptions, useOf, useText, revisionFor, CHANGE, idFor} = words
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const BELONGINGS = "mantle.product.BelongingServices."
 const {ELECTRIC} = energy
@@ -49,7 +49,7 @@ function fuelOf({thing, mayEdit}, {pageIndex, isFile}) {
     }
 }
 const notesOf = row =>
-    [row.isFull ? L("Full") : L("Not full"), row.missedPrevious ? L("One before it was missed") : null, chargeText(row)]
+    [row.isFull ? L("Full##Fuel") : L("Not full"), row.missedPrevious ? L("One before it was missed") : null, chargeText(row)]
         .filter(Boolean)
         .join(" · ")
 function chargeText({chargeBefore, chargeAfter}) {
@@ -145,9 +145,9 @@ function fuelForm({assetId, entryId}) {
 }
 function saveFuel(sent) {
     const {assetId, energyTypeEnumId} = sent
-    const entryId = textOrNull(sent.entryId)
+    const entryId = textOrNull(idFor(CHANGE, sent.formFor, sent.entryId))
     const isElectric = text(energyTypeEnumId) === ELECTRIC
-    const reading = vehicles.readingSent(sent)
+    const reading = vehicles.readingSent({...sent, readingId: entryId ? sent.readingId : "", isWithFuel: "Y"})
     const quantity = typed(sent.quantity)
     const [chargeBefore, chargeAfter] = ["chargeBefore", "chargeAfter"].map(name => (isElectric ? typed(sent[name]) : ""))
     if (ec.message.hasError() || !reading) return
