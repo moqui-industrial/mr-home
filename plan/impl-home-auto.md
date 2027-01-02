@@ -91,7 +91,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | --- | --- | --- |
 | AP18 | `HA-MEMBER` (§8.1, §15): one test of who belongs to an organization, for the six files of Maintenance; the notices of a report, of given work and of planned work find a household's people by `Access.js` `heldIn`, and say it in HOME's words with HOME's link; the generation job enters the household of a plan; no reminder of Mantle's own for a household's planned work. Work orders of a household left out of the lists of tasks (§11) | built, reviewed twice. Somebody who lives in a household is its `PrtMember`, in `MaintenanceAccess.js` `peopleOf`. Three topics of a household's own, since shared ones would show in BOSS too and have one switch for both. A notice opens the thing or the place until AP19 has the repair's page. The job works each plan in its organization's scope, with no mode, and what it makes is given to nobody. A repair is given to who may do repairs and see them, and who loses that right keeps what they have. The candidates of a household are names only, as what somebody does at work is not told at home. No task becomes a repair, or a repair a task, but by Maintenance (`RepairTasks.js`). Plans name no team at home. Repairs are in no list of tasks; those of somebody who left are listed nowhere until AP20 |
 | AP19 | ReportProblem, RepairsFind, RepairDetail, service done (§8.1 to §8.3), over `ironstone.home.RepairServices`; the panel Chatter on repairs, things and places | built, reviewed twice. `HouseholdRepairs.js` (Mantle) reads a report and its work as one, at one address. Files and messages stay on the report, which the page says to who writes. One solid button, for whose turn it is; taking over asks first and is told. A press on a page that is old is refused, keeps the form, and can be sent again (`shownOn` of the framework). One contact and one visit for a repair, the visit an event in the household's own calendar, and one moved into another calendar is left alone. Narrower than the design, and corrected there: whether a thing can be used is asked only when it is not fixed, Messages has notes alone, four photos on the page, no `<` or `>` in titles and details. No shopping, spending or project until those apps are there. The terminal was tried, but no repair was finished in it |
-| AP20 | Around repairs: `HA-TODAY`, the source of Home & Auto; repairs in search and `RecordRoutes.js`; quick create's Report a problem; repairs of somebody who left under "Needs someone". Walks: `RepairKeepsHistoryWalk` without its spending, `TwoOrganizationsWalk` | |
+| AP20 | Around repairs: `HA-TODAY`, the source of Home & Auto; repairs in search and `RecordRoutes.js`; quick create's Report a problem; repairs of somebody who left under "Needs someone". Walks: `RepairKeepsHistoryWalk` without its spending, `TwoOrganizationsWalk` | built, reviewed. On Today: what is mine and due, *Also yours* for what waits or has no day, and for anyone what is marked Now or came due of a plan. The badge counts a repair of mine that is due, planned for today or earlier, or marked Now. An address that opens a dialog carries the revision it was read at. Who had a repair is told when somebody else takes, finishes or drops it. Leaving, or becoming a guest, frees their repairs and ends their follows of what they may not open. Both walks pass. The day of a repair is the household's, as a chore's is. No real phone has tried it |
 
 ### Stage 5: vehicles, and the first release
 
@@ -248,7 +248,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | F | AP10 | AP11 | AP16 | on local master, not in a full run |
 | G | AP12 | AP19 | | on local master, not in a full run |
 | H | AP17 | AP23 | | AP17 on local master, not in a full run; AP23 open |
-| I | AP20 | AP26 | | |
+| I | AP20 | AP26 | | AP20 on local master, not in a full run; AP26 open |
 | J | AP22 | | | the first release is complete |
 | K | AP24, then AP25 | AP27 | | |
 | L | AP28 | | | with the full run |
@@ -401,6 +401,9 @@ seen in a run. The design is corrected in each.
 | FA74 | Followers are told by Chatter | Mantle's data feed also told the reporter "Request Updated 100011", with a link to My Account | Not sent for a household's request (AP19) |
 | FA75 | A notice says the note | Tags were stripped and entities left, so it read `&amp;`; for businesses too | Decoded once, and escaped where it is shown (AP19) |
 | FA76 | The visit of a contact is an event linked to the repair | Who gave another day moved an event that somebody had taken into a private calendar | Only what is in the household's calendar counts, and a change made there meanwhile is not undone (AP19) |
+| FA77 | A page that is old is refused | Leaving freed a repair without raising its revision; and Done on Today opened the page with a fresh one, so it finished what somebody else had by then | Both carry the revision (AP20) |
+| FA78 | Who left is told nothing more | They still followed the household's records, and were told who did something on one | Their follows end, and the sending leaves out who may not open a household's record (AP20) |
+| FA79 | Nothing of home at work | The shell's search and counts answer for every suite, for the person's own request, and the page shows those of the suite it is in | As it was: nobody else gets them |
 
 ## 6. Later
 
