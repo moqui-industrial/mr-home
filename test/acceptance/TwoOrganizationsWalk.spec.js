@@ -9,6 +9,8 @@ const [JONES, WORK] = [id("JONES"), id("WORK")]
 const {visit, named, furnish} = walk({...kit, login, logout, call, home: JONES})
 const [THING, LEAK] = ["Teal kettle", "The teal tap drips"]
 const names = page => /teal (kettle|tap)/i.test(page)
+// what the search of the business finds by the same word
+const TASK = "Teal brochure for a client"
 const DETAIL = "HomeAndAuto/Repairs/RepairDetail"
 const at = {}
 const post = (go, path, values) => {
@@ -23,8 +25,11 @@ const atWork = name =>
         go => {
             ec.user.setPreference("ACTIVE_ORGANIZATION", WORK)
             go.inSuite("business")
-            const search = text =>
-                Array.from(go.json("/shellSearch", {text, limit: 20}).groups || [], ({rows}) => listed(rows, "title")).join()
+            const search = text => {
+                const {error, groups} = go.json("/shellSearch", {text, limit: 20})
+                if (error || !groups) throw new Error("The search for " + text + " of " + name + " failed: " + error)
+                return Array.from(groups, ({rows}) => listed(rows, "title")).join()
+            }
             const pages = [
                 ["Maintenance/Requests/Find", {}],
                 ["Maintenance/WorkOrders/Find", {}],
@@ -70,6 +75,7 @@ spec({
                     make("moqui.security.UserGroupMember", {userGroupId, userId: id(name), fromDate: 0})
             }
             named({BOB: "Bob Jones", FAY: "Fay Smith"})
+            call("mantle.work.TaskServices.create#Task", {workEffortName: TASK, ownerPartyId: WORK})
             joins("BOB", "JONES", "Member", "ORGANIZER")
             make("mantle.request.Request", {
                 ...{requestId: id("COPIER"), requestTypeEnumId: "RqtMaintenance", organizationPartyId: WORK},
@@ -136,8 +142,9 @@ feature("nobody finds any of it at the business, neither Fay nor Bob", {
         // each of these pages is there for them, so what it does not say counts
         fay.failed == ""
         bob.failed == ""
-        fay.search + fay.number == ""
-        bob.search + bob.number == ""
+        fay.search == TASK
+        bob.search == TASK
+        fay.number + bob.number == ""
         names(fay.pages) == false
         names(bob.pages) == false
         // their + menu has no report for a home
