@@ -140,7 +140,7 @@ a screen needs beyond its root.
 | MovingHouse | `HA/Places/MovingHouse` | wizard | xml | Move rooms, boxes and things to another home | `Facility`, `Container` | own | `FACILITY_EDIT` | later | both homes |
 | VehiclesFind | `HA/Vehicles/Find` | list | xml | The vehicles, their reading and next dates | `Asset` | own | `MAINTENANCE_RESOURCE_VIEW` | first | none |
 | VehicleDetail | `HA/Vehicles/VehicleDetail` | detail | xml | One vehicle: readings, papers, service, fuel, files | `Asset` | own | `MAINTENANCE_RESOURCE_VIEW` | first | `Asset assetId` |
-| VehicleCosts | `HA/Vehicles/VehicleCosts` | report | xml | Consumption, and cost per distance from Money | `AssetEnergyEntry` (proposed) | own | `MAINTENANCE_RESOURCE_VIEW`; costs also need Money | later | `Asset assetId` |
+| VehicleCosts | `HA/Vehicles/VehicleCosts` | report | xml | Consumption, and cost per distance from Money | `AssetEnergyEntry` | own | `MAINTENANCE_RESOURCE_VIEW`; costs also need Money | later | `Asset assetId` |
 | RepairsFind | `HA/Repairs/Find` | list | xml | Reported problems and repairs in one list | `Request`, `MaintenanceWorkOrder` | own | `MAINTENANCE_VIEW`; own reports otherwise | first | list find parameters |
 | RepairDetail | `HA/Repairs/RepairDetail` | detail | xml | One repair from report to done | `MaintenanceWorkOrder`, or `Request` until taken | own | as RepairsFind | first | `WorkEffort workEffortId` or `Request requestId` |
 | ReportProblem | `HA/Repairs/ReportProblem` | dialog | xml | Say what is broken, with a photo | `Request` | own, over the service of [Commons' dialog](../../mr-boss/screen/Commons/ReportProblem.xml) | `MAINTENANCE_REQUEST` | first | the place or thing it opened from |
@@ -725,16 +725,17 @@ differ, and neither corrects the other.
 ### 7.1 What is recorded
 
 A vehicle is a belonging of a vehicle class: Mantle's `AsClsPassengerVeh`, `AsClsTruck`, `AsClsTrailer`, `AsClsBoat` or
-`AsClsTractor`, or the proposed motorcycle, bicycle and camper. Everything of §6 applies. It also has:
+`AsClsTractor`, or a household's own motorcycle, bicycle and camper (`HomeAssetClass`). Everything of §6 applies. All of this is built
+but the pages. It also has:
 
 | Part | Record | Notes |
 | --- | --- | --- |
-| Plate and VIN | `AssetIdentification`, `AitLicensePlate` and `AitVin` | Built |
-| Odometer or engine hours | `AssetMeter`, written by `MaintenanceResourceServices.record#MaintenanceMeter` | A date, a number, and a reason when it goes down. The unit and the check that a reading may not go down come only from a catalog product's meter today, so the vehicle gets its own meter setting (`HA-METER`) |
-| Registration, inspection, insurance | `AssetRegistration`, with a proposed kind | Today it has dates, numbers and an agency but no kind, and `store#MaintenanceRegistration` needs a number (`HA-PAPERS`) |
+| Plate and VIN | `AssetIdentification`, `AitLicensePlate` and `AitVin` | `licensePlate` and `vin` of `store#Belonging`; the search finds a vehicle by either |
+| Odometer or engine hours | `AssetMeterSetting`; `AssetMeter`, written by `record#AssetReading` over `MaintenanceResourceServices.record#MaintenanceMeter` | The thing says itself what it counts in (`HA-METER`): `meterUomId` of `store#Belonging`, miles or kilometers of an odometer or the hours of an engine. A car, a truck, a motorcycle and a camper begin with an odometer in the household's unit, a boat and a tractor with hours, a trailer and a bicycle with none. The unit stays once there is a reading. A reading has a day, and one that is less than the one before needs a reason |
+| Registration, inspection, insurance | `AssetRegistration`, with a kind | `store#AssetPaper` (`HA-PAPERS`). A number is needed for a registration alone. With whom it is: a contact that the household shares |
 | Service done | A repair or care work order, or **Service done** (§8.3) | One history |
-| Fuel or charging | `AssetEnergyEntry` (proposed) | No price in it: the amount goes to Money (`HA-ENERGY`) |
-| Who drives it | `AssetPartyAssignment`, role `Operator` | For who hears about its papers. It is not a log of who drove when |
+| Fuel or charging | `AssetEnergyEntry` | No price in it: the amount goes to Money (`HA-ENERGY`) |
+| Who drives it | `AssetPartyAssignment`, role `Operator` | `operatorPartyId` of `store#Belonging`: one person who lives there, for who hears about its papers. It gives them nothing, is no log of who drove when, and ends as they leave or become a guest |
 
 Trips, live location and driver behavior are not recorded.
 
@@ -744,7 +745,10 @@ Trips, live location and driver behavior are not recorded.
   before and after are optional. **Paid** opens Money's [`RecordSpending`](design-money.md#recordspending) with the
   seller, date, the hint `Vehicle` and the link to this entry. Without Money, the entry is saved without an amount.
 - Consumption is worked out between two full fills, adding the partial ones in between. An entry marked "I missed one"
-  starts again from there. It is shown as distance per volume or volume per distance, as the household's units say.
+  starts again from there. It is shown as distance per volume or volume per distance, as the household's units say. Nothing is
+  said across a meter that was set back, for one that counts hours, or for an amount in a unit that does not fit. A fill that was full and has
+  no reading counts as a partial one. Of a car with a tank and a battery each is worked out over the whole distance, and says that the
+  other was used too. ([EnergyUse.js](../../mr-mantle/service/mantle/product/EnergyUse.js))
 - **Cost per distance** (`later`) is shown only to a person who may read the Money entries linked to the vehicle. It is
   the sum of what `get#SpendingForRecord` answers for its fuel entries, repairs and services, over the distance between
   the first and last reading in the period, and it says how many of them have no amount the viewer can see. It never
@@ -757,7 +761,7 @@ pressure".
 
 `next`: care plans for the vehicle (§8.4), with these gaps closed. A plan has one trigger today, a calendar one or a
 meter one, and a service that is due "every 12 months or 15,000 km, whichever is first" needs both (`HA-EITHER`). A
-meter plan needs a `ProductMeter` of a catalog product (`METER_REQUIRED`); with `HA-METER` it takes the vehicle's own. A
+meter plan needs a `ProductMeter` of a catalog product (`METER_REQUIRED`); it is to take the vehicle's own `AssetMeterSetting` too. A
 reading older than 30 days does not make a plan due or not due by itself: the page asks for a new one, and estimates the
 date from the last two readings, marked as an estimate.
 
@@ -777,13 +781,14 @@ date from the last two readings, marked as an estimate.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `AddReading` | dialog | The odometer now | reading, date, reason when lower | last reading shown | `record#MaintenanceMeter` | lubelog odometer |
-| `AddFuel` | dialog | Filled up or charged | reading, amount and unit, full, missed one, charge before and after | units of the household | `mantle.product.BelongingServices.store#AssetEnergyEntry` (proposed) | lubelog `Views/Vehicle/Gas/` |
-| `Papers` | list, editable rows | Registration, inspection, insurance | kind, number, with whom, from, until, file | — | `store#MaintenanceRegistration`, extended | odoo `fleet_vehicle_log_contract.py` |
-| `FuelList` | list, read | Entries and consumption | date, reading, amount, consumption | a small line chart, with the numbers as a list for `tui` | `find#AssetEnergyEntries` (proposed) | lubelog fuel report |
+| `AddReading` | dialog | The odometer now | reading, date, reason when lower | last reading shown | `mantle.product.BelongingServices.record#AssetReading` | lubelog odometer |
+| `AddFuel` | dialog | Filled up or charged | reading, amount and unit, full, missed one, charge before and after | units of the household | `mantle.product.BelongingServices.store#AssetEnergyEntry` | lubelog `Views/Vehicle/Gas/` |
+| `Papers` | list, editable rows | Registration, inspection, insurance | kind, number, name, with whom, from, until, file | — | `mantle.product.BelongingServices.store#AssetPaper`, `end#`, `delete#AssetPaper` | odoo `fleet_vehicle_log_contract.py` |
+| `FuelList` | list, read | Entries and consumption | date, reading, amount, consumption | a small line chart, with the numbers as a list for `tui` | `find#AssetEnergyEntries` | lubelog fuel report |
 
-Renewing a paper adds a new row and leaves the old one. A paper shows in Today 30 days before it ends, to the vehicle's
-`Operator`, or to holders of `MAINTENANCE_RESOURCE_EDIT` when it has none.
+Renewing a paper adds a new row, which names the old one (`renewsAssetRegSeqId`) and leaves it as it is. A paper shows in Today 30 days
+before it ends, and for as long after, to the vehicle's `Operator`, or to holders of `MAINTENANCE_RESOURCE_EDIT` when it has none or they do not
+see belongings: `find#AssetPapers` with `endsWithinDays` and `isForMe`. One that was renewed, or that somebody ended, shows to nobody.
 
 ## 8. Repairs and care
 
@@ -955,7 +960,7 @@ It shows none of Maintenance's other settings: approval, closing, teams, costs, 
 | `MaintenanceWorkOrder`, `MaintenancePolicy` | `mantle.work.maintenance` | Repairs, service done, the household's closing rule | none |
 | `MaintenanceSchedule`, `MaintenanceScheduleTerm`, `MaintenanceOccurrence` | `mantle.work.maintenance` | Care plans | `HA-EITHER`, `HA-METER` |
 | `Facility`, `FacilityLocation`, `FacilityContactMech`, `FacilityParty` | `mantle.facility` | Homes, rooms, shelves, address, contacts | Types (`HA-PLACES`); on `Facility` where the water and power are turned off (`shutOffNotes`) and the key of a form that is sent twice; on `FacilityParty` what a contact is for (`comments`), in the role `PlaceContact` |
-| `Asset`, `AssetIdentification`, `AssetPartyAssignment`, `Container` | `mantle.product.asset` | Belongings, vehicles, boxes | Fields and classes (`HA-BELONGING`, `HA-PLACES`), how a thing left and when a box was ended (`HA-RETIRE`, §10.2) |
+| `Asset`, `AssetIdentification`, `AssetPartyAssignment`, `Container` | `mantle.product.asset` | Belongings, vehicles, boxes | `Asset.besideDate`, so that a change of a code, the meter or a person of a thing raises its revision; fields and classes (`HA-BELONGING`, `HA-PLACES`), how a thing left and when a box was ended (`HA-RETIRE`, §10.2) |
 | `AssetMeter`, `AssetRegistration` | `mantle.product.maintenance` | Readings; registration, inspection, insurance | `HA-METER`, `HA-PAPERS` |
 | Asset content `AcntPhoto`, `AcntManual`, `AcntCertificate`, `AcntAssetDocument` | `mantle.record.RecordContent` | Photos, manuals, receipts, warranty cards, through RecordFiles | none |
 
@@ -1031,12 +1036,22 @@ history. No ledger service reads it.
 `itemName`, `isBorrowed`, `otherPartyId` or `otherName`, `loanDate`, `dueBackDate`, `returnedDate`, `comments`. Own rule
 on `organizationPartyId`, since a borrowed thing has no asset.
 
-**`mantle.product.maintenance.AssetMeterSetting`** — key `assetId`, `productMeterTypeId`; `meterUomId`, `isCumulative`.
-Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and the check that a reading may not go down.
+**`mantle.product.maintenance.AssetMeterSetting`** (built) — key `assetId`, `productMeterTypeId`; `meterUomId`, `isCumulative`.
+Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and the check that a reading may not go down. Where the thing
+has a catalog product with meters, those hold.
 
-**`mantle.product.maintenance.AssetEnergyEntry`** — key `assetEnergyEntryId`; `assetId`, `entryDate`,
-`energyTypeEnumId`, `quantity`, `quantityUomId`, `isFull`, `missedPrevious`, `chargeBefore`, `chargeAfter`,
-`assetMeterId` (its reading), `operationKey`. Filtered through `Asset`. No amount of money.
+**`mantle.product.maintenance.AssetRegistration`** (built) gets `registrationTypeEnumId` (type `AssetRegistrationType`), `providerPartyId`,
+`description` (what another paper is called), `renewsAssetRegSeqId`, `isEnded` and `operationKey`. All are empty for a business, and a row with no kind is a
+registration. `thruDate` is the end of the last day where the household lives. Its key has two fields, so it can hold no file of its own:
+**`AssetRegistrationContent`** — key `assetId`, `assetRegSeqId`, `recordContentId` — says which files of the thing are of which paper. So who
+sees the thing reads them, which is who sees its papers.
+
+**`mantle.product.maintenance.AssetEnergyEntry`** (built) — key `assetEnergyEntryId`; `assetId`, `entryDate`,
+`energyTypeEnumId` (type `AssetEnergyType`: gasoline, diesel, autogas, electricity), `quantity`, `quantityUomId`, `isFull`, `missedPrevious`, `chargeBefore`, `chargeAfter`,
+`assetMeterId` (its reading), `operationKey`. Filtered through `Asset`, with a `RecordLinkType` row by it. No amount of money.
+
+What is filtered through `Asset` has no filter row of its own: the mark on the relationship holds it in every set that holds `Asset`,
+`MANTLE_PRIVATE_CONTACT` too.
 
 ### 10.3 Services
 
@@ -1053,8 +1068,9 @@ Filtered through `Asset`. `AssetMeter` rows of that type then get the unit and t
 | `answer#ChoreQuestion` | What a yes does: reassigns for a swap, adds the helper, closes after a look. It calls `mantle.work.HelpServices.answer#WorkHelp` | The one asked, or anyone when nobody is named; for a look `CHORE_ACCEPT` and no part in the work (§4.6) |
 | `advance#ChoreOccurrence` (from the service ECA), `run#ChoreAdvance` (the job) | The rule of §4.2 | Internal |
 | [`mantle.product.BelongingServices`](../../mr-mantle/service/mantle/product/BelongingServices.xml) (built): `store#`, `get#`, `retire#`, `restore#Belonging`, `find#`, `move#`, `search#Belongings`, `store#Box`, `find#Boxes` | §6, on `Asset` and `Container` themselves, which take text as it is written. They refuse stock types, `hasQuantity` Y and the depreciation fields, and make no ledger call. A change of what a thing or box is takes `expectedRevision` and is refused when somebody changed it since. Move, retire and restore change nothing then and say so, with no error (`isStale`); a move is of all that was chosen or of none. Retire answers what is open about the thing (`openList`), each kind for who sees it, and ends none of it | `MAINTENANCE_RESOURCE_VIEW` to read and also `MAINTENANCE_RESOURCE_EDIT` to change, in the household in use, which must be the record's. `HOUSEHOLD_VALUE_VIEW` to read, write or sort by the price: without it a price that is sent is refused, and nothing else of that save is written |
-| `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan`, `store#AssetMeterSetting`, `store#AssetEnergyEntry`, `find#AssetEnergyEntries` | The new asset records | As above |
-| `get#AssetHistory`, `get#FacilityHistory`, in `BelongingServices` too (built) | One dated list, the latest first, of parts that [BelongingHistory.js](../../mr-mantle/service/mantle/product/BelongingHistory.js) names, each with a find and a right of its own. Of a thing: added, moved, no longer ours and back with the day that was given, the price at first and as it was corrected, readings, chores done. Of a place and those inside it: chores done there, the things and boxes that came and went, and what was sold or thrown out there. Repairs, papers, fuel, loans and values are added as parts. An entry has a day and no time, and does not say who moved a thing | `MAINTENANCE_RESOURCE_VIEW`; chores with `CHORE_VIEW`, prices with `HOUSEHOLD_VALUE_VIEW`. Who may not see a part is not told that there is one |
+| `store#AssetMeterSetting`, `record#`, `delete#AssetReading`, `find#AssetReadings`; `store#`, `delete#AssetEnergyEntry`, `find#AssetEnergyEntries`; `store#`, `end#`, `delete#AssetPaper`, `find#AssetPapers`, in `BelongingServices` too (built) | Meters, readings, fuel and papers, by days of the household and in its words. A reading is written by Mantle's `record#MaintenanceMeter` rule, and one of fuel is written, changed and taken away with its entry. A change takes `expectedRevision`, and what makes an entry or a paper `operationKey`. `find#AssetPapers` answers the papers of a thing, or what ends soon in the household, each with who is to hear of it | As above |
+| `store#AssetValuation`, `store#AssetLoan`, `return#AssetLoan` | The other new asset records | As above |
+| `get#AssetHistory`, `get#FacilityHistory`, in `BelongingServices` too (built) | One dated list, the latest first, of parts that [BelongingHistory.js](../../mr-mantle/service/mantle/product/BelongingHistory.js) names, each with a find and a right of its own. Of a thing: added, moved, no longer ours and back with the day that was given, the price at first and as it was corrected, readings, papers on the day they were written down, fuel with its reading, chores done. Of a place and those inside it: chores done there, the things and boxes that came and went, and what was sold or thrown out there. Repairs are a part too; loans and values are added as parts. An entry has a day and no time, and does not say who moved a thing | `MAINTENANCE_RESOURCE_VIEW`; chores with `CHORE_VIEW`, prices with `HOUSEHOLD_VALUE_VIEW`. Who may not see a part is not told that there is one |
 | [`mantle.facility.PlaceServices`](../../mr-mantle/service/mantle/facility/PlaceServices.xml) (built): `find#Places`, `get#Place`, `store#Place`, `add#Places`, `store#PlaceAddress`, `close#Place`, `reopen#Place` | §5.1: homes and the places in them. A change takes `expectedRevision` and is refused when somebody changed the place since; one that was sent twice with its `operationKey` makes one place, and rooms that are there already are named and not made again. Close and reopen change nothing then and say so | `MAINTENANCE_RESOURCE_VIEW` to read and also `FACILITY_EDIT` to change, in the household in use, which must be the place's |
 | `ironstone.home.HomeAutoServices`: `setUp#Household`, `store#PlaceContact`, `find#PlaceContacts`, `find#SharedContacts`, `search#Found`, `get#BelongingOffer` (built) | What the palette and Search find, and whether the + menu has a belonging; the first home and the household's `MaintenancePolicy`, once; who to call about a place, out of the household's shared contacts | The set-up is called by the app's being turned on and by nobody; the contacts as `PlaceServices` |
 | `ironstone.home.ChoreServices` (`search#Found` today), `RepairServices`, `HomeAutoServices` | Household wording, combined calls (take a repair, service done), Today sources, search | Over the services above; no authority of their own |
@@ -1069,7 +1085,7 @@ organization filter is empty, so `find#MyChores` finds a guest's chores by their
 | --- | --- | --- |
 | Repairs | `report#MaintenanceProblem`, `find#MaintenanceReportTargets`, `resolve#MaintenanceReportScan`, `find#`, `triage#MaintenanceRequest`; `find#`, `get#`, `create#`, `store#`, `schedule#`, `take#`, `transition#MaintenanceWorkOrder` | `act#MaintenanceWorkOrders` (bulk dispatch), `find#MaintenanceCandidates` (qualifications and capacity), timers and time, purchase links and `accept#MaintenanceService`, intervention reports, mail intake |
 | Care | `find#`, `get#`, `store#MaintenanceSchedule`, `get#`, `find#MaintenanceDue`, `reconcile#MaintenanceSchedule`, the generation job | Compliance report |
-| Things and places | `find#MaintenanceEquipment`, `find#MaintenanceFacilities`, `record#MaintenanceMeter`, `store#MaintenanceRegistration` | `change#MaintenanceCustody` (employees only), `move#MaintenanceEquipment` (needs Warehouse's `STOCK_MOVE`), `store#MaintenanceEquipment` (a smaller set of fields than §6.1), downtime, booking, product maintenance rules |
+| Things and places | `find#MaintenanceEquipment`, `find#MaintenanceFacilities`, `record#MaintenanceMeter` | `store#MaintenanceRegistration` (it takes moments and no files; `store#AssetPaper` instead), `change#MaintenanceCustody` (employees only), `move#MaintenanceEquipment` (needs Warehouse's `STOCK_MOVE`), `store#MaintenanceEquipment` (a smaller set of fields than §6.1), downtime, booking, product maintenance rules |
 
 **Which Maintenance screens are mounted.** None in the first two releases. BOSS's
 [EquipmentDetail](../../mr-boss/screen/Shared/EquipmentDetail.xml) and
@@ -1139,7 +1155,8 @@ own, not the manual or receipt on the thing. The map adapters `facility` and `as
 organization, and for a household they ask for `MAINTENANCE_RESOURCE_VIEW` too. A point is chosen with `FACILITY_EDIT` for a
 place and `MAINTENANCE_RESOURCE_EDIT` for a thing.
 
-**Someone who leaves the household** keeps their name in the history. Their turns and reminders end, and the round goes on
+**Someone who leaves the household** keeps their name in the history. They drive none of its vehicles any more, so who hears of the papers
+is somebody there. Their turns and reminders end, and the round goes on
 with the next one. What they had by a swap goes back to whose turn it is, and nobody is told. Chores that they did alone, chores that
 they had taken or been given, and repairs have nobody until someone
 takes them, which organizers see as "Needs someone", a repair with *Give it to someone* and for who may also see and give repairs. A repair that a contact still comes for is not there, since somebody has it ([core §4.6](design-core-apps.md#46-leaving-a-household)); a chore that they gave
@@ -1147,7 +1164,7 @@ back before they left is not among them. A look that they
 would give goes on to anyone who may. Coming back brings none of it back. Somebody whose account is disabled has not left: they keep
 their chores and turns, and who arranges the chores gives those to others. Who becomes a guest has repairs no more either, and what somebody reported stays for who could read it. Who left follows no record of the household any more, of any kind, and who is a guest now those alone that they
 may open (`HouseholdLeaving.js` `endFollows`); a notice to followers of a household's record also leaves out who may not open it at that moment. When a person without an account gets one, their
-turns, what they look at and what they did go with them, in that household; who was said to have done a chore does not look at it
+turns, what is theirs and what they drive, what they look at and what they did go with them, in that household; who was said to have done a chore does not look at it
 under the new account either.
 
 **Assist.** A child's Assist can add, list and finish the child's own chores through these services, if the household's
@@ -1256,10 +1273,10 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | `HA-RETIRE` | No longer ours, and back again | service type | Mantle | BelongingDetail, VehicleDetail | §6.4: status, end date, reason enumeration (`AssetEndReason`), to whom, in `retire#` and `restore#Belonging`. No disposal posting. Built |
 | `HA-VALUE` | What it is worth | data model | Mantle | BelongingDetail, InsuranceList | `AssetValuation` and permission `HOUSEHOLD_VALUE_VIEW`; the asset services leave `acquireCost` out of answers without it |
 | `HA-LOAN` | Lent and borrowed | data model | Mantle | Loans, BelongingDetail | `AssetLoan` |
-| `HA-PAPERS` | Kinds of papers | data model | Mantle | VehicleDetail, HomeAutoHome | `AssetRegistration`: a kind (registration, inspection, insurance, other) and `providerPartyId`; `store#MaintenanceRegistration` takes them, and needs a number only for a registration |
-| `HA-METER` | A meter without a catalog product | data model | Mantle | VehicleDetail, CarePlanDetail | `AssetMeterSetting`; `record#MaintenanceMeter` and care plans accept the asset's own meter type |
+| `HA-PAPERS` | Kinds of papers | data model | Mantle | VehicleDetail, HomeAutoHome | `AssetRegistration`: a kind (registration, inspection, insurance, other) and `providerPartyId`; `store#MaintenanceRegistration` takes them, and needs a number only for a registration. HOME goes by `store#AssetPaper` (§10.2, §10.3). Built |
+| `HA-METER` | A meter without a catalog product | data model | Mantle | VehicleDetail, CarePlanDetail | `AssetMeterSetting`; `record#MaintenanceMeter` goes by the thing's own setting, built. Care plans are to accept it with `HA-EITHER` |
 | `HA-EITHER` | Date or distance, whichever is first | data model | Mantle, `MaintenancePlans.js` | CarePlanDetail | A third trigger on `MaintenanceScheduleTerm` with both intervals. Completion restarts both. The due answer says which one came first |
-| `HA-ENERGY` | Fuel and charging | data model | Mantle | VehicleDetail, VehicleCosts | `AssetEnergyEntry`, written with its `AssetMeter` row in one transaction |
+| `HA-ENERGY` | Fuel and charging | data model | Mantle | VehicleDetail, VehicleCosts | `AssetEnergyEntry`, written with its `AssetMeter` row in one transaction. Built |
 | `HA-HISTORY` | One history of a thing or place | service type | Mantle | Detail pages, HomeAutoHome | `get#AssetHistory` and `get#FacilityHistory`, paged by date, each part under its own check (§10.3). Built, with the parts of later phases open |
 | `HA-MAPS` | Map layers and routes | tool | HOME, with `HC-MAPS` | PlaceDetail, BelongingDetail | `homePlaces` and `homeBelongings` as [initial-design §3.9](initial-design.md#39-maps-places-and-geographic-information) specifies them, and the `MapRoute` rows `facilityDetail` and `assetDetail`. Built, with the adapters' rows and services in Mantle as those of `homePhotos`, and with no `viewPermission`: the framework tells who lacks one that the layer is missing, so the layers are listed for all and answer nothing to who may not see the records |
 | `HA-LABELS` | Labels with the HOME link | tool | HOME | BelongingLabels | `barcodeSvg` with the HOME address; a scan resolver for HOME's links that checks the household |
