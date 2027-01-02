@@ -4,6 +4,8 @@
 // On it are the repairs and the care that the person was given, but for what is planned for a later day, and what nobody has that somebody should take now, for who may take it: what was
 // reported as Now, and the work of a care plan whose day has come. What is for no day, or waits for something, is there and does not count. Nobody is told here of what somebody else has.
 //
+// The papers of vehicles that end soon are on it too, for who hears of each (VehiclePapers.js todayOf): what that says is asked apart, so that neither keeps the other off the day.
+//
 // Done of a repair asks how it went, and of a thing with a meter what it reads: that is asked on its page, which the button opens. Care is done by the press. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
@@ -48,6 +50,15 @@ function items() {
     return [...given, ...free]
         .filter(({row, stands, isFree}) => !row.isPutOff && (isFree || stands))
         .flatMap(entry => itemOf(entry, day))
+        .concat(papersOf(day))
+}
+function papersOf({here}) {
+    try {
+        return ec.resource.script("component://mr-home/service/ironstone/home/VehiclePapers.js").todayOf(here)
+    } catch (error) {
+        ec.logger.error(`Today leaves out the papers of ${here}: ${error?.message ?? error}`)
+        return []
+    }
 }
 // One that cannot be read says which it is in the log, and the others are as they are: what the person was given is there by its name alone, and what nobody has is left out, as nothing says that they may see it
 function itemOf({row, stands, isFree}, day) {
@@ -175,6 +186,8 @@ function counts() {
               .filter(row => !row.isPutOff)
               .map(row => standing(row, day))
               .filter(stands => stands?.isDue)
+              // a paper counts once its last day has come
+              .concat(papersOf(day).filter(item => ["today", "earlier"].includes(item.group)))
     return {today: due.length, late: due.filter(({isLate}) => isLate).length}
 }
 // Who reports a problem, as the buttons on the pages have it

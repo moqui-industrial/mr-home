@@ -17,7 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
     <service verb="get" noun="TodayItems" allow-remote="false" read-only="true">
         <description>The today-source of Home &amp; Auto: the repairs and the care that the person was given, but for what is planned for a later day, and what nobody has that was reported as Now or is work of a plan whose day has come, for who may
-            take it. Not what they put off.</description>
+            take it. Not what they put off. And the papers of vehicles that end soon, for who hears of each.</description>
         <implements service="ironstone.home.TodayServices.define#TodayItems"/>
         <actions><script>items = ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').items()</script></actions>
     </service>
@@ -27,7 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').act(context))</script></actions>
     </service>
     <service verb="count" noun="TodayItems" allow-remote="false" read-only="true">
-        <description>What the person was given that cannot wait or whose day has come, as get#TodayItems lists it under From earlier and Today; not what is for no day, what waits for something, nor what nobody has.</description>
+        <description>What the person was given that cannot wait or whose day has come, as get#TodayItems lists it under From earlier and Today; not what is for no day, what waits for something, nor what nobody has. A paper of a vehicle that they alone hear of counts from its last day on.</description>
         <implements service="ironstone.home.TodayServices.define#TodayCount"/>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').counts())</script></actions>
     </service>

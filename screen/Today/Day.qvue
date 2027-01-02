@@ -206,7 +206,7 @@ module.exports = {
             return item.actions.filter((action) => !action.isButton && !['done', 'take'].includes(action.key))
                 .concat(item.canSnooze ? [{ key: 'snooze', label: this.t('Not today') }] : []);
         },
-        iconOf(item) { return { chore: 'sym_o_cleaning_services', repair: 'sym_o_build' }[item.kind] || 'sym_o_task_alt'; },
+        iconOf(item) { return { chore: 'sym_o_cleaning_services', repair: 'sym_o_build', paper: 'sym_o_description' }[item.kind] || 'sym_o_task_alt'; },
         act(item, action) {
             // what asks more than a sentence is done on its page
             if (action.url) return this.$root.setUrl(moqui.withPageParameters(this.$root.getLinkPath(action.url)));
