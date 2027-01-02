@@ -25,5 +25,8 @@
 # all client specs took 4.3 to 4.4 s. The server's stays: all of HOME's took 94.7 s in a focused run.
 # Jan 1, 2027: raised with the user's agreement for stage 4 of Home & Auto (plan/impl-home-auto.md, AP18 to AP20): server to 134 s, as all of
 # HOME's took 133.2 s on a quiet machine, the nine specs of repairs 40.9 s of it; client to 6.3 s, as all client specs took 6.1 to 6.2 s (Repairs 1.4 s).
-server = 134
-client = 6.3
+# Jan 2, 2027: raised with the user's agreement for stage 5 of Home & Auto (plan/impl-home-auto.md, AP21 and AP22): server by 12 s to 146 s, the measured
+# share of the four specs of vehicles and settings and of what was added to HomeRepairTurns. All of HOME's took 149 to 156 s that day, on a machine where the
+# code from before the stage took 143.5 s (133.2 s the day before). Client to 8.2 s, as all client specs took 7.8 to 8.1 s (VehicleForms 1.6 s).
+server = 146
+client = 8.2
