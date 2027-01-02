@@ -97,7 +97,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| AP21 | `HA-METER`, `HA-PAPERS`, `HA-ENERGY`: the records and their services (§7.1 to §7.3), with a `RecordLinkType` row for `AssetEnergyEntry`, which Money's button needs | |
+| AP21 | `HA-METER`, `HA-PAPERS`, `HA-ENERGY`: the records and their services (§7.1 to §7.3), with a `RecordLinkType` row for `AssetEnergyEntry`, which Money's button needs | built, reviewed. Specs in Mantle: EnergyUse, BelongingMeters, BelongingVehicles, BelongingPapers, BelongingEnergy, VehicleAccess, VehicleLocks; in BOSS: HomeThingsApart. Care plans do not take a thing's own meter yet (AP23). Not in a full run |
 | AP22 | VehiclesFind, VehicleDetail, HomeAutoSettings; fuel and readings as CSV; papers that end soon in Today and on HomeAutoHome. Walk: `ChoresOnlyWalk`, which needs every kind of record there is | |
 
 With AP22 the slices A to E of §14 are complete: what the design calls the first release.
@@ -243,7 +243,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | A | AP1 | AP2 | AP3 | on local master, not in a full run |
 | B | AP4 | AP8 | AP13 | AP4, AP8 and AP13 on local master, not in a full run |
 | C | AP5 | AP14 | AP18 | AP5 as A; AP14 and AP18 on local master, not in a full run |
-| D | AP6 | AP7 | AP21 | AP6 and AP7 as A; AP21 open |
+| D | AP6 | AP7 | AP21 | AP6 and AP7 as A; AP21 is merged |
 | E | AP9 | AP15 | | on local master, not in a full run |
 | F | AP10 | AP11 | AP16 | on local master, not in a full run |
 | G | AP12 | AP19 | | on local master, not in a full run |
@@ -404,6 +404,11 @@ seen in a run. The design is corrected in each.
 | FA77 | A page that is old is refused | Leaving freed a repair without raising its revision; and Done on Today opened the page with a fresh one, so it finished what somebody else had by then | Both carry the revision (AP20) |
 | FA78 | Who left is told nothing more | They still followed the household's records, and were told who did something on one | Their follows end, and the sending leaves out who may not open a household's record (AP20) |
 | FA79 | Nothing of home at work | The shell's search and counts answer for every suite, for the person's own request, and the page shows those of the suite it is in | As it was: nobody else gets them |
+| FA80 | Nothing of home at work | BOSS counted every `Operator` and every open order of a person: who drives the home's car held "equipment" as they left the company, and a repair at home was an open work order. The equipment list took its 100 before it left out what is of a home | What a household owns is left out first, in all three (AP21) |
+| FA81 | A paper has a first and a last day | `AssetRegistration` has moments, so 30 June became 1 July as the household's zone changed | `fromDay` and `thruDay` for a household; a business's rows keep their moments (AP21) |
+| FA82 | A reading has a day | On the day of a new meter two orders are right: the old one's last, or what the new one says | The one place where it fits, else it is asked (`READING_UNCLEAR`, `isBeforeReset`) (AP21) |
+| FA83 | A lower reading needs a reason | A new meter may say more than the old one, and then the distance between them was counted as driven | A reason starts the count anew whatever the number, and stays with it on another day (AP21) |
+| FA84 | Mantle's filters keep a household out of an administrator's view | Tools' Export has no filter set (`TOOLS_APP_ADMIN`), so who may export all data sees papers and things of homes too | As it was before this plan, and for the user to decide |
 
 ## 6. Later
 
