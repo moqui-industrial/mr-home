@@ -605,7 +605,13 @@ function formOf(chore = null, householdPartyId = null, forAssetId = null) {
         helpNote: chore?.helpNote || null,
         lookRequired: chore?.lookRequired ? "Y" : "N",
         lookReason: chore?.lookReason || null,
-        lookPartyId: chore?.lookPartyId || null
+        // where none is asked for yet, who looks at the household's chores (Home & Auto, Settings)
+        lookPartyId: chore?.lookRequired
+            ? chore.lookPartyId || null
+            : ec.resource.script("component://mr-home/service/ironstone/home/HomeAutoSettings.js").lookerOf(
+                  householdPartyId,
+                  Array.from(lookList || [], row => row.partyId)
+              )
     }
     return {
         isNew: !chore,

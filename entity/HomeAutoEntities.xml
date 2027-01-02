@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<entities xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-entity-definition.xsd">
+    <entity entity-name="HomeAutoSettings" package="ironstone.home" cache="never" generic-access="none">
+        <description>What a household sets for its Home &amp; Auto (plan/design-home-auto.md §9), one row once somebody set something; a field that is empty is what
+            service/ironstone/home/HomeAutoSettings.js has for a household that set nothing. Read and written there alone.</description>
+        <field name="organizationPartyId" type="id" is-pk="true"/>
+        <field name="energyUseEnumId" type="id" enable-audit-log="update"><description>How what a vehicle uses is written; empty: as the household's units are</description></field>
+        <field name="paperDays" type="number-integer" enable-audit-log="update"><description>How many days before a paper ends it is told</description></field>
+        <field name="warrantyDays" type="number-integer" enable-audit-log="update"><description>The same of a warranty</description></field>
+        <field name="lookPartyId" type="id" enable-audit-log="update"><description>Who looks at a chore that asks for a look where nobody else is chosen; empty: anyone who may. It gives them nothing, and counts only while they may look</description></field>
+        <relationship type="one" title="Organization" related="mantle.party.Party" short-alias="organization"><key-map field-name="organizationPartyId" related="partyId"/></relationship>
+        <!-- who is in the household, as of its profile -->
+        <relationship type="one" related="mantle.party.HouseholdProfile" short-alias="profile" filter-through="all"/>
+        <relationship type="one" title="Look" related="mantle.party.Party" short-alias="looker"><key-map field-name="lookPartyId" related="partyId"/></relationship>
+        <relationship type="one" title="HomeEnergyUse" related="moqui.basic.Enumeration" short-alias="energyUse"><key-map field-name="energyUseEnumId" related="enumId"/></relationship>
+        <seed-data>
+            <moqui.basic.EnumerationType description="How What a Vehicle Uses Is Written" enumTypeId="HomeEnergyUse"/>
+            <moqui.basic.Enumeration description="Distance per fuel" enumId="HeuPerFuel" enumTypeId="HomeEnergyUse" sequenceNum="1"/>
+            <moqui.basic.Enumeration description="Fuel per distance" enumId="HeuPerDistance" enumTypeId="HomeEnergyUse" sequenceNum="2"/>
+        </seed-data>
+    </entity>
+</entities>

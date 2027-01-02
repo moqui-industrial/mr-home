@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the household sets for Home and Auto (plan/design-home-auto.md §9 HomeAutoSettings), for who holds MAINTENANCE_SETTINGS_EDIT there (service/ironstone/home/HomeAutoSettings.js). Each form changes what it has, as it
+    was read. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Settings" default-menu-index="9" menu-image="sym_o_settings" menu-image-type="icon">
+    <transition name="saveUse" method="post">
+        <parameter name="expectedRevision"/><parameter name="energyUseEnumId"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').save({expectedRevision, energyUseEnumId: energyUseEnumId || ''})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveWarnings" method="post">
+        <parameter name="expectedRevision"/><parameter name="paperDays"/><parameter name="warrantyDays"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').save({expectedRevision, paperDays: paperDays || '', warrantyDays: warrantyDays || ''})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="saveLook" method="post">
+        <parameter name="expectedRevision"/><parameter name="lookPartyId"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').save({expectedRevision, lookPartyId: lookPartyId || ''})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').form()"/></actions>
+    <widgets>
+        <label type="h5" text="Settings of Home &amp; Auto"/>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="SettingsHere" condition="!form.failure"><widgets><container-row>
+            <row-col md="6">
+                <container-box><box-header title="What a vehicle uses"/><box-body>
+                    <form-single name="EnergyUse" transition="saveUse" map="form.values">
+                        <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                        <field name="energyUseEnumId"><default-field title="How it is written" container-style="m-touch"><radio><list-options list="form.wayOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                        <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
+                    </form-single>
+                    <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="Miles or kilometers, and gallons or liters, are the units in the settings of the household."/>
+                </box-body></container-box>
+                <container-box><box-header title="What ends soon"/><box-body>
+                    <form-single name="Warnings" transition="saveWarnings" map="form.values">
+                        <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                        <field name="paperDays"><default-field title="Days before a paper of a vehicle ends"><text-line size="6" input-mode="numeric"/></default-field></field>
+                        <field name="warrantyDays"><default-field title="Days before a warranty ends"><text-line size="6" input-mode="numeric"/></default-field></field>
+                        <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
+                    </form-single>
+                    <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="From then on it is on the start page, and a paper is on Today of who drives the vehicle, or of who may change it."/>
+                </box-body></container-box>
+            </row-col>
+            <row-col md="6">
+                <section name="WhoLooksHere" condition="form.lookOptions.length"><widgets><container-box><box-header title="Who looks at a chore"/><box-body>
+                    <form-single name="WhoLooks" transition="saveLook" map="form.values">
+                        <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                        <field name="lookPartyId"><default-field title="Of a new chore that asks for a look"><drop-down><option key="" text="Anyone who may"/><list-options list="form.lookOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                        <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
+                    </form-single>
+                    <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="Each chore can say another. The chores that are there stay as they are."/>
+                </box-body></container-box></widgets></section>
+            </row-col>
+        </container-row></widgets></section>
+    </widgets>
+</screen>

@@ -23,6 +23,29 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAuto.js').setUp(context)</script></actions>
     </service>
 
+    <service verb="get" noun="Settings" allow-remote="false" read-only="true">
+        <description>What the household set for Home &amp; Auto, for who may change it: MAINTENANCE_SETTINGS_EDIT there. What nobody set is what counts then.</description>
+        <in-parameters><parameter name="organizationPartyId"/></in-parameters>
+        <out-parameters>
+            <parameter name="settings" type="Map"><description>{energyUseEnumId (none: as the units of the household are), paperDays, warrantyDays, lookPartyId (none: anyone who may), revision}</description></parameter>
+            <parameter name="byUnits"><description>The energyUseEnumId that the units of the household say</description></parameter>
+            <parameter name="lookList" type="List"><description>Who may be named to look: {partyId, name}</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').read(context))</script></actions>
+    </service>
+    <service verb="store" noun="Settings" allow-remote="false">
+        <description>Sets those that are given, with MAINTENANCE_SETTINGS_EDIT in the household, and leaves the others; an empty one is as if nobody had set it.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="expectedRevision"><description>The revision that was read: REVISION_CHANGED when somebody has changed it since</description></parameter>
+            <parameter name="energyUseEnumId"><description>HeuPerFuel or HeuPerDistance</description></parameter>
+            <parameter name="paperDays"><description>How many days before its last day a paper is told, 1 to 400; 30 where none is set</description></parameter>
+            <parameter name="warrantyDays"><description>The same of a warranty; 60 where none is set</description></parameter>
+            <parameter name="lookPartyId"><description>Who looks at a chore where nobody else is chosen: one who may look at chores there (PARTY_UNAVAILABLE)</description></parameter>
+        </in-parameters>
+        <out-parameters><parameter name="revision"/><parameter name="isChanged" type="Boolean"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').store(context))</script></actions>
+    </service>
     <service verb="get" noun="BelongingOffer" allow-remote="false" read-only="true">
         <description>Whether the + menu offers a belonging: to who may add one in the household in use.</description>
         <implements service="org.moqui.ui.ShellServices.offer#QuickCreate"/>
