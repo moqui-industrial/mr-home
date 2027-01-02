@@ -99,6 +99,41 @@ feature(
     }
 )
 
+feature("the days of warning are those before a paper ends: one that is over is told for thirty days, whatever they are", {
+    when() {
+        const van = store("BOB", "store#Belonging", {assetName: "Van", classEnumId: "AsClsTruck"}).assetId
+        for (const days of [-40, -30, -20, 6, 9, 80])
+            store("BOB", "store#AssetPaper", {
+                ...{assetId: van, registrationTypeEnumId: "ArtOther", description: "P(" + days + ")"},
+                ...{thruDay: day(days), operationKey: "hvs-p" + days}
+            })
+        const names = text =>
+            Array.from(new Set(String(text).match(/P\(-?\d+\)/g) || []))
+                .sort()
+                .join()
+        return visit("BOB", go => {
+            const told = paperDays => {
+                const expectedRevision = revisionOf(go.page(PAGE))
+                const error = send(go, "saveWarnings", {expectedRevision, paperDays, warrantyDays: "44"})
+                const day = JSON.stringify(go.json("Today/Home/day"))
+                return [
+                    error,
+                    names(day),
+                    names(go.page("HomeAndAuto/Home")),
+                    names(go.page("HomeAndAuto/Vehicles/Find")),
+                    names(go.page("HomeAndAuto/Vehicles/VehicleDetail/Now", {assetId: van}))
+                ]
+            }
+            return {week: told("7"), quarter: told("90")}
+        })
+    },
+    then({week, quarter}) {
+        const [few, all] = ["P(-20),P(-30),P(6)", "P(-20),P(-30),P(6),P(80),P(9)"]
+        week.join(" ") == ["", few, few, few, few].join(" ")
+        quarter.join(" ") == ["", all, all, all, all].join(" ")
+    }
+})
+
 feature("days are a whole number, a choice is one of those offered, and an empty field is as if nobody had set it", {
     when() {
         return visit("BOB", go => {
@@ -127,13 +162,19 @@ feature("days are a whole number, a choice is one of those offered, and an empty
 feature("who organizes the household sets it and nobody else, in their own household alone", {
     when() {
         const before = JSON.stringify(row())
+        const belongings = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
+        const newest = home => {
+            const now = row(home ? "SMITH" : "JONES")
+            return now ? belongings.revisionOf(now) : "0"
+        }
         const tries = (name, home) =>
             visit(
                 name,
                 go => {
                     const page = go.page(PAGE)
                     const values = {
-                        expectedRevision: revisionOf(page) || "0",
+                        // the newest of their household, as somebody who was told it has it
+                        expectedRevision: newest(home),
                         energyUseEnumId: "HeuPerDistance",
                         warrantyDays: "9",
                         lookPartyId: ""
