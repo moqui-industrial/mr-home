@@ -219,9 +219,9 @@ feature("a day long before the report, and a reading that is less than the last,
         const right = ends({meterValue: "120", isLess: "Y", day: dayFromNow(-3)})
         const service = asks("BOB", "record#ServiceDone", {assetId: at.oven, what: "Cleaned", day: "2020-02-03"})
         const page = pageOf("CAROL", {workEffortId: service.workEffortId})
-        return {form, early, less, right, service, page}
+        return {form, asked, early, less, right, service, page}
     },
-    then({form, early, less, right, service, page}) {
+    then({form, asked, early, less, right, service, page}) {
         form.asksText == "What does it read now? The last time it was 1,200"
         code(early.error) == "DATES_INVALID"
         code(less.error) == "READING_LOWER"
@@ -289,3 +289,8 @@ feature("of two who press at the same moment one has done it, and the other is t
         notes == 1
     }
 })
+        // whether the form asks if it is right
+        const asked = ["120", "1,200", "1,300.5", "", "much"]
+            .map(meterValue => pages().isLower({meterValue, last: form.last}))
+            .join()
+        asked == "Y,N,N,N,N"

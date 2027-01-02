@@ -478,7 +478,7 @@ function formsOf(repair, can, visit, contractors, nameOf) {
                   outcomeOptions: optionsOf(OUTCOMES),
                   isThing: !!assetId,
                   meter: meterOf(order?.assetId || mantle.aboutOf(repair)?.id),
-                  values: {...values, outcomeEnumId: "MoutRepaired", isUsable: "N", day: todayHere()}
+                  values: {...values, outcomeEnumId: "MoutRepaired", isUsable: "N", day: todayHere(), isLower: ""}
               }
             : null,
         drop: can.drop ? {options: optionsOf(WHY, work ? acts.CANCELS : acts.REJECTS), values} : null,
@@ -493,6 +493,7 @@ const meterOf = assetId => {
                   value: ec.l10n.format(row.meterValue, "#,##0.##")
               })
           }
+              last: String(row.meterValue),
         : null
 }
 
@@ -500,6 +501,10 @@ const meterOf = assetId => {
 function reportForm({assetId, facilityId}) {
     const may = mayHere()
     if (!may.mayReport) return {failure: L("You may not report a problem in this household")}
+// Whether what is typed is less than the last reading, which the page shows beside it: Y or N, and then the form asks whether it is right
+const isLower = ({meterValue, last}) =>
+    text(meterValue) && Number(String(ec.l10n.parseNumber(text(meterValue)) ?? "none")) < Number(text(last)) ? "Y" : "N"
+
     const rights = mantle.rightsIn(here())
     return {
         ...targetsOf({assetId, facilityId}),
@@ -574,6 +579,7 @@ function serviceForm({assetId, facilityId}) {
         }
     }
 }
+            isLower: "",
 // The contacts that the household shares, for who says who does a repair
 function contactChoices({term}) {
     const rights = mantle.rightsIn(mantle.home(here()))
@@ -651,10 +657,10 @@ function serviceDone({facilityId, ...sent}) {
         REPAIRS + "record#ServiceDone",
         ofPage({...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)})
     )
-    // sent twice: the second keeps what was typed, as it may be something else
-    if (out.isChanged === false) ec.message.addError(out.message)
     if (ec.message.hasError()) return {}
-    tell(L("It is written down"))
+    // sent again after an answer that was lost: its record is shown, as the first time
+    if (out.isChanged === false) tell(out.message, "info")
+    else tell(L("It is written down"))
     return {workEffortId: out.workEffortId}
 }
 function follow(ids) {
@@ -665,5 +671,5 @@ function follow(ids) {
 
 ;({
     ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, contactChoices},
-    ...{act, report, serviceDone, follow}
+    ...{act, report, serviceDone, follow, isLower}
 })

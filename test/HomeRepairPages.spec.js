@@ -227,8 +227,9 @@ feature("the lists show it where it is: under its thing, its place and all repai
     then({shown, before, ended, broken, asks, care, twice, still, history, done, open}) {
         shown == {thing: "It 'hums' & rattles", place: "It 'hums' & rattles", other: "", home: "It 'hums' & rattles", done: ""}
         ended.error == "" && care.error == ""
-        // an error, which keeps what was typed
-        twice.error.includes("This is written down already.") == true
+        // the answer of the first was lost: it says so at the record
+        twice.says == "This is written down already."
+        twice.to.workEffortId == care.to.workEffortId
         broken == true
         before.error == "DATES_INVALID"
         asks == "It works properly again"

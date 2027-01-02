@@ -21,6 +21,12 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').contactChoices({term}))</script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- as somebody types a reading: Y where it is less than the last -->
+    <transition name="isLower" method="post" read-only="true">
+        <parameter name="meterValue"/><parameter name="last"/>
+        <actions><script>ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').isLower({meterValue, last}))</script></actions>
+        <default-response type="none"/>
+    </transition>
     <!-- v: the photo, which is asked for with the repair that it is of -->
     <transition name="photo" method="get" read-only="true">
         <parameter name="requestId"/><parameter name="workEffortId"/><parameter name="v"/><parameter name="size"/>
