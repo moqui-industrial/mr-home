@@ -13,7 +13,7 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- Who is in the household (plan/design-core-apps.md §4.2): its people by name, then its guests with who invited them. For who adds
-    people also the chores and tasks that nobody has, as since somebody left. Never when or where somebody signed in, nor what they keep to
+    people also the chores, tasks and repairs that nobody has, as since somebody left. Never when or where somebody signed in, nor what they keep to
     themselves. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="People" default-menu-include="false">
@@ -50,6 +50,10 @@ along with this software (see the LICENSE.md file). If not, see
                         ({needName: choreName, formerName, needUrl: page('page.chore', {choreId})?.url || null}))
                     .concat(found('mantle.party.HouseholdServices.find#UnassignedTasks', 'taskList', ({workEffortId, workEffortName, formerName}) =>
                         ({needName: workEffortName, formerName, needUrl: path('task', {workEffortId})})))
+                    .concat(found('ironstone.home.RepairServices.find#UnassignedRepairs', 'repairList', ({workEffortId, name: needName, formerName}) => {
+                        const needUrl = page('page.repair', {workEffortId})?.url || null
+                        return {needName, formerName, needUrl, giveUrl: needUrl ? needUrl + '&_openDialog=GiveDialog' : null}
+                    }))
             }
             if (isOrganizer) unmade = Array.from(ec.service.sync().name('mantle.party.HouseholdServices.get#Household')
                 .parameters({organizationPartyId: householdPartyId}).call()?.thingList || []).filter(thing => !thing.ready)
@@ -100,13 +104,16 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="NeedsSomeone" condition="needs.length"><widgets>
             <container-box><box-header title="Needs someone"/><box-body-nopad>
-                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="Chores and tasks that nobody has now."/>
+                <label type="p" style="text-caption m-muted q-pa-sm q-mb-none" text="Chores, tasks and repairs that nobody has now."/>
                 <form-list name="NeedsSomeoneList" list="needs" skip-form="true" paginate="false">
                     <!-- it is given to somebody on its page -->
-                    <field name="needName"><conditional-field condition="needUrl" title="Chore or task"><link url="${needUrl}" url-type="plain" text="${needName}" link-type="anchor" style="m-touch"/></conditional-field>
-                        <default-field title="Chore or task"><display/></default-field></field>
+                    <field name="needName"><conditional-field condition="needUrl" title="What it is"><link url="${needUrl}" url-type="plain" text="${needName}" link-type="anchor" style="m-touch"/></conditional-field>
+                        <default-field title="What it is"><display/></default-field></field>
                     <field name="formerName"><default-field title="Was for"><display/></default-field></field>
-                    <columns type="mobile"><column><field-ref name="needName"/></column><column><field-ref name="formerName"/></column></columns>
+                    <!-- a repair, whose page has somebody else's turn first -->
+                    <field name="giveUrl"><conditional-field condition="giveUrl" title=""><link url="${giveUrl}" url-type="plain" text="Give it to someone" icon="sym_o_person_add" link-type="anchor" style="m-touch"/></conditional-field>
+                        <default-field title=""><ignored/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="needName"/><field-ref name="giveUrl"/></column><column><field-ref name="formerName"/></column></columns>
                 </form-list>
             </box-body-nopad></container-box>
         </widgets></section>

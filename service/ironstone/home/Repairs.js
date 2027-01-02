@@ -11,13 +11,14 @@ const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/Enti
 const {find: rowsOf, one, ms, uncheckedCall} = lib
 const {text, textOrNull, yes, rowsIn} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const repairs = ec.resource.script("component://mr-mantle/service/mantle/work/HouseholdRepairs.js")
+const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const belongings = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
 const maintenance = ec.resource.script("component://mr-mantle/service/mantle/work/MaintenanceAccess.js")
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
 const {L, refuse} = belongings
-const {ASSET, FACILITY, PARTY, WORK, ASSIGNEE, CONTRACTOR, URGENCY} = repairs
+const {ASSET, FACILITY, PARTY, WORK, ASSIGNEE, CONTRACTOR, URGENCY, touch} = repairs
 const MAINTENANCE = "mantle.work.MaintenanceServices."
 const METER = "mantle.product.maintenance.AssetMeter"
 const OUTCOMES = ["MoutRepaired", "MoutNotRepaired", "MoutNoFault"]
@@ -459,12 +460,6 @@ function sharedContact(partyId) {
     if (!sharedOf([id]).has(id)) refuse("CONTACT_NOT_SHARED", "Choose a contact that the household shares")
     return id
 }
-// Who is on it is part of what a page has read, and Mantle counts the revision of the work order alone
-function touch(workEffortId) {
-    const row = rowsOf(repairs.ORDER, {workEffortId}).forUpdate(true).one()
-    row.set("revision", Number(row.revision || 0) + 1)
-    row.update()
-}
 // remove#Contractor
 const removeContractor = p =>
     press(p, "give", "You may not say who does this repair", repair => {
@@ -638,6 +633,23 @@ function candidates(here) {
     return ids.map(partyId => ({partyId, name: names[partyId] || L("Somebody")})).sort((a, b) => a.name.localeCompare(b.name))
 }
 
+// find#UnassignedRepairs: for who manages the people and may give the repair to somebody, as the user
+function findUnassigned({organizationPartyId}) {
+    const here = repairs.home(organizationPartyId)
+    if (!access.hasIn("HOUSEHOLD_MEMBER_MANAGE", here)) wrong("You do not manage the people of this household")
+    const rights = repairs.rightsIn(here)
+    if (!rights.view || !(rights.plan || rights.supervise)) return {repairList: []}
+    const left = repairs
+        .leftBehind(here)
+        .filter(({workEffortId}) => may(repairs.read({workEffortId}, here)).give)
+        .slice(0, LISTED)
+    return {
+        repairList: left.map(({formerPartyId, ...row}) => ({...row, formerName: lib.partyName(formerPartyId, {stored: true})}))
+    }
+}
+const LISTED = 50
+// search#Repairs
+const search = p => repairs.search({...p, organizationPartyId: textOrNull(p.organizationPartyId)})
 // find#Repairs
 function find(p) {
     const here = repairs.home(p.organizationPartyId)
@@ -667,7 +679,7 @@ function find(p) {
 }
 
 ;({
-    ...{find, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
+    ...{find, search, findUnassigned, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
     ...{may, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, visitRevisionOf, whenOf, calendarOf, meterOf},
     ...{HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
 })

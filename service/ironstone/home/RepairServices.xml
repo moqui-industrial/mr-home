@@ -233,4 +233,25 @@ along with this software (see the LICENSE.md file). If not, see
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').find(context))</script></actions>
     </service>
+    <service verb="search" noun="Repairs" allow-remote="false" read-only="true">
+        <description>The repairs, and the care that was written down, with these words in their name or in that of the thing or the place, and the one with this number, among those that find#Repairs has for the user: the open ones, then what is
+            done, and what was dropped after all else.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="text" allow-html="any"/>
+            <parameter name="limit" type="Integer" default="5"><description>50 at most</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="repairList" type="List"><description>As of find#Repairs, without who has it</description></parameter>
+            <parameter name="hasMore" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').search(context))</script></actions>
+    </service>
+    <service verb="find" noun="UnassignedRepairs" allow-remote="false" read-only="true">
+        <description>The repairs that somebody had who does not live in the household any more and nobody has now, for who manages its people (HOUSEHOLD_MEMBER_MANAGE) and may give a repair to somebody. What a contact still comes for
+            is not among them, as they have it.</description>
+        <in-parameters><parameter name="organizationPartyId"/></in-parameters>
+        <out-parameters><parameter name="repairList" type="List"><description>{workEffortId, name, formerName}, 50 at most</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').findUnassigned(context))</script></actions>
+    </service>
 </services>
