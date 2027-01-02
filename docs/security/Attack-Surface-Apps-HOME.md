@@ -412,7 +412,8 @@ an end all pass through `HouseholdThings.js` `follow`, so nobody keeps one of th
 
 The live locations that its people shared with them by name end too. With a guest's place also end the rooms its people took them into,
 their part in its events and those of its people, and the live locations they showed to its people by name, with the same exceptions: a room or an event of no organization that somebody is on
-who never was of the household stays. The household's open tasks pass on from whoever leaves. A room
+who never was of the household stays. The household's open tasks pass on from whoever leaves. What they follow of its
+records ends (`HouseholdLeaving.js` `endFollows`), for a guest what they may not open, and a notice to the followers of a household's record is sent to nobody who may not open it then. A room
 the guest made, and a conversation of two, are theirs and stay. The shares of a location end right after the rest is committed, each on
 its own. A guest with a last day (`untilDate`) is ended by the job `end_PastHouseholdGuests`, every quarter of an hour, and their link gives nothing after it.
 

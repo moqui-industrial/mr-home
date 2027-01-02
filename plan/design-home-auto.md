@@ -822,6 +822,9 @@ added here too". The reporter of a repair that was given to somebody else reads 
 the contact who was to come does not any more, and who had it is told (`RepairNotices.js` `passedOn`, on `HouseholdRepairGiven`), by its name and with its
 link if they still see it, and else with neither.
 
+**A dialog covers the page** on a phone, so those of Done and of Give it to someone say which repair it is, and who has it when that is somebody else. Who has a repair is told when
+somebody else finishes it (`RepairNotices.js` `finished`).
+
 **A press counts once.** Each carries the revision that its page read. One that comes second writes nothing, and the page says what has happened. From a
 dialog it is an error that says what is so now, and the page behind the dialog shows it. Where the person may still do it, the dialog keeps its note and its
 files and has the revision of now, so that the same form is sent again knowingly; where not, it says so, and what was typed can be copied. So the dialogs of
@@ -901,7 +904,7 @@ shut-off notes and emergency contacts.
 | **Sections and tabs** | RepairDetail: *What's wrong* with the first four photos, small, and a link to the others under *Files*; *Who and when*; *To buy*; *Money* (what is linked); *Files*; *Messages*; *History* |
 | **Actions** | RepairDetail has one solid button, the next step of who has it (Start, Go on, Done), or of anybody who may while nobody has it (I'll do it, else Give it to someone). Who has it finds Done beside Start. All else is under *More*: wait for something, give to someone or a contractor, drop, and, for who may act for somebody else, their steps and taking it over. To come: record spending, make this a project |
 | **Views** | RepairsFind: list, and a board by state (`next`) |
-| **In Today** | A repair or care that the person has is there with its next step: Start, Go on, and Done beside Start. Planned for today or an earlier day, due, or Now: it is under Today or From earlier and counts on the badge. With no day, or while it waits for something: it is under *Also yours* and does not count. Planned for a later day: it is not there. A planned day that passed is no due date, so only one that is due is late. What nobody has has *I'll do it*. Done asks how a repair went, and what a meter reads, so it opens the page with that dialog; of other care the press is enough. There is no Undo: what was done and taken is changed on the page. *Not today* puts one off for that person alone, but a report that nobody took |
+| **In Today** | A repair or care that the person has is there with its next step: Start, Go on, and Done beside Start. Planned for today or an earlier day, due, or Now: it is under Today or From earlier and counts on the badge. With no day, or while it waits for something: it is under *Also yours* and does not count. Planned for a later day: it is not there. A planned day that passed is no due date, so only one that is due is late. What nobody has has *I'll do it*. Done asks how a repair went, and what a meter reads, so it opens the page with that dialog; of other care the press is enough. The address has the revision that the day was read with, as that of *Give it to someone* under Needs someone has: where the repair is another by then, the page opens without the dialog and says who has it now. There is no Undo: what was done and taken is changed on the page. *Not today* puts one off for that person alone, but a report that nobody took |
 | **States** | Until taken the page reads a `Request`; afterwards the work order, at the same address. A person with only `MAINTENANCE_ASSIGNED_VIEW` sees the repairs given to them |
 | **Devices** | Phone |
 | **Needs** | `HA-MEMBER`, `HA-HISTORY`, `HC-CONTEXT` |
@@ -1142,7 +1145,8 @@ they had taken or been given, and repairs have nobody until someone
 takes them, which organizers see as "Needs someone", a repair with *Give it to someone* and for who may also see and give repairs. A repair that a contact still comes for is not there, since somebody has it ([core §4.6](design-core-apps.md#46-leaving-a-household)); a chore that they gave
 back before they left is not among them. A look that they
 would give goes on to anyone who may. Coming back brings none of it back. Somebody whose account is disabled has not left: they keep
-their chores and turns, and who arranges the chores gives those to others. Who becomes a guest has repairs no more either, and what somebody reported stays for who could read it. When a person without an account gets one, their
+their chores and turns, and who arranges the chores gives those to others. Who becomes a guest has repairs no more either, and what somebody reported stays for who could read it. Who left follows no record of the household any more, of any kind, and who is a guest now those alone that they
+may open (`HouseholdLeaving.js` `endFollows`); a notice to followers of a household's record also leaves out who may not open it at that moment. When a person without an account gets one, their
 turns, what they look at and what they did go with them, in that household; who was said to have done a chore does not look at it
 under the new account either.
 

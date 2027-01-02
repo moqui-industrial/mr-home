@@ -834,7 +834,8 @@ or of the person's own. A private event of another member is Busy, with nothing 
 calendar. The badge counts with authorization off, so the scope is a condition of the service itself and
 not only of the filters (`onToday` and `eventsElsewhere` of `work/WorkScope.js`), and it counts what the page lists as from earlier
 and today; what anyone can do is nobody's count. In HOME an app can name a count of its own in `Apps.js`; Chores does, so chores that are
-due count (the user's, December 31, 2026), and Home & Auto does for repairs by the same rule.
+due count (the user's, December 31, 2026). Home & Auto does for the repairs and the care that the person has: those planned for today or
+before, those that are due, and those marked Now, also with no day, but none that waits for something.
 
 `ironstone.home.TodayServices.get#TodayView` (proposed) calls that service with the sources of HOME's roots.
 

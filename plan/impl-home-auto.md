@@ -201,7 +201,8 @@ What AP11 builds. The badge counts Mantle's own part today (`MH/service/ironston
 
 - **A count of the app's own,** `count#TodayItems` beside its source, named in the app's row of `Apps.js`. A push of the counts has no page, so it
   cannot ask the shell for the sources, and reading every source for a number would be slow. `dayCount` asks each app that names one and is on for
-  the person in the household in use, by their row and not by the shell. Only Chores names one.
+  the person in the household in use, by their row and not by the shell. Chores names one, and since AP20 Home & Auto: the repairs and care given to the
+  person that are planned for today or earlier, due, or marked Now, and do not wait for something.
 - **What counts:** a chore given to the person that is due today or earlier, once for each chore. Not one for anyone, one that was put off, one
   that waits for a look, or a question to them. So the number agrees with what the page lists as theirs from earlier and for today.
 - **Late:** the second number has those whose due date passed, and a child gets none, as today.
