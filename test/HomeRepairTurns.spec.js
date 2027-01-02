@@ -180,6 +180,40 @@ feature("a day long before the report, and a reading that is less than the last,
     }
 })
 
+feature(
+    "of a thing that says itself what it counts in, a repair asks for the reading before there is one, and holds it against those of its days",
+    {
+        when() {
+            const {assetId} = store("BOB", "store#Belonging", {
+                assetName: "Van",
+                classEnumId: "AsClsTruck",
+                facilityId: at.garage
+            })
+            const read = (meterValue, days) =>
+                store("BOB", "record#AssetReading", {assetId, meterValue, readingDay: dayFromNow(days)})
+            const first = reported("BOB", "It squeaks", {assetId})
+            const asked = pageOf("BOB", first).forms.finish.meter
+            const done = presses("BOB", "finish#Repair", first, {outcomeEnumId: "MoutRepaired", meterValue: "1000"})
+            read(1500, 0)
+            const ids = reported("BOB", "It squeaks again", {assetId})
+            const ends = more => presses("BOB", "finish#Repair", ids, {outcomeEnumId: "MoutRepaired", ...more})
+            const less = ends({meterValue: "20"})
+            const right = ends({meterValue: "20", isLess: "Y"})
+            const readings = rows(METER, {assetId}).sort((a, b) => Number(a.readingDate) - Number(b.readingDate))
+            return {asked, done: done.error, less: less.error, right: right.error, readings}
+        },
+        then({asked, done, less, right, readings}) {
+            asked == {last: "", asksText: "What does it read now?"}
+            done == undefined
+            code(less) == "READING_LOWER"
+            less.includes("1,500") == true
+            right == undefined
+            readings.map(row => [Number(String(row.meterValue)), row.readingReasonEnumId, !!row.workEffortId].join()) ==
+                ["1000,AmrWork,true", "1500,AmrReading,false", "20,AmrReset,true"]
+        }
+    }
+)
+
 feature("of two who press at the same moment one has done it, and the other is told who has it", {
     when() {
         const together = (service, ids, more) => {

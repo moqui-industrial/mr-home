@@ -513,10 +513,13 @@ const meterOf = assetId => {
     const row = acts.meterOf(assetId)
     return row
         ? {
-              last: String(row.meterValue),
-              asksText: says("What does it read now? The last time it was ${value}", {
-                  value: ec.l10n.format(row.meterValue, "#,##0.##")
-              })
+              last: row.meterValue == null ? "" : String(row.meterValue),
+              asksText:
+                  row.meterValue == null
+                      ? L("What does it read now?")
+                      : says("What does it read now? The last time it was ${value}", {
+                            value: ec.l10n.format(row.meterValue, "#,##0.##")
+                        })
           }
         : null
 }

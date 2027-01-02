@@ -546,33 +546,46 @@ function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLes
     }
     const works = text(isUsable) ? yes(isUsable) : outcomeEnumId !== "MoutNotRepaired"
     const reading = text(meterValue) ? String(ec.l10n.parseNumber(text(meterValue)) ?? text(meterValue)) : null
-    if (reading != null) readMeter(order, workEffortId, reading, at, yes(isLess))
+    if (reading != null) readMeter(order, workEffortId, reading, at, yes(isLess), here)
     step(workEffortId, "complete", {
         outcomeEnumId,
         actualCompletionDate: at,
         ...(order.assetId ? {dispositionEnumId: works ? "MdispAvailable" : "MdispRestricted"} : {})
     })
 }
-// The meter of a thing, by its last reading, or null where it has none
-const meterOf = assetId =>
-    assetId
-        ? Array.from(rowsOf(METER, {assetId}).orderBy("-readingDate,-assetMeterId").limit(1).useCache(false).list())[0] || null
-        : null
+// The meter of a thing with its last reading, or null where it has none: that which the thing says it has, whether it was read yet or not, else by the
+// last reading there is
+function meterOf(assetId) {
+    if (!assetId) return null
+    const [own] = ownMeters(assetId)
+    if (own) return {...own, meterValue: null, ...meters().lastOf(assetId, own)?.getMap()}
+    return Array.from(rowsOf(METER, {assetId}).orderBy("-readingDate,-assetMeterId").limit(1).useCache(false).list())[0] || null
+}
+const meters = () => ec.resource.script("component://mr-mantle/service/mantle/product/BelongingMeters.js")
+const ownMeters = assetId =>
+    meters()
+        .metersOfThing(one(ASSET, {assetId}))
+        .filter(meter => !meter.productMeterId)
+const LESS = "That is less than the last reading, ${value}. If it is right, tick that below it"
+const SET_BACK = "The meter is new or was set back"
 // One that is less than the last is asked about first: it is a slip, or the meter is new or was set back, which isLess says
-function readMeter({assetId}, workEffortId, meterValue, readingDate, isLess) {
+function readMeter({assetId}, workEffortId, meterValue, readingDate, isLess, here) {
+    const [own] = ownMeters(assetId)
+    if (own) {
+        const [value, day] = [meters().readingValue(meterValue), zones.dayIn(readingDate, zones.organizationZone(here))]
+        const reason = isLess ? SET_BACK : null
+        return void meters().write(one(ASSET, {assetId}), own, {value, day, reason, workEffortId, lowerWords: LESS}, here)
+    }
     const meter = meterOf(assetId)
     if (!meter) refuse("METER_UNAVAILABLE", "This has no meter to read")
     const {productMeterId, productMeterTypeId} = meter
     const isLower = Number(meterValue) < Number(String(meter.meterValue)) && ms(readingDate) >= ms(meter.readingDate)
-    if (isLower && !isLess)
-        refuse("READING_LOWER", "That is less than the last reading, ${value}. If it is right, tick that below it", {
-            value: ec.l10n.format(meter.meterValue, "#,##0.##")
-        })
+    if (isLower && !isLess) refuse("READING_LOWER", LESS, {value: ec.l10n.format(meter.meterValue, "#,##0.##")})
     const counts = productMeterId && one("mantle.product.maintenance.ProductMeter", {productMeterId})?.isCumulative === "Y"
     run("mantle.product.MaintenanceResourceServices.record#MaintenanceMeter", {
         ...{assetId, meterValue, workEffortId, readingDate},
         ...(productMeterId ? {productMeterId} : {productMeterTypeId}),
-        ...(isLower && counts ? {readingReasonEnumId: "AmrReset", changeReason: "The meter is new or was set back"} : {})
+        ...(isLower && counts ? {readingReasonEnumId: "AmrReset", changeReason: SET_BACK} : {})
     })
 }
 
