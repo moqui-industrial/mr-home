@@ -43,9 +43,10 @@ function repairing(kit) {
             .filter(([, place]) => place)
             .map(each => each.join(":"))
             .join()
-    // the events of a repair: when each is, in the household's time, and whether it is still on
+    // the events of a repair in the order they were made: when each is, in the household's time, and whether it is still on
     const visits = workEffortId =>
         rows("mantle.work.effort.WorkEffortRecord", {recordId: workEffortId})
+            .sort((a, b) => a.workEffortId.localeCompare(b.workEffortId))
             .map(row => rows(WORK, {workEffortId: row.workEffortId})[0])
             .map(row => {
                 const {day, time} = repairs().whenOf(row, id("JONES"))

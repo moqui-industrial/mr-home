@@ -442,7 +442,8 @@ feature(
             assert(ec.factory.waitWorkerPoolEmpty(50), "The notices were not sent")
             const told = userId =>
                 rows("moqui.security.user.NotificationMessageByUser", {userId}).map(row => [row.topic, row.titleText].join(": "))
-            const ofThing = [told(id("SAM")), told(id("DAN"))].map(list => list.pop())
+            // in no order, and with what they were told before
+            const ofThing = ["SAM", "DAN"].map(name => told(id(name)).filter(title => title.includes("heavy")))
             const done = press(
                 "CAROL",
                 "finish#Repair",
@@ -472,9 +473,10 @@ feature(
         then({follows, note, ofThing, done, ofRepair, opens, said, head}) {
             follows == ["", ""]
             note == ""
-            ofThing == Array(2).fill('RecordFollow: HRJ_BOB on Safe: It is <b>heavy</b> & "old"')
+            ofThing.every(list => list.join("|") === 'RecordFollow: HRJ_BOB on Safe: It is <b>heavy</b> & "old"') == true
             done == undefined
-            ofRepair.at(-1) == "RecordFollow: HRJ_CAROL on The safe does not lock: Done: it is fixed New bolt"
+            ofRepair.filter(title => title.includes("New bolt")) ==
+                ["RecordFollow: HRJ_CAROL on The safe does not lock: Done: it is fixed New bolt"]
             // and none that says it by an id
             ofRepair.filter(title => title.startsWith("MantleRequest") || title.includes(at.request)) == []
             opens.SAM.startsWith("/qapps/HomeAndAuto/Repairs/RepairDetail?") && opens.SAM.includes("requestId=" + at.request)
