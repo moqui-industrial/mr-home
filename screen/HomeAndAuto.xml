@@ -41,6 +41,10 @@ along with this software (see the LICENSE.md file). If not, see
     </subscreens>
 
     <shell-providers suite="home" context-service="ironstone.home.ContextServices.enter#Provider">
+        <today-source service="ironstone.home.RepairTodayServices.get#TodayItems" label="Home &amp; Auto"/>
+        <!-- the dialog of Repairs; from the menu the page under it stays -->
+        <quick-create kind="HomeProblem" label="Report a problem" icon="sym_o_report" screen="HomeAndAuto/Repairs/ReportProblem" sequence="17" condition-service="ironstone.home.RepairTodayServices.get#ProblemOffer">
+            <parameter name="fromMenu" value="Y"/></quick-create>
         <quick-create kind="HomeBelonging" label="Belonging" icon="sym_o_package_2" screen="HomeAndAuto/Belongings/Add" sequence="16" condition-service="ironstone.home.HomeAutoServices.get#BelongingOffer"/>
         <palette-source group="HomeAndAuto" label="Home &amp; Auto" icon="sym_o_home_repair_service" service="ironstone.home.HomeAutoServices.search#Found" sequence="16"/>
         <notification-topic topic="HouseholdProblemReported"/>

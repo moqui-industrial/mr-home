@@ -30,7 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="isChild" type="Boolean"/>
             <parameter name="dayLabel"/>
             <parameter name="waiting" type="List"><description>What waits for the person's answer</description></parameter>
-            <parameter name="groups" type="List"><description>[{key, label, items}], those with items: earlier, today, later, anyone</description></parameter>
+            <parameter name="groups" type="List"><description>[{key, label, items}], those with items: earlier, today, later, open, anyone</description></parameter>
             <parameter name="events" type="List"/>
             <parameter name="failedList" type="List"><description>The names of the sources that failed; the rest is there</description></parameter>
         </out-parameters>
@@ -51,6 +51,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="note"><description>A short caption</description></parameter>
             <parameter name="detailList" type="List"><description>What the person reads before they do it, each a line that is shown whole: why somebody looks at the work, what they are
                 asked</description></parameter>
+            <parameter name="group"><description>earlier, today (the default), later, anyone for what nobody has, or open for what is theirs on no day or waits for something, which count#TodayItems leaves out</description></parameter>
+            <parameter name="isNow" type="Boolean"><description>It cannot wait, and is the first of its group</description></parameter>
             <parameter name="kind"><description>waiting for what waits for the person's answer, which is above their day</description></parameter>
             <parameter name="actions" type="List"><description>What the person may do now, three at most, what comes next first. The source leaves out what its service would refuse, and
                 the service asks again</description>
@@ -66,6 +68,8 @@ along with this software (see the LICENSE.md file). If not, see
                         know of. Only the source says it; a page adds nobody</description></parameter>
                     <parameter name="anyoneText"><description>Where nobody in particular may be asked: the words of that choice, as "Anyone", which is the first and is sent as
                         anyone</description></parameter>
+                    <parameter name="revision"><description>Of the thing as the source read it: act#TodayItem gets it back as expectedRevision, so that a press on a page that is no longer true changes nothing</description></parameter>
+                    <parameter name="url"><description>The page where it is done, as one that asks more than a sentence: the press opens it, and act#TodayItem is not called</description></parameter>
                     <parameter name="mayWait" type="Boolean"><description>A press may wait in the page for a network: the service does an operationKey once and takes
                         pressedDate</description></parameter>
                 </parameter></parameter>
@@ -82,7 +86,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="operationKey"><description>Of this press: sent again, it is done once and has the answer it had</description></parameter>
             <parameter name="pressedDate"><description>When it was pressed, in milliseconds by the person's clock, for one that waited; held within what is possible</description></parameter>
             <parameter name="undo" type="Boolean"><description>Takes back what the action did, as a press of its own</description></parameter>
-            <parameter name="expectedRevision"><description>With undo, the revision that the answer to the action had: where somebody changed the thing since, nothing is taken back and message says so</description></parameter>
+            <parameter name="expectedRevision"><description>The action's own revision; with undo, the one that the answer to the action had. Where somebody changed the thing since, nothing is done or taken back and message says so</description></parameter>
             <parameter name="householdPartyId"/>
         </in-parameters>
         <out-parameters>

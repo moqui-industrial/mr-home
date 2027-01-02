@@ -65,7 +65,7 @@ along with this software (see the LICENSE.md file). If not, see
                             <q-item-section side class="q-pr-sm">
                                 <q-btn v-if="actionOf(item, 'done')" flat round icon="sym_o_radio_button_unchecked" color="primary" data-first :disable="busy"
                                         :aria-label="t('Done') + ': ' + item.title" @click="act(item, actionOf(item, 'done'))"><q-tooltip>{{t('Done')}}</q-tooltip></q-btn>
-                                <q-icon v-else class="q-my-sm home-day-icon" size="24px" :name="group.key === 'waiting' ? 'sym_o_mark_email_unread' : item.kind === 'chore' ? 'sym_o_cleaning_services' : 'sym_o_task_alt'"></q-icon>
+                                <q-icon v-else class="q-my-sm home-day-icon" size="24px" :name="group.key === 'waiting' ? 'sym_o_mark_email_unread' : iconOf(item)"></q-icon>
                             </q-item-section>
                             <q-item-section>
                                 <q-item-label lines="3" class="home-day-title"><m-link v-if="item.url" :href="item.url" data-first>{{item.title}}</m-link><span v-else>{{item.title}}</span></q-item-label>
@@ -206,7 +206,10 @@ module.exports = {
             return item.actions.filter((action) => !action.isButton && !['done', 'take'].includes(action.key))
                 .concat(item.canSnooze ? [{ key: 'snooze', label: this.t('Not today') }] : []);
         },
+        iconOf(item) { return { chore: 'sym_o_cleaning_services', repair: 'sym_o_build' }[item.kind] || 'sym_o_task_alt'; },
         act(item, action) {
+            // what asks more than a sentence is done on its page
+            if (action.url) return this.$root.setUrl(moqui.withPageParameters(this.$root.getLinkPath(action.url)));
             if (!action.needsText && !action.needsPerson) return this.send(item, action);
             this.asking = { item, action, person: action.anyoneText ? 'anyone' : null, text: '' };
         },
@@ -234,7 +237,9 @@ module.exports = {
         async sendNow(item, action, extra) {
             const order = this.itemGroups.flatMap((group) => group.items).concat(this.day.events).map((row) => row.id);
             const next = order.slice(order.indexOf(item.id) + 1);
-            const params = { itemKey: item.itemKey, itemAppKey: item.appKey || '', actionKey: action.key, title: item.title, ...extra };
+            const params = { itemKey: item.itemKey, itemAppKey: item.appKey || '', actionKey: action.key, title: item.title,
+                // what the day was read with; an Undo says its own
+                ...(action.revision && !extra.undo ? { expectedRevision: action.revision } : {}), ...extra };
             try {
                 if (action.mayWait && !extra.undo) return (await this.queued(item, action, params)) === 'arrived' ? next : [item.id];
                 const { json } = await moqui.request(this.path + '/act', { method: 'POST', params: { ...params, clientRef: this.newRef() } });

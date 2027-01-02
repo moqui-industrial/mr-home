@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The Home & Auto app's part of Today (plan/design-home-auto.md §1.3, §8.5); the bodies are RepairToday.js. Who sees a repair and may do what with it is said by
+    ironstone.home.RepairServices at each call. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="TodayItems" allow-remote="false" read-only="true">
+        <description>The today-source of Home &amp; Auto: the repairs and the care that the person was given, but for what is planned for a later day, and what nobody has that was reported as Now or is work of a plan whose day has come, for who may
+            take it. Not what they put off.</description>
+        <implements service="ironstone.home.TodayServices.define#TodayItems"/>
+        <actions><script>items = ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').items()</script></actions>
+    </service>
+    <service verb="act" noun="TodayItem" allow-remote="false">
+        <description>What a button of such an item does, by the service that the repair's page calls: take, start, goOn, and done of care, which has nothing more to ask. expectedRevision is needed.</description>
+        <implements service="ironstone.home.TodayServices.define#TodayAct"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').act(context))</script></actions>
+    </service>
+    <service verb="count" noun="TodayItems" allow-remote="false" read-only="true">
+        <description>What the person was given that cannot wait or whose day has come, as get#TodayItems lists it under From earlier and Today; not what is for no day, what waits for something, nor what nobody has.</description>
+        <implements service="ironstone.home.TodayServices.define#TodayCount"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').counts())</script></actions>
+    </service>
+    <service verb="get" noun="ProblemOffer" allow-remote="false" read-only="true">
+        <description>Whether the + menu offers to report a problem: to who may do so in the household in use, a child with Home &amp; Auto too.</description>
+        <implements service="org.moqui.ui.ShellServices.offer#QuickCreate"/>
+        <actions><script>offer = ec.resource.script('component://mr-home/service/ironstone/home/RepairToday.js').mayReport()</script></actions>
+    </service>
+</services>

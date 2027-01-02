@@ -17,10 +17,21 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Report a problem" default-menu-include="false">
     <parameter name="assetId"/><parameter name="facilityId"/>
+    <parameter name="fromMenu"><description>Y from the + menu of the shell: the page that the person is on stays, and is told what was reported</description></parameter>
     <transition name="report" method="post">
         <parameter name="operationKey"/><parameter name="summary" allow-html="any"/><parameter name="details" allow-html="any"/><parameter name="urgency"/><parameter name="photoFile"/><parameter name="isFixed"/><parameter name="scanned"/><parameter name="scanned_scanText" allow-html="any"/>
-        <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').report({assetId, facilityId, operationKey, summary, details, urgency, photoFile, isFixed, scanned, scanText: scanned_scanText})"/></actions>
-        <default-response url="../RepairDetail/About" parameter-map="{requestId:made.requestId || null, workEffortId:made.workEffortId || null, assetId:null, facilityId:null}"/>
+        <actions><script><![CDATA[
+            const pages = ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js')
+            made = pages.report({assetId, facilityId, operationKey, summary, details, urgency, photoFile, isFixed, scanned, scanText: scanned_scanText})
+            if (!ec.message.hasError()) {
+                const {ids, told} = made
+                if (fromMenu === 'Y') ec.web.sendJsonResponse({...ids, shownOn: ['/apps/HomeAndAuto', '/apps/Today/Home'],
+                    messageInfos: [{...told, link: sri.buildUrl('../RepairDetail/About').addParameters(ids).getUrlWithParams()}]})
+                else pages.tell(told.message, told.type)
+            }
+        ]]></script></actions>
+        <conditional-response type="none"><condition><expression>fromMenu === 'Y'</expression></condition></conditional-response>
+        <default-response url="../RepairDetail/About" parameter-map="{...made.ids, assetId:null, facilityId:null}"/>
         <error-response url="."/>
     </transition>
     <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').reportForm({assetId, facilityId})"/></actions>
@@ -29,6 +40,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="ReportFields" condition="!form.failure"><widgets>
             <form-single name="ReportProblem" transition="report" map="form.values" focus-field="summary">
                 <field name="operationKey"><default-field><hidden/></default-field></field>
+                <field name="fromMenu"><default-field><hidden/></default-field></field>
                 <field name="photoFile"><default-field title="Photo"><file accept="image/*"/></default-field></field>
                 <field name="summary"><default-field title="What is wrong?" required="true"><text-line maxlength="255"/></default-field></field>
                 <field name="assetId"><default-field title="Which thing?"><drop-down allow-empty="true"><list-options list="form.thingOptions" key="${key}" text="${text}"/>

@@ -114,11 +114,14 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="detail"><default-field title="When"><display/></default-field></field>
                 <field name="seenText"><default-field title="Who sees it"><display/></default-field></field>
                 <field name="actions"><default-field title="">
-                    <link url="act" text="${first.label}" link-type="hidden-form-link" condition="first.key &amp;&amp; !first.asks" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:first.key, title:title, pressKey:pressKey}"/>
+                    <link url="act" text="${first.label}" link-type="hidden-form-link" condition="first.key &amp;&amp; !first.asks &amp;&amp; !first.url" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:first.key, title:title, pressKey:pressKey, expectedRevision:first.revision}"/>
+                    <link url="${first.url}" url-type="plain" text="${first.label}" link-type="anchor" condition="first.url"/>
                     <link url="." text="${first.label}" link-type="anchor" condition="first.asks" parameter-map="{view:day.view, askKey:itemKey, askActionKey:first.key, doneKey:'', doneText:''}"/>
-                    <link url="act" text="${second.label}" link-type="hidden-form-link" condition="second.key &amp;&amp; !second.asks" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:second.key, title:title, pressKey:pressKey}"/>
+                    <link url="act" text="${second.label}" link-type="hidden-form-link" condition="second.key &amp;&amp; !second.asks &amp;&amp; !second.url" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:second.key, title:title, pressKey:pressKey, expectedRevision:second.revision}"/>
+                    <link url="${second.url}" url-type="plain" text="${second.label}" link-type="anchor" condition="second.url"/>
                     <link url="." text="${second.label}" link-type="anchor" condition="second.asks" parameter-map="{view:day.view, askKey:itemKey, askActionKey:second.key, doneKey:'', doneText:''}"/>
-                    <link url="act" text="${third.label}" link-type="hidden-form-link" condition="third.key &amp;&amp; !third.asks" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:third.key, title:title, pressKey:pressKey}"/>
+                    <link url="act" text="${third.label}" link-type="hidden-form-link" condition="third.key &amp;&amp; !third.asks &amp;&amp; !third.url" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:third.key, title:title, pressKey:pressKey, expectedRevision:third.revision}"/>
+                    <link url="${third.url}" url-type="plain" text="${third.label}" link-type="anchor" condition="third.url"/>
                     <link url="." text="${third.label}" link-type="anchor" condition="third.asks" parameter-map="{view:day.view, askKey:itemKey, askActionKey:third.key, doneKey:'', doneText:''}"/>
                     <link url="act" text="Not today" link-type="hidden-form-link" condition="mayPutOff" parameter-map="{itemKey:itemKey, itemAppKey:appKey, actionKey:'snooze', title:title}"/>
                 </default-field></field>
