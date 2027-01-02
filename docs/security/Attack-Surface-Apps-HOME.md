@@ -96,6 +96,8 @@ The App List offers Set up a household by the person's own grant of that page.
   page is only for choosing: the owner's service asks again whether that person may be asked. A press has a key, so one that is sent again is done once.
 - **Chores on it** are what `find#MyChores` gives the person, and each press is the service that the chore's card calls. Nobody is told there of a chore that somebody else has, and no adult of
   what a child did, left or put off.
+- **Repairs on it** are those that the person was given, and what nobody has that is Now or that a care plan made due, each as `HouseholdRepairs.js` `read` gives it to that person and only where they may take it. Each press
+  is the service of the repair's page with the revision that the day was read with. Nobody is told there of what somebody else has, and a guest or a person without the app has nothing of it, in the count neither.
 - **The counts.** `TodayServices.get#ShellCounts` counts for somebody else only when authorization is off, as the push does. An app that is on for the person adds its own number
   (`count#TodayItems`), by the person's row and not by the page. The push names no household, so for a person in several
   it gives no number for the day, and the page asks. A child is given no number of what is late.
@@ -268,6 +270,8 @@ another household is answered like one that is not there.
   unless the server asks for the tiles in place of the browser, the person's address on the network.
 - **Found by words.** `search#Found`, for the palette and Search, has the names of places, boxes and things, and serial and box numbers, of the household in use for who has the app and `MAINTENANCE_RESOURCE_VIEW` there. It says nothing of a
   price or a note, and looks for no word in them. What has left, a closed place and a box that has ended are not found there. The index of records gives a household's to nobody.
+  Repairs are found by what is wrong, by the thing or the place and by number, by `search#Repairs`, which looks through what the person's own list of repairs has and nothing else: who sees no repair but their own learns of no other, by a count neither.
+- **Repairs of who left** are under Needs someone (`find#UnassignedRepairs`) for who holds `HOUSEHOLD_MEMBER_MANAGE` and may also see and give repairs. Who leaves or becomes a guest has none from then on, and a page that was open before is refused.
 - **Links.** A place, a thing and a box open from a stored link, a notice or the map in the household they are of, for who sees them there; for anybody else there is no link.
 - **Who to call.** `store#PlaceContact` takes a contact of the household's shared book and no other: not somebody's own, not a person of the household, and not one of elsewhere. One that the household shares
   no more is left out when the place is read. The choice offers names alone.

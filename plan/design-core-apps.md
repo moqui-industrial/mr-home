@@ -834,7 +834,7 @@ or of the person's own. A private event of another member is Busy, with nothing 
 calendar. The badge counts with authorization off, so the scope is a condition of the service itself and
 not only of the filters (`onToday` and `eventsElsewhere` of `work/WorkScope.js`), and it counts what the page lists as from earlier
 and today; what anyone can do is nobody's count. In HOME an app can name a count of its own in `Apps.js`; Chores does, so chores that are
-due count (the user's, December 31, 2026).
+due count (the user's, December 31, 2026), and Home & Auto does for repairs by the same rule.
 
 `ironstone.home.TodayServices.get#TodayView` (proposed) calls that service with the sources of HOME's roots.
 
@@ -847,10 +847,10 @@ An item has the fields that service returns in BOSS, and these:
 | `itemKey` | `<entity>:<id>`, the one identity of the thing. Two sources that name one thing give one line; the owning app's version wins over Mantle's built-in one. The occurrences of an event share it and differ in `instanceStart`, and all those of the version that wins are there |
 | `appKey` | The owning app. Its service is the only one that completes the item |
 | `state`, `stateText` | A key (`toDo`, `working`, `waiting`, `done`, `skipped`) and its word: To do, Working on it, Waiting, Done, Skipped. The owner maps its own statuses, and Needs help is a key of the app that has it. An event has none |
-| `group` | `earlier`, `today`, `later`, `anyone`: From earlier, Today, Later today, Anyone can do these. `groupList` has the items by it |
+| `group` | `earlier`, `today`, `later`, `open`, `anyone`: From earlier, Today, Later today, Also yours, Anyone can do these. `open` is for what an app gives of the person's own that is for no day or waits for something. `groupList` has the items by it, and in each what has `isNow`, since it cannot wait, comes first |
 | `isLate` | Whether its due date has passed |
 | `forPartyIds` | Whose it is. Empty is anyone's |
-| `actions` | Up to three that the viewer may do now: `key` and `label`, and what it asks for or how it is shown, `needsText`, `textLabel`, `isTextOptional`, `needsPerson` with `personList` and `anyoneText`, `isButton`, `mayWait`. Whom one may choose is said by the source alone, and the service refuses anybody else |
+| `actions` | Up to three that the viewer may do now: `key` and `label`, and what it asks for or how it is shown, `needsText`, `textLabel`, `isTextOptional`, `needsPerson` with `personList` and `anyoneText`, `isButton`, `mayWait`. With a `revision` the press sends it back as `expectedRevision`, and one that comes second is refused in words; with a `url` the button opens that page in place of a press. Whom one may choose is said by the source alone, and the service refuses anybody else |
 | `whenText`, `detailList` | When it is due in the app's own words, and lines that are read before one does it, such as why somebody looks at the work |
 | `note` | One short caption, such as "in Garden shed" or "for dinner" |
 | `othersSee` | Whether anybody else sees it: the mark of §5.4 |
@@ -883,7 +883,7 @@ source the `appKey` of the app whose root declares it, which the shell data has 
 | --- | --- | --- |
 | Commons | Tasks and events | built in |
 | Chores | The person's chores and chores for anyone that are due, questions waiting for their answer | `ChoreTodayServices.get#TodayItems` |
-| Home & Auto | Repairs and care given to the person, papers about to run out, things to return | in `RepairServices` and `HomeAutoServices` |
+| Home & Auto | Repairs and care given to the person; what nobody has that is Now or that a care plan made due. To come: papers about to run out, things to return | `RepairTodayServices.get#TodayItems` |
 | School | A learner's own work from all their households; requests to a helper | `SchoolServices.get#TodayItems` |
 | Kitchen | Dinner, who cooks, use first | `KitchenServices.get#TodayItems` |
 | Money | Planned money due, entries to sort, statements to check | `MoneyServices.get#TodayItems` |
