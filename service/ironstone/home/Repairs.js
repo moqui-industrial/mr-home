@@ -174,7 +174,7 @@ function addFile({requestId, workEffortId}, contentFile, isPicture) {
     if (isPicture && !PICTURES.includes(extensionOf(contentFile.getName()))) refuse("FILE_KIND_MISMATCH", "Choose a picture")
     const fields = {contentFile, description: String(contentFile.getName()).slice(0, 255), contentDate: ec.user.nowTimestamp}
     // a picture says that it is one, as that of a thing does, and a bill is what its name says
-    const contentTypeEnumId = PICTURES.includes(extensionOf(contentFile.getName())) ? "RqCntPhoto" : null
+    const contentTypeEnumId = PICTURES.includes(extensionOf(contentFile.getName())) ? "RqCntImage" : null
     if (requestId) files.create(repairs.REQUEST, requestId, {...fields, contentTypeEnumId})
     else run("mantle.work.WorkEffortServices.create#WorkEffortContent", {workEffortId, ...fields})
 }

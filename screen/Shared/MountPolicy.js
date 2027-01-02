@@ -79,7 +79,8 @@ const APPS = {
             chatterSend: "Send##Home",
             chatterSeenBy: "Everybody who sees this page reads it",
             chatterSaid: "It is written there now",
-            chatterSearch: "Search what is written here"
+            chatterSearch: "Search what is written here",
+            RqCntImage: "Photo##Home" // Files of a repair: the type of a picture, which one that is added there gets too
         }
     },
     HomeCommons: {

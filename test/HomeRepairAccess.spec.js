@@ -366,15 +366,21 @@ feature(
             const started = press("SAM", "start#Repair", {workEffortId}).error
             const waits = press("SAM", "wait#ForSomething", {workEffortId}, {holdReasonEnumId: "MhrOther"}).error
             const goes = press("SAM", "continue#Repair", {workEffortId}).error
-            const file = visit(
-                "SAM",
-                go =>
-                    go.post("HomeAndAuto/RecordFiles/upload", {
-                        recordEntity: REQUEST,
-                        recordId: ids.requestId,
-                        contentFile: photo("light.png")
-                    }).error || ""
-            )
+            // what is added with the type that the form begins with: a picture is a photo, and a bill is not
+            const file = visit("SAM", go => {
+                const record = {recordEntity: REQUEST, recordId: ids.requestId}
+                const errors = [photo("light.png"), uploadedFile("bill.txt", "12.50", "text/plain")].map(
+                    contentFile =>
+                        go.post("HomeAndAuto/RecordFiles/upload", {...record, contentFile, contentTypeEnumId: "RqCntInternal"})
+                            .error || ""
+                )
+                const {fileList, typeOptions} = go.json("HomeAndAuto/RecordFiles/filesData", record)
+                return {
+                    errors,
+                    labels: fileList.map(row => row.fileName.split(".").pop() + " " + row.typeLabel).sort(),
+                    offered: typeOptions.filter(row => row.label === "Photo").length
+                }
+            })
             forbid("SAM", "MAINTENANCE_EXECUTE", "MAINTENANCE_ASSIGNED_VIEW")
             const lost = pageOf("SAM", {workEffortId})
             const tries = code(
@@ -399,7 +405,7 @@ feature(
             started == undefined
             waits == undefined
             goes == undefined
-            file == ""
+            file == {errors: ["", ""], labels: ["png Photo", "txt Internal"], offered: 1}
             lost.repair.name == "The light of the safe"
             lost.primary === null
             tries == "PERMISSION_DENIED"
