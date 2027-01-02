@@ -293,6 +293,12 @@ function tellHolders(verb, workEffortId, partyIds, here, more = []) {
         [verb](one(WORK, {workEffortId}), name || "", partyIds, ...more)
 }
 
+// Who has it, when somebody else ends it
+function tellOthers(verb, {assignees}, workEffortId, here) {
+    const others = assignees.map(row => row.partyId).filter(partyId => partyId !== me())
+    if (others.length) tellHolders(verb, workEffortId, others, here)
+}
+
 // ===== the visit of a contact: an event in the calendar of the household, one for a repair =====
 // Everybody in the household reads it, a child too: so it says who comes, and not what is broken. It is known by this mark, as somebody may put another event on the repair
 const VISIT = "HomeRepairVisit"
@@ -514,8 +520,7 @@ function settle(repair, p) {
     const about = {requestId: request?.requestId, workEffortId}
     addFile(about, p.contentFile, false)
     say(about, [L(OUTCOME_WORDS[outcomeEnumId]), text(p.note)])
-    const others = repair.assignees.map(row => row.partyId).filter(partyId => partyId !== me())
-    if (others.length) tellHolders("finished", workEffortId, others, here)
+    tellOthers("finished", repair, workEffortId, here)
     return endVisits(workEffortId, here)
 }
 // Some fix a thing first and report it some days later, and nobody a year later: then it is the wrong day
@@ -573,7 +578,8 @@ function readMeter({assetId}, workEffortId, meterValue, readingDate, isLess) {
 
 // drop#Repair
 const drop = p =>
-    press(p, "drop", "You may not drop this repair", ({request, work, here}) => {
+    press(p, "drop", "You may not drop this repair", repair => {
+        const {request, work, here} = repair
         const [reason, note] = [p.reasonEnumId, text(p.note)]
         const words = [L("This repair is dropped"), note]
         if (work) {
@@ -584,6 +590,7 @@ const drop = p =>
             call("triage#MaintenanceRequest", {requestId: request.requestId, decision: "reject", requestResolutionEnumId})
         }
         say({requestId: request?.requestId, workEffortId: work?.workEffortId}, words)
+        if (work) tellOthers("dropped", repair, work.workEffortId, here)
         return work ? endVisits(work.workEffortId, here) : {}
     })
 
