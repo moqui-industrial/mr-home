@@ -287,7 +287,8 @@ another household is answered like one that is not there.
 - **Vehicles** are belongings, read and changed by the same two permissions in the household of the page: their readings, fuel, papers, plate, VIN and who drives them. `Vehicles/asks`, which a form asks as
   somebody types a reading, needs the right to write one and writes nothing. `Vehicles/contacts` offers the names of the contacts that the household shares to who may change a paper, and nothing to anybody else.
 - **Papers that end soon.** Today, the start page and Vehicles tell of one only to who holds `MAINTENANCE_RESOURCE_VIEW`. Driving the vehicle gives no right: a driver without it is told nothing, and those who may change belongings are told instead.
-  The link on Today names the paper and the revision it was read at, and opens no form for one that was renewed, ended or changed since.
+  The link on Today names the paper and the revision it was read at, and opens no form for one that was renewed, ended or taken away since. For one that was
+  changed since, the form opens with what the paper says now, and says that somebody changed it. A form that was opened to add something is never a change of a record that an address names.
 - **Files of fuel and readings** (CSV) have what the page shows the person and no more. A cell that a spreadsheet would read as a formula is written as text, by the framework's rule for every list.
 - **Settings of the app** (`get#`, `store#Settings`, entity `ironstone.home.HomeAutoSettings`) are for `MAINTENANCE_SETTINGS_EDIT`. Who looks at chores by default must be somebody who may, and it gives them no right. What is set shows
   to others only in what it does.

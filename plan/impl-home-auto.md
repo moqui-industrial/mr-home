@@ -413,6 +413,9 @@ seen in a run. The design is corrected in each.
 | FA86 | A paper is renewed from the old one | A renewal with no last day was taken, and nobody was ever told of that vehicle's insurance again | HOME's form asks for the last day; the service takes one without, for other callers (AP22) |
 | FA87 | An address of a belonging leads a vehicle to its page | A redirect as a page is drawn is answered to the shell in `X-Redirect-To`, which the terminal does not follow: it showed an empty page | `VehiclePages.js` `leadOn` answers the terminal with a 302. The redirect to HouseholdChoice in `HouseholdRoot.js` answers it as before (seen in the code, not tried) (AP22) |
 | FA88 | A button of a row opens its dialog from a link | The id of a dialog in a list has the row's number, so a link of Today cannot name it | A dialog of its own beside the list, for the paper of the address and the revision it was read at (AP22) |
+| FA89 | Add a paper writes a new one | A link takes the parameters that its target declares from the page's address. From Today's link, which names a paper, the dialog opened as a change of it, and Save wrote over it | Each dialog of a vehicle says each id, null for none. A form says what it was opened for (`formFor`), and one that adds is never a change or a renewal (AP22) |
+| FA90 | A card has the next date | `find#AssetPapers` looked as many days back as ahead, so a paper that ended a year ago stood as the next date and hid the one that comes | It looks back 30 days and no more; a card has what is over beside what comes next (AP22) |
+| FA91 | The household sets the days of warning | The same number said how long a paper that is over is told: with 7 it was gone after a week, with 90 it was told for three months | 30 days after, in Mantle, on Today, the start page and Vehicles (AP22) |
 
 ## 6. Later
 

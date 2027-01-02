@@ -789,7 +789,7 @@ Renewing a paper adds a new row of the same kind, which names the old one (`rene
 Today 30 days before it ends to the vehicle's `Operator`, or to holders of `MAINTENANCE_RESOURCE_EDIT` when it has none: `find#AssetPapers`
 with `endsWithinDays` and `isForMe`. One that was renewed, or that somebody ended, shows to nobody. Two things decided as it was built:
 
-- A paper that ended and that nobody renewed or ended is listed for 30 days after its last day too, as over, and then no more. An insurance that
+- A paper that ended and that nobody renewed or ended is listed for 30 days after its last day too, as over, and then no more. These 30 days stay 30, whatever the household sets for the days before. An insurance that
   ran out is what most needs somebody, and one that nobody cares about does not stay for good.
 - When who drives the vehicle does not see belongings, those who may change them hear of it instead. A reminder to somebody who cannot open it
   would reach nobody.
@@ -802,6 +802,7 @@ As the pages were built:
   starts the meter anew whatever the number is, so it is offered only there, or after the choice of a new meter. What the page could not know, since somebody else wrote one meanwhile, is said as
   it is sent, and nothing typed is lost.
 - **A renewal needs its last day.** Without one the new paper would never end, and would take away the old one's reminder. A paper that is written down first may have none.
+- **A card of VehiclesFind has what is over beside what comes next.** Neither hides the other.
 - **Who hears of a paper in Today.** One that a single person hears of is theirs, and counts on the badge once its last day has come. One that several hear of stands under what anyone can do,
   which the badge never counts.
 - **Service** has the open repairs and what was done. Care plans come with §8.4, and until then nothing stands for them.
