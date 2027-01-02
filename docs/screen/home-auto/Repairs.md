@@ -50,4 +50,4 @@ and did stays in the history.
 ### Service done
 
 New wipers, the boiler serviced: **Service done** in **Repairs**, and under the **Repairs** of a thing or a place, writes down what was done, when and by whom.
-It is in the history of the thing or the place, with the repairs.
+It is in the history of the thing or the place, with the repairs. For a vehicle you can add what its meter said.

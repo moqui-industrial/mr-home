@@ -146,7 +146,7 @@ a screen needs beyond its root.
 | ReportProblem | `HA/Repairs/ReportProblem` | dialog | xml | Say what is broken, with a photo | `Request` | own, over the service of [Commons' dialog](../../mr-boss/screen/Commons/ReportProblem.xml) | `MAINTENANCE_REQUEST` | first | the place or thing it opened from |
 | CarePlansFind | `HA/Care/Find` | list | xml | Service plans and what is due | `MaintenanceSchedule` | own | `MAINTENANCE_VIEW` | next | list find parameters |
 | CarePlanDetail | `HA/Care/CarePlanDetail` | detail | xml | One plan: when, the next date, what was done | `MaintenanceSchedule` | own | `MAINTENANCE_VIEW` | next | `MaintenanceSchedule maintenanceScheduleId` |
-| HomeAutoSettings | `HA/Settings` | settings | xml | Units, warning days, who looks over chores by default | `MaintenancePolicy` and preferences | own | `MAINTENANCE_SETTINGS_EDIT` | first | none |
+| HomeAutoSettings | `HA/Settings` | settings | xml | How consumption is written, warning days, who looks over chores by default | `ironstone.home.HomeAutoSettings`; `MaintenancePolicy` with the care plans | own | `MAINTENANCE_SETTINGS_EDIT` | first | none |
 | LocalMap | `HA/LocalMap`, `Chores/LocalMap` | dialog | xml | View map and Choose location | the adapter's record | the framework's LocalMap, as [the core file §8.2](design-core-apps.md#82-localmap-under-homes-roots) has it | app | first | adapter key and record key |
 | Chatter, RecordFiles | `HA/Chatter`, `HA/RecordFiles`, and `Chores/RecordFiles` for a chore alone (§1.3) | panel | qvue | Files on a record: things, boxes, places and repairs. Messages on a repair, a thing or a place (§1.3) | the shell's record | [Chatter](../../mr-boss/screen/Shared/Chatter.xml), [RecordFiles](../../mr-boss/screen/Shared/RecordFiles.xml) (`HC-CONTEXT`) | the record's own check | first | the shell's record |
 
@@ -725,8 +725,7 @@ differ, and neither corrects the other.
 ### 7.1 What is recorded
 
 A vehicle is a belonging of a vehicle class: Mantle's `AsClsPassengerVeh`, `AsClsTruck`, `AsClsTrailer`, `AsClsBoat` or
-`AsClsTractor`, or a household's own motorcycle, bicycle and camper (`HomeAssetClass`). Everything of §6 applies. All of this is built
-but the pages. It also has:
+`AsClsTractor`, or a household's own motorcycle, bicycle and camper (`HomeAssetClass`). Everything of §6 applies. All of this is built. It also has:
 
 | Part | Record | Notes |
 | --- | --- | --- |
@@ -794,6 +793,19 @@ with `endsWithinDays` and `isForMe`. One that was renewed, or that somebody ende
   ran out is what most needs somebody, and one that nobody cares about does not stay for good.
 - When who drives the vehicle does not see belongings, those who may change them hear of it instead. A reminder to somebody who cannot open it
   would reach nobody.
+
+As the pages were built:
+
+- **A vehicle's address as a belonging leads to its page**, by a redirect in BelongingDetail and with the tab that was asked for. Links that were kept, a chore, a repair and the map's
+  `assetDetail` need not know what a thing is. Stored links and notices name its page themselves (`page.vehicle`).
+- **The form of a reading asks no more than it has to.** As somebody types, `check#AssetReading` says whether a reason or before-or-after is needed, and the form shows that field. A reason
+  starts the meter anew whatever the number is, so it is offered only there, or after the choice of a new meter. What the page could not know, since somebody else wrote one meanwhile, is said as
+  it is sent, and nothing typed is lost.
+- **A renewal needs its last day.** Without one the new paper would never end, and would take away the old one's reminder. A paper that is written down first may have none.
+- **Who hears of a paper in Today.** One that a single person hears of is theirs, and counts on the badge once its last day has come. One that several hear of stands under what anyone can do,
+  which the badge never counts.
+- **Service** has the open repairs and what was done. Care plans come with §8.4, and until then nothing stands for them.
+- **Record spending** and **Paid** come with Money. *Value* has what the vehicle cost and is worth, for `HOUSEHOLD_VALUE_VIEW`.
 
 ## 8. Repairs and care
 
@@ -950,6 +962,10 @@ shut-off notes and emergency contacts.
 | `Units` | single | How consumption is written | per distance or per volume. Kilometers or miles come from the household's units in Household | household preference (`ironstone.home`) |
 | `Warnings` | single | When dates show up | days before papers and warranties end (30 and 60), days before care (Mantle's `pmLeadDays`) | household preference, `store#MaintenancePolicy` |
 | `WhoLooks` | single | Default for a chore that asks for a look | anyone who may, or one person | household preference |
+
+The three are one page over one row of a household, `ironstone.home.HomeAutoSettings`, which is there once somebody set something. A preference would be one for each person who looks. What is empty
+counts as the household's units, 30 and 60 days, and anyone who may look. Who looks by default is filled into the form of a chore that newly asks for a look, and a chore that is there keeps who it has. Days before
+care come with the care plans. To read it also asks for `MAINTENANCE_SETTINGS_EDIT`: to others it shows only in what it does.
 
 It shows none of Maintenance's other settings: approval, closing, teams, costs, qualifications or booking.
 

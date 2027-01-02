@@ -98,7 +98,7 @@ No screen of HOME shows a chore before this stage is reviewed.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | AP21 | `HA-METER`, `HA-PAPERS`, `HA-ENERGY`: the records and their services (§7.1 to §7.3), with a `RecordLinkType` row for `AssetEnergyEntry`, which Money's button needs | built, reviewed. Specs in Mantle: EnergyUse, BelongingMeters, BelongingVehicles, BelongingPapers, BelongingEnergy, VehicleAccess, VehicleLocks; in BOSS: HomeThingsApart. Care plans do not take a thing's own meter yet (AP23). Not in a full run |
-| AP22 | VehiclesFind, VehicleDetail, HomeAutoSettings; fuel and readings as CSV; papers that end soon in Today and on HomeAutoHome. Walk: `ChoresOnlyWalk`, which needs every kind of record there is | |
+| AP22 | VehiclesFind, VehicleDetail, HomeAutoSettings; fuel and readings as CSV; papers that end soon in Today and on HomeAutoHome. Walk: `ChoresOnlyWalk`, which needs every kind of record there is | built. A vehicle's page shares BelongingDetail's parts (`ThingParts.xml`), and its address as a belonging leads to it. The forms of a reading and of fuel ask `check#AssetReading` what they need. `ironstone.home.HomeAutoSettings` has what the household set, and its numbers are used on Today, the start page, Vehicles and in a chore's form. Specs in HOME: HomeVehicles, HomeVehicleReadings, HomeVehiclePapers, HomeAutoSettings, and VehicleForms in the browser; in Mantle: more in BelongingMeters, BelongingVehicles and VehicleAccess. The walk passes. Without Money nothing says what fuel cost. Not in a full run |
 
 With AP22 the slices A to E of §14 are complete: what the design calls the first release.
 
@@ -409,6 +409,10 @@ seen in a run. The design is corrected in each.
 | FA82 | A reading has a day | On the day of a new meter two orders are right: the old one's last, or what the new one says | The one place where it fits, else it is asked (`READING_UNCLEAR`, `isBeforeReset`) (AP21) |
 | FA83 | A lower reading needs a reason | A new meter may say more than the old one, and then the distance between them was counted as driven | A reason starts the count anew whatever the number, and stays with it on another day (AP21) |
 | FA84 | Mantle's filters keep a household out of an administrator's view | Tools' Export has no filter set (`TOOLS_APP_ADMIN`), so who may export all data sees papers and things of homes too | As it was before this plan, and for the user to decide |
+| FA85 | A form asks for a reason only when a reading is lower | It learned that from the refusal alone, and a reason that is sent without need starts the meter anew | `check#AssetReading` answers what is needed and writes nothing, and the form shows that field (AP22) |
+| FA86 | A paper is renewed from the old one | A renewal with no last day was taken, and nobody was ever told of that vehicle's insurance again | HOME's form asks for the last day; the service takes one without, for other callers (AP22) |
+| FA87 | An address of a belonging leads a vehicle to its page | A redirect as a page is drawn is answered to the shell in `X-Redirect-To`, which the terminal does not follow: it showed an empty page | `VehiclePages.js` `leadOn` answers the terminal with a 302. The redirect to HouseholdChoice in `HouseholdRoot.js` answers it as before (seen in the code, not tried) (AP22) |
+| FA88 | A button of a row opens its dialog from a link | The id of a dialog in a list has the row's number, so a link of Today cannot name it | A dialog of its own beside the list, for the paper of the address and the revision it was read at (AP22) |
 
 ## 6. Later
 

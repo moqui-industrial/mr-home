@@ -45,4 +45,5 @@ move the box, everything in it moves along. Take a thing out and it stays at the
 
 Everyone with Home & Auto sees the belongings, a child too. Adults add and change them, and a child does where who organizes
 the household allows it. What a thing cost is shown only to who
-may see what the household's things are worth. Warranties that end in the next 60 days are on the start page of Home & Auto.
+may see what the household's things are worth. Warranties that end soon are on the start page of Home & Auto:
+60 days before, or as many as the app's **Settings** say. A car, a bicycle or another vehicle has its own page, with its readings, fuel and papers: see **Vehicles**.

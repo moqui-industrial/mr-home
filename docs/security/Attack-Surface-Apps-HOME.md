@@ -257,7 +257,7 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
 
 ## Home & Auto
 
-`/qapps/HomeAndAuto` has the household's places and belongings: a start page, the tree of homes and rooms, one place, the list of belongings and of boxes, and one of each. Every read and change is Mantle's `PlaceServices` and `BelongingServices`, or
+`/qapps/HomeAndAuto` has the household's places, belongings and vehicles: a start page, the tree of homes and rooms, one place, the list of belongings and of boxes, the vehicles, one of each, and the app's settings. Every read and change is Mantle's `PlaceServices` and `BelongingServices`, or
 `HomeAutoServices` for the contacts, by `MAINTENANCE_RESOURCE_VIEW` to read and also `FACILITY_EDIT` to change, held in the household of the page, which must be the place's. A place of
 another household is answered like one that is not there.
 
@@ -284,6 +284,13 @@ another household is answered like one that is not there.
   at most, and none to who lacks `MAINTENANCE_RESOURCE_VIEW`.
 - **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it and nobody else has changed it or added a file.
 - **The place or thing of a chore** is chosen with `MAINTENANCE_RESOURCE_VIEW`, asked in `store#Chore`. With Chores alone a person reads their names on the chore, without their ids, and keeps them.
+- **Vehicles** are belongings, read and changed by the same two permissions in the household of the page: their readings, fuel, papers, plate, VIN and who drives them. `Vehicles/asks`, which a form asks as
+  somebody types a reading, needs the right to write one and writes nothing. `Vehicles/contacts` offers the names of the contacts that the household shares to who may change a paper, and nothing to anybody else.
+- **Papers that end soon.** Today, the start page and Vehicles tell of one only to who holds `MAINTENANCE_RESOURCE_VIEW`. Driving the vehicle gives no right: a driver without it is told nothing, and those who may change belongings are told instead.
+  The link on Today names the paper and the revision it was read at, and opens no form for one that was renewed, ended or changed since.
+- **Files of fuel and readings** (CSV) have what the page shows the person and no more. A cell that a spreadsheet would read as a formula is written as text, by the framework's rule for every list.
+- **Settings of the app** (`get#`, `store#Settings`, entity `ironstone.home.HomeAutoSettings`) are for `MAINTENANCE_SETTINGS_EDIT`. Who looks at chores by default must be somebody who may, and it gives them no right. What is set shows
+  to others only in what it does.
 - **The set-up.** `setUp#Household` makes the first home and the household's `MaintenancePolicy` row as an organizer's household first has the app. It is for no business, runs only inside the server, and a
   failure of it leaves the app off.
 - **Two people at once.** A change carries the revision that its page read, and is refused when somebody changed the place since.
