@@ -93,6 +93,8 @@ function homes() {
         isEmpty: !failure && !top.length
     }
 }
+// What kind a thing is, in the words of a home: a car is no passenger vehicle there
+const kindText = ({classEnumId, kindText: words}) => (classEnumId === "AsClsPassengerVeh" ? L("Car") : words)
 // The last few belongings, each with its place
 function recent() {
     const {out, failure} = part(BELONGINGS + "find#Belongings", ofPage({orderByField: "-receivedDate", pageSize: 5}))
@@ -169,7 +171,7 @@ function thingsAt(facilityId, {pageIndex} = {}) {
         failure: things.failure || boxes.failure,
         mayAddThings: things.out?.mayEdit === true,
         ...Object.fromEntries(Object.entries(pages).map(([name, value]) => [name.replace("belongingList", "thingList"), value])),
-        thingList: list(belongingList).map(row => ({...whereOf(row), kindText: row.kindText})),
+        thingList: list(belongingList).map(row => ({...whereOf(row), kindText: kindText(row)})),
         boxList: list(boxes.out?.boxList).map(row => ({
             containerId: row.containerId,
             boxLabel: row.boxLabel,
@@ -232,6 +234,7 @@ const hasHouseholdAddress = () => !!part("mantle.party.HouseholdServices.get#Hou
 const atText = at => [at?.boxName, at?.placeName].filter(Boolean).join(" · ") || null
 const nameOf = row => row.assetName || row.boxName || ""
 const doneOf = (words, {of, who}) => [of, words, who ? says("by ${name}##Repair", {name: who}) : null].filter(Boolean).join(" · ")
+const Words = () => ec.resource.script("component://mr-home/service/ironstone/home/VehicleWords.js")
 // What happened, by its kind. One that is not here is passed over, as later phases add more
 const HAPPENED = {
     added: row => says("${name} was added", {name: nameOf(row)}),
@@ -250,6 +253,22 @@ const HAPPENED = {
         return doneOf(says(said, {name: row.repairName}), {of: row.ofName, who: row.doneByName})
     },
     care: row => doneOf(row.repairName, {of: row.ofName, who: row.doneByName}),
+    // what somebody read by itself: with fuel and at a repair it is told there
+    reading: row => {
+        const values = {meter: row.meterText || L("Meter"), value: Words().amountText(row.meterValue, row.meterUomId)}
+        return [says("${meter}: ${value}##Reading", values), row.reasonText].filter(Boolean).join(" · ")
+    },
+    fuel: row => {
+        const values = {fuel: row.energyText, amount: Words().amountText(row.quantity, row.quantityUomId)}
+        const at = row.meterValue == null ? null : Words().amountText(row.meterValue, row.meterUomId)
+        return [says("${fuel}: ${amount}", values), row.isFull ? L("Full") : null, at].filter(Boolean).join(" · ")
+    },
+    paper: (row, today) => {
+        const paper = row.description || row.kindText
+        const until = row.thruDay ? says("Until ${day}", {day: Chores().dateText(row.thruDay, today)}) : null
+        const said = says(row.isRenewal ? "${paper} was renewed" : "${paper} was written down", {paper})
+        return [said, row.registrationNumber, row.providerName, until].filter(Boolean).join(" · ")
+    },
     restored: row => says("${name} is the household's again", {name: nameOf(row)}),
     chore: row =>
         row.doneByName
@@ -271,7 +290,7 @@ function historyOf(facilityId, cursor) {
 const happened = (rows, today) =>
     list(rows)
         .filter(row => HAPPENED[row.kind])
-        .map(row => ({entryId: row.entryId, dayText: dayText(row.day, today), whatText: HAPPENED[row.kind](row)}))
+        .map(row => ({entryId: row.entryId, dayText: dayText(row.day, today), whatText: HAPPENED[row.kind](row, today)}))
 
 // ===== the forms =====
 // EditPlace. facilityId: one that is there; parentFacilityId: where a new one starts
@@ -431,6 +450,7 @@ function act(verb, {facilityId, expectedRevision}) {
         pathOf,
         choresOf,
         happened,
-        repairsOfPage
+        repairsOfPage,
+        kindText
     }
 })

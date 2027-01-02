@@ -54,7 +54,7 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" style="m-muted q-pa-md q-mb-none" condition="!failure &amp;&amp; !thingList.length" text="No belongings are listed here."/>
             <section name="ThingsHere" condition="thingList.length"><widgets>
                 <form-list name="ThingList" list="thingList" skip-form="true" header-dialog="false">
-                    <field name="assetName"><default-field title="Thing"><link url="../../../Belongings/BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                    <field name="assetName"><default-field title="Thing"><link url="../../../Belongings/BelongingDetail" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                     <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                     <field name="placeName"><default-field title="Where"><display/></default-field></field>
                     <field name="boxName"><default-field title="Box##Home"><link url="../../../Belongings/BoxDetail" text="${boxName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="containerId" parameter-map="{containerId:containerId}"/></default-field></field>

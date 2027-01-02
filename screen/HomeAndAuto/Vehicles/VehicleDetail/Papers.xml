@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The papers of a vehicle (plan/design-home-auto.md §7.4): what each is, with whom, until when, and its files, which are files of the thing. An address that opens the dialog of one (paperId, asOf), as Today
+    has it, says what somebody did about it since. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Papers" default-menu-index="5">
+    <parameter name="paperId"/><parameter name="asOf"/>
+    <actions><if condition="thing"><set field="papers" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').papersOf(page, {paperId, asOf})"/></if></actions>
+    <widgets><section name="PapersHere" condition="thing"><widgets>
+        <label type="p" style="text-warning text-weight-medium m-wrap-anywhere" text="${papers.turnedText}" condition="papers.turnedText"/>
+        <!-- a dialog in a row of the list has an id of that row, which no address can name -->
+        <section name="PaperAsked" condition="papers.asked"><widgets><container style="row items-center q-gutter-sm q-mb-sm m-wrap-anywhere">
+            <label type="span" style="text-weight-medium" text="${papers.asked.whatText}"/><label type="span" text="${papers.asked.whenText}"/>
+            <dynamic-dialog id="RenewAskedDialog" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch bg-primary text-white" title="Renew: ${papers.asked.whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" parameter-map="{assetId:assetId, renewsId:papers.asked.paperId, asOf:papers.asked.readAt}"/>
+        </container></widgets></section>
+        <container style="row q-gutter-sm q-mb-sm"><dynamic-dialog id="AddPaperDialog" button-text="Add a paper" icon="sym_o_add" type="default" button-style="m-touch" title="Add a paper" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="papers.mayEdit" parameter-map="{assetId:assetId}"/></container>
+        <label type="p" condition="papers.failure" text="${papers.failure}"/>
+        <label type="p" style="m-muted" condition="!papers.failure &amp;&amp; !papers.paperList.length" text="No paper is written down yet: the registration, an inspection, the insurance. Before one ends you are told on Today."/>
+        <section name="PapersFound" condition="papers.paperList.length"><widgets>
+            <form-list name="PaperList" list="papers.paperList" skip-form="true" paginate="false">
+                <field name="whatText"><default-field title="Paper"><label type="span" style="text-weight-medium m-wrap-anywhere" text="${whatText}"/> <label type="span" style="m-muted" text="${kindText}" condition="kindText"/></default-field></field>
+                <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${stateColor}" style="q-ml-none" condition="stateText"/></default-field></field>
+                <field name="whenText"><default-field title="Until when"><display style="${stateColor === 'negative' ? 'text-negative' : ''}"/></default-field></field>
+                <field name="fromText"><default-field title="From##Day"><display/></default-field></field>
+                <field name="numberText"><default-field title="Number"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="withText"><default-field title="With whom"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="files"><default-field title="Files"><section-iterate name="PaperFiles" list="fileList" entry="file"><widgets>
+                    <link url="//HomeAndAuto/RecordFiles/download" url-type="transition" text="${file.fileName}" icon="sym_o_description" link-type="anchor" style="m-touch m-wrap-anywhere" target-window="_blank" parameter-map="{recordEntity:'mantle.product.asset.Asset', recordId:assetId, contentKey:file.contentKey, inline:'true'}"/>
+                </widgets></section-iterate></default-field></field>
+                <field name="change"><default-field title="">
+                    <dynamic-dialog id="RenewPaper_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, asOf:revision}"/>
+                    <dynamic-dialog id="ChangePaper_${paperId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayEdit" parameter-map="{assetId:assetId, paperId:paperId, asOf:readAt}"/>
+                    <container-dialog id="EndPaper_${paperId}" button-text="End##Paper" type="default" button-style="m-touch text-primary" title="End: ${whatText}" width="480" condition="mayEnd">
+                        <label type="p" text="It is over and is not renewed, as an insurance that was given up. It stays in the list, and nobody is told of it any more."/>
+                        <form-single name="EndPaperForm_${paperId}" transition="//HomeAndAuto/Vehicles/PaperForm/end" map="{assetId:assetId, paperId:paperId, expectedRevision:revision, endedDay:page.today}">
+                            <field name="assetId"><default-field><hidden/></default-field></field>
+                            <field name="paperId"><default-field><hidden/></default-field></field>
+                            <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                            <field name="endedDay"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                            <field name="submitButton"><default-field title="End##Paper" container-style="m-touch"><submit/></default-field></field>
+                        </form-single>
+                    </container-dialog>
+                    <link url="//HomeAndAuto/Vehicles/PaperForm/remove" url-type="transition" text="Take away" link-type="hidden-form-link" style="m-touch" condition="mayRemove" confirmation="Take ${whatText} away, with its files? This cannot be undone." parameter-map="{assetId:assetId, paperId:paperId, expectedRevision:revision}"/></default-field></field>
+                <columns type="mobile"><column><field-ref name="whatText"/><field-ref name="stateText"/><field-ref name="whenText"/><field-ref name="change"/></column><column><field-ref name="numberText"/><field-ref name="withText"/><field-ref name="files"/></column></columns>
+            </form-list>
+        </widgets></section>
+    </widgets></section></widgets>
+</screen>

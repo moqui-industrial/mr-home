@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A part of Home, and of the list of vehicles: the papers that end soon, the first to end first, each with the way to renew it (ending: VehiclePapers.js). Who sees no belongings is told of none. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="PapersEnding">
+            <actions><if condition="!endingPapers"><set field="endingPapers" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').ending()"/></if></actions>
+            <widgets><section name="PapersFound" condition="endingPapers.paperList.length || endingPapers.failure"><widgets>
+                <container-box><box-header title="Papers that end soon"/><box-body-nopad>
+                    <label type="p" style="q-pa-md" condition="endingPapers.failure" text="${endingPapers.failure}"/>
+                    <form-list name="EndingPapers" list="endingPapers.paperList" skip-form="true" paginate="false">
+                        <field name="whatText"><default-field title="Paper"><link url="//HomeAndAuto/Vehicles/VehicleDetail/Papers" text="${whatText}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                        <field name="assetName"><default-field title="Of what##Paper"><display style="m-wrap-anywhere"/></default-field></field>
+                        <field name="whenText"><default-field title="When"><display style="${isOver ? 'text-negative' : ''}"/></default-field></field>
+                        <field name="renew"><default-field title=""><dynamic-dialog id="RenewPaper_${assetId}_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, asOf:revision}"/></default-field></field>
+                        <columns type="mobile"><column><field-ref name="whatText"/><field-ref name="whenText"/><field-ref name="assetName"/></column><column><field-ref name="renew"/></column></columns>
+                    </form-list>
+                </box-body-nopad></container-box>
+            </widgets></section></widgets>
+        </section>
+    </widgets>
+</screen>

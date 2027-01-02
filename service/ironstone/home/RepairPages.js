@@ -11,6 +11,7 @@ const households = ec.resource.script("component://mr-mantle/service/mantle/part
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
 const belongings = () => ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
+const {plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const REPAIRS = "ironstone.home.RepairServices."
 const L = words => ec.l10n.localize(words)
 const here = () => ec.context.get("householdPartyId")
@@ -527,8 +528,7 @@ const meterOf = assetId => {
 }
 
 // Whether what is typed is less than the last reading, which the page shows beside it: Y or N, and then the form asks whether it is right
-const isLower = ({meterValue, last}) =>
-    text(meterValue) && Number(String(ec.l10n.parseNumber(text(meterValue)) ?? "none")) < Number(text(last)) ? "Y" : "N"
+const isLower = ({meterValue, last}) => (text(meterValue) && Number(plain(meterValue) ?? "none") < Number(text(last)) ? "Y" : "N")
 
 // ReportProblem
 function reportForm({assetId, facilityId}) {

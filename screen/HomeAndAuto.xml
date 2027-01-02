@@ -31,7 +31,10 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/ChoresLink.xml" menu-include="Array.from(householdContext?.apps || []).includes('Chores')"/>
         <subscreens-item name="Places" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Places.xml"/>
         <subscreens-item name="Belongings" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Belongings.xml"/>
-        <subscreens-item name="Repairs" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Repairs.xml" menu-include="Array.from(capabilities || []).some(id =&gt; ['MAINTENANCE_VIEW', 'MAINTENANCE_REQUEST', 'MAINTENANCE_REQUEST_VIEW_OWN', 'MAINTENANCE_ASSIGNED_VIEW'].includes(id))"/>
+        <!-- once there is one; the first is added from Home or the + menu -->
+        <subscreens-item name="Vehicles" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Vehicles.xml" menu-include="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').hasAny()"/>
+        <subscreens-item name="Repairs" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Repairs.xml" menu-include="Array.from(capabilities || []).some(id =&gt; ['MAINTENANCE_VIEW', 'MAINTENANCE_REQUEST', 'MAINTENANCE_REQUEST_VIEW_OWN', 'MAINTENANCE_ASSIGNED_VIEW'].includes(id))"/>
+        <subscreens-item name="Settings" menu-index="9" location="component://mr-home/screen/HomeAndAuto/Settings.xml" menu-include="Array.from(capabilities || []).includes('MAINTENANCE_SETTINGS_EDIT')"/>
         <!-- the files of a place, a thing, a box or a repair (record-files) and what was said about one (chatter), hidden from the menu -->
         <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml" menu-include="false"/>
         <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
@@ -46,6 +49,7 @@ along with this software (see the LICENSE.md file). If not, see
         <quick-create kind="HomeProblem" label="Report a problem" icon="sym_o_report" screen="HomeAndAuto/Repairs/ReportProblem" sequence="17" condition-service="ironstone.home.RepairTodayServices.get#ProblemOffer">
             <parameter name="fromMenu" value="Y"/></quick-create>
         <quick-create kind="HomeBelonging" label="Belonging" icon="sym_o_package_2" screen="HomeAndAuto/Belongings/Add" sequence="16" condition-service="ironstone.home.HomeAutoServices.get#BelongingOffer"/>
+        <quick-create kind="HomeVehicle" label="Vehicle" icon="sym_o_directions_car" screen="HomeAndAuto/Vehicles/VehicleForm" sequence="18" condition-service="ironstone.home.HomeAutoServices.get#BelongingOffer"/>
         <palette-source group="HomeAndAuto" label="Home &amp; Auto" icon="sym_o_home_repair_service" service="ironstone.home.HomeAutoServices.search#Found" sequence="16"/>
         <notification-topic topic="HouseholdProblemReported"/>
         <notification-topic topic="HouseholdRepairGiven"/>

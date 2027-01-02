@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The vehicles of the household, a card each (plan/design-home-auto.md §7.4 VehiclesFind): its photo, what its meter read last and the next date, and the papers that end soon above them. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Vehicles" default-menu-include="false">
+    <actions>
+        <set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').find({pageIndex})"/>
+        <set field="vehicleListCount" from="page.vehicleListCount"/><set field="vehicleListPageIndex" from="page.vehicleListPageIndex"/><set field="vehicleListPageSize" from="page.vehicleListPageSize"/><set field="vehicleListPageMaxIndex" from="page.vehicleListPageMaxIndex"/>
+        <set field="endingPapers" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').ending()"/>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col"><label type="h5" text="Vehicles"/></container>
+            <container style="col-auto"><dynamic-dialog id="AddVehicleDialog" button-text="Add a vehicle" icon="sym_o_add" type="default" button-style="m-touch bg-primary text-white" title="Add a vehicle" width="560" transition="../VehicleForm" condition="page.mayEdit"/></container>
+        </container>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <section-include name="PapersEnding" location="component://mr-home/screen/HomeAndAuto/Home/Papers.xml"/>
+        <label type="p" condition="!page.failure &amp;&amp; !page.vehicleList.length &amp;&amp; page.mayEdit" text="No vehicle is listed yet. A car, a motorcycle, a bicycle, a trailer or a boat: a name and its kind are enough."/>
+        <label type="p" condition="!page.failure &amp;&amp; !page.vehicleList.length &amp;&amp; !page.mayEdit" text="No vehicle is listed yet."/>
+        <section name="VehicleCards" condition="isPicture &amp;&amp; page.vehicleList.length"><widgets><container style="row q-col-gutter-md">
+            <section-iterate name="VehicleCardList" list="page.vehicleList" entry="each"><widgets><container style="col-12 col-sm-6 col-md-4"><container style="m-card q-pa-md full-height">
+                <container style="row no-wrap items-start q-gutter-x-md">
+                    <image url="//HomeAndAuto/Belongings/photo" url-type="transition" width="88" height="88" style="m-photo" alt="${each.photoText}" condition="each.photoContentId" parameter-map="{assetId:each.assetId, v:each.photoContentId, size:400}"/>
+                    <container style="col m-wrap-anywhere">
+                        <link url="../VehicleDetail/Now" text="${each.assetName}" link-type="anchor" style="m-touch text-h6" parameter-map="{assetId:each.assetId}"/>
+                        <label type="div" style="m-muted" text="${each.kindText}"/>
+                        <label type="div" text="${each.meterText}" condition="each.meterText"/>
+                        <label type="div" style="m-muted" text="Not read yet" condition="each.hasMeter &amp;&amp; !each.meterText"/>
+                        <label type="div" style="${each.isLate ? 'text-negative' : ''}" text="${each.nextText}" condition="each.nextText"/>
+                    </container>
+                </container>
+            </container></container></widgets></section-iterate>
+        </container></widgets></section>
+        <section name="VehicleRows" condition="!isPicture &amp;&amp; page.vehicleList.length"><widgets>
+            <form-list name="VehicleList" list="page.vehicleList" skip-form="true" paginate="false">
+                <field name="assetName"><default-field title="Vehicle"><link url="../VehicleDetail/Now" text="${assetName}" link-type="anchor" parameter-map="{assetId:assetId}"/></default-field></field>
+                <field name="kindText"><default-field title="Kind"><display/></default-field></field>
+                <field name="meterText"><default-field title="The last reading"><display/></default-field></field>
+                <field name="nextText"><default-field title="Next##Vehicle"><display/></default-field></field>
+            </form-list>
+        </widgets></section>
+        <section name="MoreVehicles" condition="page.vehicleListPageMaxIndex"><widgets><container style="row q-gutter-sm q-mt-md">
+            <link url="." text="Earlier##Page" icon="sym_o_chevron_left" link-type="anchor-button" style="m-touch" condition="page.vehicleListPageIndex" parameter-map="{pageIndex:page.vehicleListPageIndex - 1}"/>
+            <link url="." text="More" icon="sym_o_chevron_right" link-type="anchor-button" style="m-touch" condition="page.vehicleListPageIndex &lt; page.vehicleListPageMaxIndex" parameter-map="{pageIndex:page.vehicleListPageIndex + 1}"/>
+        </container></widgets></section>
+    </widgets>
+</screen>

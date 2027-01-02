@@ -201,7 +201,8 @@ const mayAdd = () =>
 const FOUND = {
     place: {words: "Place##Home", icon: "sym_o_door_front", route: "page.place", key: "facilityId"},
     box: {words: "Box##Home", icon: "sym_o_inventory_2", route: "page.box", key: "containerId"},
-    thing: {words: "Belonging", icon: "sym_o_package_2", route: "page.belonging", key: "assetId"}
+    thing: {words: "Belonging", icon: "sym_o_package_2", route: "page.belonging", key: "assetId"},
+    vehicle: {words: "Vehicle", icon: "sym_o_directions_car", route: "page.vehicle", key: "assetId"}
 }
 const NONE = {rows: [], hasMore: false}
 const pageOf = (route, ids) =>
@@ -250,12 +251,11 @@ function searchThings(asked) {
     if (!access.hasIn(belongings.VIEW, access.household())) return NONE
     const {foundList, hasMore} =
         ec.service.sync().name("mantle.product.BelongingServices.search#Belongings").parameters(asked).call() || {}
-    const found = Array.from(foundList || [], ({kind, recordId, name, boxName, placeName}) => ({
-        title: name,
-        subtitle: [L(FOUND[kind].words), boxName, placeName].filter(Boolean).join(" · "),
-        icon: FOUND[kind].icon,
-        url: pageOf(FOUND[kind].route, {[FOUND[kind].key]: recordId})
-    })).filter(row => row.url)
+    const found = Array.from(foundList || [], ({kind, isVehicle, recordId, name, boxName, placeName}) => {
+        const {words, icon, route, key} = FOUND[isVehicle ? "vehicle" : kind]
+        const subtitle = [L(words), boxName, placeName].filter(Boolean).join(" · ")
+        return {title: name, subtitle, icon, url: pageOf(route, {[key]: recordId})}
+    }).filter(row => row.url)
     return {rows: found, hasMore: found.length > 0 && !!hasMore}
 }
 

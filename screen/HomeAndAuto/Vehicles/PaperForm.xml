@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A paper of a vehicle (plan/design-home-auto.md §7.4): a new one, one that goes on from another (renewsId), which stays as it is, or a change of one (paperId), with a further file. asOf: the revision that the page with the
+    button had read. The pages open it as a dialog, and it is a page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Paper" default-menu-include="false">
+    <parameter name="assetId"/><parameter name="paperId"/><parameter name="renewsId"/><parameter name="asOf"/>
+    <transition name="save" method="post">
+        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="registrationTypeEnumId"/><parameter name="description" allow-html="any"/><parameter name="registrationNumber" allow-html="any"/><parameter name="providerPartyId"/><parameter name="fromDay"/><parameter name="thruDay"/><parameter name="paperFile"/><parameter name="removeContentId"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').savePaper({assetId, paperId, renewsId, expectedRevision, pageOperationKey, registrationTypeEnumId, description, registrationNumber, providerPartyId, fromDay, thruDay, paperFile, removeContentId})</script></actions>
+        <default-response url="../VehicleDetail/Papers" parameter-map="{assetId:assetId, paperId:null, renewsId:null, asOf:null}"/>
+        <error-response url="."/>
+    </transition>
+    <transition name="end" method="post">
+        <parameter name="expectedRevision"/><parameter name="endedDay"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').endPaper({assetId, paperId, expectedRevision, endedDay})</script></actions>
+        <default-response url="../VehicleDetail/Papers" parameter-map="{assetId:assetId, paperId:null}"/><error-response url="../VehicleDetail/Papers" parameter-map="{assetId:assetId, paperId:null}"/>
+    </transition>
+    <transition name="remove" method="post">
+        <parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').removePaper({assetId, paperId, expectedRevision})</script></actions>
+        <default-response url="../VehicleDetail/Papers" parameter-map="{assetId:assetId, paperId:null}"/><error-response url="../VehicleDetail/Papers" parameter-map="{assetId:assetId, paperId:null}"/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePapers.js').paperForm({assetId, paperId, renewsId, asOf})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="PaperFields" condition="!form.failure"><widgets>
+            <label type="p" style="m-muted m-wrap-anywhere" condition="form.oldText" text="${form.oldText}"/>
+            <label type="p" style="text-warning" condition="form.changedText" text="${form.changedText}"/>
+            <form-single name="PaperForm" transition="save" map="form.values" focus-field="${form.isNew ? 'registrationTypeEnumId' : 'thruDay'}">
+                <field name="assetId"><default-field><hidden/></default-field></field>
+                <field name="paperId"><default-field><hidden/></default-field></field>
+                <field name="renewsId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="registrationTypeEnumId"><default-field title="What is it?" required="true"><drop-down allow-empty="${form.isNew}"><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="thruDay"><conditional-field condition="form.isRenewal" title="Its last day"><date-time type="date" format="yyyy-MM-dd"/></conditional-field><default-field title="Its last day, if it has one"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="fromDay"><default-field title="Its first day"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="registrationNumber"><default-field title="Number" tooltip="A registration needs one. Who sees the belongings of the household reads it"><text-line maxlength="255"/></default-field></field>
+                <field name="description"><default-field title="What you call it, if its kind is not enough"><text-line maxlength="255"/></default-field></field>
+                <field name="providerPartyId"><default-field title="With whom, of the household's contacts"><drop-down allow-empty="true" current-description="${form.providerName}"><list-options list="form.contactOptions" key="${key}" text="${text}"/><dynamic-options transition="//HomeAndAuto/Vehicles/contacts" server-search="true" min-length="0"/></drop-down></default-field></field>
+                <field name="paperFile"><default-field title="A photo or a file of it"><file/></default-field></field>
+                <field name="removeContentId"><conditional-field condition="form.fileOptions.length" title="Take a file away"><drop-down allow-empty="true"><list-options list="form.fileOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+                <field-layout>
+                    <field-ref name="registrationTypeEnumId"/><field-row><field-ref name="fromDay"/><field-ref name="thruDay"/></field-row><field-ref name="registrationNumber"/><field-ref name="providerPartyId"/><field-ref name="description"/><field-ref name="paperFile"/><field-ref name="removeContentId"/><field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

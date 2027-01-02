@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="code"/>
         <actions><set field="scanned" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').pageOf(code)"/></actions>
         <conditional-response url="../BoxDetail" parameter-map="scanned.parameters"><condition><expression>scanned.parameters.containerId</expression></condition></conditional-response>
+        <conditional-response url="../../Vehicles/VehicleDetail/Now" parameter-map="scanned.parameters"><condition><expression>scanned.isVehicle</expression></condition></conditional-response>
         <default-response url="../BelongingDetail/About" parameter-map="scanned.parameters"/>
         <error-response url="."/>
     </transition>
@@ -111,7 +112,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </row-selection>
                 <field name="assetId"><default-field><hidden/></default-field></field>
                 <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
-                <field name="assetName"><header-field show-order-by="true"/><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                <field name="assetName"><header-field show-order-by="true"/><default-field title="Thing"><link url="../BelongingDetail" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                 <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
                 <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                 <field name="whoseName"><default-field title="Whose"><display/></default-field></field>
@@ -134,7 +135,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <container style="col-6 col-sm-4 col-md-3 col-lg-2 m-wrap-anywhere">
                         <image url="../photo" url-type="transition" height="150" style="m-photo m-photo-wide" alt="${each.photoText}" condition="each.photoContentId" parameter-map="{assetId:each.assetId, v:each.photoContentId, size:400}"/>
                         <label type="div" style="m-photo m-photo-wide m-photo-none" text="No photo" condition="!each.photoContentId"/>
-                        <link url="../BelongingDetail/About" text="${each.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:each.assetId}"/>
+                        <link url="../BelongingDetail" text="${each.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:each.assetId}"/>
                         <label type="div" style="text-caption m-muted" text="${each.whereText}" condition="each.whereText"/>
                     </container>
                 </widgets></section-iterate>

@@ -207,7 +207,7 @@ feature(
             smith == "Heron of the Smiths"
             refused.includes("RECORD_UNAVAILABLE") == true
             // and nothing of a price, to who may see one too
-            row == "boxName,kind,name,placeName,recordId"
+            row == "boxName,isVehicle,kind,name,placeName,recordId"
         }
     }
 )

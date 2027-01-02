@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- All that the meter of a vehicle read, the latest first: what is wrong is changed or taken away here. One that was written down with fuel is changed there, and one of a repair stays. The file has the numbers in the
+    unit of the household, and a day as a date. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Readings" default-menu-include="false">
+    <parameter name="assetId"/>
+    <actions>
+        <set field="isFile" from="!['qvt', 'html', 'tui'].includes(sri.getRenderMode())"/>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').vehicleOf(assetId)"/>
+        <set field="thing" from="page.thing || null"/>
+        <if condition="thing">
+            <set field="read" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').readings({assetId, pageIndex, isFile})"/>
+            <script>ec.context.putAll(read.listPage)</script>
+            <!-- the rows read no map that has all of them -->
+            <set field="mayEdit" from="read.mayEdit"/><set field="hasMeters" from="read.hasMeters"/>
+        </if>
+    </actions>
+    <widgets>
+        <label type="p" condition="!thing" text="${page.failure}"/>
+        <section name="ReadingsOfThing" condition="thing"><widgets>
+            <container style="row items-center q-col-gutter-sm q-mb-sm">
+                <container style="col-12 col-sm m-wrap-anywhere"><label type="h5" text="Readings"/><link url="../VehicleDetail/Now" text="${thing.assetName}" icon="sym_o_directions_car" link-type="anchor" style="m-touch" parameter-map="{assetId:assetId}"/></container>
+                <container style="col-auto"><dynamic-dialog id="AddReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch bg-primary text-white" title="What does it read now?" width="420" transition="../ReadingForm" condition="page.mayRead" parameter-map="{assetId:assetId}"/></container>
+            </container>
+            <label type="p" condition="read.failure" text="${read.failure}"/>
+            <label type="p" style="m-muted" condition="!read.failure &amp;&amp; !readingList.length" text="It was not read yet"/>
+            <section name="ReadingsFound" condition="readingList.length"><widgets>
+                <form-list name="ReadingList" list="readingList" skip-form="true" header-dialog="false" show-csv-button="true">
+                    <field name="dayText"><default-field title="Day##Date"><display/></default-field></field>
+                    <field name="meterText" hide="!isFile &amp;&amp; !hasMeters"><default-field title="Meter"><display/></default-field></field>
+                    <field name="valueText"><default-field title="Reading"><display/></default-field></field>
+                    <field name="unitText" hide="!isFile"><default-field title="Unit of the reading"><display/></default-field></field>
+                    <field name="noteText"><default-field title="More about it"><display style="m-wrap-anywhere"/></default-field></field>
+                    <field name="change" hide="isFile || !mayEdit"><default-field title="">
+                        <dynamic-dialog id="ChangeReading_${readingId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="Put the reading right" width="420" transition="../ReadingForm" condition="mayChange" parameter-map="{assetId:assetId, readingId:readingId}"/>
+                        <link url="../ReadingForm/remove" url-type="transition" text="Take away" link-type="hidden-form-link" style="m-touch" condition="mayRemove" confirmation="Take the reading ${valueText} away?" parameter-map="{assetId:assetId, readingId:readingId, expectedRevision:revision}"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="valueText"/><field-ref name="meterText"/><field-ref name="dayText"/></column><column><field-ref name="noteText"/><field-ref name="change"/></column></columns>
+                </form-list>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

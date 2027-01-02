@@ -15,7 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- The repairs of the household (plan/design-home-auto.md §8.5): one list of what was reported and what is done about it, with the page of one and the forms in its place. What the pages below share is here:
     the contacts to choose from, and the photos. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        default-menu-title="Repairs##Home" default-menu-index="5" menu-image="sym_o_build" menu-image-type="icon">
+        default-menu-title="Repairs##Home" default-menu-index="6" menu-image="sym_o_build" menu-image-type="icon">
     <transition name="contacts" method="get" read-only="true">
         <parameter name="term"/>
         <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').contactChoices({term}))</script></actions>

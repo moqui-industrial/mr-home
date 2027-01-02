@@ -64,7 +64,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <section name="ThingsInBox" condition="thingList.length"><widgets>
                         <form-list name="BoxThingList" list="thingList" skip-form="true" header-dialog="false">
                             <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
-                            <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                            <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                             <field name="kindText"><default-field title="Kind"><display/></default-field></field>
                             <field name="takeOut" hide="!page.mayEdit"><default-field title=""><link url="takeOut" text="Take out" icon="sym_o_output" tooltip="Take out ${assetName}" link-type="hidden-form-link" style="m-touch" parameter-map="{containerId:box.containerId, assetId:assetId, expectedRevision:revision}"/></default-field></field>
                             <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="kindText"/><field-ref name="takeOut"/></column><column><field-ref name="photo"/></column></columns>

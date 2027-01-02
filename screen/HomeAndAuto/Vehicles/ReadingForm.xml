@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the meter of a vehicle reads (plan/design-home-auto.md §7.4 AddReading), or a reading put right (readingId). The number, and nothing else is needed: why it does not go on from the last one, and on a day on which
+    the meter was set back whether it read this before that, is asked only where it has to be. The pages open it as a dialog, and it is a page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Reading" default-menu-include="false">
+    <parameter name="assetId"/><parameter name="readingId"/>
+    <transition name="save" method="post">
+        <parameter name="expectedRevision"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="reason" allow-html="any"/><parameter name="isBeforeReset"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').record({assetId, readingId, expectedRevision, productMeterTypeId, meterValue, readingDay, isNewMeter, asks, reason, isBeforeReset})</script></actions>
+        <conditional-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"><condition><expression>readingId</expression></condition></conditional-response>
+        <default-response url="../VehicleDetail/Now" parameter-map="{assetId:assetId}"/>
+        <error-response url="."/>
+    </transition>
+    <transition name="remove" method="post">
+        <parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').removeReading({assetId, readingId, expectedRevision})</script></actions>
+        <default-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"/><error-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').readingForm({assetId, readingId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="ReadingFields" condition="!form.failure"><widgets>
+            <form-single name="AddReading" transition="save" map="form.values" focus-field="meterValue">
+                <field name="assetId"><default-field><hidden/></default-field></field>
+                <field name="readingId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="productMeterTypeId"><conditional-field condition="form.hasMeters" title="Which meter?" container-style="m-touch"><radio><list-options list="form.meterOptions" key="${key}" text="${text}"/></radio></conditional-field><default-field><hidden/></default-field></field>
+                <field name="lastReading"><conditional-field condition="form.lastText" title=""><label type="div" text="${form.lastText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="meterValue"><default-field title="Reading" required="true"><text-line size="12" input-mode="decimal"/></default-field></field>
+                <field name="readingDay"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="isNewMeter"><default-field title="The meter"><drop-down><list-options list="form.newOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <!-- what the server asks beside this number on this day; a client that does not ask the server as somebody types has both always -->
+                <field name="asks"><conditional-field condition="sri.getRenderMode() !== 'qvt'"><ignored/></conditional-field><default-field title="" container-style="hidden"><text-line default-transition="//HomeAndAuto/Vehicles/asks" parameter-map="{assetId:form.values.assetId, readingId:form.values.readingId}"><depends-on field="meterValue"/><depends-on field="readingDay"/><depends-on field="isNewMeter"/><depends-on field="productMeterTypeId"/></text-line></default-field></field>
+                <field name="reason"><conditional-field condition="sri.getRenderMode() !== 'qvt'" title="If it does not go on from what it read before: why?"><text-line maxlength="255"/></conditional-field><default-field title="Why does it not go on from what it read before?"><text-line maxlength="255"/><visible-when field="asks" value="reason"/></default-field></field>
+                <field name="isBeforeReset"><conditional-field condition="sri.getRenderMode() !== 'qvt'" title="On a day when it was new or was set back: it read this"><radio><list-options list="form.sideOptions" key="${key}" text="${text}"/></radio></conditional-field><default-field title="On that day the meter was new or was set back. It read this" container-style="m-touch"><radio><list-options list="form.sideOptions" key="${key}" text="${text}"/></radio><visible-when field="asks" value="isBeforeReset"/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

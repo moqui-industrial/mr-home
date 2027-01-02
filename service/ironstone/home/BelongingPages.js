@@ -6,6 +6,8 @@ const {text, textOrNull, unique} = ec.resource.script("component://framework/ser
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
 const {says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf, tellPoints} = pages
+const {plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
+const meters = () => ec.resource.script("component://mr-mantle/service/mantle/product/BelongingMeters.js")
 const BELONGINGS = "mantle.product.BelongingServices."
 const CHORES = "mantle.work.ChoreServices."
 const L = words => ec.l10n.localize(words)
@@ -47,7 +49,9 @@ const goneText = ({endReasonText, endedDay, endedToName}, today) =>
         .join(" · ")
 
 // ===== what there is to choose =====
-// The household's own kinds, and the one that a thing has, which a business's list may have given it
+// The kinds that are vehicles, the household's own and those of the list that businesses have
+const vehicleKinds = () => Object.keys(meters().VEHICLES)
+// The household's own kinds and the vehicles, and the one that a thing has, which a business's list may have given it
 function kindOptions(...classEnumIds) {
     const kinds = list(
         ec.entity
@@ -57,11 +61,13 @@ function kindOptions(...classEnumIds) {
             .useCache(true)
             .list()
     ).map(({enumId}) => enumId)
-    return unique(kinds.concat(classEnumIds))
+    return kindsNamed(unique(vehicleKinds().concat(kinds, classEnumIds)))
+}
+const kindsNamed = enumIds =>
+    enumIds
         .map(key => ({key, text: lib.find("moqui.basic.Enumeration", {enumId: key}).useCache(true).one()?.description}))
         .filter(row => row.text)
-        .map(({key, text: words}) => ({key, text: L(words)}))
-}
+        .map(({key, text: words}) => ({key, text: pages.kindText({classEnumId: key, kindText: L(words)})}))
 function peopleOptions() {
     const ids = households.peopleOf(here())
     const names = lib.partyNames(ids)
@@ -145,7 +151,12 @@ function find(asked) {
     return {
         failure,
         ...pagingOf(out, "belongingList", "thingList"),
-        thingList: rows.map(row => withPhoto({...row, ...(asked.isFile ? inFile(row) : onPage(row, today))}, row.assetName)),
+        thingList: rows.map(row =>
+            withPhoto(
+                {...row, kindText: pages.kindText(row), ...(asked.isFile ? inFile(row) : onPage(row, today))},
+                row.assetName
+            )
+        ),
         // what the page was read as, for what is done to several of them
         thingListRevisions: JSON.stringify(Object.fromEntries(rows.map(row => [row.assetId, row.revision]))),
         seesValue: out?.seesValue === true,
@@ -201,7 +212,7 @@ function thingOf(assetId) {
             .slice(0, 12)
             .map(row => withPhoto({...row, assetId}, thing.assetName)),
         morePhotos: list(out.photoList).length > 12,
-        kindText: [thing.kindText, [thing.manufacturerName, thing.modelName].filter(Boolean).join(" ")]
+        kindText: [pages.kindText(thing), [thing.manufacturerName, thing.modelName].filter(Boolean).join(" ")]
             .filter(Boolean)
             .join(" · "),
         goneText: thing.isGone ? goneText(thing, today) : null,
@@ -212,6 +223,9 @@ function thingOf(assetId) {
         mayAddChore:
             !thing.isGone && seesChores && ec.context.get("experience") !== "guest" && capabilities().includes("CHORE_DO"),
         showsChores: seesChores && chores.length > 0,
+        // of a vehicle they have a tab always
+        hasPapers:
+            !thing.isVehicle && lib.find("mantle.product.maintenance.AssetRegistration", {assetId}).useCache(false).count() > 0,
         ...pages.repairsOfPage(),
         isBroken:
             !thing.isGone && ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js").isBroken(assetId),
@@ -230,6 +244,9 @@ function thingOf(assetId) {
 function aboutOf({thing, seesValue, today}) {
     const isLong = value => text(value).length > 0
     return [
+        ["License plate", thing.licensePlate],
+        ["Vehicle number (VIN)", thing.vin],
+        ["Who drives it", thing.operatorName],
         ["How many##Belonging", thing.itemCount > 1 ? numberText(thing.itemCount) : null],
         ["Whose", thing.whoseName],
         ["Maker", thing.manufacturerName],
@@ -239,7 +256,8 @@ function aboutOf({thing, seesValue, today}) {
         ["Barcode of the shop", thing.shopBarcode],
         ["Bought on", thing.acquiredDay ? Chores().dateText(thing.acquiredDay, today) : null],
         ["Bought from", thing.acquiredFromName],
-        ["What it cost", seesValue ? priceText(thing.acquireCost, thing.acquireCostUomId) : null],
+        // of a vehicle it is under Value
+        ["What it cost", seesValue && !thing.isVehicle ? priceText(thing.acquireCost, thing.acquireCostUomId) : null],
         ["Warranty", warrantyText(thing, today)],
         ["Added on", dayText(thing.addedDay, today)]
     ]
@@ -276,10 +294,21 @@ const DETAILS = [
     ],
     ...["parentAssetId", "acquiredDate", "acquiredFromName", "warrantyThruDate"]
 ]
+// Of a vehicle, and what it counts in, where BY_KIND is the meter that its kind has from the start
+const OF_VEHICLE = ["licensePlate", "vin", "operatorPartyId", "meterUomId"]
+const BY_KIND = "byKind"
 const PRICE = ["acquireCost", "acquireCostUomId"]
 // What both forms offer. page: what an answer said of prices
-function offered({classEnumId = null, seesValue, newPriceUomId, acquireCostUomId = null}) {
+function offered({classEnumId = null, isVehicle = false, seesValue, newPriceUomId, acquireCostUomId = null}) {
     return {
+        vehicleKindsText: vehicleKinds().join(),
+        meterOptions: [
+            ...(isVehicle ? [] : [{key: BY_KIND, text: L("As such a vehicle has it")}]),
+            {key: "", text: L("Nothing")},
+            ...ec.resource
+                .script("component://mr-home/service/ironstone/home/VehicleWords.js")
+                .unitOptions(["LEN_mi", "LEN_km", "TF_hr"])
+        ],
         seesValue: seesValue === true,
         kindOptions: kindOptions(classEnumId),
         peopleOptions: peopleOptions(),
@@ -302,10 +331,14 @@ const currencies = first =>
 // Of the form as it was sent: the fields of store#Belonging. A field that the form had not is not among them, and stays
 function valuesOf(sent) {
     const fields = Object.fromEntries(DETAILS.filter(name => sent[name] !== undefined).map(name => [name, text(sent[name])]))
+    // what is no vehicle has none of these, and one that was keeps what was written down
+    if (meters().isVehicle(text(sent.classEnumId)))
+        for (const name of OF_VEHICLE)
+            if (sent[name] !== undefined && text(sent[name]) !== BY_KIND) fields[name] = text(sent[name])
     if (sent.acquireCost !== undefined) {
         // as the person's language writes a number; what is none is told by the service
         const amount = text(sent.acquireCost)
-        fields.acquireCost = amount ? String(ec.l10n.parseNumber(amount) ?? amount) : ""
+        fields.acquireCost = plain(amount) ?? amount
         fields.acquireCostUomId = amount ? text(sent.acquireCostUomId) : ""
     }
     if (sent.comments !== undefined) {
@@ -335,12 +368,18 @@ function addForm({facilityId, containerId}) {
             facilityId: placeId,
             containerId: box?.containerId || "",
             acquireCostUomId: out.newPriceUomId || "",
+            meterUomId: BY_KIND,
             pageOperationKey: ec.user.randomString(24)
         },
         addedList: list(out.belongingList).map(row =>
             withPhoto({...row, whereText: whereText(row), addedText: dayText(row.addedDay, today)}, row.assetName)
         )
     }
+}
+// A vehicle: the same form with the kinds that are vehicles alone
+function vehicleForm() {
+    const form = addForm({})
+    return form.failure ? form : {...form, kindOptions: kindsNamed(vehicleKinds()), values: {...form.values, classEnumId: ""}}
 }
 // A box that stands elsewhere is no box of the place that is chosen: it is said, and nothing is guessed
 function checkBox({facilityId, containerId}) {
@@ -368,7 +407,7 @@ function keepPhoto(parameters, name) {
     return false
 }
 // Adds one. The thing first and its photo after it, so that a picture that is refused takes nothing with it. The key of the page makes one of it however often it is sent: when
-// the answer of the first was lost and something was changed before it was sent again, that is a change of the same thing, unless somebody else has changed it since. {facilityId, containerId} for the next
+// the answer of the first was lost and something was changed before it was sent again, that is a change of the same thing, unless somebody else has changed it since. {facilityId, containerId} for the next, and the assetId of this one
 function add({pageOperationKey, facilityId, containerId, photoFile, ...sent}) {
     const keep = {facilityId: text(facilityId), containerId: text(containerId)}
     checkBox(keep)
@@ -381,6 +420,7 @@ function add({pageOperationKey, facilityId, containerId, photoFile, ...sent}) {
         return keep
     }
     const {assetId} = made
+    keep.assetId = assetId
     let {revision} = made
     let changed = null
     if (made.alreadyApplied && !made.isChangedByOthers) {
@@ -414,7 +454,9 @@ function editForm(assetId) {
         boxOptions: [],
         parentOptions: parent ? [{key: parent.assetId, text: parent.assetName}] : [],
         values: {
-            ...Object.fromEntries(DETAILS.map(name => [name, text(thing[name])])),
+            ...Object.fromEntries([...DETAILS, ...OF_VEHICLE].map(name => [name, text(thing[name])])),
+            // one that becomes a vehicle counts as its kind does
+            meterUomId: thing.isVehicle ? list(thing.meterList)[0]?.meterUomId || "" : BY_KIND,
             assetId,
             expectedRevision: thing.revision,
             acquiredDate: thing.acquiredDay || "",
@@ -671,12 +713,12 @@ function newCode(code) {
         }
     ]
 }
-// The page of what was scanned: {page, parameters}
+// The page of what was scanned, {parameters, isVehicle}: of a box (containerId) or a thing (assetId)
 function pageOf(code) {
     const [kind, id] = text(code).split(":")
-    return kind === "box"
-        ? {url: "../BoxDetail", parameters: {containerId: id}}
-        : {url: "../BelongingDetail/About", parameters: {assetId: id}}
+    if (kind === "box") return {parameters: {containerId: id}, isVehicle: false}
+    const thing = part(BELONGINGS + "get#Belonging", ofPage({assetId: id})).out?.belonging
+    return {parameters: {assetId: id}, isVehicle: thing?.isVehicle === true}
 }
 
 // The photo of a thing or a box, as the answer of a request
@@ -686,14 +728,15 @@ function sendPhoto({assetId, containerId, v, size}) {
     if (photoLocation) ec.web.sendResourceResponse(photoLocation, true)
     else ec.web.sendError(404, L("That is not available"))
 }
-// The warranties that end in the next sixty days
+// The warranties that end soon, within as many days as the household set
 function warranties() {
     const today = todayHere()
+    const {warrantyDays} = ec.resource.script("component://mr-home/service/ironstone/home/HomeAutoSettings.js").of(here())
     const {out, failure} = part(
         BELONGINGS + "find#Belongings",
         ofPage({
             warrantyFromDate: today,
-            warrantyBeforeDate: lib.addDays(today, 61),
+            warrantyBeforeDate: lib.addDays(today, warrantyDays + 1),
             orderByField: "warrantyThruDate",
             pageSize: 10
         })
@@ -720,6 +763,7 @@ const api = {
         notesOf,
         historyOf,
         addForm,
+        vehicleForm,
         add,
         takeBack,
         editForm,

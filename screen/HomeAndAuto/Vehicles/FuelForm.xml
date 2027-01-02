@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Filled up or charged (plan/design-home-auto.md §7.4 AddFuel), or an entry put right (entryId): how much, in the unit of the household or another, whether it is full now, and what the meter reads, with the fields of
+    ReadingForm.xml. What was paid is nowhere here. The pages open it as a dialog, and it is a page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Fuel or a charge" default-menu-include="false">
+    <parameter name="assetId"/><parameter name="entryId"/>
+    <transition name="save" method="post">
+        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="energyTypeEnumId"/><parameter name="quantity"/><parameter name="quantityUomId"/><parameter name="isFull"/><parameter name="missedPrevious"/><parameter name="chargeBefore"/><parameter name="chargeAfter"/><parameter name="readingId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="isBeforeReset"/><parameter name="reason" allow-html="any"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehicleFuel.js').saveFuel({assetId, entryId, expectedRevision, pageOperationKey, energyTypeEnumId, quantity, quantityUomId, isFull, missedPrevious, chargeBefore, chargeAfter, readingId, meterValue, readingDay, isNewMeter, asks, reason, isBeforeReset})</script>
+            <set field="isCharging" from="!ec.message.hasError() &amp;&amp; ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').vehicleOf(assetId).showsCharging"/></actions>
+        <conditional-response url="../VehicleDetail/Charging" parameter-map="{assetId:assetId, entryId:null}"><condition><expression>isCharging</expression></condition></conditional-response>
+        <default-response url="../VehicleDetail/Fuel" parameter-map="{assetId:assetId, entryId:null}"/>
+        <error-response url="."/>
+    </transition>
+    <transition name="remove" method="post">
+        <parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehicleFuel.js').removeFuel({entryId, expectedRevision})</script>
+            <set field="isCharging" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').vehicleOf(assetId).showsCharging"/></actions>
+        <conditional-response url="../VehicleDetail/Charging" parameter-map="{assetId:assetId, entryId:null}"><condition><expression>isCharging</expression></condition></conditional-response>
+        <default-response url="../VehicleDetail/Fuel" parameter-map="{assetId:assetId, entryId:null}"/><error-response url="../VehicleDetail/Fuel" parameter-map="{assetId:assetId, entryId:null}"/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/VehicleFuel.js').fuelForm({assetId, entryId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="FuelFields" condition="!form.failure"><widgets>
+            <form-single name="AddFuel" transition="save" map="form.values" focus-field="quantity" extends="component://mr-home/screen/HomeAndAuto/Vehicles/ReadingForm.xml#AddReading">
+                <field name="entryId"><default-field><hidden/></default-field></field>
+                <field name="pageOperationKey"><default-field><hidden/></default-field></field>
+                <field name="productMeterTypeId"><default-field><ignored/></default-field></field>
+                <field name="energyTypeEnumId"><default-field title="What did it get?" required="true"><drop-down allow-empty="true"><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="quantity"><default-field title="How much?" required="true"><text-line size="10" input-mode="decimal"/></default-field></field>
+                <field name="quantityUomId"><default-field title="Unit"><drop-down><list-options list="form.unitOptions" key="${key}" text="${text}"/></drop-down><visible-when field="energyTypeEnumId" operator="not-equals" value="AenElectric"/></default-field></field>
+                <field name="electricUnit"><default-field title="" container-style="m-muted"><label type="span" text="In kWh, as the charger or the bill says it"/><visible-when field="energyTypeEnumId" value="AenElectric"/></default-field></field>
+                <field name="isFull"><default-field title="" container-style="m-touch"><check><option key="Y" text="It is full now"/></check></default-field></field>
+                <field name="missedPrevious"><default-field title="" container-style="m-touch"><check><option key="Y" text="I missed writing down one before this"/></check></default-field></field>
+                <field name="chargeBefore"><default-field title="Charge before, in percent"><text-line size="6" input-mode="decimal"/><visible-when field="energyTypeEnumId" value="AenElectric"/></default-field></field>
+                <field name="chargeAfter"><default-field title="Charge after, in percent"><text-line size="6" input-mode="decimal"/><visible-when field="energyTypeEnumId" value="AenElectric"/></default-field></field>
+                <field name="meterValue"><default-field title="Reading"><text-line size="12" input-mode="decimal"/></default-field></field>
+                <field name="asks"><conditional-field condition="sri.getRenderMode() !== 'qvt'"><ignored/></conditional-field><default-field title="" container-style="hidden"><text-line default-transition="//HomeAndAuto/Vehicles/asks" parameter-map="{assetId:form.values.assetId, readingId:form.values.readingId}"><depends-on field="meterValue"/><depends-on field="readingDay"/><depends-on field="isNewMeter"/></text-line></default-field></field>
+                <field-layout>
+                    <field-ref name="assetId"/><field-ref name="entryId"/><field-ref name="readingId"/><field-ref name="expectedRevision"/><field-ref name="pageOperationKey"/>
+                    <field-ref name="energyTypeEnumId"/><field-row><field-ref name="quantity"/><field-ref name="quantityUomId"/></field-row><field-ref name="electricUnit"/>
+                    <field-ref name="isFull"/><field-row><field-ref name="chargeBefore"/><field-ref name="chargeAfter"/></field-row>
+                    <field-ref name="lastReading"/><field-row><field-ref name="meterValue"/><field-ref name="readingDay"/></field-row><field-ref name="asks"/><field-ref name="reason"/><field-ref name="isBeforeReset"/>
+                    <field-ref name="missedPrevious"/><field-ref name="isNewMeter"/><field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

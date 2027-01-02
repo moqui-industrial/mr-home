@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- How a vehicle is now: what its meter read last, what is due, and the repairs that are open. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Now" default-menu-index="1">
+    <actions><if condition="page?.isVehicle"><set field="now" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').nowOf(page)"/></if></actions>
+    <widgets><section name="Now" condition="page?.isVehicle"><widgets>
+        <section name="NowReading" condition="page.meters.length"><widgets><container style="row items-center q-gutter-sm q-mb-md">
+            <section-iterate name="NowMeters" list="page.meters" entry="meter"><widgets><container style="q-mr-md">
+                <label type="div" style="m-muted" text="${meter.nameText}"/><label type="div" style="text-h6" text="${meter.valueText}"/>
+            </container></widgets></section-iterate>
+            <link url="../../Readings" text="All readings" icon="sym_o_list" link-type="anchor-button" style="m-touch" parameter-map="{assetId:assetId}"/>
+        </container></widgets></section>
+        <section name="NowDue" condition="now.dueList.length"><widgets>
+            <container-box><box-header title="What is due"/><box-body-nopad>
+                <form-list name="DueList" list="now.dueList" skip-form="true" paginate="false">
+                    <field name="whatText"><conditional-field condition="choreId" title="What##Due"><link url="//Chores/ChoreDetail" text="${whatText}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{choreId:choreId}"/></conditional-field>
+                        <default-field title="What##Due"><link url="../Papers" text="${whatText}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                    <field name="whenText"><default-field title="When"><display style="${isLate ? 'text-negative' : ''}"/></default-field></field>
+                    <field name="renew"><default-field title=""><dynamic-dialog id="RenewPaper_${paperId}" button-text="Renew##Paper" icon="sym_o_autorenew" type="default" button-style="m-touch" title="Renew: ${whatText}" width="560" transition="//HomeAndAuto/Vehicles/PaperForm" condition="mayRenew" parameter-map="{assetId:assetId, renewsId:paperId, asOf:revision}"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="whatText"/></column><column><field-ref name="whenText"/><field-ref name="renew"/></column></columns>
+                </form-list>
+            </box-body-nopad></container-box>
+        </widgets></section>
+        <section name="NowRepairs" condition="now.open.repairList.length"><widgets>
+            <container-box><box-header title="Open repairs"/><box-body-nopad>
+                <form-list name="NowRepairList" list="now.open.repairList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Repairs/Find.xml#RepairList"/>
+            </box-body-nopad></container-box>
+        </widgets></section>
+        <label type="p" condition="now.open.failure" text="${now.open.failure}"/>
+        <label type="p" style="m-muted" condition="!now.dueList.length &amp;&amp; !now.open.repairList.length &amp;&amp; now.open.seesAll" text="Nothing is due, and no repair is open."/>
+        <!-- who sees their own reports alone is not told that there is no other -->
+        <label type="p" style="m-muted" condition="!now.dueList.length &amp;&amp; !now.open.repairList.length &amp;&amp; !now.open.seesAll" text="Nothing is due."/>
+    </widgets></section></widgets>
+</screen>

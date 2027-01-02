@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What a vehicle cost, for who may see that, and for nobody else a word of it. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Value" default-menu-index="9">
+    <actions><if condition="page?.isVehicle &amp;&amp; page.seesValue"><set field="valueList" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').valueOf(page)"/></if></actions>
+    <widgets><section name="Value" condition="valueList?.length"><widgets><container style="q-gutter-y-sm">
+        <section-iterate name="ValueLines" list="valueList" entry="line"><widgets>
+            <container style="row q-gutter-x-sm m-wrap-anywhere"><label type="span" style="m-muted" text="${line.nameText}"/><label type="span" text="${line.valueText}" encode="true"/></container>
+        </widgets></section-iterate>
+    </container></widgets></section></widgets>
+</screen>

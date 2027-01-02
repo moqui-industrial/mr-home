@@ -23,8 +23,8 @@ along with this software (see the LICENSE.md file). If not, see
         <container style="q-gutter-y-sm">
             <section name="WhereItIs" condition="!thing.isGone"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
                 <label type="span" style="m-muted" text="Where"/>
-                <link url="../../../Places/PlaceDetail/Here" text="${thing.placeName}" link-type="anchor" style="m-touch" condition="thing.facilityId" parameter-map="{facilityId:thing.facilityId}"/>
-                <link url="../../BoxDetail" text="${thing.boxName}" icon="sym_o_inventory_2" link-type="anchor" style="m-touch" condition="thing.containerId" parameter-map="{containerId:thing.containerId}"/>
+                <link url="//HomeAndAuto/Places/PlaceDetail/Here" text="${thing.placeName}" link-type="anchor" style="m-touch" condition="thing.facilityId" parameter-map="{facilityId:thing.facilityId}"/>
+                <link url="//HomeAndAuto/Belongings/BoxDetail" text="${thing.boxName}" icon="sym_o_inventory_2" link-type="anchor" style="m-touch" condition="thing.containerId" parameter-map="{containerId:thing.containerId}"/>
                 <label type="span" text="Nobody has said where" condition="!thing.facilityId"/>
                 <dynamic-dialog id="LocalMapDialog" button-text="View map##Place" icon="sym_o_map" type="default" button-style="m-touch" title="${thing.assetName}" width="760" condition="onMap.isShown"
                         transition="//HomeAndAuto/LocalMap" parameter-map="{adapterKey:'asset', recordKey:JSON.stringify({assetId:assetId})}"/>
@@ -37,12 +37,12 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section-iterate>
             <section name="PartOf" condition="page.parent"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
                 <label type="span" style="m-muted" text="Part of##Belonging"/>
-                <link url="../../BelongingDetail/About" text="${page.parent.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:page.parent.assetId}"/>
+                <link url="//HomeAndAuto/Belongings/BelongingDetail/About" text="${page.parent.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:page.parent.assetId}"/>
             </container></widgets></section>
             <section name="Parts" condition="page.partList.length"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
                 <label type="span" style="m-muted" text="Its parts"/>
                 <section-iterate name="PartList" list="page.partList" entry="part"><widgets>
-                    <link url="../../BelongingDetail/About" text="${part.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:part.assetId}"/>
+                    <link url="//HomeAndAuto/Belongings/BelongingDetail/About" text="${part.assetName}" link-type="anchor" style="m-touch" parameter-map="{assetId:part.assetId}"/>
                 </widgets></section-iterate>
             </container></widgets></section>
         </container>

@@ -17,6 +17,7 @@ const belongings = ec.resource.script("component://mr-mantle/service/mantle/prod
 const maintenance = ec.resource.script("component://mr-mantle/service/mantle/work/MaintenanceAccess.js")
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
+const numbers = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const {L, refuse} = belongings
 const {ASSET, FACILITY, PARTY, WORK, ASSIGNEE, CONTRACTOR, URGENCY, touch} = repairs
 const MAINTENANCE = "mantle.work.MaintenanceServices."
@@ -545,7 +546,7 @@ function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLes
         at = work.actualStartDate
     }
     const works = text(isUsable) ? yes(isUsable) : outcomeEnumId !== "MoutNotRepaired"
-    const reading = text(meterValue) ? String(ec.l10n.parseNumber(text(meterValue)) ?? text(meterValue)) : null
+    const reading = text(meterValue) ? (numbers.plain(meterValue) ?? text(meterValue)) : null
     if (reading != null) readMeter(order, workEffortId, reading, at, yes(isLess), here)
     step(workEffortId, "complete", {
         outcomeEnumId,

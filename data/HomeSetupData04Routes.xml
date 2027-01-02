@@ -69,6 +69,13 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.maps.MapRoute mapRouteId="HOME_BELONGING" routeKey="page.belonging" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Belonging"
             urlTemplate="/qapps/HomeAndAuto/Belongings/BelongingDetail?householdPartyId={householdPartyId}&amp;assetId={assetId}"/>
+    <moqui.maps.MapRoute mapRouteId="HOME_VEHICLE" routeKey="page.vehicle" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Vehicle"
+            urlTemplate="/qapps/HomeAndAuto/Vehicles/VehicleDetail?householdPartyId={householdPartyId}&amp;assetId={assetId}"/>
+    <!-- its papers, for one that ends soon -->
+    <moqui.maps.MapRoute mapRouteId="HOME_VEHICLE_PAPERS" routeKey="page.vehiclePapers" routeApp="home" componentName="mr-home" priority="10"
+            screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Papers"
+            urlTemplate="/qapps/HomeAndAuto/Vehicles/VehicleDetail/Papers?householdPartyId={householdPartyId}&amp;assetId={assetId}"/>
     <moqui.maps.MapRoute mapRouteId="HOME_BOX" routeKey="page.box" routeApp="home" componentName="mr-home" priority="10"
             screenLocation="component://mr-home/screen/HomeAndAuto.xml" description="Box##Home"
             urlTemplate="/qapps/HomeAndAuto/Belongings/BoxDetail?householdPartyId={householdPartyId}&amp;containerId={containerId}"/>

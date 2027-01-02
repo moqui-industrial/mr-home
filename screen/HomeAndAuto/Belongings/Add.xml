@@ -20,11 +20,11 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- each service in a transaction of its own: the thing stays when its photo is refused -->
     <transition name="add" method="post" begin-transaction="false">
         <parameter name="pageOperationKey"/><parameter name="assetName" allow-html="any"/><parameter name="classEnumId"/><parameter name="whosePartyId"/><parameter name="itemCount"/><parameter name="manufacturerName" allow-html="any"/><parameter name="modelName" allow-html="any"/><parameter name="modelYear"/>
-        <parameter name="serialNumber" allow-html="any"/><parameter name="shopBarcode" allow-html="any"/><parameter name="shopBarcode_scanText" allow-html="any"/><parameter name="parentAssetId"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/>
+        <parameter name="serialNumber" allow-html="any"/><parameter name="shopBarcode" allow-html="any"/><parameter name="shopBarcode_scanText" allow-html="any"/><parameter name="licensePlate" allow-html="any"/><parameter name="vin" allow-html="any"/><parameter name="operatorPartyId"/><parameter name="meterUomId"/><parameter name="parentAssetId"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/>
         <parameter name="warrantyThruDate"/><parameter name="forLife"/><parameter name="comments" allow-html="any"/><parameter name="photoFile"/>
         <actions><script><![CDATA[
             keep = ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').add({pageOperationKey, facilityId, containerId, photoFile, assetName, classEnumId, whosePartyId, itemCount, manufacturerName, modelName, modelYear,
-                serialNumber, shopBarcode: shopBarcode_scanText ?? shopBarcode, parentAssetId, acquiredDate, acquiredFromName, acquireCost, acquireCostUomId, warrantyThruDate, forLife, comments: comments || ''})
+                serialNumber, shopBarcode: shopBarcode_scanText ?? shopBarcode, licensePlate, vin, operatorPartyId, meterUomId, parentAssetId, acquiredDate, acquiredFromName, acquireCost, acquireCostUomId, warrantyThruDate, forLife, comments: comments || ''})
         ]]></script></actions>
         <default-response url="." parameter-map="{facilityId:keep.facilityId || null, containerId:keep.containerId || null}"/>
         <error-response url="."/>
@@ -59,6 +59,11 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="modelYear"><default-field title="Year##Model"><text-line size="6" input-type="number"/></default-field></field>
                 <field name="serialNumber"><default-field title="Serial number"><text-line maxlength="255"/></default-field></field>
                 <field name="shopBarcode"><default-field title="Barcode of the shop"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#NewBarcode" auto-submit="false" placeholder="Scan or type"/></default-field></field>
+                <!-- of a vehicle alone, as its kind says -->
+                <field name="licensePlate"><default-field title="License plate"><text-line maxlength="60"/><visible-when field="classEnumId" value="${form.vehicleKindsText}"/></default-field></field>
+                <field name="vin"><default-field title="Vehicle number (VIN)"><text-line maxlength="60"/><visible-when field="classEnumId" value="${form.vehicleKindsText}"/></default-field></field>
+                <field name="operatorPartyId"><default-field title="Who drives it" tooltip="Somebody of the household, who is told when a paper of it ends. It gives them nothing else"><drop-down allow-empty="true"><list-options list="form.peopleOptions" key="${key}" text="${text}"/></drop-down><visible-when field="classEnumId" value="${form.vehicleKindsText}"/></default-field></field>
+                <field name="meterUomId"><default-field title="What does its meter count?"><drop-down><list-options list="form.meterOptions" key="${key}" text="${text}"/></drop-down><visible-when field="classEnumId" value="${form.vehicleKindsText}"/></default-field></field>
                 <field name="parentAssetId"><default-field title="Part of##Belonging"><drop-down allow-empty="true"><list-options list="form.parentOptions || []" key="${key}" text="${text}"/>
                     <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'thing', exceptId:form.values.assetId, selected:form.values.parentAssetId}"/></drop-down></default-field></field>
                 <field name="acquiredDate"><default-field title="Bought on"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
@@ -72,7 +77,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field-layout>
                     <field-ref name="photoFile"/><field-ref name="assetName"/><field-row><field-ref name="facilityId"/><field-ref name="containerId"/></field-row>
                     <field-accordion active="false"><field-group title="More">
-                        <field-row><field-ref name="classEnumId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="itemCount"/></field-row>
+                        <field-row><field-ref name="classEnumId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="licensePlate"/><field-ref name="vin"/></field-row><field-row><field-ref name="operatorPartyId"/><field-ref name="meterUomId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="itemCount"/></field-row>
                         <field-row><field-ref name="serialNumber"/><field-ref name="shopBarcode"/></field-row><field-ref name="parentAssetId"/><field-row><field-ref name="acquiredDate"/><field-ref name="acquiredFromName"/></field-row>
                         <field-row><field-ref name="acquireCost"/><field-ref name="acquireCostUomId"/></field-row><field-row><field-ref name="warrantyThruDate"/><field-ref name="forLife"/></field-row><field-ref name="comments"/>
                     </field-group></field-accordion>
@@ -83,7 +88,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <container-box><box-header title="Added by you"/><box-body-nopad>
                     <form-list name="AddedList" list="form.addedList" skip-form="true" paginate="false">
                         <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>
-                        <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail/About" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
+                        <field name="assetName"><default-field title="Thing"><link url="../BelongingDetail" text="${assetName}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{assetId:assetId}"/></default-field></field>
                         <field name="whereText"><default-field title="Where"><display style="m-wrap-anywhere"/></default-field></field>
                         <field name="takeBack"><default-field title=""><link url="takeBack" text="Take back##Belonging" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" tooltip="Take back ${assetName}" confirmation="Take back ${assetName}? It is deleted, with its photo." parameter-map="{assetId:assetId, facilityId:form.values.facilityId, containerId:form.values.containerId}"/></default-field></field>
                         <columns type="mobile"><column><field-ref name="assetName"/><field-ref name="whereText"/><field-ref name="takeBack"/></column><column><field-ref name="photo"/></column></columns>

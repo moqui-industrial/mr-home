@@ -20,15 +20,16 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- as add of Add.xml: what was typed stays when the photo is refused -->
     <transition name="save" method="post" begin-transaction="false">
         <parameter name="expectedRevision"/><parameter name="assetName" allow-html="any"/><parameter name="classEnumId"/><parameter name="whosePartyId"/><parameter name="itemCount"/><parameter name="manufacturerName" allow-html="any"/><parameter name="modelName" allow-html="any"/><parameter name="modelYear"/>
-        <parameter name="serialNumber" allow-html="any"/><parameter name="shopBarcode" allow-html="any"/><parameter name="parentAssetId"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/>
+        <parameter name="serialNumber" allow-html="any"/><parameter name="shopBarcode" allow-html="any"/><parameter name="licensePlate" allow-html="any"/><parameter name="vin" allow-html="any"/><parameter name="operatorPartyId"/><parameter name="meterUomId"/><parameter name="parentAssetId"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/>
         <parameter name="warrantyThruDate"/><parameter name="forLife"/><parameter name="comments" allow-html="any"/><parameter name="photoFile"/>
         <actions><script><![CDATA[
-            const sent = {classEnumId, whosePartyId, itemCount, manufacturerName, modelName, modelYear, serialNumber, shopBarcode, parentAssetId, acquiredDate, acquiredFromName, warrantyThruDate, forLife, comments}
+            const sent = {classEnumId, whosePartyId, itemCount, manufacturerName, modelName, modelYear, serialNumber, shopBarcode, licensePlate, vin, operatorPartyId, meterUomId, parentAssetId, acquiredDate, acquiredFromName, warrantyThruDate, forLife, comments}
             // a field that is empty comes as none, and is emptied; a price is not there for who may not see it
             const fields = Object.fromEntries(Object.entries(sent).map(([name, value]) => [name, value == null ? '' : value]))
             const price = acquireCostUomId == null ? {} : {acquireCost: acquireCost == null ? '' : acquireCost, acquireCostUomId}
             ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').save({...fields, ...price, assetId, expectedRevision, assetName, photoFile})
         ]]></script></actions>
+        <conditional-response url="//HomeAndAuto/Vehicles/VehicleDetail/About"><condition><expression>ec.resource.script('component://mr-mantle/service/mantle/product/BelongingMeters.js').isVehicle(classEnumId)</expression></condition><parameter name="assetId"/></conditional-response>
         <default-response url="../BelongingDetail/About"><parameter name="assetId"/></default-response>
         <error-response url="."/>
     </transition>
@@ -47,7 +48,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
                 <field-layout>
                     <field-ref name="assetName"/>
-                    <field-row><field-ref name="classEnumId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="itemCount"/></field-row>
+                    <field-row><field-ref name="classEnumId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="licensePlate"/><field-ref name="vin"/></field-row><field-row><field-ref name="operatorPartyId"/><field-ref name="meterUomId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="itemCount"/></field-row>
                     <field-row><field-ref name="serialNumber"/><field-ref name="shopBarcode"/></field-row><field-ref name="parentAssetId"/><field-row><field-ref name="acquiredDate"/><field-ref name="acquiredFromName"/></field-row>
                     <field-row><field-ref name="acquireCost"/><field-ref name="acquireCostUomId"/></field-row><field-row><field-ref name="warrantyThruDate"/><field-ref name="forLife"/></field-row><field-ref name="comments"/><field-ref name="photoFile"/>
                     <field-ref name="submitButton"/>

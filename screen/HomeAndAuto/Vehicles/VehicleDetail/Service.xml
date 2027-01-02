@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The work on a vehicle: the repairs that are open, as on the page of any thing (Repairs/Here.xml), and what was done about it, the latest first. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Service" default-menu-index="2">
+    <actions><if condition="page?.isVehicle">
+        <set field="target" from="{assetId:assetId, facilityId:null}"/>
+        <set field="isInUse" from="!thing.isGone"/>
+        <set field="open" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').openOf(target)"/>
+        <set field="done" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').doneOf(assetId)"/>
+    </if></actions>
+    <widgets>
+        <section-include name="RepairsHere" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml"/>
+        <section name="DoneHere" condition="done?.repairList.length"><widgets>
+            <label type="h6" style="q-mt-md q-mb-sm" text="What was done"/>
+            <form-list name="DoneHereList" list="done.repairList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Repairs/Find.xml#RepairList"/>
+        </widgets></section>
+        <label type="p" condition="done?.failure" text="${done.failure}"/>
+    </widgets>
+</screen>

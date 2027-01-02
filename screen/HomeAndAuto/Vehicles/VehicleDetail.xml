@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One vehicle (plan/design-home-auto.md §7.4 VehicleDetail). It is a belonging, whose page leads here, and what both pages have is one file each: the parts of Belongings/ThingParts.xml, and the tabs
+    of BelongingDetail/. One without a meter, as a bicycle, has no reading and no fuel. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Vehicle" default-menu-include="false">
+    <parameter name="assetId"/>
+    <!-- for the tabs, which the page loads on their own -->
+    <always-actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').vehicleOf(assetId)"/>
+        <set field="thing" from="page.thing || null"/>
+        <script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').leadOn(thing, 'VehicleDetail')</script>
+    </always-actions>
+    <transition-include name="move" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail.xml"/>
+    <transition-include name="leave" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail.xml"/>
+    <transition-include name="bringBack" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail.xml"/>
+
+    <subscreens default-item="Now">
+        <subscreens-item name="Now" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Now.xml"/>
+        <subscreens-item name="Service" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Service.xml" menu-include="page?.showsRepairs === true"/>
+        <subscreens-item name="Fuel" menu-title="Fuel" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Fuel.xml" menu-include="page?.showsFuel === true"/>
+        <!-- the same of one that is only ever charged -->
+        <subscreens-item name="Charging" menu-title="Charging##Vehicle" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Fuel.xml" menu-include="page?.showsCharging === true"/>
+        <subscreens-item name="Papers" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Papers.xml"/>
+        <subscreens-item name="Chores" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/Chores.xml" menu-include="page?.showsChores === true"/>
+        <subscreens-item name="About" menu-index="7" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/About.xml"/>
+        <subscreens-item name="Files" menu-index="8" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/Files.xml"/>
+        <subscreens-item name="Value" menu-index="9" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Value.xml" menu-include="page?.seesValue === true"/>
+        <subscreens-item name="Messages" menu-index="10" location="component://mr-home/screen/HomeAndAuto/Repairs/Messages.xml"/>
+        <subscreens-item name="History" menu-index="11" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/History.xml"/>
+    </subscreens>
+    <actions><if condition="thing &amp;&amp; page.mayEdit"><set field="leaving" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').leaveForm(assetId)"/></if></actions>
+    <widgets>
+        <section name="NoVehicle" condition="!thing"><widgets>
+            <label type="p" text="${page.failure}"/>
+            <link url="../Find" text="Vehicles" link-type="anchor-button" style="m-touch"/>
+        </widgets></section>
+        <section name="Vehicle" condition="thing"><widgets>
+            <container style="row items-center q-col-gutter-sm q-mb-sm">
+                <container style="col-12 col-sm m-wrap-anywhere">
+                    <label type="h5" text="${thing.assetName}"/>
+                    <label type="div" style="m-muted" text="${page.kindText}" condition="page.kindText"/>
+                    <section-include name="ThingState" location="component://mr-home/screen/HomeAndAuto/Belongings/ThingParts.xml"/>
+                </container>
+                <container style="col-12 col-sm-auto row q-gutter-sm">
+                    <dynamic-dialog id="AddReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch bg-primary text-white" title="What does it read now?" width="420" transition="../ReadingForm" condition="page.mayRead" parameter-map="{assetId:assetId}"/>
+                    <dynamic-dialog id="AddFuelDialog" button-text="Add fuel" icon="sym_o_local_gas_station" type="default" button-style="m-touch" title="Fuel or a charge" width="480" transition="../FuelForm" condition="page.mayEdit &amp;&amp; page.showsFuel" parameter-map="{assetId:assetId}"/>
+                    <dynamic-dialog id="AddChargeDialog" button-text="Add a charge" icon="sym_o_ev_station" type="default" button-style="m-touch" title="Fuel or a charge" width="480" transition="../FuelForm" condition="page.mayEdit &amp;&amp; page.showsCharging" parameter-map="{assetId:assetId}"/>
+                    <dynamic-dialog id="ReportThisDialog" button-text="Report a problem" icon="sym_o_report" type="default" button-style="m-touch ${page.mayRead ? '' : 'bg-primary text-white'}" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="!thing.isGone &amp;&amp; page.mayReport" parameter-map="{assetId:assetId}"/>
+                    <dynamic-dialog id="EditBelongingDialog" button-text="Edit" icon="sym_o_edit" type="default" button-style="m-touch" title="${thing.assetName}" width="640" transition="//HomeAndAuto/Belongings/BelongingForm" condition="page.mayEdit" parameter-map="{assetId:assetId}"/>
+                    <section name="VehicleMore" condition="page.mayEdit"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
+                        <section-include name="ThingMove" location="component://mr-home/screen/HomeAndAuto/Belongings/ThingParts.xml"/>
+                        <dynamic-dialog id="AddChoreForThis" button-text="Add a chore for this" icon="sym_o_cleaning_services" type="default" button-style="m-touch" title="A chore for ${thing.assetName}" width="560" transition="//Chores/ChoreForm" condition="page.mayAddChore" parameter-map="{forAssetId:assetId}"/>
+                        <section-include name="ThingLeave" location="component://mr-home/screen/HomeAndAuto/Belongings/ThingParts.xml"/>
+                    </button-menu></container></widgets></section>
+                    <link url="bringBack" text="Undo: it is ours" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" condition="page.mayRestore" parameter-map="{assetId:assetId, expectedRevision:thing.revision}"/>
+                </container>
+            </container>
+            <section-include name="ThingStillOpen" location="component://mr-home/screen/HomeAndAuto/Belongings/ThingParts.xml"/>
+            <section-include name="ThingPhotosHere" location="component://mr-home/screen/HomeAndAuto/Belongings/ThingParts.xml"/>
+            <subscreens-panel id="VehicleTabs" type="tab"/>
+        </widgets></section>
+    </widgets>
+</screen>

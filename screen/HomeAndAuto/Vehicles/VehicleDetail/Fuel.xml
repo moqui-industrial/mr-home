@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Fuel and charges of a vehicle (plan/design-home-auto.md §7.2, FuelList): what it uses, as the household writes that, with a line for how that went and the same numbers in the list. The file has all of it,
+    in the units of the household, and a day as a date. The tab is called Charging where it was only ever charged. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Fuel" default-menu-index="3">
+    <actions><if condition="page?.isVehicle">
+        <set field="isFile" from="!['qvt', 'html', 'tui'].includes(sri.getRenderMode())"/>
+        <set field="fuel" from="ec.resource.script('component://mr-home/service/ironstone/home/VehicleFuel.js').fuelOf(page, {pageIndex, isFile})"/>
+        <script>ec.context.putAll(fuel.listPage)</script>
+        <!-- the rows read no map that has all of them -->
+        <set field="mayEdit" from="fuel.mayEdit"/>
+    </if></actions>
+    <widgets><section name="FuelHere" condition="page?.isVehicle"><widgets>
+        <label type="p" condition="fuel.failure" text="${fuel.failure}"/>
+        <label type="p" style="m-muted" condition="!fuel.failure &amp;&amp; !fuelList.length" text="Nothing is written down yet. From the second time that it is full, this page says how much it uses."/>
+        <section-iterate name="UseLines" list="fuel.useList" entry="use"><widgets><container style="q-mb-sm m-wrap-anywhere">
+            <label type="span" style="text-h6" text="${use.useText}"/> <label type="span" style="m-muted q-ml-sm" text="${use.kindText}, ${use.overText}"/>
+            <label type="div" style="text-caption m-muted" condition="use.withText" text="${use.withText}"/>
+        </container></widgets></section-iterate>
+        <label type="p" style="m-muted" condition="fuelList.length &amp;&amp; !fuel.countsDistance" text="Its meter counts hours, so nothing is said of what it uses."/>
+        <section-iterate name="UseCharts" list="fuel.chartList" entry="chart"><widgets>
+            <label type="div" style="m-muted q-mt-sm" text="${chart.title}"/>
+            <render-mode>
+                <text type="qvt"><![CDATA[<m-chart height="220px" :config='((tc, cv) => ({type: "line", data: {labels: ${WebUtilities.encodeHtml(JSON.stringify(chart.labels))}, datasets: ${WebUtilities.encodeHtml(JSON.stringify(chart.series))}.map(s => ({...s, borderColor: cv(s.colorKey), backgroundColor: cv(s.colorKey)}))}, options: {animation: false, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {x: {ticks: {color: tc}, grid: {display: false}}, y: {ticks: {color: tc}, grid: {display: false}}}}}))((c) => c.chart.canvas.ownerDocument.defaultView.getComputedStyle(c.chart.canvas).color, (name) => (c) => c.chart.canvas.ownerDocument.defaultView.getComputedStyle(c.chart.canvas).getPropertyValue("--q-" + name).trim())'></m-chart>]]></text>
+                <text type="tui"><![CDATA[{"t":"component","id":${JSON.stringify(chart.id)},"name":"chart","props":{"labels":${JSON.stringify(chart.labels)},"series":${JSON.stringify(chart.series)}}}]]></text>
+            </render-mode>
+        </widgets></section-iterate>
+        <section name="FuelEntries" condition="fuelList.length"><widgets>
+            <form-list name="FuelList" list="fuelList" skip-form="true" header-dialog="false" show-csv-button="true">
+                <field name="dayText"><default-field title="Day##Date"><display/></default-field></field>
+                <field name="energyText"><default-field title="Fuel or charge"><display/></default-field></field>
+                <field name="amountText"><default-field title="How much"><display/></default-field></field>
+                <field name="amountUnit" hide="!isFile"><default-field title="Unit of how much"><display/></default-field></field>
+                <field name="readingText"><default-field title="Reading"><display/></default-field></field>
+                <field name="readingUnit" hide="!isFile"><default-field title="Unit of the reading"><display/></default-field></field>
+                <field name="useText"><default-field title="It used"><display style="text-weight-medium"/></default-field></field>
+                <field name="useUnit" hide="!isFile"><default-field title="Unit of what it used"><display/></default-field></field>
+                <field name="notesText" hide="isFile"><default-field title="More about it"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="fullText" hide="!isFile"><default-field title="Full"><display/></default-field></field>
+                <field name="missedText" hide="!isFile"><default-field title="One before it was missed"><display/></default-field></field>
+                <field name="chargeBefore" hide="!isFile"><default-field title="Charge before, in percent"><display/></default-field></field>
+                <field name="chargeAfter" hide="!isFile"><default-field title="Charge after, in percent"><display/></default-field></field>
+                <field name="change" hide="isFile || !mayEdit"><default-field title="">
+                    <dynamic-dialog id="ChangeFuel_${entryId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="Fuel or a charge" width="480" transition="../../FuelForm" parameter-map="{assetId:assetId, entryId:entryId}"/>
+                    <link url="../../FuelForm/remove" url-type="transition" text="Take away" link-type="hidden-form-link" style="m-touch" confirmation="Take this away, with its reading?" parameter-map="{assetId:assetId, entryId:entryId, expectedRevision:revision}"/></default-field></field>
+                <columns type="mobile"><column><field-ref name="dayText"/><field-ref name="energyText"/><field-ref name="amountText"/></column><column><field-ref name="useText"/><field-ref name="readingText"/><field-ref name="notesText"/><field-ref name="change"/></column></columns>
+            </form-list>
+        </widgets></section>
+    </widgets></section></widgets>
+</screen>

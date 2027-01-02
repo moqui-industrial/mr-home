@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Add a vehicle (plan/design-home-auto.md §7.4): a name and its kind are enough, and the kind says what its meter counts. It is the form of Belongings/Add.xml with the kinds that are vehicles, and opens the
+    page of the vehicle, where its first reading is written down. A dialog of the pages and of the + menu, and a page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Add a vehicle" default-menu-include="false">
+    <!-- each service in a transaction of its own: the vehicle stays when its photo is refused -->
+    <transition name="add" method="post" begin-transaction="false">
+        <parameter name="pageOperationKey"/><parameter name="assetName" allow-html="any"/><parameter name="classEnumId"/><parameter name="licensePlate" allow-html="any"/><parameter name="vin" allow-html="any"/><parameter name="operatorPartyId"/><parameter name="meterUomId"/><parameter name="facilityId"/><parameter name="whosePartyId"/><parameter name="manufacturerName" allow-html="any"/><parameter name="modelName" allow-html="any"/><parameter name="modelYear"/><parameter name="acquiredDate"/><parameter name="acquiredFromName" allow-html="any"/><parameter name="acquireCost"/><parameter name="acquireCostUomId"/><parameter name="comments" allow-html="any"/><parameter name="photoFile"/>
+        <actions>
+            <if condition="!classEnumId"><message error="true">Choose what kind of vehicle it is</message></if>
+            <script>if (classEnumId) made = ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').add({pageOperationKey, facilityId, photoFile, assetName, classEnumId, licensePlate, vin, operatorPartyId, meterUomId, whosePartyId, manufacturerName, modelName, modelYear, acquiredDate, acquiredFromName, acquireCost, acquireCostUomId})</script>
+        </actions>
+        <conditional-response url="../VehicleDetail/Now" parameter-map="{assetId:made.assetId}"><condition><expression>made?.assetId</expression></condition></conditional-response>
+        <default-response url="../Find"/>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').vehicleForm()"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="VehicleFields" condition="!form.failure"><widgets>
+            <form-single name="AddVehicle" transition="add" map="form.values" focus-field="assetName" extends="component://mr-home/screen/HomeAndAuto/Belongings/Add.xml#QuickAdd">
+                <field name="assetName"><default-field title="Name" required="true" tooltip="What you call it, such as The red car"><text-line maxlength="255"/></default-field></field>
+                <field name="classEnumId"><default-field title="Kind" required="true"><drop-down allow-empty="true"><list-options list="form.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="facilityId"><default-field title="Place##Home"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'place'}"/></drop-down></default-field></field>
+                <field name="containerId"><default-field><ignored/></default-field></field><field name="itemCount"><default-field><ignored/></default-field></field><field name="serialNumber"><default-field><ignored/></default-field></field><field name="shopBarcode"><default-field><ignored/></default-field></field><field name="parentAssetId"><default-field><ignored/></default-field></field><field name="warrantyThruDate"><default-field><ignored/></default-field></field><field name="forLife"><default-field><ignored/></default-field></field><field name="comments"><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Add##Belonging" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+                <field-layout>
+                    <field-ref name="assetName"/><field-ref name="classEnumId"/><field-ref name="photoFile"/><field-ref name="licensePlate"/>
+                    <field-accordion active="false"><field-group title="More">
+                        <field-row><field-ref name="operatorPartyId"/><field-ref name="meterUomId"/></field-row><field-row><field-ref name="manufacturerName"/><field-ref name="modelName"/></field-row><field-row><field-ref name="modelYear"/><field-ref name="vin"/></field-row>
+                        <field-row><field-ref name="facilityId"/><field-ref name="whosePartyId"/></field-row><field-row><field-ref name="acquiredDate"/><field-ref name="acquiredFromName"/></field-row><field-row><field-ref name="acquireCost"/><field-ref name="acquireCostUomId"/></field-row>
+                    </field-group></field-accordion>
+                    <field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

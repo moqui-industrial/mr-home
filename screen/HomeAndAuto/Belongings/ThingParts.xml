@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the pages of a thing (BelongingDetail.xml) and of a vehicle (../Vehicles/VehicleDetail.xml) share, each part by section-include: the page has the thing as thing and what is known of
+    it as page, and the transitions move and leave of BelongingDetail.xml -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="ThingState"><widgets>
+            <status-chip text="Not working properly" color="warning" condition="page.isBroken"/>
+            <section name="LeftNote" condition="thing.isGone"><widgets><container>
+                <status-chip text="No longer ours" color="grey-7"/><label type="span" style="m-muted" text="${page.goneText}"/>
+            </container></widgets></section>
+        </widgets></section>
+        <section name="ThingMove" condition="page.mayEdit"><widgets>
+            <container-dialog id="MoveBelongingDialog" button-text="Move" icon="sym_o_move_location" type="default" button-style="m-touch" title="Where is it now?" width="480">
+                <form-single name="MoveBelonging" transition="move" map="{assetId:assetId, revisions:JSON.stringify({[assetId]:thing.revision}), toFacilityId:null, toContainerId:null}">
+                    <field name="assetId"><default-field><hidden/></default-field></field>
+                    <field name="revisions"><default-field><hidden/></default-field></field>
+                    <field name="toFacilityId"><default-field title="Place##Home"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'place'}"/></drop-down></default-field></field>
+                    <field name="toContainerId"><default-field title="Or in a box" tooltip="A box says the place, so none is needed beside it"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" depends-optional="true" parameter-map="{choice:'box'}"><depends-on field="toFacilityId" parameter="atFacilityId"/></dynamic-options></drop-down></default-field></field>
+                    <field name="submitButton"><default-field title="Move" container-style="m-touch"><submit/></default-field></field>
+                </form-single>
+            </container-dialog>
+        </widgets></section>
+        <section name="ThingLeave" condition="page.mayEdit &amp;&amp; leaving &amp;&amp; !leaving.failure"><widgets>
+            <container-dialog id="NoLongerOursDialog" button-text="No longer ours" title="No longer ours: ${thing.assetName}" width="520">
+                <label type="p" text="It leaves the lists and its box, and keeps its history. You can bring it back."/>
+                <label type="p" condition="leaving.partsText" style="m-wrap-anywhere" text="${leaving.partsText}"/>
+                <label type="p" condition="leaving.repairsText" style="m-wrap-anywhere" text="${leaving.repairsText}"/>
+                <label type="p" condition="leaving.stayText" style="m-wrap-anywhere" text="${leaving.stayText}"/>
+                <form-single name="NoLongerOurs" transition="leave" map="leaving.values">
+                    <field name="assetId"><default-field><hidden/></default-field></field>
+                    <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                    <field name="endReasonEnumId"><default-field title="What became of it?" required="true" container-style="m-touch"><radio><list-options list="leaving.reasonOptions" key="${key}" text="${text}"/></radio></default-field></field>
+                    <field name="endedDate"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                    <field name="endedToName"><default-field title="Who has it now, if anybody"><text-line maxlength="255"/></default-field></field>
+                    <field name="endChores"><conditional-field condition="leaving.choreOptions.length" title="End these chores too. The others go on"><check><list-options list="leaving.choreOptions" key="${key}" text="${text}"/></check></conditional-field><default-field><ignored/></default-field></field>
+                    <field name="submitButton"><default-field title="No longer ours" container-style="m-touch"><submit/></default-field></field>
+                </form-single>
+            </container-dialog>
+        </widgets></section>
+        <section name="ThingStillOpen"><widgets>
+            <section name="StillOpen" condition="page.openList.length"><widgets>
+                <label type="p" style="q-mb-xs" text="These chores go on until somebody ends them:"/>
+                <container style="row q-gutter-sm q-mb-md"><section-iterate name="OpenChores" list="page.openList" entry="open"><widgets>
+                    <link url="//Chores/ChoreDetail" text="${open.name}" link-type="anchor-button" style="m-touch" parameter-map="{choreId:open.recordId}"/>
+                </widgets></section-iterate></container>
+            </widgets></section>
+            <section name="StillBroken" condition="thing.isGone &amp;&amp; page.openRepairs.length"><widgets>
+                <label type="p" style="q-mb-xs" text="These repairs stay open until somebody ends them:"/>
+                <container style="row q-gutter-sm q-mb-md"><section-iterate name="OpenRepairs" list="page.openRepairs" entry="open"><widgets>
+                    <link url="//HomeAndAuto/Repairs/RepairDetail/About" text="${open.name}" link-type="anchor-button" style="m-touch" parameter-map="{...open.ids, assetId:null}"/>
+                </widgets></section-iterate></container>
+            </widgets></section>
+        </widgets></section>
+        <section name="ThingPhotosHere"><widgets>
+            <section name="ThingPhotos" condition="page.photoList.length"><widgets>
+                <container style="row q-gutter-sm q-mb-md">
+                    <section-iterate name="PhotoList" list="page.photoList" entry="photo"><widgets>
+                        <link url="//HomeAndAuto/Belongings/photo" url-type="transition" text="${sri.getRenderMode() === 'tui' ? photo.photoText : ''}" tooltip="Open the photo" link-type="anchor" target-window="_blank" parameter-map="{assetId:assetId, v:photo.recordContentId, size:1600}">
+                            <image url="//HomeAndAuto/Belongings/photo" url-type="transition" height="160" style="m-photo" alt="${photo.photoText}" parameter-map="{assetId:assetId, v:photo.recordContentId, size:400}"/></link>
+                    </widgets></section-iterate>
+                </container>
+                <label type="p" style="m-muted" condition="page.morePhotos" text="There are more under Files."/>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

@@ -16,15 +16,19 @@ along with this software (see the LICENSE.md file). If not, see
     there, and one that cannot be read says so in a line beside the others. A later area adds its file and a line here. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Home" default-menu-index="1" menu-image="sym_o_home" menu-image-type="icon">
-    <actions><set field="homes" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').homes()"/></actions>
+    <actions><set field="homes" from="ec.resource.script('component://mr-home/service/ironstone/home/PlacePages.js').homes()"/>
+        <!-- once there is one, Vehicles is in the menu with a button of its own -->
+        <set field="mayAddFirst" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').mayAdd() &amp;&amp; !ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').hasAny()"/></actions>
     <widgets>
         <container style="row items-center q-col-gutter-sm q-mb-sm">
             <container style="col"><label type="h5" text="Home &amp; Auto"/></container>
+            <container style="col-auto"><dynamic-dialog id="AddVehicleDialog" button-text="Add a vehicle" icon="sym_o_directions_car" type="default" button-style="m-touch" title="Add a vehicle" width="560" transition="../Vehicles/VehicleForm" condition="mayAddFirst"/></container>
             <container style="col-auto"><dynamic-dialog id="AddPlaceDialog" button-text="Add a place" icon="sym_o_add" button-style="m-touch" title="Add a place" width="560"
                     transition="../Places/PlaceForm" condition="homes.mayEdit"/></container>
         </container>
         <section-include name="HomeStart" location="component://mr-home/screen/HomeAndAuto/Home/Start.xml"/>
         <section-include name="HomeRepairs" location="component://mr-home/screen/HomeAndAuto/Home/Repairs.xml"/>
+        <section-include name="PapersEnding" location="component://mr-home/screen/HomeAndAuto/Home/Papers.xml"/>
         <section-include name="HomeWarranties" location="component://mr-home/screen/HomeAndAuto/Home/Warranties.xml"/>
         <section-include name="HomeRecent" location="component://mr-home/screen/HomeAndAuto/Home/Recent.xml"/>
         <section-include name="HomePlaces" location="component://mr-home/screen/HomeAndAuto/Home/Places.xml"/>

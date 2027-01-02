@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets><section name="About" condition="repair"><widgets>
         <container-box><box-header title="${page.aboutTitle}"/><box-body>
             <section name="RepairOf" condition="page.about"><widgets><container style="row items-center q-gutter-x-sm m-wrap-anywhere">
-                <link url="//HomeAndAuto/Belongings/BelongingDetail/About" text="${page.about.name}" icon="sym_o_package_2" link-type="anchor" style="m-touch" condition="page.about.assetId &amp;&amp; page.about.opens" parameter-map="{assetId:page.about.assetId}"/>
+                <link url="//HomeAndAuto/Belongings/BelongingDetail" text="${page.about.name}" icon="sym_o_package_2" link-type="anchor" style="m-touch" condition="page.about.assetId &amp;&amp; page.about.opens" parameter-map="{assetId:page.about.assetId}"/>
                 <label type="span" text="${page.about.name}" condition="page.about.assetId &amp;&amp; !page.about.opens"/>
                 <link url="//HomeAndAuto/Places/PlaceDetail/Here" text="${page.about.placeName || page.about.name}" icon="sym_o_door_front" link-type="anchor" style="m-touch" condition="page.about.facilityId &amp;&amp; page.about.opens" parameter-map="{facilityId:page.about.facilityId}"/>
                 <label type="span" text="${page.about.placeName || page.about.name}" condition="page.about.facilityId &amp;&amp; !page.about.opens"/>
