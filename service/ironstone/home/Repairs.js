@@ -573,8 +573,8 @@ function readMeter({assetId}, workEffortId, meterValue, readingDate, isLess, her
     const [own] = ownMeters(assetId)
     if (own) {
         const [value, day] = [meters().readingValue(meterValue), zones.dayIn(readingDate, zones.organizationZone(here))]
-        const reason = isLess ? SET_BACK : null
-        return void meters().write(one(ASSET, {assetId}), own, {value, day, reason, workEffortId, lowerWords: LESS}, here)
+        const ifLower = isLess ? SET_BACK : null
+        return void meters().write(one(ASSET, {assetId}), own, {value, day, ifLower, workEffortId, lowerWords: LESS}, here)
     }
     const meter = meterOf(assetId)
     if (!meter) refuse("METER_UNAVAILABLE", "This has no meter to read")

@@ -111,6 +111,14 @@ feature(
             system(() => make("mantle.party.Party", {partyId: own, partyTypeEnumId: "PtyPerson"}))
             const all = [report, [WORK, hers], [WORK, his], [PLACE, at.garage], ["mantle.party.Party", own]]
             for (const name of ["IDA", "MAX", "CAROL"]) follows(name, ...all)
+            // what Max drives, who stays as a guest
+            const thing = (name, service, parameters) =>
+                inAuto(name, () => call("mantle.product.BelongingServices." + service, parameters))
+            const {assetId, revision: read} = thing("BOB", "store#Belonging", {
+                ...{assetName: "Van of Max", classEnumId: "AsClsTruck", operatorPartyId: id("MAX")}
+            })
+            const driver = () => thing("BOB", "get#Belonging", {assetId}).belonging.operatorName
+            const drove = driver()
             const errors = [
                 ends("IDA").error || "",
                 kit.as("BOB", "mantle.party.HouseholdServices.change#MemberKind", {
@@ -119,6 +127,7 @@ feature(
                 }).error || ""
             ]
             const after = ["IDA", "MAX", "CAROL"].map(followed)
+            const drives = [!!drove, driver(), thing("BOB", "get#Belonging", {assetId}).belonging.revision === read]
             // one that stayed for whatever reason: the notice leaves them out, as it does who has the app no more
             follows("IDA", report)
             follows("MAX", report)
@@ -138,6 +147,7 @@ feature(
                     .map(row => row.topic + ": " + row.titleText)
             return {
                 errors,
+                drives,
                 after,
                 kept: {
                     own,
@@ -151,7 +161,8 @@ feature(
                 told: ["IDA", "MAX", "CAROL"].map(told)
             }
         },
-        then({errors, after, kept, note, told}) {
+        then({errors, drives, after, kept, note, told}) {
+            drives == [true, null, false]
             errors == ["", ""]
             after[0] == kept.own
             after[1].split(",") == [kept.hers, kept.own].sort()

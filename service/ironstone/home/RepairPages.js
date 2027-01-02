@@ -469,7 +469,9 @@ function formsOf(repair, can, visit, contractors, nameOf) {
     const values = {expectedRevision: mantle.revisionOf(repair)}
     const people = can.give ? acts.candidates(repair.here) : []
     const mine = ec.user.userAccount?.partyId
-    const assetId = order?.assetId || mantle.aboutOf(repair)?.entity === mantle.ASSET
+    // what it is about may be a place, which has no meter
+    const about = mantle.aboutOf(repair)
+    const assetId = order?.assetId || (about?.entity === mantle.ASSET ? about.id : null)
     return {
         give: can.give
             ? {
@@ -501,7 +503,7 @@ function formsOf(repair, can, visit, contractors, nameOf) {
             ? {
                   outcomeOptions: optionsOf(OUTCOMES),
                   isThing: !!assetId,
-                  meter: meterOf(order?.assetId || mantle.aboutOf(repair)?.id),
+                  meter: meterOf(assetId),
                   values: {...values, outcomeEnumId: "MoutRepaired", isUsable: "N", day: todayHere(), isLower: ""}
               }
             : null,

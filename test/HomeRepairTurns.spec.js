@@ -199,17 +199,25 @@ feature(
             const ends = more => presses("BOB", "finish#Repair", ids, {outcomeEnumId: "MoutRepaired", ...more})
             const less = ends({meterValue: "20"})
             const right = ends({meterValue: "20", isLess: "Y"})
+            // the tick left on beside a number that is not less says nothing
+            const more = reported("BOB", "And once more", {assetId})
+            const higher = presses("BOB", "finish#Repair", more, {outcomeEnumId: "MoutRepaired", meterValue: "30", isLess: "Y"})
+            // a place has no meter
+            const place = pageOf("BOB", reported("BOB", "The door sticks", {assetId: null, facilityId: at.garage})).forms.finish
             const readings = rows(METER, {assetId}).sort((a, b) => Number(a.readingDate) - Number(b.readingDate))
-            return {asked, done: done.error, less: less.error, right: right.error, readings}
+            return {asked, done: done.error, less: less.error, right: right.error, higher: higher.error, place, readings}
         },
-        then({asked, done, less, right, readings}) {
+        then({asked, done, less, right, higher, place, readings}) {
+            higher == undefined
+            place.meter == null
+            place.isThing == false
             asked == {last: "", asksText: "What does it read now?"}
             done == undefined
             code(less) == "READING_LOWER"
             less.includes("1,500") == true
             right == undefined
             readings.map(row => [Number(String(row.meterValue)), row.readingReasonEnumId, !!row.workEffortId].join()) ==
-                ["1000,AmrWork,true", "1500,AmrReading,false", "20,AmrReset,true"]
+                ["1000,AmrWork,true", "1500,AmrReading,false", "20,AmrReset,true", "30,AmrWork,true"]
         }
     }
 )
